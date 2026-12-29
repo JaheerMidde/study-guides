@@ -127,7 +127,7 @@
       { wrong: 'The last number stays although nothing comes any more.', right: '"No news since …", checked by the clock.' }
     ],
     say: [
-      'There are two speeds: 500 values per second come in, and a person takes in two changes per second. So I separate receiving from drawing.',
+      'There are two speeds: 500 values per second come in, and a person takes in two changes per second. So I decouple receiving from rendering, and batch the updates.',
       'All tiles share one line. A data layer in plain JavaScript counts who wants which topic, writes into a ring of fixed size per topic, and wakes only the changed tiles twice a second.',
       'Each second keeps smallest, largest and last value. So short peaks stay visible, and the memory is the same after a month.',
       'A new tile first listens and then fetches the past. If nothing has come for five seconds, it says so in words. Alarms belong on the server.'

@@ -25,7 +25,8 @@
       need: 'The photo has a long way behind it before it appears: the server calculates, the browser **finds** it, loads it, and shows it. These are four pieces. Often most of the time is spent on **waiting** and not on loading.'
     },
     words: [
-      ['LCP', 'When the largest visible thing is there. Good is up to 2.5 s.'], ['TTFB', 'Until the first byte from the server.'], ['Load delay', 'From the first byte until the photo begins to load.'], ['Load duration', 'The loading itself.'], ['Render delay', 'Loaded, but not visible yet.'], ['Waterfall', 'Requests that wait for each other.'], ['Streaming', 'Send the finished parts first, the rest later.'], ['Suspense', 'A border: this may come later.'], ['fetchPriority', 'Tells the browser how important a picture is.'], ['sizes', 'How wide the picture will be shown.']
+      ['LCP', 'When the largest visible thing is there. Good is up to 2.5 s.'], ['TTFB', 'Until the first byte from the server.'], ['Load delay', 'From the first byte until the photo begins to load.'], ['Load duration', 'The loading itself.'], ['Render delay', 'Loaded, but not visible yet.'], ['Waterfall', 'Requests that wait for each other.'], ['Streaming', 'Send the finished parts first, the rest later.'], ['Suspense', 'A border: this may come later.'], ['fetchPriority', 'Tells the browser how important a picture is.'], ['sizes', 'How wide the picture will be shown.'],
+      ['Resource load delay', 'From the first byte until the browser starts to load the picture. It is long if the picture is found late.'], ['Resource load duration', 'The transfer of the picture itself.'], ['Element render delay', 'The picture has arrived, but it is not visible yet.']
     ],
     big: [
       { figure: 'pieces' },
@@ -104,7 +105,11 @@
       }
     ],
     after: [
-      'At the end one checks two things. **Real visits**, 75th percentile, after some days. And that it stays good: a limit for each of the four pieces, not only for the sum. Then you see at once **where** something has become worse.'
+      'At the end one checks two things. **Real visits**, 75th percentile, after some days. And that it stays good: a limit for each of the four pieces, not only for the sum. Then you see at once **where** something has become worse.',
+      'In the interview, these things have names of their own:',
+      { word: ['Resource load delay', 'From the first byte until the browser starts to load the picture. It is long if the picture is found late.'] },
+      { word: ['Resource load duration', 'The transfer of the picture itself.'] },
+      { word: ['Element render delay', 'The picture has arrived, but it is not visible yet.'] }
     ],
     deeper: [
       { title: 'A price that must always be fresh', body: [
@@ -140,7 +145,7 @@
       { wrong: 'Looking only at one piece.', right: 'Always at the sum: time can move.' }
     ],
     say: [
-      'First I check which element is measured. Then I take the 3.8 seconds apart: server, finding, loading, showing. In our case the loading is only 500 ms.',
+      'First I check which element is measured. Then I split the 3.8 seconds: TTFB, resource load delay, resource load duration, element render delay. In our case the load duration is only 500 ms.',
       'On the server I make one `Promise.all` out of three `await`, and put the reviews in a `Suspense`.',
       'The photo goes into the first HTML, with `eager` and high priority. And nothing may hold it back afterwards, no fade-in and no gallery that waits for all.',
       'Only then do I look at the file: `sizes`, format. Afterwards I check the 75th percentile and give each piece a limit.'
@@ -209,7 +214,7 @@
       }
     ],
     prereqs: [['core-web-vitals-lcp-inp-cls', 'what LCP measures and what is good'], ['gssp-to-app-router', 'how a page in the App Router gets its data']],
-    related: ['core-web-vitals-lcp-inp-cls', 'cls-regression-nextjs-catalog', 'use-client-bundle-bloat', 'instant-back-forward', 'lighthouse-ci-pipeline'],
+    related: ['core-web-vitals-lcp-inp-cls', 'cls-regression-nextjs-catalog', 'use-client-bundle-bloat', 'instant-back-forward', 'lighthouse-ci-pipeline', 'vitals', 'performance-rapid-fire', 'design-product-page'],
     staff: [
       'Do not accept a better TTFB as proof: with streaming, time moves from the server to the finding.',
       'Give high priority to exactly one picture, and never preload an address that `next/image` does not use.',

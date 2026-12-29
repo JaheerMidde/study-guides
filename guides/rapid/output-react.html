@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Output questions 6: React renders, state and effects (12 snippets) · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/output-react">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><details class="toc-fold" open><summary>On this page</summary>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></details></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/rapid">Rapid Fire &amp; Mock Rounds</a></li><li aria-current="page">output-react</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip">Guide 100 of 360</span><span class="tag chip id-chip">output-react</span><span class="tag chip">About 15 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/state">state</a><a class="tag chip concept-chip" href="../../index.html#/tag/effects">effects</a><a class="tag chip concept-chip" href="../../index.html#/tag/rendering">rendering</a><a class="tag chip concept-chip" href="../../index.html#/tag/output-questions">output questions</a></p>
+  <h1>Output questions 6: React renders, state and effects (12 snippets)</h1>
+  <p class="lede">After this guide you can say what 12 small React components log and show, how often they render, and why.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Which <b>snapshot</b> of the state does this function see?</li><li>Are the updates <b>batched</b> into one render?</li><li>In which order do render, layout effect and effect run, and when does the <b>cleanup</b> run?</li><li>Does React <b>keep</b> the state of this component, or create a new one?</li></ol></div>
+    <p>In everyday words: <em>“A button calls <code>setCount(count + 1)</code> three times, and the number goes up by one. A child logs before its parent. A timer shows an old number. What are the rules behind this?”</em></p>
+    <div class="callout callout-tip"><h4>Before you start</h4><p>You know components, <code>useState</code>, <code>useEffect</code> and <code>memo</code>.</p><p>Think of a render as a photo: the function runs once, and all variables in it belong to this one run. All snippets are for React 19 without StrictMode. StrictMode runs components and effects twice in development, so say this first in an interview.</p><p>It helps to read <a href="../react/usestate-vs-useref.html">useState vs useRef: which one, and why a ref does not re-render</a> and <a href="../react/useeffect-deps-cleanup.html">useEffect: the dependency array, cleanup, and when you do not need an effect</a> and <a href="../react/stale-closure-countdown.html">Debug a stale closure: a countdown that never goes below 59</a> and <a href="../react/what-causes-rerender.html">What makes a React component re-render (and what does not)</a> and <a href="../react/virtual-dom-reconciliation-keys.html">Virtual DOM, reconciliation and why list keys matter</a> and <a href="../rapid/output-scope-closures.html">Output questions 1: scope, hoisting and closures (12 snippets)</a> first.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Just read them once. You do not have to remember them, because each one comes back in the steps below.</p>
+    <dl class="words glossary"><div><dt>Render</dt><dd>React calls the component function to find out what the page should look like.</dd></div><div><dt>Commit</dt><dd>React changes the DOM so that it matches the result of the render.</dd></div><div><dt>Snapshot</dt><dd>The values of props and state in one render. They never change within this render.</dd></div><div><dt>Batching</dt><dd>React collects several state updates and renders once for all of them.</dd></div><div><dt>Updater function</dt><dd>A function given to the setter: <code>c =&gt; c + 1</code>. It gets the newest value.</dd></div><div><dt>Effect</dt><dd>Code that runs after the commit.</dd></div><div><dt>Cleanup</dt><dd>The function that an effect returns. It runs before the effect runs again, and when the component is removed.</dd></div><div><dt>Bail out</dt><dd>React skips the work because the new state is the same as the old one.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="svg-stepper" data-stepper id="stepper-output-react-cycle">
+  <div class="stepper-head"><b>From setState to the page</b> <span class="stepper-count">5 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: From setState to the page"><svg class="dg dg-fit" viewBox="0 0 360 130" role="img" aria-labelledby="output-react-cycle-t output-react-cycle-d" preserveAspectRatio="xMidYMid meet">
+  <title id="output-react-cycle-t">From setState to the page</title><desc id="output-react-cycle-d">Update is queued, render, commit, layout effects, paint, effects.</desc><g class="step-frame" data-caption="A setter puts an update into the queue. The current function runs on with its old values."><rect class="f-yellow" x="4" y="40" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="37" y="68">queue</text><rect class="f-grey" x="75" y="40" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="108" y="68">render</text><rect class="f-grey" x="146" y="40" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="179" y="68">commit</text><rect class="f-grey" x="217" y="40" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="250" y="68">layout</text><rect class="f-grey" x="288" y="40" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="321" y="68">effects</text></g><g class="step-frame" data-caption="React calls the component functions, the parent before its children. The result is only a description."><rect class="f-green" x="4" y="40" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="37" y="68">queue</text><rect class="f-yellow" x="75" y="40" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="108" y="68">render</text><rect class="f-grey" x="146" y="40" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="179" y="68">commit</text><rect class="f-grey" x="217" y="40" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="250" y="68">layout</text><rect class="f-grey" x="288" y="40" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="321" y="68">effects</text></g><g class="step-frame" data-caption="React compares it with the last result and changes the DOM where something differs."><rect class="f-green" x="4" y="40" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="37" y="68">queue</text><rect class="f-green" x="75" y="40" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="108" y="68">render</text><rect class="f-yellow" x="146" y="40" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="179" y="68">commit</text><rect class="f-grey" x="217" y="40" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="250" y="68">layout</text><rect class="f-grey" x="288" y="40" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="321" y="68">effects</text></g><g class="step-frame" data-caption="Layout effects run, before the browser paints. They can still measure and correct."><rect class="f-green" x="4" y="40" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="37" y="68">queue</text><rect class="f-green" x="75" y="40" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="108" y="68">render</text><rect class="f-green" x="146" y="40" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="179" y="68">commit</text><rect class="f-yellow" x="217" y="40" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="250" y="68">layout</text><rect class="f-grey" x="288" y="40" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="321" y="68">effects</text></g><g class="step-frame is-last" data-caption="The browser paints, and then the effects run: first all cleanups, then the new effects."><rect class="f-green" x="4" y="40" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="37" y="68">queue</text><rect class="f-green" x="75" y="40" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="108" y="68">render</text><rect class="f-green" x="146" y="40" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="179" y="68">commit</text><rect class="f-green" x="217" y="40" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="250" y="68">layout</text><rect class="f-yellow" x="288" y="40" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="321" y="68">effects</text></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>A setter puts an update into the queue. The current function runs on with its old values.</li><li>React calls the component functions, the parent before its children. The result is only a description.</li><li>React compares it with the last result and changes the DOM where something differs.</li><li>Layout effects run, before the browser paints. They can still measure and correct.</li><li>The browser paints, and then the effects run: first all cleanups, then the new effects.</li></ol>
+  <div class="stepper-controls"></div></div><ol class="steps"><li><b>Render:</b> the component functions run, the parent before its children.</li><li><b>Commit:</b> React changes the DOM.</li><li><b>Layout effects</b> run, children before their parent. After this the browser paints.</li><li><b>Effects</b> run, children before their parent. On an update, all cleanups run before all new effects.</li></ol><p>This order answers half of the questions. The other half is answered by one sentence: the variables of a render never change.</p></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><h3>Step 1: State is a snapshot</h3><div class="new-word"><p><b>Snapshot:</b> <code>count</code> is an ordinary <code>const</code>. <code>setCount</code> does not change it. It asks React for a new render, and only there is a new <code>count</code>.</p></div><div class="codewalk"><div class="codebar"><span>JSX</span><span class="what">Question 1: one click. What does it log, and what does the button show?</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="Question 1: one click. What does it log, and what does the button show?"><code><span class="k">function</span> <span class="f">Counter</span>() {
+  <span class="k">const</span> [count, setCount] = <span class="f">useState</span>(<span class="n">0</span>);
+  <span class="k">function</span> <span class="f">add</span>() {
+    <span class="f">setCount</span>(count + <span class="n">1</span>);
+    <span class="f">setCount</span>(count + <span class="n">1</span>);
+    <span class="f">setCount</span>(count + <span class="n">1</span>);
+    console.<span class="f">log</span>(count);
+  }
+  <span class="k">return</span> &lt;button <span class="a">onClick</span>={add}&gt;{count}<span class="t">&lt;/button</span>&gt;;
+}</code></pre>
+  <div class="walk-note"><p>Replace <code>count</code> in the function by its value in this render, and read it again.</p></div></div><div class="think"><p><b>Stop and think.</b> Your answer?</p><details class="qa"><summary>Show the answer</summary><p>It logs 0, and the button shows 1. In this render, <code>count</code> is 0 everywhere. So the click says &quot;set it to 1&quot; three times. The variable itself never changes, so the log still shows 0.</p></details></div><div class="new-word"><p><b>Updater function:</b> React puts the updates into a queue. A function in this queue gets the result of the one before it.</p></div><div class="codewalk"><div class="codebar"><span>JSX</span><span class="what">Question 2: the button is clicked once, count starts at 0</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="Question 2: the button is clicked once, count starts at 0"><code><span class="k">function</span> <span class="f">add</span>() {
+  <span class="f">setCount</span>(count + <span class="n">5</span>);
+  <span class="f">setCount</span>(c =&gt; c + <span class="n">1</span>);
+  <span class="f">setCount</span>(c =&gt; c * <span class="n">2</span>);
+  <span class="f">setCount</span>(count + <span class="n">1</span>);
+  <span class="f">setCount</span>(c =&gt; c + <span class="n">10</span>);
+}</code></pre>
+  <div class="walk-note"><p>Work through the queue from top to bottom, with a current value that starts at 0.</p></div></div><div class="think"><p><b>Stop and think.</b> Your answer?</p><details class="qa"><summary>Show the answer</summary><p>11. The queue gives 5, then 6, then 12. Then <code>count + 1</code> replaces everything with 1, because <code>count</code> is still 0 in this render. The last function makes 11 out of it.</p></details></div><div class="play" data-play="js" id="play-output-react-queue">
+  <h3>Try it: the queue in plain JavaScript</h3><p>This is how React works through the queue. Predict the result for <code>[5, c =&gt; c + 1, 7]</code> as well.</p>
+  <label for="play-output-react-queue-code">Your code</label>
+  <textarea id="play-output-react-queue-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="8">function process(start, queue) {
+  return queue.reduce((now, next) =&gt; typeof next === 'function' ? next(now) : next, start);
+}
+const count = 0;
+console.log(process(count, [count + 1, count + 1, count + 1]));
+console.log(process(count, [c =&gt; c + 1, c =&gt; c + 1, c =&gt; c + 1]));
+console.log(process(count, [count + 5, c =&gt; c + 1, c =&gt; c * 2, count + 1, c =&gt; c + 10]));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-output-react-queue-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-output-react-queue-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><h3>Step 2: Batching and later code</h3><div class="new-word"><p><b>Batching:</b> React waits until the event handler has finished, and then renders once. Since React 18 this also holds in timers and after an <code>await</code>.</p></div><div class="codewalk"><div class="codebar"><span>JSX</span><span class="what">Question 3: how many times is &quot;render&quot; logged after the click?</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="Question 3: how many times is &quot;render&quot; logged after the click?"><code><span class="k">function</span> <span class="f">Form</span>() {
+  <span class="k">const</span> [a, setA] = <span class="f">useState</span>(<span class="n">0</span>);
+  <span class="k">const</span> [b, setB] = <span class="f">useState</span>(<span class="n">0</span>);
+  console.<span class="f">log</span>(<span class="s">'render'</span>, a, b);
+  <span class="k">async</span> <span class="k">function</span> <span class="f">save</span>() {
+    <span class="f">setA</span>(<span class="n">1</span>);
+    <span class="f">setB</span>(<span class="n">1</span>);
+    <span class="k">await</span> Promise.<span class="f">resolve</span>();
+    <span class="f">setA</span>(<span class="n">2</span>);
+    <span class="f">setB</span>(<span class="n">2</span>);
+  }
+  <span class="k">return</span> &lt;button <span class="a">onClick</span>={save}&gt;Save&lt;/button&gt;;
+}</code></pre>
+  <div class="walk-note"><p>Count one render for each group of updates that ends with a break in the code.</p></div></div><div class="think"><p><b>Stop and think.</b> Your answer?</p><details class="qa"><summary>Show the answer</summary><p>Two times: &quot;render 1 1&quot; and &quot;render 2 2&quot;. The first two updates are batched. The <code>await</code> ends this part of the function, so React can render. The two updates after it form a second batch.</p></details></div><div class="codewalk"><div class="codebar"><span>JSX</span><span class="what">Question 4: three clicks within one second. What appears after three seconds?</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="Question 4: three clicks within one second. What appears after three seconds?"><code><span class="k">function</span> <span class="f">Delayed</span>() {
+  <span class="k">const</span> [count, setCount] = <span class="f">useState</span>(<span class="n">0</span>);
+  <span class="k">function</span> <span class="f">add</span>() {
+    <span class="f">setCount</span>(count + <span class="n">1</span>);
+    <span class="f">setTimeout</span>(() =&gt; console.<span class="f">log</span>(count), <span class="n">3000</span>);
+  }
+  <span class="k">return</span> &lt;button <span class="a">onClick</span>={add}&gt;{count}<span class="t">&lt;/button</span>&gt;;
+}</code></pre>
+  <div class="walk-note"><p>Each click runs the <code>add</code> of the render that is on the page at this moment.</p></div></div><div class="think"><p><b>Stop and think.</b> Your answer?</p><details class="qa"><summary>Show the answer</summary><p>0, 1, 2. Each timer callback closes over the <code>count</code> of its own render. To log the newest value instead, keep it in a ref, and read <code>ref.current</code> in the timer.</p></details></div><div class="play" data-play="js" id="play-output-react-photo">
+  <h3>Try it: a render is a function call</h3><p>Call <code>render(3)</code> as well, and click it. Which value does each click see?</p>
+  <label for="play-output-react-photo-code">Your code</label>
+  <textarea id="play-output-react-photo-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="8">function render(count) {
+  return { click: () =&gt; console.log('this render has', count) };
+}
+const first = render(0);
+const second = render(1);
+second.click();
+first.click();</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-output-react-photo-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-output-react-photo-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><h3>Step 3: The order of render and effects</h3><div class="new-word"><p><b>Render:</b> The parent function runs first. It returns elements for its children, and then React calls them.</p></div><div class="new-word"><p><b>Commit:</b> All DOM changes are made in one go, when every component of this update has been rendered.</p></div><div class="new-word"><p><b>Effect:</b> Effects run from the inside to the outside: a child is ready before its parent.</p></div><div class="codewalk"><div class="codebar"><span>JSX</span><span class="what">Question 5: what is logged at the first render?</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="Question 5: what is logged at the first render?"><code><span class="k">function</span> <span class="f">Child</span>() {
+  console.<span class="f">log</span>(<span class="s">'child render'</span>);
+  <span class="f">useEffect</span>(() =&gt; { console.<span class="f">log</span>(<span class="s">'child effect'</span>); }, []);
+  <span class="f">useLayoutEffect</span>(() =&gt; { console.<span class="f">log</span>(<span class="s">'child layout'</span>); }, []);
+  <span class="k">return</span> <span class="n">null</span>;
+}
+<span class="k">function</span> <span class="f">Parent</span>() {
+  console.<span class="f">log</span>(<span class="s">'parent render'</span>);
+  <span class="f">useEffect</span>(() =&gt; { console.<span class="f">log</span>(<span class="s">'parent effect'</span>); }, []);
+  <span class="f">useLayoutEffect</span>(() =&gt; { console.<span class="f">log</span>(<span class="s">'parent layout'</span>); }, []);
+  <span class="k">return</span> &lt;Child /&gt;;
+}</code></pre>
+  <div class="walk-note"><p>The order of the hooks inside a component does not matter between the two kinds of effects.</p></div></div><div class="think"><p><b>Stop and think.</b> Your answer?</p><details class="qa"><summary>Show the answer</summary><p>parent render, child render, child layout, parent layout, child effect, parent effect. Rendering goes down the tree. Both kinds of effects go up. All layout effects run before the first normal effect.</p></details></div><div class="new-word"><p><b>Cleanup:</b> It belongs to the render in which it was created, so it sees the values of this render.</p></div><div class="codewalk"><div class="codebar"><span>JSX</span><span class="what">Question 6: the component renders with id 1, then with id 2, then it is removed</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="Question 6: the component renders with id 1, then with id 2, then it is removed"><code><span class="k">function</span> <span class="f">Room</span>({ id }) {
+  <span class="f">useEffect</span>(() =&gt; {
+    console.<span class="f">log</span>(<span class="s">'open'</span>, id);
+    <span class="k">return</span> () =&gt; console.<span class="f">log</span>(<span class="s">'close'</span>, id);
+  }, [id]);
+  <span class="k">return</span> <span class="n">null</span>;
+}</code></pre>
+  <div class="walk-note"><p>Write one line for each of the three moments.</p></div></div><div class="think"><p><b>Stop and think.</b> Your answer?</p><details class="qa"><summary>Show the answer</summary><p>open 1, then close 1 and open 2, then close 2. The cleanup runs before the next effect, with the <b>old</b> id. This is what makes a subscription safe: exactly the one that was opened is closed again.</p></details></div><h3>Step 4: Dependencies</h3><p>React compares each value in the dependency list with the one of the last render, using <code>Object.is</code>. No list means: after every render. An empty list means: only once.</p><div class="codewalk"><div class="codebar"><span>JSX</span><span class="what">Question 7: how often does the effect run when a click changes <code>n</code>?</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="Question 7: how often does the effect run when a click changes n?"><code><span class="k">function</span> <span class="f">List</span>() {
+  <span class="k">const</span> [n, setN] = <span class="f">useState</span>(<span class="n">0</span>);
+  <span class="k">const</span> options = { size: <span class="n">10</span> };
+  <span class="f">useEffect</span>(() =&gt; {
+    console.<span class="f">log</span>(<span class="s">'effect'</span>);
+  }, [options]);
+  <span class="k">return</span> &lt;button <span class="a">onClick</span>={() =&gt; <span class="f">setN</span>(n + <span class="n">1</span>)}&gt;{n}<span class="t">&lt;/button</span>&gt;;
+}</code></pre>
+  <div class="walk-note"><p>Ask for the dependency: is it the same object as in the last render?</p></div></div><div class="think"><p><b>Stop and think.</b> Your answer?</p><details class="qa"><summary>Show the answer</summary><p>After every render, so once at the start and once per click. The object literal creates a new object in each render, and two objects are never equal by reference. Move it out of the component, or into the effect, or depend on <code>options.size</code>.</p></details></div><div class="codewalk"><div class="codebar"><span>JSX</span><span class="what">Question 8: which number does the page show after five seconds?</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="Question 8: which number does the page show after five seconds?"><code><span class="k">function</span> <span class="f">Clock</span>() {
+  <span class="k">const</span> [s, setS] = <span class="f">useState</span>(<span class="n">0</span>);
+  <span class="f">useEffect</span>(() =&gt; {
+    <span class="k">const</span> id = <span class="f">setInterval</span>(() =&gt; <span class="f">setS</span>(s + <span class="n">1</span>), <span class="n">1000</span>);
+    <span class="k">return</span> () =&gt; <span class="f">clearInterval</span>(id);
+  }, []);
+  <span class="k">return</span> &lt;p&gt;{s}<span class="t">&lt;/p</span>&gt;;
+}</code></pre>
+  <div class="walk-note"><p>The effect runs once. Which <code>s</code> does its callback know?</p></div></div><div class="think"><p><b>Stop and think.</b> Your answer?</p><details class="qa"><summary>Show the answer</summary><p>1, and it stays there. The interval callback was created in the first render, where <code>s</code> is 0. So it says &quot;set it to 1&quot; every second. This is a stale closure. The repair is the updater function: <code>setS(s =&gt; s + 1)</code>.</p></details></div><h3>Step 5: Who renders again?</h3><p>If a component renders, all its children render too, unless they are wrapped in <code>memo</code> and their props are the same.</p><div class="codewalk"><div class="codebar"><span>JSX</span><span class="what">Question 9: which logs appear at each click?</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="Question 9: which logs appear at each click?"><code><span class="k">const</span> A = <span class="f">memo</span>(<span class="k">function</span> <span class="f">A</span>({ onPick }) { console.<span class="f">log</span>(<span class="s">'A'</span>); <span class="k">return</span> <span class="n">null</span>; });
+<span class="k">const</span> B = <span class="f">memo</span>(<span class="k">function</span> <span class="f">B</span>({ size }) { console.<span class="f">log</span>(<span class="s">'B'</span>); <span class="k">return</span> <span class="n">null</span>; });
+<span class="k">function</span> <span class="f">C</span>() { console.<span class="f">log</span>(<span class="s">'C'</span>); <span class="k">return</span> <span class="n">null</span>; }
+
+<span class="k">function</span> <span class="f">App</span>() {
+  <span class="k">const</span> [n, setN] = <span class="f">useState</span>(<span class="n">0</span>);
+  <span class="k">return</span> (
+    &lt;&gt;
+      <span class="t">&lt;button</span> <span class="a">onClick</span>={() =&gt; <span class="f">setN</span>(n + <span class="n">1</span>)}&gt;{n}<span class="t">&lt;/button</span>&gt;
+      <span class="t">&lt;A</span> <span class="a">onPick</span>={() =&gt; {}} /&gt;
+      <span class="t">&lt;B</span> <span class="a">size</span>={<span class="n">3</span>} /&gt;
+      <span class="t">&lt;C</span> /&gt;
+    &lt;/&gt;
+  );
+}</code></pre>
+  <div class="walk-note"><p>Compare the props of each child with those of the last render.</p></div></div><div class="think"><p><b>Stop and think.</b> Your answer?</p><details class="qa"><summary>Show the answer</summary><p>A and C. <code>A</code> has <code>memo</code>, but gets a new function in each render, so its props differ. <code>B</code> gets the same number and is skipped. <code>C</code> has no <code>memo</code>, so it always renders with its parent. The React Compiler would keep the function and the elements stable by itself.</p></details></div><div class="new-word"><p><b>Bail out:</b> React compares the new state with the old one by <code>Object.is</code>. If they are the same, it does not render the children.</p></div><div class="codewalk"><div class="codebar"><span>JSX</span><span class="what">Question 10: does the list on the page get longer?</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="Question 10: does the list on the page get longer?"><code><span class="k">function</span> <span class="f">Names</span>() {
+  <span class="k">const</span> [names, setNames] = <span class="f">useState</span>([<span class="s">'Asha'</span>]);
+  <span class="k">function</span> <span class="f">add</span>() {
+    names.<span class="f">push</span>(<span class="s">'Ravi'</span>);
+    <span class="f">setNames</span>(names);
+  }
+  <span class="k">return</span> &lt;button <span class="a">onClick</span>={add}&gt;{names.<span class="f">join</span>(<span class="s">', '</span>)}<span class="t">&lt;/button</span>&gt;;
+}</code></pre>
+  <div class="walk-note"><p>Is the value that the setter gets a new one?</p></div></div><div class="think"><p><b>Stop and think.</b> Your answer?</p><details class="qa"><summary>Show the answer</summary><p>No. <code>push</code> changes the array in place, and <code>setNames</code> gets the same reference. React sees no change and bails out. The new name lies in memory and appears only if something else causes a render. Write <code>setNames([...names, &quot;Ravi&quot;])</code>.</p></details></div><h3>Step 6: Identity: position and key</h3><p>React keeps the state of a component as long as the same component type stands at the same <b>position</b> in the tree, with the same <code>key</code>.</p><div class="codewalk"><div class="codebar"><span>JSX</span><span class="what">Question 11: &quot;draft&quot; was typed for Asha. What does the field show for Ravi?</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="Question 11: &quot;draft&quot; was typed for Asha. What does the field show for Ravi?"><code><span class="k">function</span> <span class="f">Note</span>({ person }) {
+  <span class="k">const</span> [text, setText] = <span class="f">useState</span>(<span class="s">''</span>);
+  <span class="k">return</span> &lt;input <span class="a">aria-label</span>={person} <span class="a">value</span>={text} <span class="a">onChange</span>={e =&gt; <span class="f">setText</span>(e.target.value)} /&gt;;
+}
+<span class="k">function</span> <span class="f">App</span>() {
+  <span class="k">const</span> [person, setPerson] = <span class="f">useState</span>(<span class="s">'Asha'</span>);
+  <span class="k">return</span> (
+    &lt;&gt;
+      <span class="t">&lt;button</span> <span class="a">onClick</span>={() =&gt; <span class="f">setPerson</span>(<span class="s">'Ravi'</span>)}&gt;Ravi&lt;/button&gt;
+      <span class="t">&lt;Note</span> <span class="a">person</span>={person} /&gt;
+    &lt;/&gt;
+  );
+}</code></pre>
+  <div class="walk-note"><p>Is the <code>Note</code> for Ravi a new component for React?</p></div></div><div class="think"><p><b>Stop and think.</b> Your answer?</p><details class="qa"><summary>Show the answer</summary><p>Still &quot;draft&quot;. The same type stands at the same position, so React only changes the prop and keeps the state. With <code>&lt;Note key={person} … /&gt;</code>, each person gets a component of their own, and the field is empty.</p></details></div><div class="codewalk"><div class="codebar"><span>JSX</span><span class="what">Question 12: a click changes <code>on</code>. What happens to the text in the input?</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="Question 12: a click changes on. What happens to the text in the input?"><code><span class="k">function</span> <span class="f">App</span>() {
+  <span class="k">const</span> [on, setOn] = <span class="f">useState</span>(<span class="n">false</span>);
+  <span class="k">function</span> <span class="f">Box</span>() { <span class="k">return</span> &lt;input <span class="a">defaultValue</span>=<span class="s">&quot;&quot;</span> /&gt;; }
+  <span class="k">return</span> (
+    &lt;&gt;
+      <span class="t">&lt;button</span> <span class="a">onClick</span>={() =&gt; <span class="f">setOn</span>(!on)}&gt;Toggle&lt;/button&gt;
+      <span class="t">&lt;Box</span> /&gt;
+    &lt;/&gt;
+  );
+}</code></pre>
+  <div class="walk-note"><p>Where is <code>Box</code> created, and how often?</p></div></div><div class="think"><p><b>Stop and think.</b> Your answer?</p><details class="qa"><summary>Show the answer</summary><p>It disappears. <code>Box</code> is a new function in each render of <code>App</code>, so for React it is a different component type each time. React removes the old one with its DOM and creates a new one. Always define components at the top level of the file.</p></details></div></section><section id="s5"><h2><span class="num">5</span>Going deeper</h2><p>You can skip this part the first time. Come back when the steps above feel easy.</p>
+    <h3>What StrictMode changes</h3><p>In development, StrictMode calls each component function twice and runs each effect as setup, cleanup, setup when the component appears. So question 6 would begin with &quot;open 1, close 1, open 1&quot;. In production this does not happen. It finds effects without a proper cleanup.</p><h3>Setting state during a render</h3><p>If a component calls its own setter while rendering, React throws away the result and calls the function again at once, before the children. This is allowed only with a condition, for example to reset something when a prop changes. Without a condition it is an endless loop, and React stops with &quot;Too many re-renders&quot;.</p><h3>flushSync</h3><p><code>flushSync(() =&gt; setCount(1))</code> forces the render and the commit inside this line. After it, the DOM is new, but the variable <code>count</code> in the running function is still the old one. You need it rarely, for example to scroll to a row that has just been added.</p><h3>Transitions change the order</h3><p>Updates inside <code>startTransition</code> have a lower priority. React renders the urgent updates first and can interrupt the render of the transition. So a component can log a render that never reaches the page. That is why a render must be pure.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>One component with everything in it. First render, then one click:</p><div class="codewalk"><div class="codebar"><span>JSX</span><span class="what">Mixed.jsx</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="Mixed.jsx"><code><span class="k">function</span> <span class="f">Mixed</span>() {
+  <span class="k">const</span> [n, setN] = <span class="f">useState</span>(<span class="n">0</span>);
+  console.<span class="f">log</span>(<span class="s">'render'</span>, n);
+  <span class="f">useEffect</span>(() =&gt; {
+    console.<span class="f">log</span>(<span class="s">'effect'</span>, n);
+    <span class="k">return</span> () =&gt; console.<span class="f">log</span>(<span class="s">'cleanup'</span>, n);
+  }, [n]);
+  <span class="f">useLayoutEffect</span>(() =&gt; { console.<span class="f">log</span>(<span class="s">'layout'</span>, n); });
+  <span class="k">return</span> &lt;button <span class="a">onClick</span>={() =&gt; { <span class="f">setN</span>(c =&gt; c + <span class="n">1</span>); console.<span class="f">log</span>(<span class="s">'click'</span>, n); }}&gt;{n}<span class="t">&lt;/button</span>&gt;;
+}</code></pre>
+  <div class="walk-note"><p><b>First render:</b> render 0, layout 0, effect 0.</p><p><b>The click:</b> &quot;click 0&quot;, because the handler still belongs to the first render.</p><p><b>The new render:</b> render 1, layout 1, cleanup 0, effect 1. The cleanup sees the old value.</p><p><b>The layout effect</b> has no dependency list, so it runs after every render. It has no cleanup.</p></div></div><figure class="diagram" id="fig-output-react-order"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: The log of the mixed component"><svg class="dg dg-fit" viewBox="0 0 360 190" role="img" aria-labelledby="output-react-order-t output-react-order-d" preserveAspectRatio="xMidYMid meet">
+  <title id="output-react-order-t">The log of the mixed component</title><desc id="output-react-order-d">First render: render 0, layout 0, effect 0. After the click: click 0, render 1, layout 1, cleanup 0, effect 1.</desc><text class="d-bold d-mid" x="86" y="18">first render</text><text class="d-bold d-mid" x="268" y="18">after the click</text><rect class="f-blue" x="16" y="28" width="140" height="26" rx="8"/><text class="d-bold d-mid" x="86" y="46">render 0</text><rect class="f-green" x="16" y="60" width="140" height="26" rx="8"/><text class="d-bold d-mid" x="86" y="78">layout 0</text><rect class="f-green" x="16" y="92" width="140" height="26" rx="8"/><text class="d-bold d-mid" x="86" y="110">effect 0</text><rect class="f-grey" x="198" y="28" width="140" height="26" rx="8"/><text class="d-bold d-mid" x="268" y="46">click 0</text><rect class="f-blue" x="198" y="60" width="140" height="26" rx="8"/><text class="d-bold d-mid" x="268" y="78">render 1</text><rect class="f-green" x="198" y="92" width="140" height="26" rx="8"/><text class="d-bold d-mid" x="268" y="110">layout 1</text><rect class="f-yellow" x="198" y="124" width="140" height="26" rx="8"/><text class="d-bold d-mid" x="268" y="142">cleanup 0</text><rect class="f-green" x="198" y="156" width="140" height="26" rx="8"/><text class="d-bold d-mid" x="268" y="174">effect 1</text></svg></div>
+  <figcaption>On the right, the cleanup still belongs to the first render.</figcaption></figure></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> &quot;<code>setCount</code> changes <code>count</code>.&quot;</p><p><span class="right">Right</span> It asks for a new render. The variable of this render stays the same.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> &quot;Three setters mean three renders.&quot;</p><p><span class="right">Right</span> They are batched into one.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> &quot;The parent effect runs first.&quot;</p><p><span class="right">Right</span> Rendering goes from the parent to the child, effects from the child to the parent.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Changing an array in the state and setting it again.</p><p><span class="right">Right</span> Create a new array. The same reference means no render.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Defining a component inside another one.</p><p><span class="right">Right</span> Define it at the top level, or its state is lost with every render.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 45 seconds at a calm pace. Use your own words, not these.</p><p>“Each render has its own snapshot of props and state. Setting state does not change the variable, it queues an update, and React batches the updates of an event into one render. If the next value depends on the previous one, I use an updater function.”</p><p>“The order is render from parent to child, then the commit, then layout effects and effects from child to parent. On an update the cleanup runs first, with the values of the old render.”</p><p>“React keeps the state of a component by its type, position and key. So a changed key resets it, and a component that is defined inside another one loses its state on every render.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>Why does React batch updates?</summary><p>To avoid renders that nobody would see, and to avoid a half-updated page. If a handler sets three states, the user should see all three changes at once.</p></details><details class="qa"><summary>How do you read the new state directly after setting it?</summary><p>I calculate it first: <code>const next = count + 1; setCount(next); save(next);</code>. An effect is the right place only if something outside React has to be synchronised.</p></details><details class="qa"><summary>Does <code>memo</code> prevent every render?</summary><p>No. A component still renders when its own state changes or when a context that it reads changes. <code>memo</code> only compares the props that come from the parent.</p></details><details class="qa"><summary>What does a render cost?</summary><p>React calls the function and compares the result with the last one. The DOM is changed only where something differs. So a render is not a DOM update, and most renders are cheap. I measure with the Profiler before I optimise.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If one is wrong, that is normal. Go back to that step and read it once more.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> <code>setN(n + 1); setN(n + 1);</code> with <code>n</code> as 4. What is the next value?</summary><h4>Answer</h4><p>5. Both say &quot;set it to 5&quot;.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Which effect runs first, that of the child or that of the parent?</summary><h4>Answer</h4><p>That of the child.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which value does a cleanup see?</summary><h4>Answer</h4><p>The one of the render in which it was created.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> How does React compare dependencies?</summary><h4>Answer</h4><p>With <code>Object.is</code>, one by one.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> How do you reset the state of a component from outside?</summary><h4>Answer</h4><p>Give it a different <code>key</code>.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What does StrictMode do to effects in development?</summary><h4>Answer</h4><p>It runs setup, cleanup and setup again when the component appears.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>One render, one snapshot.</li><li>Several updates, one render.</li><li>Render goes down, effects go up, cleanup comes first.</li><li>Same reference, no render.</li><li>State lives at a position with a type and a key.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>29 December 2026</b>. If they have changed since, trust the pages:</p>
+    <ul><li><a href="https://react.dev/learn/state-as-a-snapshot" target="_blank" rel="noopener noreferrer">React: State as a snapshot</a></li><li><a href="https://react.dev/learn/queueing-a-series-of-state-updates" target="_blank" rel="noopener noreferrer">React: Queueing a series of state updates</a></li><li><a href="https://react.dev/learn/preserving-and-resetting-state" target="_blank" rel="noopener noreferrer">React: Preserving and resetting state</a></li><li><a href="https://react.dev/reference/react/useEffect" target="_blank" rel="noopener noreferrer">React: useEffect</a></li><li><a href="https://react.dev/learn/render-and-commit" target="_blank" rel="noopener noreferrer">React: Render and commit</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Related guides</b></p><ul><li><a href="../react/what-causes-rerender.html">What makes a React component re-render (and what does not)</a> <span class="tag Easy">Easy</span></li><li><a href="../react/stale-closure-countdown.html">Debug a stale closure: a countdown that never goes below 59</a> <span class="tag Medium">Medium</span></li><li><a href="../react/strictmode-double-effects.html">Why StrictMode runs effects twice in development, and what it is telling you</a> <span class="tag Easy">Easy</span></li><li><a href="../react/virtual-dom-reconciliation-keys.html">Virtual DOM, reconciliation and why list keys matter</a> <span class="tag Easy">Easy</span></li><li><a href="../rapid/react-rapid-fire.html">React rapid-fire: 15 quick questions (keys, batching, refs, effects, Context and more)</a> <span class="tag Medium">Medium</span></li><li><a href="../react/fiber-concurrent-rendering.html">How React works inside: Fiber, lanes and concurrent rendering</a> <span class="tag Hard">Hard</span></li></ul>
+    <p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/rapid-fire-revision-and-mock-rounds">Rapid-fire revision and mock rounds</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/output-react">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../vanilla/lightweight-virtual-dom.html"><small>Previous</small>Lightweight Virtual DOM with Keyed Diffing</a><a class="next" href="../next/nextjs-from-zero.html"><small>Next</small>Next.js from zero: what it adds to React, the App Router and its file conventions</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>output-react</code>. Works offline.</p></footer></article></div></main>
+<script>
+(function(){
+  var fold=document.querySelector('.toc-fold');
+  if(fold&&matchMedia('(max-width: 64em)').matches){
+    fold.open=false;
+    fold.addEventListener('click',function(e){if(e.target.closest('a'))setTimeout(function(){fold.open=false;});});
+  }
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  // Schema 1 step-through diagrams (learn.js): Previous, Next and Restart.
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.stepper button[data-step]');
+    if(!b)return;
+    var fig=b.closest('.stepper'),frames=[].slice.call(fig.querySelectorAll('.frame'));
+    var by=Number(b.dataset.step),now=frames.findIndex(function(f){return !f.hidden;});
+    var next=by?Math.min(Math.max(0,now+by),frames.length-1):0;
+    frames.forEach(function(f,i){f.hidden=i!==next;});
+    var c=fig.querySelectorAll('[data-step]');
+    c[0].disabled=c[2].disabled=next===0;c[1].disabled=next===frames.length-1;
+    fig.querySelector('[aria-live]').textContent=frames[next].querySelector('p').textContent;
+    if(b.disabled)(by>0?c[0]:c[1]).focus();
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+// Browser runtime for schema-3 lessons, on top of guide-runtime.js. It is inlined only into their pages.
+(function () {
+  // Runs inside the frame, before the reader's code: prints console.log and errors on the page.
+  function hook() {
+    var out;
+    function show(v, deep, seen) {
+      seen = seen || [];
+      if (typeof v === 'string') return deep ? "'" + v + "'" : v;
+      if (typeof v === 'bigint') return v + 'n';
+      if (typeof v === 'function') return (/^class\b/.test(String(v)) ? '[class ' : '[function ') + (v.name || 'without a name') + ']';
+      if (Object.is(v, -0)) return '-0';
+      if (v === null || typeof v !== 'object') return String(v);
+      if (v instanceof Error) return v.name + ': ' + v.message;
+      if (v instanceof Promise) return 'Promise {}';
+      if (v instanceof Date) return v.toISOString();
+      if (v instanceof RegExp) return String(v);
+      if (v.nodeType) return v.outerHTML || String(v.textContent);
+      if (seen.indexOf(v) >= 0) return '[circular]';
+      seen = seen.concat([v]);
+      var inner = function (x) { return show(x, true, seen); }, name = v.constructor && v.constructor.name;
+      if (Array.isArray(v)) return '[' + v.map(inner).join(', ') + ']';
+      if (v instanceof Map) return 'Map {' + Array.from(v, function (e) { return inner(e[0]) + ' => ' + inner(e[1]); }).join(', ') + '}';
+      if (v instanceof Set) return 'Set {' + Array.from(v, inner).join(', ') + '}';
+      var body = Object.keys(v).map(function (k) { return k + ': ' + inner(v[k]); }).join(', ');
+      return (name && name !== 'Object' ? name + ' ' : '') + (body ? '{ ' + body + ' }' : '{}');
+    }
+    function print(text, bad) {
+      if (!out) { out = document.createElement('pre'); out.style.cssText = 'font:14px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0'; }
+      if (!out.parentNode) (document.body || document.documentElement).appendChild(out);
+      var line = document.createElement('div');
+      line.textContent = text; if (bad) line.style.color = '#b91c1c';
+      out.appendChild(line);
+    }
+    ['log', 'info', 'warn', 'error'].forEach(function (k) {
+      console[k] = function () { print(Array.prototype.map.call(arguments, function (v) { return show(v); }).join(' '), k === 'error'); };
+    });
+    addEventListener('error', function (e) { print(e.message, true); });
+    addEventListener('unhandledrejection', function (e) { print('Uncaught (in promise) ' + show(e.reason), true); });
+  }
+
+  // A small editor for lessons: change the code, see the result.
+  function play(root) {
+    if (root.classList.contains('is-ready')) return;
+    var code = root.querySelector('textarea'), frame = root.querySelector('iframe'), bar = root.querySelector('.play-buttons');
+    var first = code.value, solution = root.getAttribute('data-solution'), kind = root.getAttribute('data-play'), timer;
+    var base = '<base target="_blank"><style>@layer base{body{font:16px/1.5 system-ui,sans-serif;margin:12px;color:#111;background:#fff}}</style>';
+    var start = '<script>(' + hook + ')()<\/script>';
+    function page() {
+      if (kind === 'js') return '<!doctype html>' + base + '<body>' + start + '<script>' + code.value.replace(/<\/script/gi, '<\\/script') + '<\/script>';
+      // Without a doctype the browser would switch to its old layout rules.
+      return (/^\s*<!doctype/i.test(code.value) ? '' : '<!doctype html>') + (kind === 'run' ? start : '') + code.value + base;
+    }
+    function run() { frame.setAttribute('srcdoc', page()); }
+    function wait() { frame.setAttribute('srcdoc', base + '<p style="color:#555">Press Run.</p>'); }
+    function use(text) { code.value = text; if (kind === 'live') run(); else wait(); code.focus(); }
+    if (kind === 'live') code.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
+    Guide.put(bar, kind !== 'live' && Guide.el('button', { type: 'button', class: 'play-run', onclick: run }, 'Run'),
+      Guide.el('button', { type: 'button', onclick: function () { use(first); } }, 'Start again'),
+      solution && Guide.el('button', { type: 'button', onclick: function () { use(solution); } }, 'Show one solution'));
+    root.classList.add('is-ready');
+    if (kind === 'live') run(); else wait();
+  }
+  Guide.initPlays = function (scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-play]')).forEach(play);
+  };
+})();
+Guide.initSteppers(document);
+Guide.initPlays(document);
+
+</script>
+</body>
+</html>

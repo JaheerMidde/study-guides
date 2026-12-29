@@ -145,7 +145,7 @@
       { wrong: '"Quiet for two hours, so repaired."', right: 'Wait for a whole day.' }
     ],
     say: [
-      'Hydration means: React draws in the browser once more and compares with the HTML from the server. Only the first drawing must fit.',
+      'Hydration means: React renders in the browser once more and attaches itself to the HTML from the server. The first client render must match.',
       'If only some people see a mistake, I look for something that is different with them: time zone, language, stored data, extensions, or a wrong page from the cache. So I group the reports first.',
       'I reproduce it with a server in UTC and a browser in another zone.',
       'Then I repair the input: fixed zone, zone from a cookie, or first neutral and right after hydration. I hide the warning only where a difference does no harm.'

@@ -133,8 +133,8 @@
       { wrong: 'The line in every file, to be on the safe side.', right: 'Only at the entrance, as far down as possible.' }
     ],
     say: [
-      '`"use client"` marks an entrance and not a component. Everything that is imported from there goes to the browser.',
-      'I measure two sizes. The JavaScript grows through imports, the HTML through props, because they are written into the page as text.',
+      '`"use client"` marks a boundary, an entry point into the client bundle. Everything that is imported from there goes to the browser.',
+      'I measure two sizes. The JavaScript grows through imports, the HTML through props, because they are serialised into the page.',
       'I look for the largest package, follow the chain to the door, and ask what really needs the browser there. The line moves to this small part.',
       'If the wrapping is interactive, I hand the content through `children`. And data files get `server-only` and return only what is shown.'
     ],

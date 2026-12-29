@@ -134,7 +134,7 @@
     ],
     say: [
       'The flicker comes from deciding after the first picture. So the server or the edge decides, draws the right version, and sends the values in the HTML.',
-      'A person\'s place is a hash of the flag name and an id from a cookie. So the answer stays the same, and with more percent only new people are added.',
+      'A person\'s place, the bucket, is a stable hash of the flag name and an id from a cookie. So the answer stays the same, and with more percent only new people are added.',
       'The rules are fetched in the background. If the service fails, the last ones count, and otherwise the safe value from the code. The CDN has the value in its key. And each flag has an owner and an end date.'
     ],
     follow: [

@@ -131,7 +131,7 @@
       { wrong: '`useDeferredValue` waits for a fixed time.', right: 'It begins at once, and can be interrupted.' }
     ],
     say: [
-      'If one letter changes the field and a slow list, both render together, and the letter has to wait. I separate the two: the text stays urgent, the word for the list becomes a transition.',
+      'If one letter changes the field and a slow list, both render together, and the letter has to wait. I separate the two: the input is an urgent update, the query for the list becomes a transition.',
       'If I own the setter, I take useTransition. If I only receive the value, useDeferredValue. React then renders the list in the background, and if a new letter comes, it throws the half-finished one away.',
       'This works only if the list is skipped in the urgent render, so with memo or the compiler. It saves neither work nor requests. So first I make the list smaller, and for requests I use a debounce.'
     ],
@@ -207,7 +207,7 @@
       }
     ],
     prereqs: [['usestate-vs-useref', 'what a state change does'], ['memo-usememo-usecallback', 'when `memo` skips'], ['event-loop', 'why the browser cannot do two things at once']],
-    related: ['inp-5000-filter-optimization', 'memo-usememo-usecallback', 'use-hook-suspense', 'debounce-throttle-full', 'virtualisation'],
+    related: ['inp-5000-filter-optimization', 'memo-usememo-usecallback', 'use-hook-suspense', 'debounce-throttle-full', 'virtualisation', 'fiber-concurrent-rendering'],
     staff: [
       'Make the slow part smaller first. Interrupting is for what remains.',
       'Count renders in development, measure time in production.',

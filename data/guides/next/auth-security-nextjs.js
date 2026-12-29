@@ -134,7 +134,7 @@
       { wrong: 'Handing the whole row to a client component.', right: 'A new object with the shown fields.' }
     ],
     say: [
-      'I keep three questions apart: who is it, may they do this with this thing, and which fields do they get. The second one is the one most often missing.',
+      'I keep three questions apart. Authentication: who is it? Authorisation: may they do this with this record? And which fields do they get? The second one is the one most often missing.',
       'I check at the data, in a small layer that pages, actions and API share. Proxy and layout are only for comfort. A page runs even if the layout shows something else.',
       'The session is a random token in a cookie with HttpOnly, Secure and SameSite. On the server lies only its fingerprint, and I can end it at once.',
       'I test with two accounts: each one tries to get at the things of the other, in every way.'

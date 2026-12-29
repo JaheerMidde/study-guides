@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Design a payments dashboard: millions of rows, money and roles · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/design-payment-dashboard">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><details class="toc-fold" open><summary>On this page</summary>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></details></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/method">System Design Method</a></li><li aria-current="page">design-payment-dashboard</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip">Guide 251 of 360</span><span class="tag chip id-chip">design-payment-dashboard</span><span class="tag chip">About 14 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/system-design">system design</a><a class="tag chip concept-chip" href="../../index.html#/tag/tables">tables</a><a class="tag chip concept-chip" href="../../index.html#/tag/money">money</a><a class="tag chip concept-chip" href="../../index.html#/tag/security">security</a><a class="tag chip concept-chip" href="../../index.html#/tag/data-fetching">data fetching</a></p>
+  <h1>Design a payments dashboard: millions of rows, money and roles</h1>
+  <p class="lede">After this guide you can design a dashboard for a shop owner: overview, a table with millions of payments, refunds, exports and roles, without a wrong number and without a double refund.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>How do you show <b>millions</b> of payments in a table?</li><li>How do you <b>represent money</b> so that no paisa gets lost?</li><li>How do you prevent a <b>double refund</b>?</li><li>What may each <b>role</b> see, and who checks it?</li></ol></div>
+    <p>In everyday words: <em>“A shop takes 50,000 payments a day. In the dashboard, the owner wants to see: how much came in today? Where is the payment of customer X? Please refund this one. How do you design a page in which a mistake costs real money?”</em></p>
+    <div class="callout callout-tip"><h4>Before you start</h4><p>You know the plan for a design interview, tables with pages, and requests with a cache.</p><p>Three things are more important here than in other designs: <b>numbers must be right</b>, <b>actions must not happen twice</b>, and <b>not everybody may see or do everything</b>. Say this at the beginning.</p><p>It helps to read <a href="../method/design-method.html">How do you run a frontend design interview?</a> and <a href="../design/offset-vs-cursor-pagination.html">Offset vs cursor pagination, and which one a feed needs</a> and <a href="../machine/data-table.html">Data Table (sort, filter, paginate, select with indeterminate)</a> and <a href="../design/url-driven-search-filters.html">Design a search results page whose filters live in the URL</a> and <a href="../design/frontend-api-client.html">Design a frontend API client: timeouts, retries, errors and idempotency</a> first.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Just read them once. You do not have to remember them, because each one comes back in the steps below.</p>
+    <dl class="words glossary"><div><dt>Cursor</dt><dd>A mark in the list from which the next page begins, for example the time and id of the last row.</dd></div><div><dt>Minor unit</dt><dd>The smallest unit of a currency: paise, cents. For yen it is the yen itself.</dd></div><div><dt>Idempotency key</dt><dd>A random id that the browser sends along, so that a repeated request has an effect only once.</dd></div><div><dt>State machine</dt><dd>A list of the states of a thing and of the changes that are allowed between them.</dd></div><div><dt>RBAC</dt><dd>Role-based access control: rights belong to roles, and people get roles.</dd></div><div><dt>Audit log</dt><dd>A list of who did what and when. Nobody can change it afterwards.</dd></div><div><dt>Reconciliation</dt><dd>Comparing two sources of numbers, such as the dashboard and the bank account.</dd></div><div><dt>PCI DSS</dt><dd>The security standard for everybody who handles card data.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><figure class="diagram" id="fig-design-payment-dashboard-layout"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: The page"><svg class="dg dg-fit" viewBox="0 0 360 200" role="img" aria-labelledby="design-payment-dashboard-layout-t design-payment-dashboard-layout-d" preserveAspectRatio="xMidYMid meet">
+  <title id="design-payment-dashboard-layout-t">The page</title><desc id="design-payment-dashboard-layout-d">Period and filters on top, tiles, table, and details at the side.</desc><rect class="f-yellow" x="4" y="4" width="352" height="30" rx="8"/><text class="d-bold d-mid" x="180" y="24">period, filter, search (URL)</text><rect class="f-blue" x="4" y="42" width="112" height="42" rx="8"/><text class="d-bold d-mid" x="60" y="68">income</text><rect class="f-blue" x="124" y="42" width="112" height="42" rx="8"/><text class="d-bold d-mid" x="180" y="68">number</text><rect class="f-blue" x="244" y="42" width="112" height="42" rx="8"/><text class="d-bold d-mid" x="300" y="68">failed</text><rect class="f-green" x="4" y="92" width="232" height="104" rx="8"/><text class="d-bold d-mid" x="120" y="140">payments</text><text class="d-dim d-small d-mid" x="120" y="158">50 rows, cursor</text><rect class="f-purple" x="244" y="92" width="112" height="104" rx="8"/><text class="d-bold d-mid" x="300" y="140">one payment</text><text class="d-dim d-small d-mid" x="300" y="158">refund</text></svg></div>
+  <figcaption>The period and the filters stand above everything, because everything depends on them.</figcaption></figure><h4>The most important decisions</h4><div class="scroll" tabindex="0" role="region" aria-label="The most important decisions"><table>
+  <thead><tr><th scope="col">Question</th><th scope="col">Decision</th><th scope="col">Why</th></tr></thead>
+  <tbody><tr><th scope="row">Who counts and sorts?</th><td>the server</td><td>the browser never has all rows</td></tr><tr><th scope="row">Pages</th><td>cursor, 50 rows</td><td>new payments do not shift the pages</td></tr><tr><th scope="row">Money</th><td>whole number in the minor unit plus currency</td><td>no rounding mistakes</td></tr><tr><th scope="row">Refund</th><td>not optimistic, idempotency key, confirmation</td><td>it costs money</td></tr><tr><th scope="row">Rights</th><td>checked on the server, reflected in the page</td><td>the browser can be changed</td></tr></tbody></table></div>
+  </section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><h3>Step 1: Ask, and set the limits</h3><ol class="steps"><li>Who uses it? <b>Owners, support staff, accountants.</b> About five people per shop, on a laptop.</li><li>How much? <b>50,000 payments a day, up to 100 million in total.</b></li><li>How fresh? <b>A new payment appears within about ten seconds.</b></li><li>Not today: <b>setting up a shop, disputes, a mobile app.</b></li></ol><p>Search engines are not important, and the page stands behind a login. So a page that is rendered in the browser is fine. The first load may cost a little more, because people work with it all day.</p><div class="think"><p><b>Stop and think.</b> Which rule would you write in large letters above this design?</p><details class="qa"><summary>Show the answer</summary><p>&quot;Better no number than a wrong one.&quot; If a value cannot be loaded, the tile shows a dash and &quot;could not be loaded&quot;, never a 0. An old value gets its time: &quot;as of 14:02&quot;. A person makes decisions with these numbers.</p></details></div><h3>Step 2: Money as data</h3><div class="new-word"><p><b>Minor unit:</b> 1,299.50 rupees are <code>{ amount: 129950, currency: &quot;INR&quot; }</code>. Whole numbers can be added exactly.</p></div><div class="play" data-play="js" id="play-design-payment-dashboard-money">
+  <h3>Try it: add and show</h3><p>Add a payment in JPY with the amount 500. How does it look, and why is it not 5.00?</p>
+  <label for="play-design-payment-dashboard-money-code">Your code</label>
+  <textarea id="play-design-payment-dashboard-money-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="10">console.log(0.1 + 0.2);
+function format({ amount, currency }, locale = 'en-IN') {
+  const f = new Intl.NumberFormat(locale, { style: 'currency', currency });
+  const digits = f.resolvedOptions().maximumFractionDigits;
+  return f.format(amount / 10 ** digits);
+}
+const payments = [{ amount: 129950, currency: 'INR' }, { amount: 10, currency: 'INR' }, { amount: 20, currency: 'INR' }];
+console.log(format({ amount: payments.reduce((sum, p) =&gt; sum + p.amount, 0), currency: 'INR' }));
+console.log(format({ amount: 1999, currency: 'USD' }, 'en-US'));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-design-payment-dashboard-money-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-design-payment-dashboard-money-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><p>Different currencies are never added. The overview shows one sum per currency, or a converted value with the rate and its date.</p><div class="think"><p><b>Stop and think.</b> Who calculates &quot;Income today&quot;: the browser or the server?</p><details class="qa"><summary>Show the answer</summary><p>The server. The browser has loaded only 50 of 50,000 payments, so its sum would be wrong. The same goes for the time zone: &quot;today&quot; begins at midnight in the zone of the shop, not in that of the laptop. The server gets the zone and says in the answer which period it has used.</p></details></div><h3>Step 3: The table with 100 million rows</h3><div class="new-word"><p><b>Cursor:</b> With <code>?page=3</code>, each new payment would push everything down, and rows would appear twice. &quot;50 rows older than payment X&quot; always stays right, and is fast in the database too.</p></div><div class="play" data-play="js" id="play-design-payment-dashboard-cursor">
+  <h3>Try it: a new payment while paging</h3><p>Compare the second page of both ways. Which row appears twice?</p>
+  <label for="play-design-payment-dashboard-cursor-code">Your code</label>
+  <textarea id="play-design-payment-dashboard-cursor-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="9">let rows = [9, 8, 7, 6, 5, 4, 3, 2, 1].map(id =&gt; ({ id }));      // newest first
+const byPage = (page, size) =&gt; rows.slice((page - 1) * size, page * size).map(r =&gt; r.id);
+const byCursor = (before, size) =&gt; rows.filter(r =&gt; before === null || r.id &lt; before).slice(0, size).map(r =&gt; r.id);
+
+const p1 = byPage(1, 3), c1 = byCursor(null, 3);
+rows = [{ id: 10 }, ...rows];                                     // a payment arrives
+console.log('page  ', p1, byPage(2, 3));
+console.log('cursor', c1, byCursor(c1.at(-1), 3));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-design-payment-dashboard-cursor-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-design-payment-dashboard-cursor-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><ol class="steps"><li><b>Filter, search, sorting</b> go to the server, and into the URL. Then a colleague gets the same view through a link.</li><li><b>Exact id:</b> if somebody pastes a payment id, open this payment directly.</li><li><b>The total number</b> is expensive to count. &quot;More than 10,000&quot; is enough.</li><li><b>New payments</b> do not move the table. A line says &quot;12 new payments&quot;, and a click loads them.</li><li><b>The table</b> is a real <code>&lt;table&gt;</code> with headers, so that a screen reader can say to which column a value belongs.</li></ol><div class="think"><p><b>Stop and think.</b> Do you need virtualisation here?</p><details class="qa"><summary>Show the answer</summary><p>No. With pages of 50 rows, the DOM stays small. Virtualisation makes searching with Ctrl+F, printing and screen readers more difficult. Leave it out, and give the reason. That is a better answer than using it out of habit.</p></details></div><h3>Step 4: Payments as a state machine</h3><div class="new-word"><p><b>State machine:</b> A payment is <code>pending</code>, <code>succeeded</code>, <code>failed</code>, <code>partly refunded</code> or <code>refunded</code>. Not each change is possible.</p></div><div class="svg-stepper" data-stepper id="stepper-design-payment-dashboard-states">
+  <div class="stepper-head"><b>The way of a payment</b> <span class="stepper-count">5 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: The way of a payment"><svg class="dg dg-fit" viewBox="0 0 360 150" role="img" aria-labelledby="design-payment-dashboard-states-t design-payment-dashboard-states-d" preserveAspectRatio="xMidYMid meet">
+  <title id="design-payment-dashboard-states-t">The way of a payment</title><desc id="design-payment-dashboard-states-d">Pending to succeeded or failed; succeeded to partly refunded to refunded.</desc><g class="step-frame" data-caption="The payment has been started. The bank has not answered yet."><rect class="f-yellow" x="4" y="20" width="90" height="42" rx="8"/><text class="d-bold d-mid" x="49" y="46">pending</text><rect class="f-grey" x="128" y="20" width="90" height="42" rx="8"/><text class="d-bold d-mid" x="173" y="46">succeeded</text><rect class="f-grey" x="266" y="20" width="90" height="42" rx="8"/><text class="d-bold d-mid" x="311" y="46">partly</text><rect class="f-grey" x="128" y="94" width="90" height="42" rx="8"/><text class="d-bold d-mid" x="173" y="120">failed</text><rect class="f-grey" x="266" y="94" width="90" height="42" rx="8"/><text class="d-bold d-mid" x="311" y="120">refunded</text><path class="d-arrow" d="M96 41 H124"/><path class="d-arrow" d="M220 41 H262"/><path class="d-arrow" d="M60 64 L124 108"/><path class="d-arrow" d="M311 64 V90"/><path class="d-arrow" d="M210 64 L262 104"/></g><g class="step-frame" data-caption="The money has arrived. From now on, a refund is possible."><rect class="f-grey" x="4" y="20" width="90" height="42" rx="8"/><text class="d-bold d-mid" x="49" y="46">pending</text><rect class="f-yellow" x="128" y="20" width="90" height="42" rx="8"/><text class="d-bold d-mid" x="173" y="46">succeeded</text><rect class="f-grey" x="266" y="20" width="90" height="42" rx="8"/><text class="d-bold d-mid" x="311" y="46">partly</text><rect class="f-grey" x="128" y="94" width="90" height="42" rx="8"/><text class="d-bold d-mid" x="173" y="120">failed</text><rect class="f-grey" x="266" y="94" width="90" height="42" rx="8"/><text class="d-bold d-mid" x="311" y="120">refunded</text><path class="d-arrow" d="M96 41 H124"/><path class="d-arrow" d="M220 41 H262"/><path class="d-arrow" d="M60 64 L124 108"/><path class="d-arrow" d="M311 64 V90"/><path class="d-arrow" d="M210 64 L262 104"/></g><g class="step-frame" data-caption="A part was refunded. The rest can still be refunded, but not more than the rest."><rect class="f-grey" x="4" y="20" width="90" height="42" rx="8"/><text class="d-bold d-mid" x="49" y="46">pending</text><rect class="f-grey" x="128" y="20" width="90" height="42" rx="8"/><text class="d-bold d-mid" x="173" y="46">succeeded</text><rect class="f-yellow" x="266" y="20" width="90" height="42" rx="8"/><text class="d-bold d-mid" x="311" y="46">partly</text><rect class="f-grey" x="128" y="94" width="90" height="42" rx="8"/><text class="d-bold d-mid" x="173" y="120">failed</text><rect class="f-grey" x="266" y="94" width="90" height="42" rx="8"/><text class="d-bold d-mid" x="311" y="120">refunded</text><path class="d-arrow" d="M96 41 H124"/><path class="d-arrow" d="M220 41 H262"/><path class="d-arrow" d="M60 64 L124 108"/><path class="d-arrow" d="M311 64 V90"/><path class="d-arrow" d="M210 64 L262 104"/></g><g class="step-frame" data-caption="Everything was refunded. No further action is possible."><rect class="f-grey" x="4" y="20" width="90" height="42" rx="8"/><text class="d-bold d-mid" x="49" y="46">pending</text><rect class="f-grey" x="128" y="20" width="90" height="42" rx="8"/><text class="d-bold d-mid" x="173" y="46">succeeded</text><rect class="f-grey" x="266" y="20" width="90" height="42" rx="8"/><text class="d-bold d-mid" x="311" y="46">partly</text><rect class="f-grey" x="128" y="94" width="90" height="42" rx="8"/><text class="d-bold d-mid" x="173" y="120">failed</text><rect class="f-yellow" x="266" y="94" width="90" height="42" rx="8"/><text class="d-bold d-mid" x="311" y="120">refunded</text><path class="d-arrow" d="M96 41 H124"/><path class="d-arrow" d="M220 41 H262"/><path class="d-arrow" d="M60 64 L124 108"/><path class="d-arrow" d="M311 64 V90"/><path class="d-arrow" d="M210 64 L262 104"/></g><g class="step-frame is-last" data-caption="The other way: the bank refused it. This payment never comes back to life. A new try is a new payment."><rect class="f-grey" x="4" y="20" width="90" height="42" rx="8"/><text class="d-bold d-mid" x="49" y="46">pending</text><rect class="f-grey" x="128" y="20" width="90" height="42" rx="8"/><text class="d-bold d-mid" x="173" y="46">succeeded</text><rect class="f-grey" x="266" y="20" width="90" height="42" rx="8"/><text class="d-bold d-mid" x="311" y="46">partly</text><rect class="f-yellow" x="128" y="94" width="90" height="42" rx="8"/><text class="d-bold d-mid" x="173" y="120">failed</text><rect class="f-grey" x="266" y="94" width="90" height="42" rx="8"/><text class="d-bold d-mid" x="311" y="120">refunded</text><path class="d-arrow" d="M96 41 H124"/><path class="d-arrow" d="M220 41 H262"/><path class="d-arrow" d="M60 64 L124 108"/><path class="d-arrow" d="M311 64 V90"/><path class="d-arrow" d="M210 64 L262 104"/></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>The payment has been started. The bank has not answered yet.</li><li>The money has arrived. From now on, a refund is possible.</li><li>A part was refunded. The rest can still be refunded, but not more than the rest.</li><li>Everything was refunded. No further action is possible.</li><li>The other way: the bank refused it. This payment never comes back to life. A new try is a new payment.</li></ol>
+  <div class="stepper-controls"></div></div><p>The server sends the state and the actions that are allowed: <code>actions: [&quot;refund&quot;]</code>. The page shows a button for each. So the rules stand in one place, and an old page does not offer something impossible.</p><div class="think"><p><b>Stop and think.</b> How do you show the states?</p><details class="qa"><summary>Show the answer</summary><p>With a word and a colour, never with the colour alone. &quot;Failed&quot; also needs the reason in plain words: &quot;The bank refused the card.&quot; The technical code belongs into the details for support. An unknown state, which a newer server might send, appears as its text and does not crash the page.</p></details></div><h3>Step 5: Deep dive: a refund</h3><div class="new-word"><p><b>Idempotency key:</b> Created when the dialog opens, and sent with every try. The server stores the answer for each key.</p></div><div class="play" data-play="js" id="play-design-payment-dashboard-refund">
+  <h3>Try it: the connection breaks</h3><p>Create a new key for every try. How much is refunded then?</p>
+  <label for="play-design-payment-dashboard-refund-code">Your code</label>
+  <textarea id="play-design-payment-dashboard-refund-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="16">let refunded = 0; const seen = new Map();
+let lost = true;                                                  // the first answer gets lost
+async function server(key, amount) {
+  if (!seen.has(key)) { refunded += amount; seen.set(key, { ok: true, amount }); }
+  if (lost) { lost = false; throw new Error('connection lost'); }
+  return seen.get(key);
+}
+async function refund(amount) {
+  const key = 'refund-' + 'a81f';                                 // once per intention
+  for (let attempt = 1; attempt &lt;= 3; attempt++) {
+    try { return await server(key, amount); }
+    catch (error) { console.log('try', attempt, error.message); }
+  }
+}
+refund(500).then(answer =&gt; console.log(answer, 'refunded in total:', refunded));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-design-payment-dashboard-refund-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-design-payment-dashboard-refund-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><ol class="steps"><li>The dialog shows amount, customer and card, and the button says &quot;Refund ₹500&quot;.</li><li>During the request, the button is busy. The page does <b>not</b> pretend that it has worked.</li><li>After success, the payment is loaded again, and the table shows the new state.</li><li>If the answer is uncertain, the page says so: &quot;We do not know yet whether the refund was made&quot;, and asks for the state.</li></ol><div class="think"><p><b>Stop and think.</b> Why no optimistic update here, although it feels faster?</p><details class="qa"><summary>Show the answer</summary><p>Because a false &quot;refunded&quot; does harm: support tells the customer that the money is on its way. A second of waiting costs little compared to that. Optimistic updates suit actions that are cheap, frequent and easy to take back, such as a star or a mark.</p></details></div><h3>Step 6: Roles and security</h3><div class="new-word"><p><b>RBAC:</b> Support may read and refund up to 5,000 rupees. Accounting may read and export. Only the owner changes the bank account.</p></div><div class="new-word"><p><b>Audit log:</b> Each refund and each export is recorded with person, time and address. The page shows this history at the payment.</p></div><div class="new-word"><p><b>PCI DSS:</b> The page only ever gets &quot;Visa ending in 4242&quot; and never the full number. What the browser does not have, it cannot lose.</p></div><ol class="steps"><li>Hide what a role may not do, and still check <b>every</b> request on the server.</li><li>For dangerous steps, ask for the second factor again.</li><li>Log out after a time without activity, but do not lose what was typed.</li><li>A strict Content Security Policy, and no external scripts on these pages.</li></ol><div class="think"><p><b>Stop and think.</b> Support clicks a link to a payment that belongs to another shop. What should the server answer?</p><details class="qa"><summary>Show the answer</summary><p>404, not 403. With 403, the answer would confirm that this payment exists. The rule on the server is always &quot;find payment X <b>of this shop</b>&quot;, never &quot;find payment X and then look whose it is&quot;.</p></details></div><h3>Step 7: Export and comparison</h3><div class="new-word"><p><b>Reconciliation:</b> At the end of the month, accounting compares the dashboard with the bank. For this, they need a file with exactly the filter that they see.</p></div><p>A file with a million rows takes minutes. So the click starts a job on the server. The page shows the progress, and a message comes when the file is ready. The link to it is valid for a short time.</p><div class="think"><p><b>Stop and think.</b> Why not build the CSV file in the browser out of the table?</p><details class="qa"><summary>Show the answer</summary><p>The browser knows only 50 rows. Loading all pages would mean 20,000 requests. The server can write the file directly from the database, continue after an interruption, and record the export in the audit log.</p></details></div></section><section id="s5"><h2><span class="num">5</span>Going deeper</h2><p>You can skip this part the first time. Come back when the steps above feel easy.</p>
+    <h3>Loading the overview</h3><p>The overview has five tiles. Load each with its own request, so that a slow one does not stop the others. All get the same period from one place, the URL. Otherwise, the income shows &quot;today&quot; and the chart &quot;yesterday&quot;. Each tile has its own loading, empty and error state.</p><h3>Keeping things fresh</h3><p>Ask for new payments every ten seconds with the cursor of the newest known one. When the tab is hidden, stop. This is simple and enough for &quot;within ten seconds&quot;. A stream with SSE is worth it only if the shop has a screen on the wall on which each payment should appear at once.</p><h3>Test mode</h3><p>Payment systems have a test mode with invented money. A permanent, clearly visible bar must show it. The mode belongs into the address and into every cache key, so that a test payment can never appear among real ones.</p><h3>Numbers that differ</h3><p>The tile says 120 payments, the list 119. This happens if the tile is calculated from a copy that lags behind. Show the time of the calculation beside the number. A person who sees &quot;as of 14:02&quot; understands it, and one who sees two different numbers without a word loses trust in both.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>The interfaces, as you would write them on the board:</p><div class="codewalk"><div class="codebar"><span>Text</span><span class="what">interfaces</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="interfaces"><code>GET /api/payments?status=failed&amp;from=2026-12-01&amp;limit=50&amp;before=pay_9f2
+{
+  &quot;rows&quot;: [{
+    &quot;id&quot;: &quot;pay_9f1&quot;, &quot;createdAt&quot;: &quot;2026-12-28T08:31:07Z&quot;,
+    &quot;money&quot;: { &quot;amount&quot;: 129950, &quot;currency&quot;: &quot;INR&quot; },
+    &quot;status&quot;: &quot;succeeded&quot;, &quot;refunded&quot;: 0,
+    &quot;customer&quot;: &quot;Asha K.&quot;, &quot;card&quot;: &quot;Visa 4242&quot;,
+    &quot;actions&quot;: [&quot;refund&quot;]
+  }],
+  &quot;nextBefore&quot;: &quot;pay_8c0&quot;, &quot;hasMore&quot;: true
+}
+
+POST /api/payments/pay_9f1/refunds
+Idempotency-Key: a81f…
+{ &quot;amount&quot;: 50000, &quot;reason&quot;: &quot;damaged&quot; }
+201 the refund      409 already refunded      403 above your limit</code></pre>
+  <div class="walk-note"><p><b>Times are in UTC</b>, and the page shows them in the zone of the shop.</p><p><b><code>actions</code></b> comes from the server, so the page need not know the rules.</p><p><b>The cursor is an id</b> for the page. How the server finds the place is its own business.</p></div></div><div class="codewalk"><div class="codebar"><span>Text</span><span class="what">state on the page</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="state on the page"><code>URL             period, filters, search, sorting, open payment
+query cache     pages of payments, one payment, overview (stale after 10 s)
+component       which rows are ticked, open menus
+nowhere         full card numbers, passwords</code></pre>
+  <div class="walk-note"><p><b>No global store is needed.</b> Nearly everything is server data, and the rest is in the URL.</p></div></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Amounts as decimal numbers.</p><p><span class="right">Right</span> Whole numbers in the minor unit, with the currency.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Sums calculated from the loaded rows.</p><p><span class="right">Right</span> The server calculates them over all rows.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> A refund without an idempotency key.</p><p><span class="right">Right</span> One key per intention, the same for every try.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Hiding a button and calling it security.</p><p><span class="right">Right</span> The server checks each request.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Showing 0 when loading has failed.</p><p><span class="right">Right</span> A dash and the reason.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 45 seconds at a calm pace. Use your own words, not these.</p><p>“Correctness beats speed here: a wrong number or a double refund costs real money. So money is an integer in minor units with a currency, and all totals are computed on the server.”</p><p>“The table uses cursor pagination with server-side filters, all kept in the URL. New payments do not shift the rows, we announce them and load them on click.”</p><p>“A refund is not optimistic. It has a confirmation, an idempotency key per intent, and the state is refetched afterwards. The allowed actions come from the server.”</p><p>“Permissions are role based and enforced on the server for every request. The UI only reflects them, and every sensitive action goes into an audit log.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>How would you search by customer name?</summary><p>On the server with a search index, at least two letters, debounced, and with the filter &quot;this shop&quot;. The result is again a page with a cursor. I would not promise that a payment can be found in the first second after it was made.</p></details><details class="qa"><summary>How do you test the refund?</summary><p>Unit tests for formatting and states, component tests with an interrupted answer, and one end-to-end test in the test mode. I also test that the same key sent twice makes one refund.</p></details><details class="qa"><summary>How do you prevent two support people from refunding the same payment?</summary><p>The server locks the payment or checks a version number. The second one gets 409, and the page loads the new state and says who made the refund.</p></details><details class="qa"><summary>What would you measure?</summary><p>Time until the first row is visible, error rate per interface, how often &quot;state uncertain&quot; appears, and how many searches end without a result.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If one is wrong, that is normal. Go back to that step and read it once more.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> How do you store 1,299.50 rupees?</summary><h4>Answer</h4><p>As 129950 with the currency INR.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Why a cursor and not a page number?</summary><h4>Answer</h4><p>New rows would shift the pages.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> When is the idempotency key created?</summary><h4>Answer</h4><p>Once per intention, when the dialog opens.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which status for a payment of another shop?</summary><h4>Answer</h4><p>404.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What does a tile show if loading failed?</summary><h4>Answer</h4><p>A dash and the reason, never 0.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Where are filters stored?</summary><h4>Answer</h4><p>In the URL.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>Better no number than a wrong one.</li><li>Whole numbers for money.</li><li>The server counts, sorts and checks.</li><li>Actions with money: confirm, once, then load again.</li><li>The page shows rights, the server enforces them.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>29 December 2026</b>. If they have changed since, trust the pages:</p>
+    <ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/NumberFormat" target="_blank" rel="noopener noreferrer">MDN: Intl.NumberFormat</a></li><li><a href="https://docs.stripe.com/api/idempotent_requests" target="_blank" rel="noopener noreferrer">Stripe: Idempotent requests</a></li><li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html" target="_blank" rel="noopener noreferrer">OWASP: Authorization Cheat Sheet</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Related guides</b></p><ul><li><a href="../method/design-realtime-dashboard.html">Design a real-time dashboard with many live widgets</a> <span class="tag Hard">Hard</span></li><li><a href="../design/offset-vs-cursor-pagination.html">Offset vs cursor pagination, and which one a feed needs</a> <span class="tag Easy">Easy</span></li><li><a href="../machine/data-table.html">Data Table (sort, filter, paginate, select with indeterminate)</a> <span class="tag Hard">Hard</span></li><li><a href="../design/frontend-api-client.html">Design a frontend API client: timeouts, retries, errors and idempotency</a> <span class="tag Medium">Medium</span></li><li><a href="../i18n/intl-apis.html">The Intl APIs: formatting dates, numbers, plurals, lists and sorting correctly</a> <span class="tag Medium">Medium</span></li></ul>
+    <p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/system-design-interviews">System design interviews</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/design-payment-dashboard">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../method/design-product-page.html"><small>Previous</small>Design a product page for a shop: fast, findable and always right</a><a class="next" href="../method/design-delivery-tracking.html"><small>Next</small>Design a delivery tracking page with a live map</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>design-payment-dashboard</code>. Works offline.</p></footer></article></div></main>
+<script>
+(function(){
+  var fold=document.querySelector('.toc-fold');
+  if(fold&&matchMedia('(max-width: 64em)').matches){
+    fold.open=false;
+    fold.addEventListener('click',function(e){if(e.target.closest('a'))setTimeout(function(){fold.open=false;});});
+  }
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  // Schema 1 step-through diagrams (learn.js): Previous, Next and Restart.
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.stepper button[data-step]');
+    if(!b)return;
+    var fig=b.closest('.stepper'),frames=[].slice.call(fig.querySelectorAll('.frame'));
+    var by=Number(b.dataset.step),now=frames.findIndex(function(f){return !f.hidden;});
+    var next=by?Math.min(Math.max(0,now+by),frames.length-1):0;
+    frames.forEach(function(f,i){f.hidden=i!==next;});
+    var c=fig.querySelectorAll('[data-step]');
+    c[0].disabled=c[2].disabled=next===0;c[1].disabled=next===frames.length-1;
+    fig.querySelector('[aria-live]').textContent=frames[next].querySelector('p').textContent;
+    if(b.disabled)(by>0?c[0]:c[1]).focus();
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+// Browser runtime for schema-3 lessons, on top of guide-runtime.js. It is inlined only into their pages.
+(function () {
+  // Runs inside the frame, before the reader's code: prints console.log and errors on the page.
+  function hook() {
+    var out;
+    function show(v, deep, seen) {
+      seen = seen || [];
+      if (typeof v === 'string') return deep ? "'" + v + "'" : v;
+      if (typeof v === 'bigint') return v + 'n';
+      if (typeof v === 'function') return (/^class\b/.test(String(v)) ? '[class ' : '[function ') + (v.name || 'without a name') + ']';
+      if (Object.is(v, -0)) return '-0';
+      if (v === null || typeof v !== 'object') return String(v);
+      if (v instanceof Error) return v.name + ': ' + v.message;
+      if (v instanceof Promise) return 'Promise {}';
+      if (v instanceof Date) return v.toISOString();
+      if (v instanceof RegExp) return String(v);
+      if (v.nodeType) return v.outerHTML || String(v.textContent);
+      if (seen.indexOf(v) >= 0) return '[circular]';
+      seen = seen.concat([v]);
+      var inner = function (x) { return show(x, true, seen); }, name = v.constructor && v.constructor.name;
+      if (Array.isArray(v)) return '[' + v.map(inner).join(', ') + ']';
+      if (v instanceof Map) return 'Map {' + Array.from(v, function (e) { return inner(e[0]) + ' => ' + inner(e[1]); }).join(', ') + '}';
+      if (v instanceof Set) return 'Set {' + Array.from(v, inner).join(', ') + '}';
+      var body = Object.keys(v).map(function (k) { return k + ': ' + inner(v[k]); }).join(', ');
+      return (name && name !== 'Object' ? name + ' ' : '') + (body ? '{ ' + body + ' }' : '{}');
+    }
+    function print(text, bad) {
+      if (!out) { out = document.createElement('pre'); out.style.cssText = 'font:14px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0'; }
+      if (!out.parentNode) (document.body || document.documentElement).appendChild(out);
+      var line = document.createElement('div');
+      line.textContent = text; if (bad) line.style.color = '#b91c1c';
+      out.appendChild(line);
+    }
+    ['log', 'info', 'warn', 'error'].forEach(function (k) {
+      console[k] = function () { print(Array.prototype.map.call(arguments, function (v) { return show(v); }).join(' '), k === 'error'); };
+    });
+    addEventListener('error', function (e) { print(e.message, true); });
+    addEventListener('unhandledrejection', function (e) { print('Uncaught (in promise) ' + show(e.reason), true); });
+  }
+
+  // A small editor for lessons: change the code, see the result.
+  function play(root) {
+    if (root.classList.contains('is-ready')) return;
+    var code = root.querySelector('textarea'), frame = root.querySelector('iframe'), bar = root.querySelector('.play-buttons');
+    var first = code.value, solution = root.getAttribute('data-solution'), kind = root.getAttribute('data-play'), timer;
+    var base = '<base target="_blank"><style>@layer base{body{font:16px/1.5 system-ui,sans-serif;margin:12px;color:#111;background:#fff}}</style>';
+    var start = '<script>(' + hook + ')()<\/script>';
+    function page() {
+      if (kind === 'js') return '<!doctype html>' + base + '<body>' + start + '<script>' + code.value.replace(/<\/script/gi, '<\\/script') + '<\/script>';
+      // Without a doctype the browser would switch to its old layout rules.
+      return (/^\s*<!doctype/i.test(code.value) ? '' : '<!doctype html>') + (kind === 'run' ? start : '') + code.value + base;
+    }
+    function run() { frame.setAttribute('srcdoc', page()); }
+    function wait() { frame.setAttribute('srcdoc', base + '<p style="color:#555">Press Run.</p>'); }
+    function use(text) { code.value = text; if (kind === 'live') run(); else wait(); code.focus(); }
+    if (kind === 'live') code.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
+    Guide.put(bar, kind !== 'live' && Guide.el('button', { type: 'button', class: 'play-run', onclick: run }, 'Run'),
+      Guide.el('button', { type: 'button', onclick: function () { use(first); } }, 'Start again'),
+      solution && Guide.el('button', { type: 'button', onclick: function () { use(solution); } }, 'Show one solution'));
+    root.classList.add('is-ready');
+    if (kind === 'live') run(); else wait();
+  }
+  Guide.initPlays = function (scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-play]')).forEach(play);
+  };
+})();
+Guide.initSteppers(document);
+Guide.initPlays(document);
+
+</script>
+</body>
+</html>

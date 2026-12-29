@@ -25,7 +25,8 @@
       need: '`fetch` is a good basis, but it leaves four things to you: a time limit, clear errors, repeating, and the login. We build a thin layer around it, piece by piece.'
     },
     words: [
-      ['API client', 'One common function for all requests to the server.'], ['Timeout', 'The longest time you wait.'], ['ApiError', 'Our own error with a clear kind.'], ['Idempotent', 'Doing it twice has the same effect as once.'], ['Idempotency key', 'A number that shows: this is the same attempt.'], ['401', 'Not logged in, or the login has expired.'], ['Refresh', 'Renew the login without a password.'], ['Single flight', 'Many ask, but only one request runs.'], ['Request id', 'A number for finding a request in the logs.']
+      ['API client', 'One common function for all requests to the server.'], ['Timeout', 'The longest time you wait.'], ['ApiError', 'Our own error with a clear kind.'], ['Idempotent', 'Doing it twice has the same effect as once.'], ['Idempotency key', 'A number that shows: this is the same attempt.'], ['401', 'Not logged in, or the login has expired.'], ['Refresh', 'Renew the login without a password.'], ['Single flight', 'Many ask, but only one request runs.'], ['Request id', 'A number for finding a request in the logs.'],
+      ['Transient error', 'An error that passes by itself, such as a lost connection or a 503.']
     ],
     big: [
       { figure: 'layers' },
@@ -91,6 +92,10 @@
         ]
       }
     ],
+    after: [
+      'In the interview, these things have names of their own:',
+      { word: ['Transient error', 'An error that passes by itself, such as a lost connection or a 503.'] }
+    ],
     deeper: [
       { title: 'Check the answer', body: [
         'The type `Product` in TypeScript is only a promise. With a schema (for example Zod) the client can check at the border whether the answer really looks like this.'
@@ -124,8 +129,8 @@
       { wrong: 'The client shows red messages.', right: 'It throws an error with a kind, and the page decides.' }
     ],
     say: [
-      'fetch has no time limit, throws no error for a 500, and never repeats. So I build one thin client with three layers: repeating, login, and one attempt.',
-      'Every error becomes an ApiError with a kind that says what the user can do. I repeat only what passes by itself, and only if it is safe: reading, or a POST with an idempotency key from the form.',
+      'fetch has no time limit, throws no error for a 500, and never repeats. So I build one thin client with three layers: retries, authentication, and one attempt.',
+      'Every error becomes an ApiError with a kind that says what the user can do. I retry only transient errors, and only idempotent requests: a GET, or a POST with an idempotency key from the form.',
       'With a 401 all requests wait for one common renewal, then there is exactly one more attempt. The client stores nothing and shows nothing. For that there are TanStack Query and the page.'
     ],
     follow: [

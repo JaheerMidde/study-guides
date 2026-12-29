@@ -25,7 +25,8 @@
       need: 'Zustand is a small box outside React. Each component says **what** it wants to see from it. If it says "everything", it is called for everything. So most repairs are only: ask more exactly.'
     },
     words: [
-      ['Store', 'A box for state outside React.'], ['Zustand', 'A small library for such a store.'], ['Selector', 'The function that says what one needs.'], ['Object.is', 'The comparison: is it exactly the same?'], ['useShallow', 'Compares the first level of an object.'], ['getState', 'Read once, without listening.'], ['subscribe', 'Listen without rendering.'], ['Ref', 'A box in the component that causes no render.'], ['Frame', 'One picture on the screen, 60 per second.']
+      ['Store', 'A box for state outside React.'], ['Zustand', 'A small library for such a store.'], ['Selector', 'The function that says what one needs.'], ['Object.is', 'The comparison: is it exactly the same?'], ['useShallow', 'Compares the first level of an object.'], ['getState', 'Read once, without listening.'], ['subscribe', 'Listen without rendering.'], ['Ref', 'A box in the component that causes no render.'], ['Frame', 'One picture on the screen, 60 per second.'],
+      ['Atomic selector', 'A selector that returns exactly one value, such as `s => s.count`. The component then renders only when this value changes.']
     ],
     big: [
       { figure: 'ask' },
@@ -101,6 +102,10 @@
         ]
       }
     ],
+    after: [
+      'In the interview, these things have names of their own:',
+      { word: ['Atomic selector', 'A selector that returns exactly one value, such as `s => s.count`. The component then renders only when this value changes.'] }
+    ],
     deeper: [
       { title: 'And with Context?', body: [
         'Context has no selector: everybody who reads it is called with every change. That is the main reason why people take Zustand.'
@@ -136,7 +141,7 @@
     ],
     say: [
       'Zustand runs each selector with every change and compares the result with `Object.is`. So it depends on what a component asks for.',
-      'The two classics: reading the whole store, and a selector that builds a new object each time. In version 5 this can even end in an endless loop. Remedy: single selectors or `useShallow`.',
+      'The two classics: reading the whole store, and a selector that builds a new object each time. In version 5 this can even end in an endless loop. The fix: atomic selectors or `useShallow`.',
       'What I need only on a click I read with `getState`. What changes 60 times a second goes past React with `subscribe` and a ref.',
       'And I separate fast and slow into two stores and export only small hooks.'
     ],

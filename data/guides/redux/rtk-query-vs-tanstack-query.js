@@ -25,7 +25,8 @@
       need: 'The most important idea comes before both libraries: data from the server and data of your page are **two different things**.'
     },
     words: [
-      ['Server state', 'Data that belong to the server. You only have a copy.'], ['Client state', 'Data that belong only to your page.'], ['Cache', 'The place in which the copies are kept.'], ['Stale', 'Possibly out of date.'], ['Query', 'A question to the server that changes nothing.'], ['Mutation', 'A request that changes something on the server.'], ['Query key', 'The name of a question in TanStack Query.'], ['Tag', 'The label on an answer in RTK Query.'], ['Invalidate', 'Declaring a copy out of date, so that it is fetched again.'], ['staleTime', 'How long a copy is considered fresh.'], ['Endpoint', 'One described request in RTK Query.'], ['Optimistic', 'Showing the hoped-for result before the server answers.']
+      ['Server state', 'Data that belong to the server. You only have a copy.'], ['Client state', 'Data that belong only to your page.'], ['Cache', 'The place in which the copies are kept.'], ['Stale', 'Possibly out of date.'], ['Query', 'A question to the server that changes nothing.'], ['Mutation', 'A request that changes something on the server.'], ['Query key', 'The name of a question in TanStack Query.'], ['Tag', 'The label on an answer in RTK Query.'], ['Invalidate', 'Declaring a copy out of date, so that it is fetched again.'], ['staleTime', 'How long a copy is considered fresh.'], ['Endpoint', 'One described request in RTK Query.'], ['Optimistic', 'Showing the hoped-for result before the server answers.'],
+      ['Deduplicate', 'Several components ask for the same data at the same time, and only one request is sent.']
     ],
     big: [
       { figure: 'owner' },
@@ -123,6 +124,10 @@
         ]
       }
     ],
+    after: [
+      'In the interview, these things have names of their own:',
+      { word: ['Deduplicate', 'Several components ask for the same data at the same time, and only one request is sent.'] }
+    ],
     deeper: [
       { title: 'staleTime and gcTime', body: [
         '`staleTime`: how long a copy counts as fresh. `gcTime`: how long an **unused** copy is still kept. The first decides about asking again, the second about throwing away.'
@@ -158,7 +163,7 @@
     ],
     say: [
       'I first ask who owns the data. What belongs to the server I have only as a copy, and it gets old. For this I take a query library. What belongs to the page goes into useState or a small store.',
-      'Both share requests, show the copy first and tidy up. TanStack Query considers a copy out of date at once, and checks when a component appears and when somebody comes back to the tab. RTK Query keeps it until a tag declares it out of date.',
+      'Both deduplicate requests, show cached data first and remove unused entries. TanStack Query treats data as stale at once, and refetches when a component mounts and when somebody comes back to the tab. RTK Query keeps it until a tag declares it out of date.',
       'After a change I do not repair the list but invalidate it: by key in TanStack Query, by tag in RTK Query.',
       'If Redux Toolkit is there and stays, I take RTK Query. Otherwise TanStack Query. Never both.'
     ],

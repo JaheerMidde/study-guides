@@ -144,8 +144,8 @@
     ],
     say: [
       'After the first time, a component renders for three reasons: its own state changes, its parent renders, or a context or store that it reads changes. Changed props are not a reason of their own.',
-      'So a child without props renders too when the parent does. But a render is not a change of the page. React compares the result and changes only the differences.',
-      'React compares with Object.is. So it does not see it when I change an object or a list in place, a ref or a normal variable. When there are too many renders, I first move the state down or pass children, and only then use memo.'
+      'So a child without props renders too when the parent does. But a render is not a change of the DOM. React reconciles the result with the last one and commits only the differences.',
+      'React compares with Object.is. So it does not notice a mutation of an object or array, a ref or a normal variable. When there are too many renders, I first move the state down or pass children, and only then use memo.'
     ],
     follow: [
       ['Why does the `children` trick work?', 'React skips a part when it gets exactly the same element object as last time. The object was created by the component above, and this has not rendered.'],

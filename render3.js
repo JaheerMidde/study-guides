@@ -62,7 +62,7 @@ function sections3(g) {
   const s = [], prereqs = g.prereqs || [];
   const spoken = g.say.join(' ').split(/\s+/).length;
   s.push(['The question in plain English', `<div class="card question-box"><ol class="steps">${items(g.ask)}</ol></div>${g.build ? `
-    <h3>What you should build</h3><ul>${items(g.build.needs)}</ul><p>In an interview you have about ${esc(g.build.time)} for this. When you do it for the first time, take as long as you like.</p>${practiceBox(g)}` : ''}
+    ${g.build.kind === 'talk' ? `<h3>What this round asks of you</h3><ul>${items(g.build.needs)}</ul><p>The whole round takes about ${esc(g.build.time)}.</p>` : `<h3>What you should build</h3><ul>${items(g.build.needs)}</ul><p>In an interview you have about ${esc(g.build.time)} for this. When you do it for the first time, take as long as you like.</p>`}${practiceBox(g)}` : ''}
     <p>In everyday words: <em>${rich(quoteWrap(g.plain))}</em></p>
     <div class="callout callout-tip"><h4>Before you start</h4><p>${rich(g.start.know)}</p><p>${rich(g.start.need)}</p>${prereqs.length ? `<p>It helps to read ${prereqs.map(([id]) => guideLink(id).replace(/ <span.*$/, '')).join(' and ')} first.</p>` : ''}</div>`]);
   s.push(['Words you need first', `<p>Just read them once. You do not have to remember them, because each one comes back in the steps below.</p>

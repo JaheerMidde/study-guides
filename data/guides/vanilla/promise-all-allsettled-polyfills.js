@@ -141,7 +141,7 @@
       { wrong: 'Overwriting the built-in version.', right: 'Install only if it is missing.' }
     ],
     say: [
-      'I return a new promise. Each item gets a fixed place, and a counter tells me how many are still open. The last one resolves, the first error rejects.',
+      'I return a new promise. Each result is stored by index, and a counter holds the number of pending promises. The last one resolves, the first rejection rejects.',
       'I pay attention to three cases: normal values with Promise.resolve, the empty list, and that a result comes back in the order of the list, not of arrival.',
       'For allSettled both callbacks write an object with the status. As a real polyfill I would accept any iterable, use `this`, protect against double calls, and install it only if it is missing.'
     ],
@@ -217,7 +217,7 @@
       }
     ],
     prereqs: [['promise-combinators', 'what all four combinators do'], ['this-rules', 'how the call decides what `this` is'], ['array-flat-polyfill', 'a smaller polyfill']],
-    related: ['promise-combinators', 'promise-internals', 'concurrency-promise-pool', 'array-flat-polyfill', 'cancellation-abort-backpressure'],
+    related: ['promise-combinators', 'promise-internals', 'concurrency-promise-pool', 'array-flat-polyfill', 'cancellation-abort-backpressure', 'promise-any-race-polyfills'],
     staff: [
       'Derive polyfills from a written list of browsers, so that they disappear when the list gets shorter.',
       'A package exports a function and never changes `Promise`. Only the application may install something.',

@@ -26,7 +26,8 @@
       need: 'Two ideas make it easy. First: store only the **lowest** boxes, and calculate the rest. Second: a component may use **itself**.'
     },
     words: [
-      ['Tree', 'Data in which an entry can contain other entries.'], ['Node', 'One entry in the tree.'], ['Leaf', 'An entry without children.'], ['Parent', 'An entry with children.'], ['Recursion', 'A function or component calls itself.'], ['Indeterminate', 'The third look of a checkbox: a dash.'], ['Set', 'A collection without duplicates.'], ['Derived value', 'Calculated, not stored.'], ['Ref callback', 'A function that gets the DOM element after rendering.']
+      ['Tree', 'Data in which an entry can contain other entries.'], ['Node', 'One entry in the tree.'], ['Leaf', 'An entry without children.'], ['Parent', 'An entry with children.'], ['Recursion', 'A function or component calls itself.'], ['Indeterminate', 'The third look of a checkbox: a dash.'], ['Set', 'A collection without duplicates.'], ['Derived value', 'Calculated, not stored.'], ['Ref callback', 'A function that gets the DOM element after rendering.'],
+      ['Derived state', 'A value that is calculated from the stored one. Here: whether a parent is ticked.']
     ],
     big: [
       { figure: 'tree' },
@@ -95,6 +96,10 @@
         ]
       }
     ],
+    after: [
+      'In the interview, these things have names of their own:',
+      { word: ['Derived state', 'A value that is calculated from the stored one. Here: whether a parent is ticked.'] }
+    ],
     deeper: [
       { title: 'Large trees', body: [
         'With thousands of nodes, `leavesOf` is calculated very often, because every parent goes through everything below it. Then calculate all looks once from the bottom to the top and keep them in a `Map`.'
@@ -127,7 +132,7 @@
       { wrong: '`chosen.add(id)` and then `setChosen(chosen)`.', right: 'The same object: React draws nothing. Make a new `Set`.' }
     ],
     say: [
-      'I store only the ids of the chosen leaves in a Set. What a parent shows is calculated: none, all or some of the leaves below it. So parents and children can never contradict each other.',
+      'I store only the ids of the chosen leaves in a Set. What a parent shows is derived state: none, all or some of the leaves below it. So parents and children can never contradict each other.',
       'A click has one rule for all nodes: if everything below it is chosen, remove it all, otherwise add it all.',
       'The component draws itself again for the children, so every depth works. The dash is only a property, so I set it in a ref after each rendering. Empty folders are locked.'
     ],
@@ -201,7 +206,7 @@
       }
     ],
     prereqs: [['array-flat-polyfill', 'recursion with nested arrays'], ['controlled-vs-uncontrolled', 'checkboxes in React'], ['js-objects-arrays', 'copying objects']],
-    related: ['array-flat-polyfill', 'controlled-vs-uncontrolled', 'deep-clone-full', 'html-forms', 'accessibility-basics'],
+    related: ['array-flat-polyfill', 'controlled-vs-uncontrolled', 'deep-clone-full', 'html-forms', 'accessibility-basics', 'transfer-list'],
     staff: [
       'Write the meaning next to the box: these ones, or all of them, also new ones.',
       'For very large trees, load branches on demand and let the server count.',

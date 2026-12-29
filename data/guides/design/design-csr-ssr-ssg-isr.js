@@ -25,7 +25,8 @@
       need: 'All four abbreviations answer the same two questions: **where** is the HTML made, and **when**? Keep these two questions in mind.'
     },
     words: [
-      ['CSR', 'Client-side rendering: the browser makes the HTML.'], ['SSR', 'Server-side rendering: the server makes it at every visit.'], ['SSG', 'Static site generation: it is made once, at the build.'], ['ISR', 'Incremental static regeneration: made in advance and renewed now and then.'], ['Hydration', 'The browser connects finished HTML with the JavaScript.'], ['TTFB', 'The time until the first byte of the answer arrives.'], ['CDN', 'Servers all over the world that keep copies.'], ['Revalidate', 'To check or renew a stored copy.']
+      ['CSR', 'Client-side rendering: the browser makes the HTML.'], ['SSR', 'Server-side rendering: the server makes it at every visit.'], ['SSG', 'Static site generation: it is made once, at the build.'], ['ISR', 'Incremental static regeneration: made in advance and renewed now and then.'], ['Hydration', 'The browser connects finished HTML with the JavaScript.'], ['TTFB', 'The time until the first byte of the answer arrives.'], ['CDN', 'Servers all over the world that keep copies.'], ['Revalidate', 'To check or renew a stored copy.'],
+      ['Stale-while-revalidate', 'Serve the old copy at once, and fetch a new one in the background for the next visitor. ISR works in this way.']
     ],
     big: [
       { figure: 'where' },
@@ -97,6 +98,10 @@
         ]
       }
     ],
+    after: [
+      'In the interview, these things have names of their own:',
+      { word: ['Stale-while-revalidate', 'Serve the old copy at once, and fetch a new one in the background for the next visitor. ISR works in this way.'] }
+    ],
     deeper: [
       { title: 'Everything in one page', body: [
         'Today a page does not have to be only one kind. In Next.js with Cache Components, the frame is prepared at the build, and personal parts in `Suspense` arrive at the visit. This is called partial prerendering.'
@@ -127,8 +132,8 @@
     ],
     say: [
       'The question is where and when the HTML is made. CSR: in the browser. SSR: on the server at every visit. SSG: once at the build. ISR: stored, and renewed after some time.',
-      'In ISR, the first visitor after the time limit still gets the old page and starts the renewal. The next one gets the new one. With finished HTML the page is visible early, but usable only after hydration.',
-      'I decide for each page. About us is SSG, a product page ISR, search results SSR, and an account is personal, so SSR or CSR and never in a common cache.'
+      'ISR is stale-while-revalidate: the first visitor after the time limit still gets the stale page and starts the regeneration. The next one gets the new one. With finished HTML the page is visible early, but usable only after hydration.',
+      'I decide for each page. About us is SSG, a product page ISR, search results SSR, and an account is personal, so SSR or CSR and never in a shared cache.'
     ],
     follow: [
       ['How do you make the gap until the hydration smaller?', 'Less JavaScript: Server Components, code splitting, and no large libraries for small things.'],

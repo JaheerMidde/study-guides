@@ -148,7 +148,7 @@
     say: [
       '`Activity` hides a part, keeps its state and stops its effects. I use it for tabs with half-written inputs, and to prepare the next step.',
       '`useEffectEvent` is for values that an effect reads but that should not restart it. Test question: should it start anew if this changes?',
-      'The compiler inserts remembering while building. It relies on pure components, silently skips breaches, and does not see objects that change inside.',
+      'The compiler adds memoisation at build time. It relies on pure components, silently skips code that breaks the rules, and does not see mutated objects.',
       'I introduce it folder by folder: first the linter, then tests, then measure.'
     ],
     follow: [

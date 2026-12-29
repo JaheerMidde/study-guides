@@ -21,7 +21,7 @@
     ask: ['Why `<Tabs.List>`, `<Tabs.Trigger>` and `<Tabs.Panel>` instead of `<Tabs items={[…]} />`?', 'How do the parts share the active tab, even if there is a `<div>` in between?', 'How do you support **controlled** and **uncontrolled** use?', 'Which roles and keys make tabs **accessible**?'],
     plain: 'How do you build a component that others can arrange freely, without needing a new prop for each wish?',
     start: {
-      know: 'You know `useState`, `useContext`, and roughly what tabs are.',
+      know: 'You know `useState`, `useContext`, and roughly what tabs are. You have built tabs as one component. New here is an interface that others can put together themselves.',
       need: 'We first look at how the component should **be used**. Only then do we build it. Good library designers work like this too.'
     },
     words: [
@@ -230,7 +230,7 @@
       }
     ],
     prereqs: [['react-context-rerenders', 'sharing a value with parts below'], ['controlled-vs-uncontrolled', 'who holds the value'], ['tabs-widget', 'simple tabs with the keyboard']],
-    related: ['tabs-widget', 'controlled-vs-uncontrolled', 'component-api-design', 'design-system-component-library', 'react-19-2-activity-compiler'],
+    related: ['tabs-widget', 'controlled-vs-uncontrolled', 'component-api-design', 'design-system-component-library', 'react-19-2-activity-compiler', 'hoc-render-props'],
     staff: [
       'Compare building with adopting Radix or React Aria, and keep a wrapper of your own so that the choice can change.',
       'If each tab has an address of its own, it is navigation: use links with `aria-current`.',

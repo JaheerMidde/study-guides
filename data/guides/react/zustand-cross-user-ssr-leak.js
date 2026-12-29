@@ -137,7 +137,7 @@
     ],
     say: [
       'First I treat it as a data protection case: go back, empty the caches, keep the logs, inform those responsible.',
-      'The reason: a module runs once per process, and a server process answers everybody. A store at the top of the file is shared by all. `use client` does not change this.',
+      'The reason: module scope is evaluated once per process, and a server process answers everybody. A store in module scope is shared across requests. `use client` does not change this.',
       'The repair is a store per request: a factory, a provider that makes it with `useState`, and the store in the context.',
       'Then I look for relatives, such as query clients and caches without a user in the key, and write a test with two people that looks at the HTML.'
     ],

@@ -203,7 +203,7 @@
       }
     ],
     prereqs: [['html-forms', 'forms and the submit event'], ['refactor-form-usereducer', 'many fields in one object'], ['keyboard-navigation-focus', 'moving the focus']],
-    related: ['refactor-form-usereducer', 'react19-forms-actions', 'form-autosave-drafts-conflicts', 'html-forms', 'browser-storage-options'],
+    related: ['refactor-form-usereducer', 'react19-forms-actions', 'form-autosave-drafts-conflicts', 'html-forms', 'browser-storage-options', 'form-builder'],
     staff: [
       'Share the rules with the server, and treat the gate as a help and not as a protection.',
       'Save long drafts on the server with a version number and a date of deletion.',

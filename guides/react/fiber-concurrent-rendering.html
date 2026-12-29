@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>How React works inside: Fiber, lanes and concurrent rendering · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/fiber-concurrent-rendering">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><details class="toc-fold" open><summary>On this page</summary>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></details></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/react">React &amp; Performance</a></li><li aria-current="page">fiber-concurrent-rendering</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip">Guide 118 of 360</span><span class="tag chip id-chip">fiber-concurrent-rendering</span><span class="tag chip">About 14 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/fiber">fiber</a><a class="tag chip concept-chip" href="../../index.html#/tag/concurrent-rendering">concurrent rendering</a><a class="tag chip concept-chip" href="../../index.html#/tag/internals">internals</a></p>
+  <h1>How React works inside: Fiber, lanes and concurrent rendering</h1>
+  <p class="lede">After this guide you can explain what a fiber is, how React can pause a render, and why this leads to the rule that components must be pure.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What is a <b>fiber</b>, and what does it store?</li><li>What is the difference between the <b>render phase</b> and the <b>commit phase</b>?</li><li>How can React <b>pause</b> and go on later?</li><li>How does it know what is <b>urgent</b>?</li></ol></div>
+    <p>In everyday words: <em>“You type into a search field, and a list with ten thousand rows has to be calculated. In old versions of React the letters appeared late. Today they appear at once, although the list takes just as long. How does React do this, if JavaScript can only do one thing at a time?”</em></p>
+    <div class="callout callout-tip"><h4>Before you start</h4><p>You know render and commit, reconciliation, the event loop, and <code>useTransition</code>.</p><p>You do not need this to build pages. But it explains many rules that otherwise look arbitrary, and it is a popular question for senior roles. We build a tiny version of it, so that the words become concrete.</p><p>It helps to read <a href="../react/virtual-dom-reconciliation-keys.html">Virtual DOM, reconciliation and why list keys matter</a> and <a href="../modern-react/use-transition-deferred.html">useTransition and useDeferredValue: keeping typing responsive</a> and <a href="../react/rules-of-hooks.html">What are the rules of hooks, and why?</a> and <a href="../js/event-loop.html">What is the event loop?</a> and <a href="../rapid/output-react.html">Output questions 6: React renders, state and effects (12 snippets)</a> first.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Just read them once. You do not have to remember them, because each one comes back in the steps below.</p>
+    <dl class="words glossary"><div><dt>Reconciliation</dt><dd>React compares the new elements with the last ones and finds out what has to change.</dd></div><div><dt>Fiber</dt><dd>An object that stands for one component or element, with its state, its effects and links to its neighbours.</dd></div><div><dt>Unit of work</dt><dd>One fiber: the smallest piece that React works on without a break.</dd></div><div><dt>Render phase</dt><dd>React calls components and builds the new tree of fibers. Nothing on the page changes. It can be interrupted.</dd></div><div><dt>Commit phase</dt><dd>React changes the DOM and runs effects. It cannot be interrupted.</dd></div><div><dt>Work-in-progress tree</dt><dd>The new tree that React is building, next to the current one.</dd></div><div><dt>Yielding</dt><dd>Giving control back to the browser for a moment, so that it can handle input and paint.</dd></div><div><dt>Lane</dt><dd>The priority of an update, stored as one bit in a number.</dd></div><div><dt>Tearing</dt><dd>Two parts of the page show different versions of the same value.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><p>Until React 15, a render was one long recursion. Once started, it had to run to the end, because the call stack cannot be put aside. React 16 replaced the recursion by a loop over objects. That is Fiber.</p><figure class="diagram" id="fig-fiber-concurrent-rendering-tree"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Fibers are linked like this"><svg class="dg dg-fit" viewBox="0 0 360 190" role="img" aria-labelledby="fiber-concurrent-rendering-tree-t fiber-concurrent-rendering-tree-d" preserveAspectRatio="xMidYMid meet">
+  <title id="fiber-concurrent-rendering-tree-t">Fibers are linked like this</title><desc id="fiber-concurrent-rendering-tree-d">App has child Search. Search has sibling List. List has child Row 1, sibling Row 2. Return arrows go up.</desc><rect class="f-blue" x="20" y="6" width="90" height="38" rx="8"/><text class="d-bold d-mid" x="65" y="30">App</text><path class="d-arrow" d="M65 46 V72"/><text class="d-dim d-small d-mid" x="92" y="64">child</text><rect class="f-green" x="20" y="76" width="90" height="38" rx="8"/><text class="d-bold d-mid" x="65" y="100">Search</text><path class="d-arrow" d="M112 95 H176"/><text class="d-dim d-small d-mid" x="144" y="88">sibling</text><rect class="f-green" x="180" y="76" width="90" height="38" rx="8"/><text class="d-bold d-mid" x="225" y="100">List</text><path class="d-arrow" d="M196 74 L112 34"/><text class="d-dim d-small d-mid" x="178" y="44">return</text><path class="d-arrow" d="M225 116 V142"/><text class="d-dim d-small d-mid" x="252" y="134">child</text><rect class="f-yellow" x="150" y="146" width="90" height="38" rx="8"/><text class="d-bold d-mid" x="195" y="170">Row 1</text><path class="d-arrow" d="M242 165 H262"/><rect class="f-yellow" x="266" y="146" width="90" height="38" rx="8"/><text class="d-bold d-mid" x="311" y="170">Row 2</text></svg></div>
+  <figcaption>Each fiber knows only its first child, its next sibling and its parent. That is enough to visit all.</figcaption></figure><h4>Two phases</h4><div class="scroll" tabindex="0" role="region" aria-label="Two phases"><table>
+  <thead><tr><th scope="col"></th><th scope="col">Render phase</th><th scope="col">Commit phase</th></tr></thead>
+  <tbody><tr><th scope="row">What happens</th><td>components are called, trees are compared</td><td>DOM changes, refs, layout effects</td></tr><tr><th scope="row">Can it be interrupted?</th><td>yes</td><td>no</td></tr><tr><th scope="row">Can it be repeated or thrown away?</th><td>yes</td><td>no</td></tr><tr><th scope="row">What is allowed?</th><td>only calculating</td><td>side effects</td></tr></tbody></table></div>
+  </section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><h3>Step 1: The problem with recursion</h3><div class="new-word"><p><b>Reconciliation:</b> For a large tree, comparing everything can take 100 ms or more.</p></div><p>While JavaScript runs, the browser can neither react to a key nor paint. At 60 pictures per second there are about 16 ms for each one. A recursion of 100 ms therefore swallows six pictures.</p><div class="play" data-play="js" id="play-fiber-concurrent-rendering-rec">
+  <h3>Try it: a render as a recursion</h3><p>Where in this code could you stop after 5 ms and go on later at the same place?</p>
+  <label for="play-fiber-concurrent-rendering-rec-code">Your code</label>
+  <textarea id="play-fiber-concurrent-rendering-rec-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="10">const tree = { name: 'App', children: [
+  { name: 'Search', children: [] },
+  { name: 'List', children: [{ name: 'Row 1', children: [] }, { name: 'Row 2', children: [] }] }
+] };
+function render(node, depth = 0) {
+  console.log('  '.repeat(depth) + node.name);
+  node.children.forEach(child =&gt; render(child, depth + 1));
+}
+render(tree);</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-fiber-concurrent-rendering-rec-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-fiber-concurrent-rendering-rec-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Your answer?</p><details class="qa"><summary>Show the answer</summary><p>Nowhere. The information &quot;where am I, and what comes next?&quot; lies on the call stack of the engine. If the function returns, this information is gone. To pause, React has to keep it in its own objects.</p></details></div><h3>Step 2: A fiber</h3><div class="new-word"><p><b>Fiber:</b> One JavaScript object per component and per element. It has three links instead of a list of children.</p></div><div class="lines-box"><p class="lines-title">The most important fields</p><dl class="by-line"><div><dt><code><span class="k">type</span></code></dt><dd>The component function, or a tag such as &quot;div&quot;.</dd></div><div><dt><code>stateNode</code></dt><dd>The DOM node, or the instance of a class.</dd></div><div><dt><code>child</code></dt><dd>The <b>first</b> child.</dd></div><div><dt><code>sibling</code></dt><dd>The next one on the same level.</dd></div><div><dt><code><span class="k">return</span></code></dt><dd>The parent. To this one React <b>returns</b> when a branch is finished.</dd></div><div><dt><code>memoizedState</code></dt><dd>The hooks of this component, as a linked list in the order of their calls.</dd></div><div><dt><code>alternate</code></dt><dd>The same fiber in the other tree.</dd></div><div><dt><code>lanes, flags</code></dt><dd>What is waiting to be done, and what has to be changed in the DOM.</dd></div></dl></div><div class="think"><p><b>Stop and think.</b> The hooks are a linked list without names. Which rule follows from this?</p><details class="qa"><summary>Show the answer</summary><p>Hooks must be called in the same order in every render. React only knows &quot;the first hook, the second hook&quot;. If one stands in an <code>if</code> and is skipped, all following ones get the state of their neighbour.</p></details></div><h3>Step 3: The walk as a loop</h3><div class="new-word"><p><b>Unit of work:</b> React handles one fiber, and then asks for the next one: first the child, otherwise the sibling, otherwise go up until there is a sibling.</p></div><div class="play" data-play="js" id="play-fiber-concurrent-rendering-loop">
+  <h3>Try it: a loop instead of a recursion</h3><p>Let the loop stop after three fibers, and call it again. Does it go on at the right place?</p>
+  <label for="play-fiber-concurrent-rendering-loop-code">Your code</label>
+  <textarea id="play-fiber-concurrent-rendering-loop-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="21">const fiber = (name, ...children) =&gt; {
+  const f = { name, child: children[0] ?? null, sibling: null, return: null };
+  children.forEach((c, i) =&gt; { c.return = f; c.sibling = children[i + 1] ?? null; });
+  return f;
+};
+const root = fiber('App', fiber('Search'), fiber('List', fiber('Row 1'), fiber('Row 2')));
+
+function next(f) {
+  if (f.child) return f.child;               // down
+  while (f) {
+    if (f.sibling) return f.sibling;         // to the side
+    f = f.return;                            // up
+  }
+  return null;                               // finished
+}
+let work = root;
+while (work) {
+  console.log(work.name);
+  work = next(work);
+}</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-fiber-concurrent-rendering-loop-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-fiber-concurrent-rendering-loop-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="svg-stepper" data-stepper id="stepper-fiber-concurrent-rendering-walk">
+  <div class="stepper-head"><b>Work, pause, go on</b> <span class="stepper-count">5 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: Work, pause, go on"><svg class="dg dg-fit" viewBox="0 0 360 130" role="img" aria-labelledby="fiber-concurrent-rendering-walk-t fiber-concurrent-rendering-walk-d" preserveAspectRatio="xMidYMid meet">
+  <title id="fiber-concurrent-rendering-walk-t">Work, pause, go on</title><desc id="fiber-concurrent-rendering-walk-d">App, Search, List are done; pause for a key press; Row 1, Row 2; commit.</desc><g class="step-frame" data-caption="React begins with App."><rect class="f-green" x="4" y="20" width="66" height="40" rx="8"/><text class="d-bold d-mid" x="37" y="45">App</text><rect class="f-grey" x="75" y="20" width="66" height="40" rx="8"/><text class="d-bold d-mid" x="108" y="45">Search</text><rect class="f-grey" x="146" y="20" width="66" height="40" rx="8"/><text class="d-bold d-mid" x="179" y="45">List</text><rect class="f-grey" x="217" y="20" width="66" height="40" rx="8"/><text class="d-bold d-mid" x="250" y="45">Row 1</text><rect class="f-grey" x="288" y="20" width="66" height="40" rx="8"/><text class="d-bold d-mid" x="321" y="45">Row 2</text></g><g class="step-frame" data-caption="It goes to the child Search, then to its sibling List."><rect class="f-green" x="4" y="20" width="66" height="40" rx="8"/><text class="d-bold d-mid" x="37" y="45">App</text><rect class="f-green" x="75" y="20" width="66" height="40" rx="8"/><text class="d-bold d-mid" x="108" y="45">Search</text><rect class="f-green" x="146" y="20" width="66" height="40" rx="8"/><text class="d-bold d-mid" x="179" y="45">List</text><rect class="f-grey" x="217" y="20" width="66" height="40" rx="8"/><text class="d-bold d-mid" x="250" y="45">Row 1</text><rect class="f-grey" x="288" y="20" width="66" height="40" rx="8"/><text class="d-bold d-mid" x="321" y="45">Row 2</text></g><g class="step-frame" data-caption="The 5 ms are over. The variable work points to Row 1. The browser handles a key press and paints."><rect class="f-green" x="4" y="20" width="66" height="40" rx="8"/><text class="d-bold d-mid" x="37" y="45">App</text><rect class="f-green" x="75" y="20" width="66" height="40" rx="8"/><text class="d-bold d-mid" x="108" y="45">Search</text><rect class="f-green" x="146" y="20" width="66" height="40" rx="8"/><text class="d-bold d-mid" x="179" y="45">List</text><rect class="f-grey" x="217" y="20" width="66" height="40" rx="8"/><text class="d-bold d-mid" x="250" y="45">Row 1</text><rect class="f-grey" x="288" y="20" width="66" height="40" rx="8"/><text class="d-bold d-mid" x="321" y="45">Row 2</text><rect class="f-purple" x="110" y="80" width="140" height="40" rx="8"/><text class="d-bold d-mid" x="180" y="105">key press</text></g><g class="step-frame" data-caption="In the next task, the loop goes on with Row 1 and Row 2."><rect class="f-green" x="4" y="20" width="66" height="40" rx="8"/><text class="d-bold d-mid" x="37" y="45">App</text><rect class="f-green" x="75" y="20" width="66" height="40" rx="8"/><text class="d-bold d-mid" x="108" y="45">Search</text><rect class="f-green" x="146" y="20" width="66" height="40" rx="8"/><text class="d-bold d-mid" x="179" y="45">List</text><rect class="f-green" x="217" y="20" width="66" height="40" rx="8"/><text class="d-bold d-mid" x="250" y="45">Row 1</text><rect class="f-green" x="288" y="20" width="66" height="40" rx="8"/><text class="d-bold d-mid" x="321" y="45">Row 2</text></g><g class="step-frame is-last" data-caption="All fibers are finished. Now React changes the DOM in one go."><rect class="f-green" x="4" y="20" width="66" height="40" rx="8"/><text class="d-bold d-mid" x="37" y="45">App</text><rect class="f-green" x="75" y="20" width="66" height="40" rx="8"/><text class="d-bold d-mid" x="108" y="45">Search</text><rect class="f-green" x="146" y="20" width="66" height="40" rx="8"/><text class="d-bold d-mid" x="179" y="45">List</text><rect class="f-green" x="217" y="20" width="66" height="40" rx="8"/><text class="d-bold d-mid" x="250" y="45">Row 1</text><rect class="f-green" x="288" y="20" width="66" height="40" rx="8"/><text class="d-bold d-mid" x="321" y="45">Row 2</text><rect class="f-yellow" x="110" y="80" width="140" height="40" rx="8"/><text class="d-bold d-mid" x="180" y="105">commit</text></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>React begins with App.</li><li>It goes to the child Search, then to its sibling List.</li><li>The 5 ms are over. The variable work points to Row 1. The browser handles a key press and paints.</li><li>In the next task, the loop goes on with Row 1 and Row 2.</li><li>All fibers are finished. Now React changes the DOM in one go.</li></ol>
+  <div class="stepper-controls"></div></div><div class="think"><p><b>Stop and think.</b> What is the decisive difference to the recursion?</p><details class="qa"><summary>Show the answer</summary><p>The whole progress is in <b>one variable</b>: <code>work</code>. React can leave the loop at any time, let the browser do something, and call the loop again later. It goes on with exactly this fiber.</p></details></div><h3>Step 4: Pausing</h3><div class="new-word"><p><b>Yielding:</b> React works for about 5 ms, then it looks at the clock. If the time is over, it queues a new task and gives control back.</p></div><div class="play" data-play="js" id="play-fiber-concurrent-rendering-yield">
+  <h3>Try it: a render with breaks</h3><p>Set <code>SLICE</code> to 1000. When does the key press get its turn?</p>
+  <label for="play-fiber-concurrent-rendering-yield-code">Your code</label>
+  <textarea id="play-fiber-concurrent-rendering-yield-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="13">const SLICE = 20;
+let work = 12;                                  // twelve fibers, 10 ms each
+const busy = ms =&gt; { const end = performance.now() + ms; while (performance.now() &lt; end); };
+
+function loop() {
+  const start = performance.now();
+  while (work &gt; 0 &amp;&amp; performance.now() - start &lt; SLICE) { busy(10); work--; }
+  if (work &gt; 0) setTimeout(loop);               // a new task: the browser gets its turn
+  else console.log('list is finished');
+}
+loop();
+setTimeout(() =&gt; console.log('key press handled, fibers left:', work &gt; 0 ? 'some' : 'none'));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-fiber-concurrent-rendering-yield-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-fiber-concurrent-rendering-yield-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Does the list appear earlier because of the breaks?</p><details class="qa"><summary>Show the answer</summary><p>No, even a little later. The total work stays the same. What improves is the time until the page reacts to the person. Concurrent rendering makes nothing faster. It decides what has to wait.</p></details></div><h3>Step 5: Two trees</h3><div class="new-word"><p><b>Work-in-progress tree:</b> React never changes the tree that belongs to the page. It builds a second one, and links each pair of fibers with <code>alternate</code>.</p></div><div class="new-word"><p><b>Render phase:</b> So a half-finished render harms nobody. React can drop it and begin again with newer state.</p></div><div class="new-word"><p><b>Commit phase:</b> When the new tree is complete, React changes the DOM in one go and makes the new tree the current one. This is one assignment: <code>root.current = finishedWork</code>.</p></div><div class="think"><p><b>Stop and think.</b> Which rule for components follows from &quot;a render can be thrown away and repeated&quot;?</p><details class="qa"><summary>Show the answer</summary><p>Components must be <b>pure</b>: the same props and state give the same result, and nothing outside is changed while rendering. A request or a counter in the function body could run twice, or for a render that never appears. Side effects belong in handlers and effects.</p></details></div><h3>Step 6: Lanes: what is urgent?</h3><div class="new-word"><p><b>Lane:</b> Each update gets a priority. React keeps them as bits in one number, so many updates can be compared with a single <code>&amp;</code>.</p></div><h4>From urgent to patient</h4><div class="scroll" tabindex="0" role="region" aria-label="From urgent to patient"><table>
+  <thead><tr><th scope="col">Lane</th><th scope="col">Comes from</th></tr></thead>
+  <tbody><tr><th scope="row">Sync</th><td>click, key press, <code>flushSync</code></td></tr><tr><th scope="row">Continuous input</th><td>scrolling, moving the mouse</td></tr><tr><th scope="row">Default</th><td>timers, network answers</td></tr><tr><th scope="row">Transition</th><td><code>startTransition</code>, <code>useDeferredValue</code></td></tr><tr><th scope="row">Idle</th><td>preparing hidden content</td></tr></tbody></table></div>
+  <div class="play" data-play="js" id="play-fiber-concurrent-rendering-lanes">
+  <h3>Try it: priorities as bits</h3><p>Add a lane <code>Idle = 0b10000</code>. Does the choice still work?</p>
+  <label for="play-fiber-concurrent-rendering-lanes-code">Your code</label>
+  <textarea id="play-fiber-concurrent-rendering-lanes-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="13">const Sync = 0b0001, Default = 0b0100, Transition = 0b1000;
+let waiting = 0;
+const schedule = lane =&gt; { waiting |= lane; };
+const mostUrgent = () =&gt; waiting &amp; -waiting;           // the lowest bit that is set
+
+schedule(Transition);
+schedule(Sync);
+while (waiting) {
+  const lane = mostUrgent();
+  console.log(lane === Sync ? 'render the input' : 'render the list');
+  waiting &amp;= ~lane;
+}</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-fiber-concurrent-rendering-lanes-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-fiber-concurrent-rendering-lanes-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="new-word"><p><b>Tearing:</b> During a pause, a store outside of React can change. Components rendered before the pause show the old value, later ones the new one.</p></div><div class="think"><p><b>Stop and think.</b> React is rendering the list as a transition, and the person types another letter. What happens?</p><details class="qa"><summary>Show the answer</summary><p>The letter is a sync update. React stops working on the list, renders and commits the input, and then starts the list anew with the newest text. The half-finished list was never shown.</p></details></div><div class="demo" id="demo-fiber-concurrent-rendering-1">
+  <div class="demo-head"><h3>Urgent and patient work</h3><p>The list needs 1 second of work in total. Press the letter button while it is being calculated.</p></div>
+  <style>.fb-p{width:100%}</style><div class="demo-controls"><label>Mode <select class="fb-m"><option value="0">one long render</option><option value="1">with breaks</option></select></label><button type="button" class="fb-g">Calculate the list</button><button type="button" class="fb-k">Type a letter</button></div><div class="demo-stage"><p>Text: <b class="fb-t"></b></p><progress class="fb-p" max="100" value="0" aria-label="List"></progress></div><p class="demo-readout fb-r" aria-live="polite">Press "Calculate the list", and then type at once.</p>
+  <p class="demo-nojs static-note">This demo needs JavaScript. Everything else on the page works without it.</p>
+  <p class="demo-read muted">With breaks, the list needs at least as long. But each letter waits only some milliseconds.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper</h2><p>You can skip this part the first time. Come back when the steps above feel easy.</p>
+    <h3>Tearing and external stores</h3><p>An example: the header shows 3 items from the store, a pause follows, somebody adds an item, and the list below shows 4.</p><p>State inside React is safe, because each render works with a fixed version. For stores outside there is <code>useSyncExternalStore</code>. If the value changes during a render, React repeats this render without breaks. Redux and Zustand use it.</p><h3>Why the commit is not interrupted</h3><p>If React paused in the middle of changing the DOM, the browser could paint a page that is half old and half new. So the commit runs to its end. It is usually short, because only real changes are carried out. A commit that inserts thousands of rows is still slow, and only rendering fewer rows helps.</p><h3>What Suspense has to do with it</h3><p>If a component is not ready, it throws a promise, or calls <code>use(promise)</code>. React stops at this fiber, goes up to the next <code>Suspense</code> boundary and renders its fallback. When the promise is fulfilled, React schedules a new render of this part. Without separate fibers, it would have to begin at the top.</p><h3>The React Compiler</h3><p>The compiler does not change Fiber. It adds caches to your components at build time, so that unchanged parts return the same elements. For React, the same element means: nothing to do here. So it skips whole branches. The compiler relies on pure components even more than concurrent rendering does.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>The heart of a small React: one loop that can be interrupted, and a commit at the end.</p><div class="codewalk"><div class="codebar"><span>JavaScript</span><span class="what">mini-scheduler.js</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="mini-scheduler.js"><code><span class="k">let</span> nextUnit = <span class="n">null</span>;
+<span class="k">let</span> root = <span class="n">null</span>;
+<span class="k">let</span> changes = [];
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">scheduleRender</span>(fiberRoot) {
+  root = fiberRoot;
+  nextUnit = fiberRoot;                 <span class="c">// drops an unfinished render</span>
+  changes = [];
+  <span class="f">queueTask</span>();
+}
+
+<span class="k">function</span> <span class="f">workLoop</span>() {
+  <span class="k">const</span> deadline = performance.<span class="f">now</span>() + <span class="n">5</span>;
+  <span class="k">while</span> (nextUnit &amp;&amp; performance.<span class="f">now</span>() &lt; deadline) {
+    nextUnit = <span class="f">performUnit</span>(nextUnit);
+  }
+  <span class="k">if</span> (nextUnit) <span class="f">queueTask</span>();            <span class="c">// not finished: go on in a new task</span>
+  <span class="k">else</span> <span class="f">commit</span>();
+}
+
+<span class="k">function</span> <span class="f">performUnit</span>(fiber) {
+  <span class="k">const</span> change = fiber.<span class="f">render</span>();        <span class="c">// must be pure: it may run again</span>
+  <span class="k">if</span> (change) changes.<span class="f">push</span>(change);
+  <span class="k">if</span> (fiber.child) <span class="k">return</span> fiber.child;
+  <span class="k">for</span> (<span class="k">let</span> f = fiber; f; f = f.<span class="k">return</span>) <span class="k">if</span> (f.sibling) <span class="k">return</span> f.sibling;
+  <span class="k">return</span> <span class="n">null</span>;
+}
+
+<span class="k">function</span> <span class="f">commit</span>() {
+  changes.<span class="f">forEach</span>(apply =&gt; <span class="f">apply</span>());    <span class="c">// all DOM changes without a break</span>
+  root.onCommit?.();
+}
+
+<span class="k">const</span> channel = <span class="k">new</span> <span class="f">MessageChannel</span>();
+channel.port1.onmessage = workLoop;
+<span class="k">const</span> queueTask = () =&gt; channel.port2.<span class="f">postMessage</span>(<span class="n">null</span>);</code></pre>
+  <div class="walk-note"><p><b><code>scheduleRender</code></b> simply overwrites <code>nextUnit</code>. That is how an unfinished render is dropped.</p><p><b><code>changes</code></b> collects the DOM changes. During the render phase, nothing touches the page.</p><p><b><code>MessageChannel</code></b> and not <code>setTimeout</code>: browsers slow down nested timers to 4 ms, but not messages. React uses the same trick.</p><p><b>The real React</b> keeps the priorities, two trees and much more. But the loop looks like this.</p></div></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> &quot;The virtual DOM makes React faster than the DOM.&quot;</p><p><span class="right">Right</span> It lets you describe the page and changes only what differs. Direct changes to the DOM are never slower.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> &quot;Concurrent rendering uses several threads.&quot;</p><p><span class="right">Right</span> It is one thread that takes breaks and changes the order of the work.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> &quot;With <code>startTransition</code> the calculation is quicker.&quot;</p><p><span class="right">Right</span> It takes as long as before. The input is just not blocked.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> A side effect in the function body of a component.</p><p><span class="right">Right</span> A render may run several times or be dropped. Use a handler or an effect.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 55 seconds at a calm pace. Use your own words, not these.</p><p>“A fiber is an object per component instance. It holds the type, the hooks as a linked list, and pointers to its first child, its sibling and its parent. With these pointers, React walks the tree in a loop instead of a recursion, so it can stop after any fiber.”</p><p>“Work has two phases. The render phase calls components and builds a work-in-progress tree. It can be interrupted, repeated or discarded. The commit phase applies all DOM changes synchronously.”</p><p>“Every update has a lane, that is its priority. A key press interrupts a transition, is rendered and committed first, and the transition starts again with the latest state.”</p><p>“The consequence for my code is that rendering must be pure. And the trade-off is that the total work does not get smaller, only the page stays responsive.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>What is the difference between Fiber and the virtual DOM?</summary><p>The virtual DOM is the tree of elements that my components return: a description, created anew in each render. Fibers are React’s own working objects. They live as long as the component and hold its state.</p></details><details class="qa"><summary>How does reconciliation decide whether to keep a component?</summary><p>By type and position, or by <code>key</code> in a list. If the type is the same, the fiber is reused with its state. If not, the whole branch is removed and created anew.</p></details><details class="qa"><summary>When is a normal <code>setState</code> rendered with breaks?</summary><p>Only if it is a transition or belongs to <code>useDeferredValue</code>. All other updates, from a click, a timer or a network answer, are rendered without a break. So I have to mark the slow part myself with <code>startTransition</code>.</p></details><details class="qa"><summary>How would you find out what blocks the page?</summary><p>With the Performance panel I look for long tasks, and with the React Profiler for the components that take the time. Then I render less: smaller lists, state further down, memoised parts. A transition is the last step, not the first.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If one is wrong, that is normal. Go back to that step and read it once more.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Which three links does a fiber have?</summary><h4>Answer</h4><p><code>child</code>, <code>sibling</code> and <code>return</code>.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Which phase can be interrupted?</summary><h4>Answer</h4><p>The render phase.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Why must hooks be called in the same order?</summary><h4>Answer</h4><p>They are stored as a list without names.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What does a lane express?</summary><h4>Answer</h4><p>The priority of an update.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What happens to a transition when a key is pressed?</summary><h4>Answer</h4><p>It is interrupted, and later started again with the newest state.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Which hook protects against tearing?</summary><h4>Answer</h4><p><code>useSyncExternalStore</code>.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>Fiber: a loop over objects instead of a recursion.</li><li>Render can be dropped, commit cannot.</li><li>Two trees: one on the page, one in progress.</li><li>Lanes decide the order.</li><li>Therefore: components are pure.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>29 December 2026</b>. If they have changed since, trust the pages:</p>
+    <ul><li><a href="https://github.com/acdlite/react-fiber-architecture" target="_blank" rel="noopener noreferrer">React Fiber architecture, by Andrew Clark</a></li><li><a href="https://react.dev/learn/render-and-commit" target="_blank" rel="noopener noreferrer">React: Render and commit</a></li><li><a href="https://react.dev/learn/keeping-components-pure" target="_blank" rel="noopener noreferrer">React: Keeping components pure</a></li><li><a href="https://react.dev/blog/2022/03/29/react-v18" target="_blank" rel="noopener noreferrer">React 18: What is concurrent React?</a></li><li><a href="https://react.dev/reference/react/useSyncExternalStore" target="_blank" rel="noopener noreferrer">React: useSyncExternalStore</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Related guides</b></p><ul><li><a href="../vanilla/lightweight-virtual-dom.html">Lightweight Virtual DOM with Keyed Diffing</a> <span class="tag Hard">Hard</span></li><li><a href="../modern-react/use-transition-deferred.html">useTransition and useDeferredValue: keeping typing responsive</a> <span class="tag Medium">Medium</span></li><li><a href="../react/virtual-dom-reconciliation-keys.html">Virtual DOM, reconciliation and why list keys matter</a> <span class="tag Easy">Easy</span></li><li><a href="../react/inp-5000-filter-optimization.html">Bring INP on a 5,000-product filter from 620 ms to under 200 ms</a> <span class="tag Hard">Hard</span></li><li><a href="../modern-react/react-19-2-activity-compiler.html">Activity, useEffectEvent and the React Compiler: what changed in React 19.2</a> <span class="tag Hard">Hard</span></li><li><a href="../rapid/output-react.html">Output questions 6: React renders, state and effects (12 snippets)</a> <span class="tag Hard">Hard</span></li></ul>
+    <p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/react-fundamentals-and-hooks">React fundamentals and hooks</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/fiber-concurrent-rendering">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../modern-react/use-transition-deferred.html"><small>Previous</small>useTransition and useDeferredValue: keeping typing responsive</a><a class="next" href="../modern-react/use-hook-suspense.html"><small>Next</small>The use() hook, Suspense data fetching and streaming</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>fiber-concurrent-rendering</code>. Works offline.</p></footer></article></div></main>
+<script>
+(function(){
+  var fold=document.querySelector('.toc-fold');
+  if(fold&&matchMedia('(max-width: 64em)').matches){
+    fold.open=false;
+    fold.addEventListener('click',function(e){if(e.target.closest('a'))setTimeout(function(){fold.open=false;});});
+  }
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  // Schema 1 step-through diagrams (learn.js): Previous, Next and Restart.
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.stepper button[data-step]');
+    if(!b)return;
+    var fig=b.closest('.stepper'),frames=[].slice.call(fig.querySelectorAll('.frame'));
+    var by=Number(b.dataset.step),now=frames.findIndex(function(f){return !f.hidden;});
+    var next=by?Math.min(Math.max(0,now+by),frames.length-1):0;
+    frames.forEach(function(f,i){f.hidden=i!==next;});
+    var c=fig.querySelectorAll('[data-step]');
+    c[0].disabled=c[2].disabled=next===0;c[1].disabled=next===frames.length-1;
+    fig.querySelector('[aria-live]').textContent=frames[next].querySelector('p').textContent;
+    if(b.disabled)(by>0?c[0]:c[1]).focus();
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+// Browser runtime for schema-3 lessons, on top of guide-runtime.js. It is inlined only into their pages.
+(function () {
+  // Runs inside the frame, before the reader's code: prints console.log and errors on the page.
+  function hook() {
+    var out;
+    function show(v, deep, seen) {
+      seen = seen || [];
+      if (typeof v === 'string') return deep ? "'" + v + "'" : v;
+      if (typeof v === 'bigint') return v + 'n';
+      if (typeof v === 'function') return (/^class\b/.test(String(v)) ? '[class ' : '[function ') + (v.name || 'without a name') + ']';
+      if (Object.is(v, -0)) return '-0';
+      if (v === null || typeof v !== 'object') return String(v);
+      if (v instanceof Error) return v.name + ': ' + v.message;
+      if (v instanceof Promise) return 'Promise {}';
+      if (v instanceof Date) return v.toISOString();
+      if (v instanceof RegExp) return String(v);
+      if (v.nodeType) return v.outerHTML || String(v.textContent);
+      if (seen.indexOf(v) >= 0) return '[circular]';
+      seen = seen.concat([v]);
+      var inner = function (x) { return show(x, true, seen); }, name = v.constructor && v.constructor.name;
+      if (Array.isArray(v)) return '[' + v.map(inner).join(', ') + ']';
+      if (v instanceof Map) return 'Map {' + Array.from(v, function (e) { return inner(e[0]) + ' => ' + inner(e[1]); }).join(', ') + '}';
+      if (v instanceof Set) return 'Set {' + Array.from(v, inner).join(', ') + '}';
+      var body = Object.keys(v).map(function (k) { return k + ': ' + inner(v[k]); }).join(', ');
+      return (name && name !== 'Object' ? name + ' ' : '') + (body ? '{ ' + body + ' }' : '{}');
+    }
+    function print(text, bad) {
+      if (!out) { out = document.createElement('pre'); out.style.cssText = 'font:14px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0'; }
+      if (!out.parentNode) (document.body || document.documentElement).appendChild(out);
+      var line = document.createElement('div');
+      line.textContent = text; if (bad) line.style.color = '#b91c1c';
+      out.appendChild(line);
+    }
+    ['log', 'info', 'warn', 'error'].forEach(function (k) {
+      console[k] = function () { print(Array.prototype.map.call(arguments, function (v) { return show(v); }).join(' '), k === 'error'); };
+    });
+    addEventListener('error', function (e) { print(e.message, true); });
+    addEventListener('unhandledrejection', function (e) { print('Uncaught (in promise) ' + show(e.reason), true); });
+  }
+
+  // A small editor for lessons: change the code, see the result.
+  function play(root) {
+    if (root.classList.contains('is-ready')) return;
+    var code = root.querySelector('textarea'), frame = root.querySelector('iframe'), bar = root.querySelector('.play-buttons');
+    var first = code.value, solution = root.getAttribute('data-solution'), kind = root.getAttribute('data-play'), timer;
+    var base = '<base target="_blank"><style>@layer base{body{font:16px/1.5 system-ui,sans-serif;margin:12px;color:#111;background:#fff}}</style>';
+    var start = '<script>(' + hook + ')()<\/script>';
+    function page() {
+      if (kind === 'js') return '<!doctype html>' + base + '<body>' + start + '<script>' + code.value.replace(/<\/script/gi, '<\\/script') + '<\/script>';
+      // Without a doctype the browser would switch to its old layout rules.
+      return (/^\s*<!doctype/i.test(code.value) ? '' : '<!doctype html>') + (kind === 'run' ? start : '') + code.value + base;
+    }
+    function run() { frame.setAttribute('srcdoc', page()); }
+    function wait() { frame.setAttribute('srcdoc', base + '<p style="color:#555">Press Run.</p>'); }
+    function use(text) { code.value = text; if (kind === 'live') run(); else wait(); code.focus(); }
+    if (kind === 'live') code.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
+    Guide.put(bar, kind !== 'live' && Guide.el('button', { type: 'button', class: 'play-run', onclick: run }, 'Run'),
+      Guide.el('button', { type: 'button', onclick: function () { use(first); } }, 'Start again'),
+      solution && Guide.el('button', { type: 'button', onclick: function () { use(solution); } }, 'Show one solution'));
+    root.classList.add('is-ready');
+    if (kind === 'live') run(); else wait();
+  }
+  Guide.initPlays = function (scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-play]')).forEach(play);
+  };
+})();
+Guide.initSteppers(document);
+Guide.initPlays(document);
+Guide.mount("demo-fiber-concurrent-rendering-1", function js(root, G) {
+          const $ = s => root.querySelector(s); let left = 0, letters = 0;
+          const busy = ms => { const end = performance.now() + ms; while (performance.now() < end); };
+          function step() { if (!left || !root.isConnected) return; busy(10); left--; $('.fb-p').value = 100 - left; if (left) setTimeout(step); else G.put($('.fb-r'), 'The list is finished.'); }
+          $('.fb-g').addEventListener('click', () => { left = 100; $('.fb-p').value = 0; if ($('.fb-m').value === '1') return step(); setTimeout(() => { busy(1000); left = 0; $('.fb-p').value = 100; G.put($('.fb-r'), 'The list is finished. Did your letters appear late?'); }, 30); });
+          $('.fb-k').addEventListener('click', e => { letters++; $('.fb-t').textContent += 'abcdefghij'[letters % 10]; const late = Math.round(performance.now() - e.timeStamp); G.put($('.fb-r'), 'The letter waited ' + late + ' ms.'); });
+        });
+</script>
+</body>
+</html>

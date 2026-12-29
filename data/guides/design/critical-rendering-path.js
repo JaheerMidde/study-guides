@@ -23,7 +23,8 @@
       need: 'Look for one word in each step: **waits**. The browser is fast. A page is slow because something has to wait for something else.'
     },
     words: [
-      ['Critical rendering path', 'The way from the HTML text to the first picture.'], ['Parser', 'The part that reads the HTML and builds a tree from it.'], ['DOM', 'The tree of all elements.'], ['CSSOM', 'The tree of all CSS rules.'], ['Render tree', 'Both together: only what is visible, with its styles.'], ['Layout', 'Calculating the size and position of each box.'], ['Paint', 'Drawing the pixels.'], ['Compositing', 'Putting finished layers together.'], ['Render-blocking', 'Nothing is shown before this file is there.']
+      ['Critical rendering path', 'The way from the HTML text to the first picture.'], ['Parser', 'The part that reads the HTML and builds a tree from it.'], ['DOM', 'The tree of all elements.'], ['CSSOM', 'The tree of all CSS rules.'], ['Render tree', 'Both together: only what is visible, with its styles.'], ['Layout', 'Calculating the size and position of each box.'], ['Paint', 'Drawing the pixels.'], ['Compositing', 'Putting finished layers together.'], ['Render-blocking', 'Nothing is shown before this file is there.'],
+      ['Parser-blocking', 'The browser stops reading the HTML until this file has run. A script without `defer` or `async` is parser-blocking.']
     ],
     big: [
       'The whole way in one picture:',
@@ -98,6 +99,10 @@
         ]
       }
     ],
+    after: [
+      'In the interview, these things have names of their own:',
+      { word: ['Parser-blocking', 'The browser stops reading the HTML until this file has run. A script without `defer` or `async` is parser-blocking.'] }
+    ],
     deeper: [
       { title: 'Layout thrashing', body: [
         'If you change a width in a loop and read `offsetWidth` directly afterwards, the browser must calculate the layout at **every** round. First read everything, then change everything.'
@@ -133,7 +138,7 @@
     ],
     say: [
       'The browser finds the address, connects and gets the HTML. The parser builds the DOM from it. From the CSS it builds the CSSOM. Both together give the render tree, then come layout, paint and compositing.',
-      'CSS blocks the drawing, because half of the rules would give a wrong picture. A normal script blocks the parser, because it could change the page. With defer it loads beside it and runs at the end, in order.',
+      'CSS is render-blocking, because half of the rules would give a wrong picture. A normal script is parser-blocking, because it could change the page. With defer it loads beside it and runs at the end, in order.',
       'If I change something later, width costs layout and paint, a colour only paint, and transform only compositing. To make a page faster, I look in the Performance tab for what is waiting for what.'
     ],
     follow: [

@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>display: block, inline, inline-block, none and contents · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/display-types">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><details class="toc-fold" open><summary>On this page</summary>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></details></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/css">HTML &amp; CSS</a></li><li aria-current="page">display-types</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip">Guide 153 of 360</span><span class="tag chip id-chip">display-types</span><span class="tag chip">About 11 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/css">css</a><a class="tag chip concept-chip" href="../../index.html#/tag/display">display</a><a class="tag chip concept-chip" href="../../index.html#/tag/layout">layout</a><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a></p>
+  <h1>display: block, inline, inline-block, none and contents</h1>
+  <p class="lede">After this guide you can say for every element how it takes part in the layout, and explain why <code>width</code> sometimes has no effect.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What is the difference between <b>block</b>, <b>inline</b> and <b>inline-block</b>?</li><li>Why does <code>width</code> do nothing on a <code>&lt;span&gt;</code>?</li><li>Where does the small <b>gap</b> between two inline-blocks come from?</li><li><code>display: none</code>, <code>visibility: hidden</code> or <code>opacity: 0</code>: what is the difference?</li></ol></div>
+    <p>In everyday words: <em>“Two elements stand side by side, two others stand below each other. One accepts a width, the other one ignores it. All of this is decided by a single property. How does it work?”</em></p>
+    <div class="callout callout-tip"><h4>Before you start</h4><p>You know the box model: content, padding, border and margin.</p><p><code>display</code> answers two questions at once. How does this element behave among its <b>neighbours</b>? And how are its <b>children</b> arranged? Always ask both.</p><p>It helps to read <a href="../css/box-model.html">Box model: content-box vs border-box</a> and <a href="../web/css-layout.html">CSS layout: normal flow, position, Flexbox and Grid</a> first.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Just read them once. You do not have to remember them, because each one comes back in the steps below.</p>
+    <dl class="words glossary"><div><dt>Normal flow</dt><dd>How the browser arranges elements if you say nothing else: blocks from top to bottom, text in lines.</dd></div><div><dt>Block</dt><dd>Takes a line of its own and, without a width, the whole available width.</dd></div><div><dt>Inline</dt><dd>Flows in a line like a word. It has no width and no height of its own.</dd></div><div><dt>Inline-block</dt><dd>Stands in a line like a word, but has a box with width and height.</dd></div><div><dt>Line box</dt><dd>The invisible rectangle around one line of text.</dd></div><div><dt>Outer and inner display type</dt><dd>Outside: block or inline. Inside: how the children are arranged, for example <code>flow</code>, <code>flex</code> or <code>grid</code>.</dd></div><div><dt>Accessibility tree</dt><dd>What the browser tells a screen reader about the page.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><figure class="diagram" id="fig-display-types-three"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Three ways to stand in the page"><svg class="dg dg-fit" viewBox="0 0 360 210" role="img" aria-labelledby="display-types-three-t display-types-three-d" preserveAspectRatio="xMidYMid meet">
+  <title id="display-types-three-t">Three ways to stand in the page</title><desc id="display-types-three-d">Block takes the whole line. Inline flows in the text. Inline-block stands in the text with its own height.</desc><text class="d-bold" x="4" y="16">block</text><rect class="f-blue" x="4" y="24" width="352" height="34" rx="8"/><text class="d-bold d-mid" x="180" y="46">the whole width</text><text class="d-bold" x="4" y="86">inline</text><text class="d-text" x="4" y="114">some text and</text><rect class="f-yellow" x="100" y="98" width="60" height="24" rx="8"/><text class="d-bold d-mid" x="130" y="115">span</text><text class="d-text" x="168" y="114">and more text</text><text class="d-bold" x="4" y="146">inline-block</text><text class="d-text" x="4" y="198">some text and</text><rect class="f-green" x="100" y="154" width="90" height="50" rx="8"/><text class="d-bold d-mid" x="145" y="184">box</text><text class="d-text" x="198" y="198">and more text</text></svg></div>
+  <figcaption>Only the first one begins a new line. Only the second one has no size of its own.</figcaption></figure><h4>The three classic values</h4><div class="scroll" tabindex="0" role="region" aria-label="The three classic values"><table>
+  <thead><tr><th scope="col"></th><th scope="col">block</th><th scope="col">inline</th><th scope="col">inline-block</th></tr></thead>
+  <tbody><tr><th scope="row">Starts a new line</th><td>yes</td><td>no</td><td>no</td></tr><tr><th scope="row"><code>width</code> and <code>height</code></th><td>work</td><td>are ignored</td><td>work</td></tr><tr><th scope="row">Margin and padding above and below</th><td>push others away</td><td>push nobody away</td><td>push others away</td></tr><tr><th scope="row">Examples</th><td><code>div</code>, <code>p</code>, <code>h1</code>, <code>ul</code></td><td><code>span</code>, <code>a</code>, <code>strong</code></td><td><code>button</code>, by default</td></tr></tbody></table></div>
+  </section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><h3>Step 1: Block</h3><div class="new-word"><p><b>Normal flow:</b> Without any layout CSS, a page is already readable. That is the normal flow.</p></div><div class="new-word"><p><b>Block:</b> It fills the width of its parent. So two blocks never stand side by side, even if both are narrow.</p></div><div class="play" data-play="live" id="play-display-types-block">
+  <h3>Try it: narrow, and still alone</h3><p>Change <code>display</code> of <code>.a</code> to <code>inline-block</code>, and do the same for <code>.b</code>.</p>
+  <label for="play-display-types-block-code">Your code</label>
+  <textarea id="play-display-types-block-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="8">&lt;style&gt;
+  .a, .b { background: #dbeafe; border: 1px solid #1d4ed8; padding: 8px; }
+  .a { width: 80px; }
+  .b { width: 80px; }
+&lt;/style&gt;
+&lt;div class=&quot;a&quot;&gt;one&lt;/div&gt;
+&lt;div class=&quot;b&quot;&gt;two&lt;/div&gt;</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-display-types-block-label">What the browser shows</p>
+  <iframe title="Result of your code" aria-describedby="play-display-types-block-label" sandbox="" srcdoc="&lt;style&gt;
+  .a, .b { background: #dbeafe; border: 1px solid #1d4ed8; padding: 8px; }
+  .a { width: 80px; }
+  .b { width: 80px; }
+&lt;/style&gt;
+&lt;div class=&quot;a&quot;&gt;one&lt;/div&gt;
+&lt;div class=&quot;b&quot;&gt;two&lt;/div&gt;"></iframe></div><div class="think"><p><b>Stop and think.</b> Do you need <code>width: 100%</code> for a block?</p><details class="qa"><summary>Show the answer</summary><p>No, and it can do harm. <code>auto</code> means: take the available width <b>including</b> padding and border. With <code>width: 100%</code> and <code>box-sizing: content-box</code>, padding and border are added, and the element sticks out of its parent.</p></details></div><h3>Step 2: Inline</h3><div class="new-word"><p><b>Inline:</b> It belongs to the text. A long link breaks over two lines and then consists of two pieces. What should its &quot;width&quot; be? That is why the browser ignores it.</p></div><div class="new-word"><p><b>Line box:</b> Its height comes from the <code>line-height</code>. Padding of an inline element is painted above and below, but it does not change the height of the line.</p></div><div class="play" data-play="live" id="play-display-types-inline">
+  <h3>Try it: padding that covers the neighbours</h3><p>Why does the yellow colour cover the line above? Repair it with <code>inline-block</code>.</p>
+  <label for="play-display-types-inline-code">Your code</label>
+  <textarea id="play-display-types-inline-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="6">&lt;style&gt;
+  p { width: 220px; line-height: 1.5; }
+  span { background: #fde68a; padding: 14px 6px; width: 300px; height: 80px; margin: 30px 4px; }
+&lt;/style&gt;
+&lt;p&gt;This is a line of text, and here is &lt;span&gt;a span with padding&lt;/span&gt; in the middle of the paragraph.&lt;/p&gt;</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-display-types-inline-label">What the browser shows</p>
+  <iframe title="Result of your code" aria-describedby="play-display-types-inline-label" sandbox="" srcdoc="&lt;style&gt;
+  p { width: 220px; line-height: 1.5; }
+  span { background: #fde68a; padding: 14px 6px; width: 300px; height: 80px; margin: 30px 4px; }
+&lt;/style&gt;
+&lt;p&gt;This is a line of text, and here is &lt;span&gt;a span with padding&lt;/span&gt; in the middle of the paragraph.&lt;/p&gt;"></iframe></div><div class="think"><p><b>Stop and think.</b> Which three declarations of the span have no effect on the layout?</p><details class="qa"><summary>Show the answer</summary><p><code>width</code> and <code>height</code> are ignored. The margin of 30px above and below also has no effect, while the 4px on the left and right do. The padding is visible, but it pushes nobody away vertically.</p></details></div><h3>Step 3: Inline-block, and the strange gap</h3><div class="new-word"><p><b>Inline-block:</b> From outside it is one large word. From inside it is a block. It does not break over two lines.</p></div><div class="play" data-play="live" id="play-display-types-gap">
+  <h3>Try it: where does the gap come from?</h3><p>Remove the line break between the two <code>&lt;i&gt;</code> in the HTML. Then try <code>display: flex</code> on the <code>div</code> instead.</p>
+  <label for="play-display-types-gap-code">Your code</label>
+  <textarea id="play-display-types-gap-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="9">&lt;style&gt;
+  div { width: 200px; border: 1px solid #999; font-size: 16px; }
+  i { display: inline-block; width: 50%; box-sizing: border-box; background: #bbf7d0; border: 1px solid #15803d; }
+&lt;/style&gt;
+&lt;div&gt;
+  &lt;i&gt;one&lt;/i&gt;
+  &lt;i&gt;two&lt;/i&gt;
+&lt;/div&gt;</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-display-types-gap-label">What the browser shows</p>
+  <iframe title="Result of your code" aria-describedby="play-display-types-gap-label" sandbox="" srcdoc="&lt;style&gt;
+  div { width: 200px; border: 1px solid #999; font-size: 16px; }
+  i { display: inline-block; width: 50%; box-sizing: border-box; background: #bbf7d0; border: 1px solid #15803d; }
+&lt;/style&gt;
+&lt;div&gt;
+  &lt;i&gt;one&lt;/i&gt;
+  &lt;i&gt;two&lt;/i&gt;
+&lt;/div&gt;"></iframe></div><div class="think"><p><b>Stop and think.</b> Why do two boxes with 50% each not fit into one line?</p><details class="qa"><summary>Show the answer</summary><p>The line break in the HTML counts as a space, as it does between two words. This space is about 4px wide, so the sum is more than 100%. It is one reason why Flexbox replaced this technique: between flex items, white space has no effect.</p></details></div><h3>Step 4: Outside and inside</h3><div class="new-word"><p><b>Outer and inner display type:</b> <code>display: flex</code> is short for <code>display: block flex</code>. Outside it is a block, inside its children are flex items.</p></div><h4>The short form and what it means</h4><div class="scroll" tabindex="0" role="region" aria-label="The short form and what it means"><table>
+  <thead><tr><th scope="col">You write</th><th scope="col">Outside</th><th scope="col">Inside</th></tr></thead>
+  <tbody><tr><th scope="row"><code>block</code></th><td>block</td><td>normal flow</td></tr><tr><th scope="row"><code>inline</code></th><td>inline</td><td>normal flow</td></tr><tr><th scope="row"><code>inline-block</code></th><td>inline</td><td>a separate flow (<code>flow-root</code>)</td></tr><tr><th scope="row"><code>flex</code></th><td>block</td><td>flex</td></tr><tr><th scope="row"><code>inline-flex</code></th><td>inline</td><td>flex</td></tr><tr><th scope="row"><code>grid</code></th><td>block</td><td>grid</td></tr></tbody></table></div>
+  <div class="think"><p><b>Stop and think.</b> A <code>&lt;span&gt;</code> is a child of a flex container. Does <code>width</code> work on it?</p><details class="qa"><summary>Show the answer</summary><p>Yes. Children of a flex or grid container become blocks from outside, whatever they were before. In the DevTools you see <code>display: block</code> as the computed value. The same happens with <code>position: absolute</code> and with <code>float</code>.</p></details></div><h3>Step 5: Hiding</h3><div class="new-word"><p><b>Accessibility tree:</b> Hiding something for the eyes does not always hide it for a screen reader, and the other way round.</p></div><h4>Four ways to hide something</h4><div class="scroll" tabindex="0" role="region" aria-label="Four ways to hide something"><table>
+  <thead><tr><th scope="col"></th><th scope="col">Takes space</th><th scope="col">Can be clicked or focused</th><th scope="col">Read aloud</th></tr></thead>
+  <tbody><tr><th scope="row"><code>display: none</code>, <code>hidden</code></th><td>no</td><td>no</td><td>no</td></tr><tr><th scope="row"><code>visibility: hidden</code></th><td>yes</td><td>no</td><td>no</td></tr><tr><th scope="row"><code>opacity: 0</code></th><td>yes</td><td><b>yes</b></td><td><b>yes</b></td></tr><tr><th scope="row">a class &quot;visually hidden&quot;</th><td>almost none</td><td>yes</td><td>yes</td></tr></tbody></table></div>
+  <div class="svg-stepper" data-stepper id="stepper-display-types-hide">
+  <div class="stepper-head"><b>What remains of the second box?</b> <span class="stepper-count">4 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: What remains of the second box?"><svg class="dg dg-fit" viewBox="0 0 360 120" role="img" aria-labelledby="display-types-hide-t display-types-hide-d" preserveAspectRatio="xMidYMid meet">
+  <title id="display-types-hide-t">What remains of the second box?</title><desc id="display-types-hide-d">display none: gone and the others move up. visibility hidden: space stays. opacity 0: space, focus and click stay.</desc><g class="step-frame" data-caption="Three boxes, all visible."><rect class="f-blue" x="4" y="36" width="110" height="46" rx="8"/><text class="d-bold d-mid" x="59" y="64">box 1</text><rect class="f-blue" x="124" y="36" width="110" height="46" rx="8"/><text class="d-bold d-mid" x="179" y="64">box 2</text><rect class="f-blue" x="244" y="36" width="110" height="46" rx="8"/><text class="d-bold d-mid" x="299" y="64">box 3</text></g><g class="step-frame" data-caption="display: none. The box is gone, and box 3 moves up. Nobody can reach it."><rect class="f-blue" x="4" y="36" width="110" height="46" rx="8"/><text class="d-bold d-mid" x="59" y="64">box 1</text><rect class="f-blue" x="124" y="36" width="110" height="46" rx="8"/><text class="d-bold d-mid" x="179" y="64">box 3</text></g><g class="step-frame" data-caption="visibility: hidden. The space stays, but nothing can be clicked or focused."><rect class="f-blue" x="4" y="36" width="110" height="46" rx="8"/><text class="d-bold d-mid" x="59" y="64">box 1</text><rect class="f-grey d-dash" x="124" y="36" width="110" height="46" rx="8"/><text class="d-bold d-mid" x="179" y="64">empty</text><rect class="f-blue" x="244" y="36" width="110" height="46" rx="8"/><text class="d-bold d-mid" x="299" y="64">box 3</text></g><g class="step-frame is-last" data-caption="opacity: 0. The space stays, and the box still reacts to clicks and to the Tab key."><rect class="f-blue" x="4" y="36" width="110" height="46" rx="8"/><text class="d-bold d-mid" x="59" y="64">box 1</text><rect class="f-grey d-dash" x="124" y="36" width="110" height="46" rx="8"/><text class="d-bold d-mid" x="179" y="64">still clickable</text><rect class="f-blue" x="244" y="36" width="110" height="46" rx="8"/><text class="d-bold d-mid" x="299" y="64">box 3</text></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>Three boxes, all visible.</li><li>display: none. The box is gone, and box 3 moves up. Nobody can reach it.</li><li>visibility: hidden. The space stays, but nothing can be clicked or focused.</li><li>opacity: 0. The space stays, and the box still reacts to clicks and to the Tab key.</li></ol>
+  <div class="stepper-controls"></div></div><div class="think"><p><b>Stop and think.</b> A menu is closed with <code>opacity: 0</code>. What goes wrong?</p><details class="qa"><summary>Show the answer</summary><p>Its links are still in the Tab order. The keyboard focus disappears somewhere for a while, and a click on the empty area may hit a link. Add <code>visibility: hidden</code>, which can also be animated, or use <code>display: none</code>.</p></details></div><h3>Step 6: contents</h3><p><code>display: contents</code> removes the box of an element, but not its children. They take part in the layout of the grandparent as if the element were not there.</p><div class="play" data-play="live" id="play-display-types-contents">
+  <h3>Try it: a wrapper that disturbs the grid</h3><p>Give <code>.wrap</code> the declaration <code>display: contents</code>. How many columns are filled now?</p>
+  <label for="play-display-types-contents-code">Your code</label>
+  <textarea id="play-display-types-contents-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="10">&lt;style&gt;
+  .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  .grid span { background: #e9d5ff; padding: 8px; }
+  .wrap { }
+&lt;/style&gt;
+&lt;div class=&quot;grid&quot;&gt;
+  &lt;span&gt;1&lt;/span&gt;
+  &lt;div class=&quot;wrap&quot;&gt;&lt;span&gt;2&lt;/span&gt;&lt;span&gt;3&lt;/span&gt;&lt;/div&gt;
+&lt;/div&gt;</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-display-types-contents-label">What the browser shows</p>
+  <iframe title="Result of your code" aria-describedby="play-display-types-contents-label" sandbox="" srcdoc="&lt;style&gt;
+  .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  .grid span { background: #e9d5ff; padding: 8px; }
+  .wrap { }
+&lt;/style&gt;
+&lt;div class=&quot;grid&quot;&gt;
+  &lt;span&gt;1&lt;/span&gt;
+  &lt;div class=&quot;wrap&quot;&gt;&lt;span&gt;2&lt;/span&gt;&lt;span&gt;3&lt;/span&gt;&lt;/div&gt;
+&lt;/div&gt;"></iframe></div><div class="think"><p><b>Stop and think.</b> What is the risk with a <code>&lt;button&gt;</code> or a <code>&lt;ul&gt;</code>?</p><details class="qa"><summary>Show the answer</summary><p>Without a box there is no focus ring, and several browser versions could not focus such a button at all, or dropped the role of a list or table for screen readers. Use <code>contents</code> only on elements without a meaning, such as a <code>div</code>. Often <code>subgrid</code> is the better solution.</p></details></div></section><section id="s5"><h2><span class="num">5</span>Going deeper</h2><p>You can skip this part the first time. Come back when the steps above feel easy.</p>
+    <h3>Replaced elements</h3><p>An <code>&lt;img&gt;</code> is inline, but <code>width</code> works on it. Images, videos and form fields are &quot;replaced elements&quot;: their content comes from outside and has a size of its own. Because an image is inline, it stands on the baseline of the text. That is the small gap below it. <code>display: block</code> removes it.</p><h3>display and tables</h3><p><code>display: table-cell</code> was the trick for vertical centring before Flexbox. You still find it in emails, because some mail programs know neither Flexbox nor Grid. In web pages, use tables only for tabular data.</p><h3>Animating display</h3><p><code>display</code> cannot be interpolated between two values. So a fade-out was cut off at once. With <code>transition-behavior: allow-discrete</code>, the browser switches to <code>none</code> only at the end of the transition. For fading in, <code>@starting-style</code> gives the first values.</p><h3>content-visibility</h3><p><code>content-visibility: auto</code> lets the browser skip layout and painting of parts outside the screen. In contrast to <code>display: none</code>, the content can still be found with the search of the browser and read aloud. Give it a size with <code>contain-intrinsic-size</code>, or the scrollbar jumps.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>A navigation from a list. Each <code>display</code> has a reason:</p><div class="codewalk"><div class="codebar"><span>CSS</span><span class="what">nav.css</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="nav.css"><code><span class="t">.nav</span> ul {
+  <span class="a">display</span>: flex;
+  <span class="a">gap</span>: <span class="n">4px</span>;
+  <span class="a">margin</span>: <span class="n">0</span>;
+  <span class="a">padding</span>: <span class="n">0</span>;
+  <span class="a">list-style</span>: none;
+}
+<span class="t">.nav</span> a {
+  <span class="a">display</span>: block;
+  <span class="a">padding</span>: <span class="n">12px</span> <span class="n">16px</span>;
+}
+<span class="t">.nav</span> <span class="t">.badge</span> {
+  <span class="a">display</span>: inline-block;
+  <span class="a">min-width</span>: <span class="n">1.5em</span>;
+  <span class="a">text-align</span>: center;
+}
+<span class="t">.nav</span> [hidden] {
+  <span class="a">display</span>: none;
+}</code></pre>
+  <div class="walk-note"><p><b><code>ul</code> as flex:</b> the items stand side by side, and <code>gap</code> replaces the accidental space.</p><p><b><code>a</code> as block:</b> the whole area with its padding becomes clickable, not only the text.</p><p><b><code>.badge</code> as inline-block:</b> a number in the text that needs a minimum width.</p><p><b><code>[hidden]</code></b>: any <code>display</code> of yours wins over the rule of the browser for <code>hidden</code>. So this line is needed as soon as you set <code>display</code> on such elements.</p></div></div><div class="play" data-play="live" id="play-display-types-own" data-solution="&lt;style&gt;
+  ul { padding: 0; list-style: none; display: flex; gap: 8px; }
+  a { background: #dbeafe; padding: 16px; display: block; }
+&lt;/style&gt;
+&lt;ul&gt;
+  &lt;li&gt;&lt;a href=&quot;#a&quot;&gt;Home&lt;/a&gt;&lt;/li&gt;
+  &lt;li&gt;&lt;a href=&quot;#b&quot;&gt;Orders&lt;/a&gt;&lt;/li&gt;
+  &lt;li&gt;&lt;a href=&quot;#c&quot;&gt;Help&lt;/a&gt;&lt;/li&gt;
+&lt;/ul&gt;">
+  <h3>Build it yourself</h3><p>Make three equally tall &quot;tiles&quot; stand in one line, with 8px between them, without a gap that comes from the HTML. The links should be clickable over their whole area.</p>
+  <label for="play-display-types-own-code">Your code</label>
+  <textarea id="play-display-types-own-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="10">&lt;style&gt;
+  ul { padding: 0; list-style: none; }
+  a { background: #dbeafe; padding: 16px; }
+&lt;/style&gt;
+&lt;ul&gt;
+  &lt;li&gt;&lt;a href=&quot;#a&quot;&gt;Home&lt;/a&gt;&lt;/li&gt;
+  &lt;li&gt;&lt;a href=&quot;#b&quot;&gt;Orders&lt;/a&gt;&lt;/li&gt;
+  &lt;li&gt;&lt;a href=&quot;#c&quot;&gt;Help&lt;/a&gt;&lt;/li&gt;
+&lt;/ul&gt;</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-display-types-own-label">What the browser shows</p>
+  <iframe title="Result of your code" aria-describedby="play-display-types-own-label" sandbox="" srcdoc="&lt;style&gt;
+  ul { padding: 0; list-style: none; }
+  a { background: #dbeafe; padding: 16px; }
+&lt;/style&gt;
+&lt;ul&gt;
+  &lt;li&gt;&lt;a href=&quot;#a&quot;&gt;Home&lt;/a&gt;&lt;/li&gt;
+  &lt;li&gt;&lt;a href=&quot;#b&quot;&gt;Orders&lt;/a&gt;&lt;/li&gt;
+  &lt;li&gt;&lt;a href=&quot;#c&quot;&gt;Help&lt;/a&gt;&lt;/li&gt;
+&lt;/ul&gt;"></iframe></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> <code>width</code> on a <code>&lt;span&gt;</code> or <code>&lt;a&gt;</code>.</p><p><span class="right">Right</span> Set <code>display: inline-block</code> or <code>block</code> first.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> <code>opacity: 0</code> to close a menu.</p><p><span class="right">Right</span> <code>display: none</code>, or additionally <code>visibility: hidden</code>.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> A negative margin against the gap between inline-blocks.</p><p><span class="right">Right</span> Flexbox with <code>gap</code>.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> <code>display: contents</code> on a button or a list.</p><p><span class="right">Right</span> Only on elements without a meaning of their own.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 40 seconds at a calm pace. Use your own words, not these.</p><p>“Display has an outer and an inner part. The outer part says how the element behaves among its siblings, block or inline. The inner part says how its children are laid out, for example flow, flex or grid.”</p><p>“A block takes its own line and the available width. An inline element flows with the text, so width, height and vertical margins have no effect. Inline-block sits in the line but has a real box.”</p><p>“To hide something, display none removes it from layout and from the accessibility tree. Visibility hidden keeps the space. Opacity zero is only invisible, it can still be focused and clicked.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>How do you hide a text only from the eyes?</summary><p>With a &quot;visually hidden&quot; class: position absolute, a size of 1px, <code>overflow: hidden</code> and <code>clip-path: inset(50%)</code>. A screen reader still reads it. I use it for labels of icon buttons.</p></details><details class="qa"><summary>Which display does an unknown element have, for example <code>&lt;my-card&gt;</code>?</summary><p><code>inline</code>. So custom elements usually need <code>:host { display: block }</code>, or they do not take a width.</p></details><details class="qa"><summary>Does <code>display: none</code> prevent an image from loading?</summary><p>For an <code>&lt;img&gt;</code>, no: it is loaded anyway, unless it has <code>loading=&quot;lazy&quot;</code>. A CSS background image on an element with a hidden parent is usually not loaded.</p></details><details class="qa"><summary>Why does a <code>&lt;button&gt;</code> accept a width?</summary><p>Browsers style it as <code>inline-block</code>. So it stands in the text and still has a box.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If one is wrong, that is normal. Go back to that step and read it once more.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Which value ignores <code>width</code>?</summary><h4>Answer</h4><p><code>inline</code>.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Where does the gap between inline-blocks come from?</summary><h4>Answer</h4><p>From the white space in the HTML.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What is <code>display: grid</code> from outside?</summary><h4>Answer</h4><p>A block.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Does <code>visibility: hidden</code> keep the space?</summary><h4>Answer</h4><p>Yes.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Can an element with <code>opacity: 0</code> get the focus?</summary><h4>Answer</h4><p>Yes.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What does <code>display: contents</code> remove?</summary><h4>Answer</h4><p>The box of the element, not its children.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>Two questions: outside and inside.</li><li>Inline: no width, no height, no vertical margin.</li><li>Inline-block: a word with a box.</li><li>Children of flex and grid are blocks from outside.</li><li><code>opacity: 0</code> hides only for the eyes.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>29 December 2026</b>. If they have changed since, trust the pages:</p>
+    <ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/display" target="_blank" rel="noopener noreferrer">MDN: display</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Display/Block_and_inline_layout" target="_blank" rel="noopener noreferrer">MDN: Block and inline layout in normal flow</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/visibility" target="_blank" rel="noopener noreferrer">MDN: visibility</a></li><li><a href="https://www.w3.org/TR/css-display-3/" target="_blank" rel="noopener noreferrer">CSS Display Module Level 3</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Related guides</b></p><ul><li><a href="../css/box-model.html">Box model: content-box vs border-box</a> <span class="tag Easy">Easy</span></li><li><a href="../css/block-formatting-context.html">Block formatting context: margin collapse, floats and flow-root</a> <span class="tag Medium">Medium</span></li><li><a href="../css/flexbox-grid-centering.html">Flexbox vs Grid, and how to centre anything</a> <span class="tag Easy">Easy</span></li><li><a href="../css/semantic-html-landmarks.html">Semantic HTML5 landmarks, and button vs clickable div</a> <span class="tag Easy">Easy</span></li><li><a href="../css/flex-sizing-intrinsic-subgrid.html">How Flexbox resolves sizes, intrinsic sizing, and subgrid</a> <span class="tag Hard">Hard</span></li></ul>
+    <p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/css-layout-and-styling">CSS layout and styling</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/display-types">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../css/box-model.html"><small>Previous</small>Box model: content-box vs border-box</a><a class="next" href="../css/specificity.html"><small>Next</small>Why is my CSS rule not applying?</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>display-types</code>. Works offline.</p></footer></article></div></main>
+<script>
+(function(){
+  var fold=document.querySelector('.toc-fold');
+  if(fold&&matchMedia('(max-width: 64em)').matches){
+    fold.open=false;
+    fold.addEventListener('click',function(e){if(e.target.closest('a'))setTimeout(function(){fold.open=false;});});
+  }
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  // Schema 1 step-through diagrams (learn.js): Previous, Next and Restart.
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.stepper button[data-step]');
+    if(!b)return;
+    var fig=b.closest('.stepper'),frames=[].slice.call(fig.querySelectorAll('.frame'));
+    var by=Number(b.dataset.step),now=frames.findIndex(function(f){return !f.hidden;});
+    var next=by?Math.min(Math.max(0,now+by),frames.length-1):0;
+    frames.forEach(function(f,i){f.hidden=i!==next;});
+    var c=fig.querySelectorAll('[data-step]');
+    c[0].disabled=c[2].disabled=next===0;c[1].disabled=next===frames.length-1;
+    fig.querySelector('[aria-live]').textContent=frames[next].querySelector('p').textContent;
+    if(b.disabled)(by>0?c[0]:c[1]).focus();
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+// Browser runtime for schema-3 lessons, on top of guide-runtime.js. It is inlined only into their pages.
+(function () {
+  // Runs inside the frame, before the reader's code: prints console.log and errors on the page.
+  function hook() {
+    var out;
+    function show(v, deep, seen) {
+      seen = seen || [];
+      if (typeof v === 'string') return deep ? "'" + v + "'" : v;
+      if (typeof v === 'bigint') return v + 'n';
+      if (typeof v === 'function') return (/^class\b/.test(String(v)) ? '[class ' : '[function ') + (v.name || 'without a name') + ']';
+      if (Object.is(v, -0)) return '-0';
+      if (v === null || typeof v !== 'object') return String(v);
+      if (v instanceof Error) return v.name + ': ' + v.message;
+      if (v instanceof Promise) return 'Promise {}';
+      if (v instanceof Date) return v.toISOString();
+      if (v instanceof RegExp) return String(v);
+      if (v.nodeType) return v.outerHTML || String(v.textContent);
+      if (seen.indexOf(v) >= 0) return '[circular]';
+      seen = seen.concat([v]);
+      var inner = function (x) { return show(x, true, seen); }, name = v.constructor && v.constructor.name;
+      if (Array.isArray(v)) return '[' + v.map(inner).join(', ') + ']';
+      if (v instanceof Map) return 'Map {' + Array.from(v, function (e) { return inner(e[0]) + ' => ' + inner(e[1]); }).join(', ') + '}';
+      if (v instanceof Set) return 'Set {' + Array.from(v, inner).join(', ') + '}';
+      var body = Object.keys(v).map(function (k) { return k + ': ' + inner(v[k]); }).join(', ');
+      return (name && name !== 'Object' ? name + ' ' : '') + (body ? '{ ' + body + ' }' : '{}');
+    }
+    function print(text, bad) {
+      if (!out) { out = document.createElement('pre'); out.style.cssText = 'font:14px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0'; }
+      if (!out.parentNode) (document.body || document.documentElement).appendChild(out);
+      var line = document.createElement('div');
+      line.textContent = text; if (bad) line.style.color = '#b91c1c';
+      out.appendChild(line);
+    }
+    ['log', 'info', 'warn', 'error'].forEach(function (k) {
+      console[k] = function () { print(Array.prototype.map.call(arguments, function (v) { return show(v); }).join(' '), k === 'error'); };
+    });
+    addEventListener('error', function (e) { print(e.message, true); });
+    addEventListener('unhandledrejection', function (e) { print('Uncaught (in promise) ' + show(e.reason), true); });
+  }
+
+  // A small editor for lessons: change the code, see the result.
+  function play(root) {
+    if (root.classList.contains('is-ready')) return;
+    var code = root.querySelector('textarea'), frame = root.querySelector('iframe'), bar = root.querySelector('.play-buttons');
+    var first = code.value, solution = root.getAttribute('data-solution'), kind = root.getAttribute('data-play'), timer;
+    var base = '<base target="_blank"><style>@layer base{body{font:16px/1.5 system-ui,sans-serif;margin:12px;color:#111;background:#fff}}</style>';
+    var start = '<script>(' + hook + ')()<\/script>';
+    function page() {
+      if (kind === 'js') return '<!doctype html>' + base + '<body>' + start + '<script>' + code.value.replace(/<\/script/gi, '<\\/script') + '<\/script>';
+      // Without a doctype the browser would switch to its old layout rules.
+      return (/^\s*<!doctype/i.test(code.value) ? '' : '<!doctype html>') + (kind === 'run' ? start : '') + code.value + base;
+    }
+    function run() { frame.setAttribute('srcdoc', page()); }
+    function wait() { frame.setAttribute('srcdoc', base + '<p style="color:#555">Press Run.</p>'); }
+    function use(text) { code.value = text; if (kind === 'live') run(); else wait(); code.focus(); }
+    if (kind === 'live') code.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
+    Guide.put(bar, kind !== 'live' && Guide.el('button', { type: 'button', class: 'play-run', onclick: run }, 'Run'),
+      Guide.el('button', { type: 'button', onclick: function () { use(first); } }, 'Start again'),
+      solution && Guide.el('button', { type: 'button', onclick: function () { use(solution); } }, 'Show one solution'));
+    root.classList.add('is-ready');
+    if (kind === 'live') run(); else wait();
+  }
+  Guide.initPlays = function (scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-play]')).forEach(play);
+  };
+})();
+Guide.initSteppers(document);
+Guide.initPlays(document);
+
+</script>
+</body>
+</html>

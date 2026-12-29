@@ -170,7 +170,7 @@
     ],
     say: [
       'memoize returns a function with a Map in its closure. At a call I build a key. If it is in the Map, I return the stored result, otherwise I calculate, store and return it.',
-      'The most important decision is the key. It must contain everything that changes the answer. For one simple argument I take the value itself, for several an own key function. With objects I must know that only the address is compared.',
+      'The most important decision is the key. It must contain everything that changes the answer. For one simple argument I take the value itself, for several an own key function. Objects are compared by reference.',
       'I limit the size, for example with LRU, store the promise for async functions and delete it if it fails. And I do this only for pure and slow functions that are called with the same input often.'
     ],
     follow: [

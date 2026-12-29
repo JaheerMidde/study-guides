@@ -149,7 +149,7 @@
     ],
     say: [
       'flat opens inner arrays to a certain depth, by default 1, and returns a new array. It skips holes, and it opens only real arrays.',
-      'I go through the items. If an item is an array and the depth is larger than 0, I call the function again with depth minus 1 and add the results. Otherwise I add the item. That is the base case.',
+      'I solve it with recursion. If an item is an array and the depth is larger than 0, I call the function again with depth minus 1 and add the results. Otherwise I add the item. That is the base case.',
       'For very deep data I use a loop with my own stack, because recursion can overflow the call stack. As a polyfill I add it only if it is missing, with defineProperty, so that it does not appear in loops.'
     ],
     follow: [

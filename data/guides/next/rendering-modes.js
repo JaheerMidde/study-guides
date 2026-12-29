@@ -21,7 +21,7 @@
     ask: ['**When and where** is the HTML made in CSR, SSR, SSG and ISR?', 'How do you **prove** which one a running page uses?', 'In ISR: who starts the renewal, and who still gets the old page?', 'Which would you choose for an article, a price and a private account?'],
     plain: 'Somebody has to turn your components into HTML. When does that happen, and who does it?',
     start: {
-      know: 'You know that a page consists of HTML, and that React can create it.',
+      know: 'You know that a page consists of HTML, and that React can create it. You have compared the four modes in general. New here is how Next.js chooses between them, and how to prove it.',
       need: 'The four abbreviations sound difficult. But they answer only two questions: **where** is the HTML made, and **when**?'
     },
     words: [

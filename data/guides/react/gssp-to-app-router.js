@@ -25,7 +25,8 @@
       need: 'Moving is not translating. Three questions decide: **what waits for what**, **how old may each thing be**, and **what happens if a hundred people come at once**. The new syntax is the easy part.'
     },
     words: [
-      ['getServerSideProps', 'Old function: runs on each request and gives data to the page.'], ['Waterfall', 'One request waits for another for no reason.'], ['Streaming', 'The page is sent in pieces, finished ones first.'], ['Suspense', 'A border with a placeholder for something slow.'], ['use cache', 'Keep the result of this function.'], ['cacheLife', 'How long it may be kept.'], ['Tag', 'A label with which one can declare results out of date.'], ['Stale', 'Out of date, but still shown.'], ['Cache stampede', 'Many people ask for the same missing thing at once.'], ['Jitter', 'A little chance in the time, so that not everything expires at once.']
+      ['getServerSideProps', 'Old function: runs on each request and gives data to the page.'], ['Waterfall', 'One request waits for another for no reason.'], ['Streaming', 'The page is sent in pieces, finished ones first.'], ['Suspense', 'A border with a placeholder for something slow.'], ['use cache', 'Keep the result of this function.'], ['cacheLife', 'How long it may be kept.'], ['Tag', 'A label with which one can declare results out of date.'], ['Stale', 'Out of date, but still shown.'], ['Cache stampede', 'Many people ask for the same missing thing at once.'], ['Jitter', 'A little chance in the time, so that not everything expires at once.'],
+      ['Deduplicate', 'Equal requests at the same time share one answer, so only one of them is really sent.']
     ],
     big: [
       { figure: 'before' },
@@ -114,6 +115,10 @@
         ]
       }
     ],
+    after: [
+      'In the interview, these things have names of their own:',
+      { word: ['Deduplicate', 'Equal requests at the same time share one answer, so only one of them is really sent.'] }
+    ],
     deeper: [
       { title: 'What does `revalidate: 60` really mean?', body: [
         'Not "never older than a minute". After a minute the next visitor starts the renewal, but still sees the old version. The hard limit is called `expire`.'
@@ -155,7 +160,7 @@
       'I begin with a list: which data, and how old may each be?',
       'Then I start independent requests before the first `await`, hand over promises, and put `Suspense` around what is slow. The dangerous waterfall is the one between parent and child.',
       'What may be old gets `use cache` with a time and a tag. The price stays fresh, and when buying the server compares it with the price that was seen.',
-      'Against a stampede I join equal calls, use a shared store with several servers, and prepare popular pages. I move route by route and compare.'
+      'Against a cache stampede I deduplicate equal calls, use a shared store with several servers, and prepare popular pages. I move route by route and compare.'
     ],
     follow: [
       ['What is the difference between `updateTag` and `revalidateTag`?', '`updateTag`: throw away, the next one waits for the new version. For somebody who has just changed something. `revalidateTag` with `max`: the old one is still shown while the new one is fetched.'],

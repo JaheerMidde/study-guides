@@ -21,7 +21,7 @@
     ask: ['Does this name already have a **value** on this line?', 'Which **variable** does this function see?', 'What is **`this`** in this call?', 'Is it a **copy** or the same object, and does a type change?', 'What runs **now**, what next, and what later?'],
     plain: '"What does this code print?" With this question you do not have to guess quickly. The interviewer wants to hear **how** you go through it. Here are 15 small pieces of code, sorted by the rule that is behind them.',
     start: {
-      know: 'You know `let` and `var`, functions, objects, and you have used `setTimeout` and `await`.',
+      know: 'You know `let` and `var`, functions, objects, and you have used `setTimeout` and `await`. You have worked through the output sets. Here all topics come mixed, as in an interview.',
       need: 'There are only **five questions** behind almost all such puzzles. They are listed above. Answer them line by line, aloud, and you will get there.'
     },
     words: [
@@ -207,7 +207,7 @@
       }
     ],
     prereqs: [['let-var', 'let, const and var'], ['event-loop', 'now, next and later'], ['shallow-deep-copy', 'a copy or the same object']],
-    related: ['let-var', 'event-loop', 'js-rapid-fire', 'shallow-deep-copy', 'execution-context-tdz'],
+    related: ['let-var', 'event-loop', 'js-rapid-fire', 'shallow-deep-copy', 'execution-context-tdz', 'output-promises-order', 'output-scope-closures'],
     staff: [
       'Ask about mistakes that really happened.',
       'Let a rule catch what surprises people.',

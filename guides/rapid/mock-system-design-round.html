@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Mock round: system design, an online exam in 45 minutes · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/mock-system-design-round">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><details class="toc-fold" open><summary>On this page</summary>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></details></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/rapid">Rapid Fire &amp; Mock Rounds</a></li><li aria-current="page">mock-system-design-round</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip">Guide 319 of 360</span><span class="tag chip id-chip">mock-system-design-round</span><span class="tag chip">About 13 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/mock-interview">mock interview</a><a class="tag chip concept-chip" href="../../index.html#/tag/system-design">system design</a><a class="tag chip concept-chip" href="../../index.html#/tag/offline">offline</a><a class="tag chip concept-chip" href="../../index.html#/tag/state">state</a></p>
+  <h1>Mock round: system design, an online exam in 45 minutes</h1>
+  <p class="lede">After this round you can lead a design conversation for 45 minutes yourself, and you have practised it with a task that has no famous model solution.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>How do you <b>lead</b> the conversation instead of being questioned?</li><li>How do you find the <b>hardest part</b> of a task?</li><li>How do you make sure that <b>no answer</b> is lost?</li><li>What do interviewers <b>write down</b> in this round?</li></ol></div>
+    <h3>What this round asks of you</h3><ul><li>Ask questions and set the limits</li><li>Draw page, data and requests</li><li>Two deep dives: no answer gets lost, and the clock is right</li><li>Accessibility, cheating, failure</li><li>A summary with the prices of your decisions</li></ul><p>The whole round takes about 45 min.</p><div class="card practice"><h3>Practise against the clock</h3>
+  <p>Start the clock, and go to the steps below. Read each question, answer it aloud, and only then open the model answer. Fill in the score sheet at the end.</p>
+  <div data-practice="mock-system-design-round" data-minutes="45" data-kind="talk"></div>
+  <p><b>Before you start, or when you are stuck:</b> Open one hint, and go on alone.</p>
+  <details class="qa"><summary>Hint 1 of 3</summary><p>Ask first: what is the worst thing that can happen here? The design follows from the answer.</p></details><details class="qa"><summary>Hint 2 of 3</summary><p>No answer may get lost: store it in the browser first, then send it, and repeat until the server confirms.</p></details><details class="qa"><summary>Hint 3 of 3</summary><p>The clock: the server knows the end. The browser only shows the difference to it.</p></details></div>
+    <p>In everyday words: <em>&quot;Design a website on which 50,000 students take an exam at the same time. Ninety minutes, sixty questions.&quot; There is no known app that you could copy. That is the point: you must work with the method.</em></p>
+    <div class="callout callout-tip"><h4>Before you start</h4><p>You know the design method and have worked through at least four of the design guides.</p><p>Take a large piece of paper or a drawing tool. Start the clock, and speak for 45 minutes. It feels strange alone, and it is the best training there is. Open the answers below only after each section.</p><p>It helps to read <a href="../method/design-method.html">How do you run a frontend design interview?</a> and <a href="../rapid/system-design-rapid-fire.html">System design rapid-fire: 15 quick decisions</a> and <a href="../design/form-autosave-drafts-conflicts.html">Design autosave for a long form: drafts, conflicts and lost connections</a> and <a href="../method/design-offline-first-app.html">Design an offline-first app with sync and conflict resolution</a> and <a href="../machine/countdown-timer.html">Countdown Timer (useCountdown hook)</a> first.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Just read them once. You do not have to remember them, because each one comes back in the steps below.</p>
+    <dl class="words glossary"><div><dt>Outbox</dt><dd>A list of messages that still have to be sent. It is stored, so that it survives a crash.</dd></div><div><dt>Autosave</dt><dd>Saving without a button, after each change.</dd></div><div><dt>Clock drift</dt><dd>The clock of a device runs wrong or is set wrongly.</dd></div><div><dt>Deadline</dt><dd>The point in time at which the exam ends.</dd></div><div><dt>Thundering herd</dt><dd>Very many clients do the same thing in the same moment.</dd></div><div><dt>Last write wins</dt><dd>If two versions meet, the newer one is kept.</dd></div><div><dt>Accommodation</dt><dd>An adjustment for one person, such as 25 per cent more time.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><figure class="diagram" id="fig-mock-system-design-round-plan"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: The 45 minutes"><svg class="dg dg-fit" viewBox="0 0 360 110" role="img" aria-labelledby="mock-system-design-round-plan-t mock-system-design-round-plan-d" preserveAspectRatio="xMidYMid meet">
+  <title id="mock-system-design-round-plan-t">The 45 minutes</title><desc id="mock-system-design-round-plan-d">Questions 6, page and data 8, two deep dives 20, quality 7, summary 4.</desc><rect class="f-yellow" x="4" y="26" width="46" height="46" rx="8"/><text class="d-bold d-mid" x="27" y="54">ask</text><rect class="f-blue" x="52" y="26" width="62" height="46" rx="8"/><text class="d-bold d-mid" x="83" y="54">data</text><rect class="f-green" x="116" y="26" width="76" height="46" rx="8"/><text class="d-bold d-mid" x="154" y="54">saving</text><rect class="f-green" x="194" y="26" width="76" height="46" rx="8"/><text class="d-bold d-mid" x="232" y="54">clock</text><rect class="f-purple" x="272" y="26" width="52" height="46" rx="8"/><text class="d-bold d-mid" x="298" y="54">quality</text><rect class="f-grey" x="326" y="26" width="30" height="46" rx="8"/><text class="d-bold d-mid" x="341" y="54">end</text><text class="d-dim d-small d-mid" x="6" y="94">0</text><text class="d-dim d-small d-mid" x="52" y="94">6</text><text class="d-dim d-small d-mid" x="116" y="94">14</text><text class="d-dim d-small d-mid" x="272" y="94">34</text><text class="d-dim d-small d-mid" x="326" y="94">41</text><text class="d-dim d-small d-mid" x="354" y="94">45</text></svg></div>
+  <figcaption>Nearly half of the time belongs to two parts. This is where depth becomes visible.</figcaption></figure><ol class="steps"><li><b>0 to 6:</b> questions and limits.</li><li><b>6 to 14:</b> page, components, data.</li><li><b>14 to 34:</b> two deep dives.</li><li><b>34 to 41:</b> accessibility, cheating, failure, measuring.</li><li><b>41 to 45:</b> summary and your questions.</li></ol></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><h3>Step 1: Questions and limits (6 minutes)</h3><ol class="steps"><li>What kinds of questions? <em>Choice, short text, one long text.</em></li><li>Can one go back and change answers? <em>Yes, until the end.</em></li><li>Which devices? <em>Laptops at home, some with bad connections.</em></li><li>Must it work without a connection? <em>A failure of 20 minutes must not end the exam.</em></li><li>Who checks for cheating? <em>Another team, but the page must not make it easy.</em></li></ol><div class="think"><p><b>Stop and think.</b> What is the worst thing that can happen, and what follows from it?</p><details class="qa"><summary>Show the answer</summary><p>An answer is lost, or somebody gets less time than they should. Both destroy trust and cannot be repaired later. So these are my two deep dives. Speed and beautiful transitions are secondary here, and I say that openly.</p></details></div><div class="new-word"><p><b>Accommodation:</b> Ask about it yourself: some people get more time, a larger font, or breaks. The end is therefore a value per person and not per exam.</p></div><h3>Step 2: Page and data (8 minutes)</h3><p>The page is an app behind a login: no search engine, one long visit. So it is rendered in the browser, and <b>everything is loaded before the start</b>: code, questions, pictures. Then a lost connection cannot stop anybody.</p><div class="lines-box"><p class="lines-title">The data</p><dl class="by-line"><div><dt><code>exam</code></dt><dd>id, title, questions with id, kind, text, options</dd></div><div><dt><code>attempt</code></dt><dd>id, person, startedAt, endsAt, submittedAt</dd></div><div><dt><code>answer</code></dt><dd>attempt, question, value, version, savedAt</dd></div><div><dt><code>in the browser</code></dt><dd>answers, outbox, current question, marked questions</dd></div></dl></div><div class="new-word"><p><b>Autosave:</b> After each choice at once, with texts after one second without typing.</p></div><div class="think"><p><b>Stop and think.</b> The questions are loaded before the start. How do you prevent somebody from reading them early?</p><details class="qa"><summary>Show the answer</summary><p>They are sent encrypted, and the key comes at the start of the exam. The key is tiny, so 50,000 requests at the same second can be handled. Without this trick, 50,000 people would load all questions and pictures in one second.</p></details></div><h3>Step 3: Deep dive 1: no answer gets lost (10 minutes)</h3><div class="new-word"><p><b>Outbox:</b> Each change first goes into IndexedDB, and then to the server. It is removed only after the server has confirmed it.</p></div><div class="svg-stepper" data-stepper id="stepper-mock-system-design-round-outbox">
+  <div class="stepper-head"><b>The way of one answer</b> <span class="stepper-count">5 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: The way of one answer"><svg class="dg dg-fit" viewBox="0 0 360 130" role="img" aria-labelledby="mock-system-design-round-outbox-t mock-system-design-round-outbox-d" preserveAspectRatio="xMidYMid meet">
+  <title id="mock-system-design-round-outbox-t">The way of one answer</title><desc id="mock-system-design-round-outbox-d">Choose, store locally, send, confirmed, offline case.</desc><g class="step-frame" data-caption="The person chooses B. The page shows it at once."><rect class="f-yellow" x="4" y="40" width="90" height="54" rx="8"/><text class="d-bold d-mid" x="49" y="63">page</text><text class="d-dim d-small d-mid" x="49" y="81">B</text><path class="d-arrow" d="M96 67 H128"/><rect class="f-grey" x="132" y="40" width="96" height="54" rx="8"/><text class="d-bold d-mid" x="180" y="63">outbox</text><text class="d-dim d-small d-mid" x="180" y="81">empty</text><path class="d-arrow" d="M230 67 H262"/><rect class="f-grey" x="266" y="40" width="90" height="54" rx="8"/><text class="d-bold d-mid" x="311" y="63">server</text><text class="d-dim d-small d-mid" x="311" y="81">waiting</text></g><g class="step-frame" data-caption="It is written into IndexedDB. From now on, a crash does no harm."><rect class="f-yellow" x="4" y="40" width="90" height="54" rx="8"/><text class="d-bold d-mid" x="49" y="63">page</text><text class="d-dim d-small d-mid" x="49" y="81">B</text><path class="d-arrow" d="M96 67 H128"/><rect class="f-blue" x="132" y="40" width="96" height="54" rx="8"/><text class="d-bold d-mid" x="180" y="63">outbox</text><text class="d-dim d-small d-mid" x="180" y="81">B v1</text><path class="d-arrow" d="M230 67 H262"/><rect class="f-grey" x="266" y="40" width="90" height="54" rx="8"/><text class="d-bold d-mid" x="311" y="63">server</text><text class="d-dim d-small d-mid" x="311" y="81">waiting</text></g><g class="step-frame" data-caption="The choice is changed to C while the connection is gone. The outbox keeps only the newest version."><rect class="f-yellow" x="4" y="40" width="90" height="54" rx="8"/><text class="d-bold d-mid" x="49" y="63">page</text><text class="d-dim d-small d-mid" x="49" y="81">C</text><path class="d-arrow" d="M96 67 H128"/><rect class="f-blue" x="132" y="40" width="96" height="54" rx="8"/><text class="d-bold d-mid" x="180" y="63">outbox</text><text class="d-dim d-small d-mid" x="180" y="81">C v2</text><path class="d-arrow" d="M230 67 H262"/><rect class="f-red" x="266" y="40" width="90" height="54" rx="8"/><text class="d-bold d-mid" x="311" y="63">server</text><text class="d-dim d-small d-mid" x="311" y="81">offline</text></g><g class="step-frame" data-caption="The connection is back. The server stores version 2."><rect class="f-yellow" x="4" y="40" width="90" height="54" rx="8"/><text class="d-bold d-mid" x="49" y="63">page</text><text class="d-dim d-small d-mid" x="49" y="81">C</text><path class="d-arrow" d="M96 67 H128"/><rect class="f-blue" x="132" y="40" width="96" height="54" rx="8"/><text class="d-bold d-mid" x="180" y="63">outbox</text><text class="d-dim d-small d-mid" x="180" y="81">C v2</text><path class="d-arrow" d="M230 67 H262"/><rect class="f-green" x="266" y="40" width="90" height="54" rx="8"/><text class="d-bold d-mid" x="311" y="63">server</text><text class="d-dim d-small d-mid" x="311" y="81">C v2</text></g><g class="step-frame is-last" data-caption="It confirms version 2, and only now does the entry leave the outbox."><rect class="f-yellow" x="4" y="40" width="90" height="54" rx="8"/><text class="d-bold d-mid" x="49" y="63">page</text><text class="d-dim d-small d-mid" x="49" y="81">C</text><path class="d-arrow" d="M96 67 H128"/><rect class="f-grey" x="132" y="40" width="96" height="54" rx="8"/><text class="d-bold d-mid" x="180" y="63">outbox</text><text class="d-dim d-small d-mid" x="180" y="81">empty</text><path class="d-arrow" d="M230 67 H262"/><rect class="f-green" x="266" y="40" width="90" height="54" rx="8"/><text class="d-bold d-mid" x="311" y="63">server</text><text class="d-dim d-small d-mid" x="311" y="81">C v2</text></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>The person chooses B. The page shows it at once.</li><li>It is written into IndexedDB. From now on, a crash does no harm.</li><li>The choice is changed to C while the connection is gone. The outbox keeps only the newest version.</li><li>The connection is back. The server stores version 2.</li><li>It confirms version 2, and only now does the entry leave the outbox.</li></ol>
+  <div class="stepper-controls"></div></div><div class="new-word"><p><b>Last write wins:</b> Each answer has a version number that grows with each change. The server ignores older ones.</p></div><div class="play" data-play="js" id="play-mock-system-design-round-outbox">
+  <h3>Try it: an exam with a broken connection</h3><p>Remove the line that compares versions on the server, and send version 1 last. What is stored then?</p>
+  <label for="play-mock-system-design-round-outbox-code">Your code</label>
+  <textarea id="play-mock-system-design-round-outbox-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="27">const server = { store: {}, online: true, async save(items) {
+  if (!this.online) throw new Error('offline');
+  for (const a of items) if (!(this.store[a.q]?.v &gt;= a.v)) this.store[a.q] = a;
+  return items;
+} };
+const outbox = new Map();                                   // question -&gt; newest answer
+const versions = {};
+function answer(q, value) {
+  const v = versions[q] = (versions[q] ?? 0) + 1;
+  outbox.set(q, { q, value, v });
+}
+async function flush() {
+  const batch = [...outbox.values()];
+  if (!batch.length) return;
+  try {
+    for (const a of await server.save(batch)) if (outbox.get(a.q)?.v === a.v) outbox.delete(a.q);
+    console.log('saved, waiting:', outbox.size);
+  } catch (error) { console.log(error.message + ', waiting:', outbox.size); }
+}
+(async () =&gt; {
+  answer('1', 'B'); await flush();
+  server.online = false;
+  answer('1', 'C'); answer('2', 'A'); await flush();
+  server.online = true; await flush();
+  console.log(server.store['1'].value, server.store['2'].value);
+})();</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-mock-system-design-round-outbox-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-mock-system-design-round-outbox-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> What does the person see during all this?</p><details class="qa"><summary>Show the answer</summary><p>Always one honest line: &quot;All answers saved&quot;, &quot;Saving…&quot;, or &quot;No connection. Your answers are safe on this device, keep going.&quot; No window that covers the question. When handing in without a connection, the page says that it still has to send, and must not be closed.</p></details></div><h3>Step 4: Deep dive 2: the clock (10 minutes)</h3><div class="new-word"><p><b>Clock drift:</b> The clock on a laptop may be five minutes wrong, or be changed on purpose.</p></div><div class="new-word"><p><b>Deadline:</b> The server sends <code>endsAt</code> and its own present time. The browser calculates the difference once, and then counts with a clock that cannot be set.</p></div><div class="play" data-play="js" id="play-mock-system-design-round-clock">
+  <h3>Try it: a clock that nobody can turn back</h3><p>The person sets the clock of the laptop back by an hour. Which of the two values changes?</p>
+  <label for="play-mock-system-design-round-clock-code">Your code</label>
+  <textarea id="play-mock-system-design-round-clock-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="14">let wall = 1000000, steady = 5000;                 // Date.now() and performance.now()
+function start(serverNow, endsAt) {
+  const at = steady;
+  return () =&gt; endsAt - (serverNow + (steady - at));
+}
+const wrongEnd = wall + 5400000;                   // calculated with the clock of the laptop
+const left = start(8000000, 8000000 + 5400000);    // calculated with the server
+const min = ms =&gt; Math.round(ms / 60000);
+
+wall += 600000; steady += 600000;                  // ten minutes pass
+console.log(min(wrongEnd - wall), min(left()));
+wall -= 3600000;                                   // somebody turns the clock back
+console.log(min(wrongEnd - wall), min(left()));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-mock-system-design-round-clock-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-mock-system-design-round-clock-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="new-word"><p><b>Thundering herd:</b> At the end, 50,000 pages would send at the same second. Since everything has already been saved, handing in is only a small &quot;finished&quot;, and it may be spread over 30 seconds.</p></div><div class="think"><p><b>Stop and think.</b> The time is over while somebody has no connection. What applies?</p><details class="qa"><summary>Show the answer</summary><p>This is a rule of the exam, so I ask. My suggestion: input is blocked at the end, and the answers are sent later with the time of each change. The server accepts what was written before the end. It decides, not the browser.</p></details></div><h3>Step 5: Quality and failure (7 minutes)</h3><ol class="steps"><li><b>Accessibility:</b> real radio buttons in a <code>fieldset</code>, a clear focus after changing the question, everything with the keyboard. The clock is not read out every second, only at 30, 10 and 5 minutes, and it can be hidden.</li><li><b>Cheating:</b> never send the right answers. Leaving the tab can be recorded, but not judged automatically: it can also be a screen reader or a phone call.</li><li><b>Crash:</b> after a reload, the same question is open, with all answers from IndexedDB.</li><li><b>Second device:</b> the newest one becomes active, the old one says so and stops.</li><li><b>Release:</b> no new version during an exam. The version is fixed at the start.</li><li><b>Measuring:</b> size of the outbox, time until confirmation, number of reloads.</li></ol><div class="think"><p><b>Stop and think.</b> How would you test this before 50,000 people rely on it?</p><details class="qa"><summary>Show the answer</summary><p>A load test for start, saving and end with simulated clients. Tests in the browser that switch off the network, kill the tab and change the clock. Then a voluntary practice exam with real students a week before, which also shows them the page without pressure.</p></details></div><h3>Step 6: Summary and score (4 minutes)</h3><h4>What the interviewer writes down</h4><div class="scroll" tabindex="0" role="region" aria-label="What the interviewer writes down"><table>
+  <thead><tr><th scope="col"></th><th scope="col">Weak</th><th scope="col">Strong</th></tr></thead>
+  <tbody><tr><th scope="row">questions</th><td>none, or a list without use</td><td>each changes the design</td></tr><tr><th scope="row">leading</th><td>waits for questions</td><td>says what comes next</td></tr><tr><th scope="row">depth</th><td>everything a little</td><td>two parts down to the detail</td></tr><tr><th scope="row">price</th><td>&quot;best practice&quot;</td><td>names what it costs</td></tr><tr><th scope="row">failure</th><td>only the good case</td><td>connection, crash, end</td></tr></tbody></table></div>
+  <div class="think"><p><b>Stop and think.</b> How do you summarise such a design in thirty seconds?</p><details class="qa"><summary>Show the answer</summary><p>&quot;Everything is loaded before the start, so the connection may fail. Each answer goes into a local outbox and is sent with a version until it is confirmed. The end comes from the server, and the browser counts with a steady clock. The price is a more complicated client.&quot;</p></details></div></section><section id="s5"><h2><span class="num">5</span>Going deeper</h2><p>You can skip this part the first time. Come back when the steps above feel easy.</p>
+    <h3>Five other tasks for this round</h3><ol class="steps"><li>A calendar for a team with 200 people.</li><li>A survey tool with branches and live results.</li><li>A kitchen screen for restaurants with new orders.</li><li>An admin page for translations in 20 languages.</li><li>A widget for comments that other websites embed.</li></ol><p>Ask for each one first: what is the worst thing that can happen? It is a different answer each time, and it shows you the deep dive.</p><h3>If the interviewer stays silent</h3><p>Some say nothing on purpose. Then lead: &quot;I would now go into saving, because I see the largest risk there. Or would you prefer something else?&quot; A decision with an offer is better than asking what to do next each time.</p><h3>If they interrupt</h3><p>An interruption is mostly a hint: this is what they want to hear about. Follow it, even if your plan was different. Note where you were, and come back in one sentence later.</p><h3>Why IndexedDB and not localStorage</h3><p><code>localStorage</code> works synchronously, holds only about 5 megabytes, and rewrites a whole text for each change. IndexedDB stores objects one by one, is asynchronous and has more room. For sixty short answers both would be enough. With a long text that is saved every second, IndexedDB is the better choice.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>What your sheet of paper could look like after 34 minutes:</p><div class="codewalk"><div class="codebar"><span>Text</span><span class="what">on the board</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="on the board"><code>worst case: lost answer, wrong time          (→ deep dives)
+
+before    GET /exam/7      encrypted questions, pictures, code; all cached
+start     GET /exam/7/key  { key, serverNow, endsAt }         50,000 at once, tiny
+during    PUT /attempts/9/answers   [{ q, value, version }]   confirmed versions back
+end       POST /attempts/9/submit   { versions }              spread over 30 s
+
+ExamPage
+├─ Clock            steady clock, announces 30 / 10 / 5
+├─ QuestionNav      60 buttons: answered, marked, open
+├─ Question         radio | short text | long text
+└─ SaveStatus       role=&quot;status&quot;: saved / saving / offline
+
+IndexedDB: answers, outbox, position</code></pre>
+  <div class="walk-note"><p><b>The first line</b> is the reason for everything else. Leave it standing during the whole conversation.</p><p><b>PUT with a version</b> can be repeated without harm.</p><p><b><code>submit</code> contains the versions</b>, so the server notices if an answer is still missing.</p></div></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Beginning with React, Redux and folders.</p><p><span class="right">Right</span> Beginning with people, numbers and the worst case.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> A button &quot;Save&quot;.</p><p><span class="right">Right</span> Saving by itself, with an honest line.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> <code>Date.now()</code> for the end of the exam.</p><p><span class="right">Right</span> Server time plus a steady clock.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Going into five parts for two minutes each.</p><p><span class="right">Right</span> Two parts for ten minutes each.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 50 seconds at a calm pace. Use your own words, not these.</p><p>“Before I design anything, I want to know what must never happen here. Losing an answer and giving someone the wrong time are the two risks, so I will go deep on those.”</p><p>“I load everything before the start, so a lost connection does not stop the exam. Answers go to a local outbox first and are sent with a version until the server confirms them.”</p><p>“The server owns the deadline. The client computes the offset once and counts with a monotonic clock, so changing the system time has no effect.”</p><p>“The cost is a more complex client. If the network were reliable, I would remove the outbox. I would test this with a load test and a practice exam.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>How would you support a room with one shared, slow connection?</summary><p>Loading before the start becomes more important, perhaps on the day before. Pictures are kept small. If necessary, a small server in the room keeps the content.</p></details><details class="qa"><summary>What if somebody opens the exam in two tabs?</summary><p>A <code>BroadcastChannel</code> or a Web Lock finds this within the browser: only one tab may write. Across devices, the server decides by the newest session.</p></details><details class="qa"><summary>How do you show progress without causing stress?</summary><p>A number of answered questions, and a clock that can be hidden. No red blinking. Announce the last five minutes once, calmly.</p></details><details class="qa"><summary>Which part would you build first?</summary><p>One kind of question, the outbox and the clock, and a practice exam for twenty people. This is the risky part. Long texts, marks and a nice result page come afterwards.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If one is wrong, that is normal. Go back to that step and read it once more.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What do you ask first in this task?</summary><h4>Answer</h4><p>What the worst thing is that can happen.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> When is an answer removed from the outbox?</summary><h4>Answer</h4><p>When the server has confirmed exactly this version.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Who decides when the exam ends?</summary><h4>Answer</h4><p>The server.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which clock cannot be turned back by the person?</summary><h4>Answer</h4><p><code>performance.now()</code></p></details><details class="quiz"><summary><b class="q-num">Q5</b> How many deep dives fit into 45 minutes?</summary><h4>Answer</h4><p>Two, about ten minutes each.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>The worst case leads the design.</li><li>Say what comes next, and offer a choice.</li><li>Store first, then send, then confirm.</li><li>Time comes from the server.</li><li>End with the price of your decisions.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>29 December 2026</b>. If they have changed since, trust the pages:</p>
+    <ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Performance/now" target="_blank" rel="noopener noreferrer">MDN: Performance.now()</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API/Using_IndexedDB" target="_blank" rel="noopener noreferrer">MDN: Using IndexedDB</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API" target="_blank" rel="noopener noreferrer">MDN: Web Locks API</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Related guides</b></p><ul><li><a href="../method/design-method.html">How do you run a frontend design interview?</a> <span class="tag Easy">Easy</span></li><li><a href="../method/design-offline-first-app.html">Design an offline-first app with sync and conflict resolution</a> <span class="tag Hard">Hard</span></li><li><a href="../design/form-autosave-drafts-conflicts.html">Design autosave for a long form: drafts, conflicts and lost connections</a> <span class="tag Medium">Medium</span></li><li><a href="../rapid/mock-full-loop.html">Mock loop: a complete interview day for an SDE 2 frontend role</a> <span class="tag Hard">Hard</span></li><li><a href="../method/design-payment-dashboard.html">Design a payments dashboard: millions of rows, money and roles</a> <span class="tag Hard">Hard</span></li><li><a href="../rapid/system-design-rapid-fire.html">System design rapid-fire: 15 quick decisions</a> <span class="tag Medium">Medium</span></li></ul>
+    <p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/rapid-fire-revision-and-mock-rounds">Rapid-fire revision and mock rounds</a><a class="tag" href="../../index.html#/concepts/newer-interview-rounds">Newer interview rounds</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/mock-system-design-round">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../rapid/mock-machine-coding-round.html"><small>Previous</small>Mock round: machine coding, build a seat picker in 60 minutes</a><a class="next" href="../rapid/mock-behavioural-round.html"><small>Next</small>Mock round: behavioural questions, 45 minutes</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>mock-system-design-round</code>. Works offline.</p></footer></article></div></main>
+<script>
+(function(){
+  var fold=document.querySelector('.toc-fold');
+  if(fold&&matchMedia('(max-width: 64em)').matches){
+    fold.open=false;
+    fold.addEventListener('click',function(e){if(e.target.closest('a'))setTimeout(function(){fold.open=false;});});
+  }
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  // Schema 1 step-through diagrams (learn.js): Previous, Next and Restart.
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.stepper button[data-step]');
+    if(!b)return;
+    var fig=b.closest('.stepper'),frames=[].slice.call(fig.querySelectorAll('.frame'));
+    var by=Number(b.dataset.step),now=frames.findIndex(function(f){return !f.hidden;});
+    var next=by?Math.min(Math.max(0,now+by),frames.length-1):0;
+    frames.forEach(function(f,i){f.hidden=i!==next;});
+    var c=fig.querySelectorAll('[data-step]');
+    c[0].disabled=c[2].disabled=next===0;c[1].disabled=next===frames.length-1;
+    fig.querySelector('[aria-live]').textContent=frames[next].querySelector('p').textContent;
+    if(b.disabled)(by>0?c[0]:c[1]).focus();
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+// Browser runtime for schema-3 lessons, on top of guide-runtime.js. It is inlined only into their pages.
+(function () {
+  // Runs inside the frame, before the reader's code: prints console.log and errors on the page.
+  function hook() {
+    var out;
+    function show(v, deep, seen) {
+      seen = seen || [];
+      if (typeof v === 'string') return deep ? "'" + v + "'" : v;
+      if (typeof v === 'bigint') return v + 'n';
+      if (typeof v === 'function') return (/^class\b/.test(String(v)) ? '[class ' : '[function ') + (v.name || 'without a name') + ']';
+      if (Object.is(v, -0)) return '-0';
+      if (v === null || typeof v !== 'object') return String(v);
+      if (v instanceof Error) return v.name + ': ' + v.message;
+      if (v instanceof Promise) return 'Promise {}';
+      if (v instanceof Date) return v.toISOString();
+      if (v instanceof RegExp) return String(v);
+      if (v.nodeType) return v.outerHTML || String(v.textContent);
+      if (seen.indexOf(v) >= 0) return '[circular]';
+      seen = seen.concat([v]);
+      var inner = function (x) { return show(x, true, seen); }, name = v.constructor && v.constructor.name;
+      if (Array.isArray(v)) return '[' + v.map(inner).join(', ') + ']';
+      if (v instanceof Map) return 'Map {' + Array.from(v, function (e) { return inner(e[0]) + ' => ' + inner(e[1]); }).join(', ') + '}';
+      if (v instanceof Set) return 'Set {' + Array.from(v, inner).join(', ') + '}';
+      var body = Object.keys(v).map(function (k) { return k + ': ' + inner(v[k]); }).join(', ');
+      return (name && name !== 'Object' ? name + ' ' : '') + (body ? '{ ' + body + ' }' : '{}');
+    }
+    function print(text, bad) {
+      if (!out) { out = document.createElement('pre'); out.style.cssText = 'font:14px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0'; }
+      if (!out.parentNode) (document.body || document.documentElement).appendChild(out);
+      var line = document.createElement('div');
+      line.textContent = text; if (bad) line.style.color = '#b91c1c';
+      out.appendChild(line);
+    }
+    ['log', 'info', 'warn', 'error'].forEach(function (k) {
+      console[k] = function () { print(Array.prototype.map.call(arguments, function (v) { return show(v); }).join(' '), k === 'error'); };
+    });
+    addEventListener('error', function (e) { print(e.message, true); });
+    addEventListener('unhandledrejection', function (e) { print('Uncaught (in promise) ' + show(e.reason), true); });
+  }
+
+  // A small editor for lessons: change the code, see the result.
+  function play(root) {
+    if (root.classList.contains('is-ready')) return;
+    var code = root.querySelector('textarea'), frame = root.querySelector('iframe'), bar = root.querySelector('.play-buttons');
+    var first = code.value, solution = root.getAttribute('data-solution'), kind = root.getAttribute('data-play'), timer;
+    var base = '<base target="_blank"><style>@layer base{body{font:16px/1.5 system-ui,sans-serif;margin:12px;color:#111;background:#fff}}</style>';
+    var start = '<script>(' + hook + ')()<\/script>';
+    function page() {
+      if (kind === 'js') return '<!doctype html>' + base + '<body>' + start + '<script>' + code.value.replace(/<\/script/gi, '<\\/script') + '<\/script>';
+      // Without a doctype the browser would switch to its old layout rules.
+      return (/^\s*<!doctype/i.test(code.value) ? '' : '<!doctype html>') + (kind === 'run' ? start : '') + code.value + base;
+    }
+    function run() { frame.setAttribute('srcdoc', page()); }
+    function wait() { frame.setAttribute('srcdoc', base + '<p style="color:#555">Press Run.</p>'); }
+    function use(text) { code.value = text; if (kind === 'live') run(); else wait(); code.focus(); }
+    if (kind === 'live') code.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
+    Guide.put(bar, kind !== 'live' && Guide.el('button', { type: 'button', class: 'play-run', onclick: run }, 'Run'),
+      Guide.el('button', { type: 'button', onclick: function () { use(first); } }, 'Start again'),
+      solution && Guide.el('button', { type: 'button', onclick: function () { use(solution); } }, 'Show one solution'));
+    root.classList.add('is-ready');
+    if (kind === 'live') run(); else wait();
+  }
+  Guide.initPlays = function (scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-play]')).forEach(play);
+  };
+})();
+Guide.initSteppers(document);
+Guide.initPlays(document);
+
+</script>
+</body>
+</html>

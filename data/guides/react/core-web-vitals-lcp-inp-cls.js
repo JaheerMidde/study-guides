@@ -23,7 +23,8 @@
       need: 'Remember three questions of a user: **Is it here? Does it answer? Does it stay still?** Each of the three numbers belongs to one question.'
     },
     words: [
-      ['Core Web Vitals', 'Three numbers for the quality of a page: LCP, INP and CLS.'], ['LCP', 'The time until the largest visible content is there.'], ['INP', 'The time until the page shows an answer to a click or a key.'], ['CLS', 'A number for how much the page jumps.'], ['TTFB', 'The time until the first byte of the answer arrives.'], ['Lab data', 'Measured on one computer, in a test.'], ['Field data', 'Measured with real users.'], ['p75', 'The value that 75 of 100 visits reach or beat.']
+      ['Core Web Vitals', 'Three numbers for the quality of a page: LCP, INP and CLS.'], ['LCP', 'The time until the largest visible content is there.'], ['INP', 'The time until the page shows an answer to a click or a key.'], ['CLS', 'A number for how much the page jumps.'], ['TTFB', 'The time until the first byte of the answer arrives.'], ['Lab data', 'Measured on one computer, in a test.'], ['Field data', 'Measured with real users.'], ['p75', 'The value that 75 of 100 visits reach or beat.'],
+      ['Input delay', 'The first part of INP: from the click until the event handler starts, because the main thread is still busy.'], ['Processing time', 'The second part of INP: how long the event handlers run.'], ['Presentation delay', 'The third part of INP: from the end of the handlers until the next frame is on the screen.']
     ],
     big: [
       { figure: 'three' },
@@ -106,6 +107,12 @@
         ]
       }
     ],
+    after: [
+      'In the interview, these things have names of their own:',
+      { word: ['Input delay', 'The first part of INP: from the click until the event handler starts, because the main thread is still busy.'] },
+      { word: ['Processing time', 'The second part of INP: how long the event handlers run.'] },
+      { word: ['Presentation delay', 'The third part of INP: from the end of the handlers until the next frame is on the screen.'] }
+    ],
     deeper: [
       { title: 'Which browsers measure this?', body: [
         'Chrome and other Chromium browsers measure all three. Safari and Firefox have added LCP and INP. CLS is still missing there. So check the current state before you compare browsers.'
@@ -134,7 +141,7 @@
     ],
     say: [
       'LCP measures when the largest content is visible, good up to 2.5 seconds. INP measures how fast the page answers a click or key, good up to 200 milliseconds. CLS measures how much the page jumps, good up to 0.1. What counts is the 75th percentile of real visits.',
-      'INP replaced FID in March 2024, because FID looked only at the first click, and only at the waiting time. INP looks at all interactions and also at the work and the drawing.',
+      'INP replaced FID in March 2024, because FID looked only at the first click, and only at the waiting time. INP looks at all interactions, and at all three parts: input delay, processing time and presentation delay.',
       'Lighthouse is a test on one device and does not click. That is good for searching mistakes. To judge a page I use field data, from Google or from my own measurement with the web-vitals library and sendBeacon.'
     ],
     follow: [
@@ -190,7 +197,7 @@
       }
     ],
     prereqs: [['html-basics', 'pages, images and attributes'], ['async-js', 'why JavaScript can block'], ['performance-basics', 'loading and drawing in general']],
-    related: ['lcp-38s-nextjs-pdp', 'inp-5000-filter-optimization', 'cls-regression-nextjs-catalog', 'lighthouse-ci-pipeline', 'instant-back-forward'],
+    related: ['lcp-38s-nextjs-pdp', 'inp-5000-filter-optimization', 'cls-regression-nextjs-catalog', 'lighthouse-ci-pipeline', 'instant-back-forward', 'vitals', 'performance-rapid-fire'],
     staff: [
       'Put each metric beside a result that the product team follows, and prove cause and effect with an A/B test if it matters.',
       'Gate releases on steady lab values such as script size, and judge success by the field p75 per page type.',

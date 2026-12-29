@@ -216,7 +216,7 @@
       }
     ],
     prereqs: [['keyboard-navigation-focus', 'how the focus should behave'], ['semantic-html-landmarks', 'roles and names'], ['playwright-flaky-e2e', 'tests in a real browser']],
-    related: ['keyboard-navigation-focus', 'semantic-html-landmarks', 'playwright-flaky-e2e', 'contract-tests-visual-regression', 'mfe-design-system-distribution'],
+    related: ['keyboard-navigation-focus', 'semantic-html-landmarks', 'playwright-flaky-e2e', 'contract-tests-visual-regression', 'mfe-design-system-distribution', 'accessibility-rapid-fire'],
     staff: [
       'Sort faults by component, not by page.',
       'Report ways, not points.',

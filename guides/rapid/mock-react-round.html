@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Mock round: React, 45 minutes · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/mock-react-round">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><details class="toc-fold" open><summary>On this page</summary>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></details></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/rapid">Rapid Fire &amp; Mock Rounds</a></li><li aria-current="page">mock-react-round</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip">Guide 317 of 360</span><span class="tag chip id-chip">mock-react-round</span><span class="tag chip">About 12 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/mock-interview">mock interview</a><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/hooks">hooks</a><a class="tag chip concept-chip" href="../../index.html#/tag/revision">revision</a></p>
+  <h1>Mock round: React, 45 minutes</h1>
+  <p class="lede">After this round you can explain React with its own words, find mistakes in foreign components, and write a hook under time pressure.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Which <b>words</b> does an interviewer expect for a render?</li><li>How do you <b>read</b> an unknown component for mistakes?</li><li>How do you design a <b>hook</b> so that others can use it?</li><li>How do you answer &quot;Is it <b>fast enough</b>?&quot;</li></ol></div>
+    <h3>What this round asks of you</h3><ul><li>Four concept questions, about two minutes each</li><li>One component with mistakes: find and explain them</li><li>One task: write the hook <code>useUndo</code> and use it</li><li>Two questions about performance and structure</li></ul><p>The whole round takes about 45 min.</p><div class="card practice"><h3>Practise against the clock</h3>
+  <p>Start the clock, and go to the steps below. Read each question, answer it aloud, and only then open the model answer. Fill in the score sheet at the end.</p>
+  <div data-practice="mock-react-round" data-minutes="45" data-kind="talk"></div>
+  <p><b>Before you start, or when you are stuck:</b> Open one hint, and go on alone.</p>
+  <details class="qa"><summary>Hint 1 of 3</summary><p>Use the words of React: trigger, render, reconcile, commit, effect.</p></details><details class="qa"><summary>Hint 2 of 3</summary><p>Mistakes: read the component from top to bottom and ask at each hook what happens at the second render.</p></details><details class="qa"><summary>Hint 3 of 3</summary><p><code>useUndo</code>: keep past, present and future in one state, and change them in one step.</p></details></div>
+    <p>In everyday words: <em>“In a React round, nobody asks for definitions for long. &quot;Why does this render twice?&quot; &quot;What is wrong here?&quot; &quot;Write me a hook.&quot; You need explanations that go to the cause.”</em></p>
+    <div class="callout callout-tip"><h4>Before you start</h4><p>You have finished the React stage and the output questions on React.</p><p>Speak aloud, with the clock running. For the task you need an editor with React, for example a new Vite project. Prepare it before you start the clock.</p><p>It helps to read <a href="../rapid/react-rapid-fire.html">React rapid-fire: 15 quick questions (keys, batching, refs, effects, Context and more)</a> and <a href="../rapid/output-react.html">Output questions 6: React renders, state and effects (12 snippets)</a> and <a href="../react/useeffect-deps-cleanup.html">useEffect: the dependency array, cleanup, and when you do not need an effect</a> and <a href="../react/refactor-form-usereducer.html">Refactor a form with 9 useState calls into a useReducer</a> and <a href="../react/custom-hooks-debounce-fetch.html">Write custom hooks: useDebouncedValue and a small, correct useFetch</a> and <a href="../react/react-profiler-slow-device-list.html">Use the React Profiler to find and fix a slow, re-rendering device list</a> first.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Just read them once. You do not have to remember them, because each one comes back in the steps below.</p>
+    <dl class="words glossary"><div><dt>Trigger</dt><dd>What starts a render: a state change here or in a parent, or a changed context.</dd></div><div><dt>Render</dt><dd>React calls the component and gets a new description of the page.</dd></div><div><dt>Reconciliation</dt><dd>React compares the new description with the last one, by type and key.</dd></div><div><dt>Commit</dt><dd>React writes the differences into the DOM.</dd></div><div><dt>Effect</dt><dd>Code that runs after the commit to connect with something outside of React.</dd></div><div><dt>Custom hook</dt><dd>A function beginning with <code>use</code> that combines other hooks and returns something useful.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="svg-stepper" data-stepper id="stepper-mock-react-round-words">
+  <div class="stepper-head"><b>The words for every React answer</b> <span class="stepper-count">5 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: The words for every React answer"><svg class="dg dg-fit" viewBox="0 0 360 120" role="img" aria-labelledby="mock-react-round-words-t mock-react-round-words-d" preserveAspectRatio="xMidYMid meet">
+  <title id="mock-react-round-words-t">The words for every React answer</title><desc id="mock-react-round-words-d">trigger, render, reconcile, commit, effect.</desc><g class="step-frame" data-caption="`setCount(1)` is called. React plans a render."><rect class="f-yellow" x="3" y="36" width="67" height="46" rx="8"/><text class="d-bold d-mid" x="36.5" y="64">trigger</text><rect class="f-grey" x="75" y="36" width="67" height="46" rx="8"/><text class="d-bold d-mid" x="108.5" y="64">render</text><rect class="f-grey" x="147" y="36" width="67" height="46" rx="8"/><text class="d-bold d-mid" x="180.5" y="64">reconcile</text><rect class="f-grey" x="219" y="36" width="67" height="46" rx="8"/><text class="d-bold d-mid" x="252.5" y="64">commit</text><rect class="f-grey" x="291" y="36" width="67" height="46" rx="8"/><text class="d-bold d-mid" x="324.5" y="64">effect</text></g><g class="step-frame" data-caption="React calls the component. It returns a new description."><rect class="f-green" x="3" y="36" width="67" height="46" rx="8"/><text class="d-bold d-mid" x="36.5" y="64">trigger</text><rect class="f-yellow" x="75" y="36" width="67" height="46" rx="8"/><text class="d-bold d-mid" x="108.5" y="64">render</text><rect class="f-grey" x="147" y="36" width="67" height="46" rx="8"/><text class="d-bold d-mid" x="180.5" y="64">reconcile</text><rect class="f-grey" x="219" y="36" width="67" height="46" rx="8"/><text class="d-bold d-mid" x="252.5" y="64">commit</text><rect class="f-grey" x="291" y="36" width="67" height="46" rx="8"/><text class="d-bold d-mid" x="324.5" y="64">effect</text></g><g class="step-frame" data-caption="React compares it with the last one, by type and key."><rect class="f-green" x="3" y="36" width="67" height="46" rx="8"/><text class="d-bold d-mid" x="36.5" y="64">trigger</text><rect class="f-green" x="75" y="36" width="67" height="46" rx="8"/><text class="d-bold d-mid" x="108.5" y="64">render</text><rect class="f-yellow" x="147" y="36" width="67" height="46" rx="8"/><text class="d-bold d-mid" x="180.5" y="64">reconcile</text><rect class="f-grey" x="219" y="36" width="67" height="46" rx="8"/><text class="d-bold d-mid" x="252.5" y="64">commit</text><rect class="f-grey" x="291" y="36" width="67" height="46" rx="8"/><text class="d-bold d-mid" x="324.5" y="64">effect</text></g><g class="step-frame" data-caption="Only the differences go into the DOM."><rect class="f-green" x="3" y="36" width="67" height="46" rx="8"/><text class="d-bold d-mid" x="36.5" y="64">trigger</text><rect class="f-green" x="75" y="36" width="67" height="46" rx="8"/><text class="d-bold d-mid" x="108.5" y="64">render</text><rect class="f-green" x="147" y="36" width="67" height="46" rx="8"/><text class="d-bold d-mid" x="180.5" y="64">reconcile</text><rect class="f-yellow" x="219" y="36" width="67" height="46" rx="8"/><text class="d-bold d-mid" x="252.5" y="64">commit</text><rect class="f-grey" x="291" y="36" width="67" height="46" rx="8"/><text class="d-bold d-mid" x="324.5" y="64">effect</text></g><g class="step-frame is-last" data-caption="The browser paints, and then the effects run."><rect class="f-green" x="3" y="36" width="67" height="46" rx="8"/><text class="d-bold d-mid" x="36.5" y="64">trigger</text><rect class="f-green" x="75" y="36" width="67" height="46" rx="8"/><text class="d-bold d-mid" x="108.5" y="64">render</text><rect class="f-green" x="147" y="36" width="67" height="46" rx="8"/><text class="d-bold d-mid" x="180.5" y="64">reconcile</text><rect class="f-green" x="219" y="36" width="67" height="46" rx="8"/><text class="d-bold d-mid" x="252.5" y="64">commit</text><rect class="f-yellow" x="291" y="36" width="67" height="46" rx="8"/><text class="d-bold d-mid" x="324.5" y="64">effect</text></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li><code>setCount(1)</code> is called. React plans a render.</li><li>React calls the component. It returns a new description.</li><li>React compares it with the last one, by type and key.</li><li>Only the differences go into the DOM.</li><li>The browser paints, and then the effects run.</li></ol>
+  <div class="stepper-controls"></div></div><ol class="steps"><li><b>0 to 3:</b> hello.</li><li><b>3 to 13:</b> four concept questions.</li><li><b>13 to 21:</b> find the mistakes.</li><li><b>21 to 38:</b> write <code>useUndo</code>.</li><li><b>38 to 45:</b> performance, structure, your questions.</li></ol></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><h3>Step 1: Four concept questions (10 minutes)</h3><div class="new-word"><p><b>Trigger:</b> Begin each explanation here: what started the render?</p></div><div class="new-word"><p><b>Render:</b> Must be pure: no requests, no changes to things outside.</p></div><div class="new-word"><p><b>Reconciliation:</b> Same type at the same place, or same key: the state stays. Otherwise it is thrown away.</p></div><div class="new-word"><p><b>Commit:</b> Only here does the DOM change. Then the browser paints.</p></div><div class="think"><p><b>Stop and think.</b> 1. What happens between <code>setCount(1)</code> and the new number on the screen?</p><details class="qa"><summary>Show the answer</summary><p>The update is put into a queue. React renders the component with the new state, reconciles the result with the last one, and commits only the differences to the DOM. Layout effects run, the browser paints, then normal effects run. <b>Follow-up: does a render always change the DOM?</b> No, if nothing differs, nothing is committed.</p></details></div><div class="think"><p><b>Stop and think.</b> 2. Why do keys matter?</p><details class="qa"><summary>Show the answer</summary><p>They tell React which element of a list is which one. With the index as the key, state stays at the position and lands on the wrong row after sorting or deleting. <b>Follow-up: when is the index fine?</b> If the list never changes its order and the rows have no state.</p></details></div><div class="new-word"><p><b>Effect:</b> For synchronising with something outside. Not for calculating.</p></div><div class="think"><p><b>Stop and think.</b> 3. When do you need <code>useEffect</code>, and when not?</p><details class="qa"><summary>Show the answer</summary><p>For connections, timers, listeners, and requests without a library. Not for values that can be calculated from props or state, and not for reactions to a click, which belong into the handler. <b>Follow-up: why does it run twice in development?</b> StrictMode tests whether the cleanup is right.</p></details></div><div class="think"><p><b>Stop and think.</b> 4. Controlled or uncontrolled fields?</p><details class="qa"><summary>Show the answer</summary><p>Controlled: React state is the truth, good for checks while typing and dependent fields. Uncontrolled: the DOM keeps the value, and I read it when sending, for example with <code>FormData</code>. This is less code and fewer renders. <b>Follow-up: why does the warning about switching appear?</b> The value was <code>undefined</code> first and then a text.</p></details></div><h3>Step 2: Find the mistakes (8 minutes)</h3><p>Four mistakes are hidden here. Find them aloud, and say for each one what a person would notice.</p><div class="codewalk"><div class="codebar"><span>JSX</span><span class="what">Timer.jsx, with mistakes</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="Timer.jsx, with mistakes"><code><span class="k">function</span> <span class="f">Timer</span>({ tasks, onTick }) {
+  <span class="k">const</span> [seconds, setSeconds] = <span class="f">useState</span>(<span class="n">0</span>);
+  <span class="k">const</span> [open, setOpen] = <span class="f">useState</span>([]);
+
+  <span class="f">useEffect</span>(() =&gt; {
+    <span class="f">setInterval</span>(() =&gt; {
+      <span class="f">setSeconds</span>(seconds + <span class="n">1</span>);
+      <span class="f">onTick</span>(seconds);
+    }, <span class="n">1000</span>);
+  }, []);
+
+  <span class="f">useEffect</span>(() =&gt; {
+    <span class="f">setOpen</span>(tasks.<span class="f">filter</span>(t =&gt; !t.done));
+  }, [tasks]);
+
+  <span class="k">return</span> (
+    <span class="t">&lt;section</span>&gt;
+      <span class="t">&lt;p</span>&gt;{seconds} s&lt;/p&gt;
+      {open.length &amp;&amp; <span class="t">&lt;ul</span>&gt;{open.<span class="f">map</span>((t, i) =&gt; <span class="t">&lt;li</span> <span class="a">key</span>={i}&gt;<span class="t">&lt;input</span> <span class="a">defaultValue</span>={t.title} <span class="s">/&gt;&lt;/</span>li&gt;)}<span class="t">&lt;/ul</span>&gt;}
+    <span class="t">&lt;/section</span>&gt;
+  );
+}</code></pre>
+  <div class="walk-note"></div></div><div class="think"><p><b>Stop and think.</b> Which four did you find?</p><details class="qa"><summary>Show the answer</summary><p><b>1.</b> The interval has a stale closure, so the number stays at 1. <b>2.</b> It is never cleared. <b>3.</b> <code>open</code> is derived state in an effect: one extra render. <b>4.</b> <code>key={i}</code> with an uncontrolled field: after finishing a task, the texts are in the wrong rows. </p></details></div><div class="play" data-play="js" id="play-mock-react-round-stale">
+  <h3>Try it: why the number stays at 1</h3><p>Use the updater form instead: <code>set(n =&gt; n + 1)</code>. Which snapshot does the callback need then?</p>
+  <label for="play-mock-react-round-stale-code">Your code</label>
+  <textarea id="play-mock-react-round-stale-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="10">let state = 0;
+const set = next =&gt; { state = typeof next === 'function' ? next(state) : next; };
+function render() {
+  const seconds = state;                       // the snapshot of this render
+  return () =&gt; set(seconds + 1);               // the callback of the interval
+}
+const tick = render();                         // the effect ran once, with []
+tick(); tick(); tick();
+console.log(state);</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-mock-react-round-stale-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-mock-react-round-stale-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><h3>Step 3: The task: useUndo (17 minutes)</h3><p>&quot;Write a hook <code>useUndo(initial)</code>. It returns the present value, <code>set</code>, <code>undo</code>, <code>redo</code>, <code>canUndo</code> and <code>canRedo</code>. Then show it with a text field.&quot;</p><div class="new-word"><p><b>Custom hook:</b> Say its interface first, before you write the inside.</p></div><ol class="steps"><li><b>Ask:</b> Is there a limit for the steps? <em>100 is enough.</em> What happens to redo after a new change? <em>It is deleted.</em></li><li><b>State:</b> <code>{ past: [], present, future: [] }</code>, in one object, because the three always change together.</li><li><b>Write</b> <code>set</code>, then <code>undo</code>, then <code>redo</code> as its mirror image.</li><li><b>Try it</b> with the text field: type, undo, undo, redo, type.</li></ol><div class="play" data-play="js" id="play-mock-react-round-undo">
+  <h3>The rules, without React</h3><p>Add the limit of 100 steps to <code>set</code>. Which end of <code>past</code> do you cut?</p>
+  <label for="play-mock-react-round-undo-code">Your code</label>
+  <textarea id="play-mock-react-round-undo-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="10">const set = (s, value) =&gt; Object.is(value, s.present) ? s : { past: [...s.past, s.present], present: value, future: [] };
+const undo = s =&gt; s.past.length ? { past: s.past.slice(0, -1), present: s.past.at(-1), future: [s.present, ...s.future] } : s;
+const redo = s =&gt; s.future.length ? { past: [...s.past, s.present], present: s.future[0], future: s.future.slice(1) } : s;
+
+let s = { past: [], present: '', future: [] };
+s = set(s, 'a'); s = set(s, 'ab'); s = undo(s);
+console.log(s);
+s = redo(s); console.log(s.present);
+s = undo(s); s = set(s, 'ac'); console.log(s.future.length, s.past);</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-mock-react-round-undo-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-mock-react-round-undo-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Which follow-ups come here?</p><details class="qa"><summary>Show the answer</summary><p>&quot;Should each letter be one step?&quot; Group letters that follow within half a second. &quot;What if two components use it?&quot; Each has its own history, because a hook shares logic and not state. &quot;Are <code>undo</code> and <code>set</code> stable?&quot; <code>dispatch</code> from <code>useReducer</code> is, so wrap them in <code>useCallback</code> with it.</p></details></div><h3>Step 4: Performance and structure (4 minutes)</h3><div class="think"><p><b>Stop and think.</b> 5. The page feels slow while typing. How do you proceed?</p><details class="qa"><summary>Show the answer</summary><p>I record it with the React Profiler: which components render, and which one takes long? Then in this order: move the state down to where it is used, pass expensive parts as <code>children</code>, virtualise long lists, use <code>useDeferredValue</code>, and only then <code>memo</code>. Afterwards I measure again.</p></details></div><div class="think"><p><b>Stop and think.</b> 6. How do you divide a large component?</p><details class="qa"><summary>Show the answer</summary><p>By reasons to change. Data loading goes into a hook, independent areas into components with few props, pure calculations into functions that can be tested without React. I do not divide by number of lines. If two parts always change together, they stay together.</p></details></div><h3>Step 5: Score yourself</h3><h4>What the interviewer writes down</h4><div class="scroll" tabindex="0" role="region" aria-label="What the interviewer writes down"><table>
+  <thead><tr><th scope="col"></th><th scope="col">Weak</th><th scope="col">Strong</th></tr></thead>
+  <tbody><tr><th scope="row">words</th><td>&quot;it updates&quot;</td><td>render, reconcile, commit</td></tr><tr><th scope="row">mistakes</th><td>names the line</td><td>names line, effect for people, repair</td></tr><tr><th scope="row">hook</th><td>writes at once</td><td>interface, state, then code</td></tr><tr><th scope="row">effects</th><td>everywhere</td><td>only for things outside</td></tr><tr><th scope="row">performance</th><td>&quot;use memo&quot;</td><td>measure, move state, then memo</td></tr></tbody></table></div>
+  <div class="think"><p><b>Stop and think.</b> You found only two mistakes. How do you train this?</p><details class="qa"><summary>Show the answer</summary><p>Take one component from your work or from an open project each day, and go through a list: What happens at the second render? What after leaving? What if the list is empty, or sorted? What if the request fails? After two weeks you see these places by themselves.</p></details></div><figure class="diagram" id="fig-mock-react-round-undo"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Three parts of one state"><svg class="dg dg-fit" viewBox="0 0 360 130" role="img" aria-labelledby="mock-react-round-undo-t mock-react-round-undo-d" preserveAspectRatio="xMidYMid meet">
+  <title id="mock-react-round-undo-t">Three parts of one state</title><desc id="mock-react-round-undo-d">past, present, future; undo moves to the left, redo to the right.</desc><rect class="f-blue" x="4" y="40" width="120" height="48" rx="8"/><text class="d-bold d-mid" x="64" y="60">past</text><text class="d-dim d-small d-mid" x="64" y="78">'', 'a'</text><rect class="f-yellow" x="134" y="40" width="92" height="48" rx="8"/><text class="d-bold d-mid" x="180" y="60">present</text><text class="d-dim d-small d-mid" x="180" y="78">'ab'</text><rect class="f-grey" x="236" y="40" width="120" height="48" rx="8"/><text class="d-bold d-mid" x="296" y="60">future</text><text class="d-dim d-small d-mid" x="296" y="78">'abc'</text><path class="d-arrow" d="M130 26 H80"/><text class="d-dim d-small d-mid" x="105" y="18">undo</text><path class="d-arrow" d="M230 26 H280"/><text class="d-dim d-small d-mid" x="255" y="18">redo</text></svg></div>
+  <figcaption>Undo and redo only move one value across the border. A new change empties the right side.</figcaption></figure></section><section id="s5"><h2><span class="num">5</span>Going deeper</h2><p>You can skip this part the first time. Come back when the steps above feel easy.</p>
+    <h3>Five spare questions</h3><ol class="steps"><li>What does <code>useRef</code> have that <code>useState</code> does not?</li><li>Why does a context change render so many components?</li><li>What does an error boundary not catch?</li><li>What do <code>Suspense</code> and <code>use</code> do together?</li><li>What is the difference between <code>useMemo</code>, <code>useCallback</code> and <code>memo</code>?</li></ol><h3>Three spare hooks</h3><p><code>useLocalStorage(key, initial)</code>, which also reacts to other tabs. <code>useOnlineStatus()</code> with <code>useSyncExternalStore</code>. <code>usePrevious(value)</code>. For each: say the interface first, then the cleanup, then the test.</p><h3>If the company uses an older React</h3><p>Ask for the version. Before 18, updates in timers and promises were not batched. Before 19, <code>ref</code> needed <code>forwardRef</code>, and forms had no Actions. Class components still exist in many projects, so know the names <code>componentDidMount</code> and <code>componentWillUnmount</code>.</p><h3>Showing that you have worked with it</h3><p>One concrete experience is worth more than three definitions. Prepare two: a mistake with an effect that you searched for a long time, and a render problem that you solved with the Profiler. Each in one minute, with the cause and what you changed.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>A complete solution for the task. Compare yours only after the clock has stopped:</p><div class="codewalk"><div class="codebar"><span>JSX</span><span class="what">useUndo.jsx</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="useUndo.jsx"><code><span class="k">const</span> LIMIT = <span class="n">100</span>;
+
+<span class="k">function</span> <span class="f">reducer</span>(s, action) {
+  <span class="k">switch</span> (action.<span class="k">type</span>) {
+    <span class="k">case</span> <span class="s">'set'</span>:
+      <span class="k">if</span> (Object.<span class="f">is</span>(action.value, s.present)) <span class="k">return</span> s;
+      <span class="k">return</span> { past: [...s.past, s.present].<span class="f">slice</span>(-LIMIT), present: action.value, future: [] };
+    <span class="k">case</span> <span class="s">'undo'</span>:
+      <span class="k">if</span> (s.past.length === <span class="n">0</span>) <span class="k">return</span> s;
+      <span class="k">return</span> { past: s.past.<span class="f">slice</span>(<span class="n">0</span>, -<span class="n">1</span>), present: s.past.<span class="f">at</span>(-<span class="n">1</span>), future: [s.present, ...s.future] };
+    <span class="k">case</span> <span class="s">'redo'</span>:
+      <span class="k">if</span> (s.future.length === <span class="n">0</span>) <span class="k">return</span> s;
+      <span class="k">return</span> { past: [...s.past, s.present], present: s.future[<span class="n">0</span>], future: s.future.<span class="f">slice</span>(<span class="n">1</span>) };
+    <span class="k">default</span>:
+      <span class="k">return</span> s;
+  }
+}
+
+<span class="k">function</span> <span class="f">useUndo</span>(initial) {
+  <span class="k">const</span> [s, dispatch] = <span class="f">useReducer</span>(reducer, { past: [], present: initial, future: [] });
+  <span class="k">return</span> {
+    value: s.present,
+    <span class="k">set</span>: <span class="f">useCallback</span>(value =&gt; <span class="f">dispatch</span>({ <span class="k">type</span>: <span class="s">'set'</span>, value }), []),
+    undo: <span class="f">useCallback</span>(() =&gt; <span class="f">dispatch</span>({ <span class="k">type</span>: <span class="s">'undo'</span> }), []),
+    redo: <span class="f">useCallback</span>(() =&gt; <span class="f">dispatch</span>({ <span class="k">type</span>: <span class="s">'redo'</span> }), []),
+    canUndo: s.past.length &gt; <span class="n">0</span>,
+    canRedo: s.future.length &gt; <span class="n">0</span>
+  };
+}
+
+<span class="k">function</span> <span class="f">Note</span>() {
+  <span class="k">const</span> { value, <span class="k">set</span>, undo, redo, canUndo, canRedo } = <span class="f">useUndo</span>(<span class="s">''</span>);
+  <span class="k">return</span> (
+    <span class="t">&lt;div</span>&gt;
+      <span class="t">&lt;label</span>&gt;Note &lt;input <span class="a">value</span>={value} <span class="a">onChange</span>={e =&gt; <span class="k">set</span>(e.target.value)} <span class="s">/&gt;&lt;/</span>label&gt;
+      <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">onClick</span>={undo} <span class="a">disabled</span>={!canUndo}&gt;Undo&lt;/button&gt;
+      <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">onClick</span>={redo} <span class="a">disabled</span>={!canRedo}&gt;Redo&lt;/button&gt;
+    <span class="t">&lt;/div</span>&gt;
+  );
+}</code></pre>
+  <div class="walk-note"><p><b>One reducer</b>, because past, present and future change together. With three <code>useState</code> calls, a forgotten one would be a mistake.</p><p><b>The guards</b> return the same object. Then React does not render at all.</p><p><b><code>slice(-LIMIT)</code></b> keeps the newest steps and forgets the oldest.</p><p><b><code>canUndo</code> is derived</b> and not stored.</p></div></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> &quot;React updates the DOM when I call <code>setState</code>.&quot;</p><p><span class="right">Right</span> It schedules a render. The commit changes the DOM.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Three states for past, present and future.</p><p><span class="right">Right</span> One reducer.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Answering &quot;slow&quot; with <code>useMemo</code>.</p><p><span class="right">Right</span> First the Profiler.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Only naming a mistake.</p><p><span class="right">Right</span> Also say what people notice, and the repair.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 40 seconds at a calm pace. Use your own words, not these.</p><p>“A state update triggers a render. React calls the component, reconciles the result with the previous tree by type and key, and commits only the differences. Effects run after the commit.”</p><p>“This effect only derives state from props. I would compute it during rendering, which removes a render and a moment with stale data.”</p><p>“For useUndo I would use one reducer with past, present and future, because those three always change together. A new change clears the future.”</p><p>“For performance I profile first, then move state down, and use memo only when a component often renders with the same props.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>May I use a library in the task?</summary><p>Ask. For a hook such as this one, they want to see your code. For a date picker nobody minds.</p></details><details class="qa"><summary>Should I write TypeScript?</summary><p>If the job uses it and you are quick with it, yes. Otherwise write JavaScript, and say the types of the interface aloud.</p></details><details class="qa"><summary>What if the interviewer says something wrong?</summary><p>Ask politely: &quot;I remember it differently, can we try it?&quot; A small test decides it. This is a normal situation in a team, and you show how you deal with it.</p></details><details class="qa"><summary>How much testing do they expect?</summary><p>At least name the cases: undo at the beginning, redo after a new change, the same value twice. If there is time, write one test for the reducer, since it needs no DOM.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If one is wrong, that is normal. Go back to that step and read it once more.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> In which phase does the DOM change?</summary><h4>Answer</h4><p>In the commit.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What does React compare during reconciliation?</summary><h4>Answer</h4><p>Type and key.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What happens to <code>future</code> after a new change?</summary><h4>Answer</h4><p>It is emptied.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Why was the number stuck at 1?</summary><h4>Answer</h4><p>The callback kept the value of the first render.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What is the first step for a slow page?</summary><h4>Answer</h4><p>Measure with the Profiler.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>Trigger, render, reconcile, commit, effect.</li><li>Mistake, consequence, repair.</li><li>Interface first, then the hook.</li><li>State that changes together stays together.</li><li>Measure before <code>memo</code>.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>29 December 2026</b>. If they have changed since, trust the pages:</p>
+    <ul><li><a href="https://react.dev/learn/render-and-commit" target="_blank" rel="noopener noreferrer">React: Render and commit</a></li><li><a href="https://react.dev/learn/you-might-not-need-an-effect" target="_blank" rel="noopener noreferrer">React: You might not need an effect</a></li><li><a href="https://react.dev/learn/reusing-logic-with-custom-hooks" target="_blank" rel="noopener noreferrer">React: Reusing logic with custom hooks</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Related guides</b></p><ul><li><a href="../rapid/react-rapid-fire.html">React rapid-fire: 15 quick questions (keys, batching, refs, effects, Context and more)</a> <span class="tag Medium">Medium</span></li><li><a href="../rapid/output-react.html">Output questions 6: React renders, state and effects (12 snippets)</a> <span class="tag Hard">Hard</span></li><li><a href="../extras/text-editor-undo-redo.html">Text editor with undo and redo: the command pattern</a> <span class="tag Hard">Hard</span></li><li><a href="../rapid/mock-javascript-round.html">Mock round: JavaScript, 45 minutes</a> <span class="tag Medium">Medium</span></li><li><a href="../rapid/mock-machine-coding-round.html">Mock round: machine coding, build a seat picker in 60 minutes</a> <span class="tag Medium">Medium</span></li></ul>
+    <p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/rapid-fire-revision-and-mock-rounds">Rapid-fire revision and mock rounds</a><a class="tag" href="../../index.html#/concepts/newer-interview-rounds">Newer interview rounds</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/mock-react-round">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../rapid/mock-javascript-round.html"><small>Previous</small>Mock round: JavaScript, 45 minutes</a><a class="next" href="../rapid/mock-machine-coding-round.html"><small>Next</small>Mock round: machine coding, build a seat picker in 60 minutes</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>mock-react-round</code>. Works offline.</p></footer></article></div></main>
+<script>
+(function(){
+  var fold=document.querySelector('.toc-fold');
+  if(fold&&matchMedia('(max-width: 64em)').matches){
+    fold.open=false;
+    fold.addEventListener('click',function(e){if(e.target.closest('a'))setTimeout(function(){fold.open=false;});});
+  }
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  // Schema 1 step-through diagrams (learn.js): Previous, Next and Restart.
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.stepper button[data-step]');
+    if(!b)return;
+    var fig=b.closest('.stepper'),frames=[].slice.call(fig.querySelectorAll('.frame'));
+    var by=Number(b.dataset.step),now=frames.findIndex(function(f){return !f.hidden;});
+    var next=by?Math.min(Math.max(0,now+by),frames.length-1):0;
+    frames.forEach(function(f,i){f.hidden=i!==next;});
+    var c=fig.querySelectorAll('[data-step]');
+    c[0].disabled=c[2].disabled=next===0;c[1].disabled=next===frames.length-1;
+    fig.querySelector('[aria-live]').textContent=frames[next].querySelector('p').textContent;
+    if(b.disabled)(by>0?c[0]:c[1]).focus();
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+// Browser runtime for schema-3 lessons, on top of guide-runtime.js. It is inlined only into their pages.
+(function () {
+  // Runs inside the frame, before the reader's code: prints console.log and errors on the page.
+  function hook() {
+    var out;
+    function show(v, deep, seen) {
+      seen = seen || [];
+      if (typeof v === 'string') return deep ? "'" + v + "'" : v;
+      if (typeof v === 'bigint') return v + 'n';
+      if (typeof v === 'function') return (/^class\b/.test(String(v)) ? '[class ' : '[function ') + (v.name || 'without a name') + ']';
+      if (Object.is(v, -0)) return '-0';
+      if (v === null || typeof v !== 'object') return String(v);
+      if (v instanceof Error) return v.name + ': ' + v.message;
+      if (v instanceof Promise) return 'Promise {}';
+      if (v instanceof Date) return v.toISOString();
+      if (v instanceof RegExp) return String(v);
+      if (v.nodeType) return v.outerHTML || String(v.textContent);
+      if (seen.indexOf(v) >= 0) return '[circular]';
+      seen = seen.concat([v]);
+      var inner = function (x) { return show(x, true, seen); }, name = v.constructor && v.constructor.name;
+      if (Array.isArray(v)) return '[' + v.map(inner).join(', ') + ']';
+      if (v instanceof Map) return 'Map {' + Array.from(v, function (e) { return inner(e[0]) + ' => ' + inner(e[1]); }).join(', ') + '}';
+      if (v instanceof Set) return 'Set {' + Array.from(v, inner).join(', ') + '}';
+      var body = Object.keys(v).map(function (k) { return k + ': ' + inner(v[k]); }).join(', ');
+      return (name && name !== 'Object' ? name + ' ' : '') + (body ? '{ ' + body + ' }' : '{}');
+    }
+    function print(text, bad) {
+      if (!out) { out = document.createElement('pre'); out.style.cssText = 'font:14px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0'; }
+      if (!out.parentNode) (document.body || document.documentElement).appendChild(out);
+      var line = document.createElement('div');
+      line.textContent = text; if (bad) line.style.color = '#b91c1c';
+      out.appendChild(line);
+    }
+    ['log', 'info', 'warn', 'error'].forEach(function (k) {
+      console[k] = function () { print(Array.prototype.map.call(arguments, function (v) { return show(v); }).join(' '), k === 'error'); };
+    });
+    addEventListener('error', function (e) { print(e.message, true); });
+    addEventListener('unhandledrejection', function (e) { print('Uncaught (in promise) ' + show(e.reason), true); });
+  }
+
+  // A small editor for lessons: change the code, see the result.
+  function play(root) {
+    if (root.classList.contains('is-ready')) return;
+    var code = root.querySelector('textarea'), frame = root.querySelector('iframe'), bar = root.querySelector('.play-buttons');
+    var first = code.value, solution = root.getAttribute('data-solution'), kind = root.getAttribute('data-play'), timer;
+    var base = '<base target="_blank"><style>@layer base{body{font:16px/1.5 system-ui,sans-serif;margin:12px;color:#111;background:#fff}}</style>';
+    var start = '<script>(' + hook + ')()<\/script>';
+    function page() {
+      if (kind === 'js') return '<!doctype html>' + base + '<body>' + start + '<script>' + code.value.replace(/<\/script/gi, '<\\/script') + '<\/script>';
+      // Without a doctype the browser would switch to its old layout rules.
+      return (/^\s*<!doctype/i.test(code.value) ? '' : '<!doctype html>') + (kind === 'run' ? start : '') + code.value + base;
+    }
+    function run() { frame.setAttribute('srcdoc', page()); }
+    function wait() { frame.setAttribute('srcdoc', base + '<p style="color:#555">Press Run.</p>'); }
+    function use(text) { code.value = text; if (kind === 'live') run(); else wait(); code.focus(); }
+    if (kind === 'live') code.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
+    Guide.put(bar, kind !== 'live' && Guide.el('button', { type: 'button', class: 'play-run', onclick: run }, 'Run'),
+      Guide.el('button', { type: 'button', onclick: function () { use(first); } }, 'Start again'),
+      solution && Guide.el('button', { type: 'button', onclick: function () { use(solution); } }, 'Show one solution'));
+    root.classList.add('is-ready');
+    if (kind === 'live') run(); else wait();
+  }
+  Guide.initPlays = function (scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-play]')).forEach(play);
+  };
+})();
+Guide.initSteppers(document);
+Guide.initPlays(document);
+
+</script>
+</body>
+</html>

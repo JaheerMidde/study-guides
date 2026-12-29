@@ -21,7 +21,7 @@
     ask: ['What is the difference between the **pyramid** and the **trophy**? Which one do you follow?', 'Which faults does **no** test with a pretended API find?', 'What runs for each **pull request**, what at night, and what after the release?', 'The team has 400 slow browser tests, and nobody trusts them. What do you do **first**?'],
     plain: 'You can test a small function, a whole component, or the complete website in a real browser. Where should most of the tests be, and why not simply test everything in the browser?',
     start: {
-      know: 'You have seen a simple test with `expect(…).toBe(…)`, and you know React components.',
+      know: 'You have seen a simple test with `expect(…).toBe(…)`, and you know React components. The guide before decided for one feature. New here is the plan for a whole project.',
       need: 'There are several kinds of tests. Each finds other faults and costs a different amount. A strategy only means: for each kind of fault, choose the **cheapest** test that finds it.'
     },
     words: [

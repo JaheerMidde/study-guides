@@ -25,7 +25,8 @@
       need: 'The browser has a helper for this: a **service worker**. It stands between your page and the network, and may answer each request itself. The code is short. The difficult part is deciding what to answer.'
     },
     words: [
-      ['Service worker', 'A script that runs beside the page and can answer its requests.'], ['Cache API', 'A store for answers that you fill yourself.'], ['Precache', 'Files that are stored at the very start.'], ['Cache first', 'Copy first, and the network only if there is none.'], ['Network first', 'Network first, and the copy only if that fails.'], ['Stale while revalidate', 'Show the copy at once, and fetch a new one in the background.'], ['Content hash', 'A part of the file name that changes with the content.'], ['skipWaiting', 'The new worker takes over at once.']
+      ['Service worker', 'A script that runs beside the page and can answer its requests.'], ['Cache API', 'A store for answers that you fill yourself.'], ['Precache', 'Files that are stored at the very start.'], ['Cache first', 'Copy first, and the network only if there is none.'], ['Network first', 'Network first, and the copy only if that fails.'], ['Stale while revalidate', 'Show the copy at once, and fetch a new one in the background.'], ['Content hash', 'A part of the file name that changes with the content.'], ['skipWaiting', 'The new worker takes over at once.'],
+      ['Stale-while-revalidate', 'The name of the strategy "the old one at once, the new one in the background".']
     ],
     big: [
       { figure: 'between' },
@@ -94,6 +95,10 @@
         ]
       }
     ],
+    after: [
+      'In the interview, these things have names of their own:',
+      { word: ['Stale-while-revalidate', 'The name of the strategy "the old one at once, the new one in the background".'] }
+    ],
     deeper: [
       { title: 'The emergency exit', body: [
         'If a worker with a mistake is out there, deleting `sw.js` is not a reliable help. Publish a new `sw.js` that deletes all caches and removes itself with `registration.unregister()`. Prepare it **before** you need it.'
@@ -127,7 +132,7 @@
     ],
     say: [
       'A service worker stands between page and network. For each kind of request I ask two things: can the content change under this address, and what does an old answer cost?',
-      'Files with a hash: cache first. Pages: network first with a limit of three seconds, then the copy, then an offline page. Lists: the old one at once, the new one in the background. Account and everything that writes: network only.',
+      'Files with a hash: cache first. Pages: network first with a limit of three seconds, then the copy, then an offline page. Lists: stale-while-revalidate, so the old one at once and the new one in the background. Account and everything that writes: network only.',
       'A new worker waits until the old one is no longer needed. I offer the update, reload after a yes, and delete old caches in activate. For emergencies a worker lies ready that deletes everything and removes itself.'
     ],
     follow: [

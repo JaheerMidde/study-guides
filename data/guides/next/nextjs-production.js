@@ -218,7 +218,7 @@
       }
     ],
     prereqs: [['caching-revalidation-next16', 'what the server cache keeps and how it is thrown away'], ['rendering-modes', 'static and dynamic pages'], ['auth-security-nextjs', 'server actions as public addresses']],
-    related: ['caching-revalidation-next16', 'rendering-modes', 'app-router-rendering', 'real-user-monitoring', 'auth-security-nextjs'],
+    related: ['caching-revalidation-next16', 'rendering-modes', 'app-router-rendering', 'real-user-monitoring', 'auth-security-nextjs', 'nextjs-rapid-fire'],
     staff: [
       'Count the working hours before you decide for your own servers.',
       'Try each release with two servers and a tab that was opened before.',

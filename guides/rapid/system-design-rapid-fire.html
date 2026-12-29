@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>System design rapid-fire: 15 quick decisions · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/system-design-rapid-fire">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><details class="toc-fold" open><summary>On this page</summary>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></details></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/rapid">Rapid Fire &amp; Mock Rounds</a></li><li aria-current="page">system-design-rapid-fire</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip">Guide 315 of 360</span><span class="tag chip id-chip">system-design-rapid-fire</span><span class="tag chip">About 14 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/system-design">system design</a><a class="tag chip concept-chip" href="../../index.html#/tag/architecture">architecture</a><a class="tag chip concept-chip" href="../../index.html#/tag/revision">revision</a></p>
+  <h1>System design rapid-fire: 15 quick decisions</h1>
+  <p class="lede">After this guide you can make 15 typical design decisions in about twenty seconds each: a choice, a reason, and the price.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li><b>Rendering:</b> Which mode for which page?</li><li><b>Data:</b> REST or GraphQL? Cursor or offset? Where does state live?</li><li><b>Live:</b> Polling, SSE or WebSocket?</li><li><b>Large lists, offline, uploads:</b> What is the standard answer?</li><li><b>Architecture:</b> When micro-frontends, and when not?</li></ol></div>
+    <p>In everyday words: <em>“In a design round, small questions come between the large ones: &quot;Why SSE?&quot; &quot;Why not Redux?&quot; If you have to think for a long time each time, you lose the thread. This set gives you a starting answer for each.”</em></p>
+    <div class="callout callout-tip"><h4>Before you start</h4><p>You know the method for design questions and have worked through some of the examples.</p><p>The form of each answer is: <b>&quot;I take X, because Y. The price is Z. I would change my mind if W.&quot;</b> This last half sentence separates experience from learning by heart.</p><p>It helps to read <a href="../method/design-method.html">How do you run a frontend design interview?</a> and <a href="../design/realtime-polling-sse-ws.html">Polling, long polling, Server-Sent Events and WebSockets compared</a> and <a href="../design/offset-vs-cursor-pagination.html">Offset vs cursor pagination, and which one a feed needs</a> and <a href="../design/rest-vs-graphql-frontend.html">REST vs GraphQL from the frontend point of view</a> and <a href="../modern-react/choosing-state-management.html">Choosing state management: local state, Context, Redux Toolkit, Zustand, signals and state machines</a> and <a href="../method/design-offline-first-app.html">Design an offline-first app with sync and conflict resolution</a> first.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Just read them once. You do not have to remember them, because each one comes back in the steps below.</p>
+    <dl class="words glossary"><div><dt>Trade-off</dt><dd>A decision with which you gain one thing and pay with another.</dd></div><div><dt>Server state</dt><dd>Data that belong to the server. The browser only has a copy that ages.</dd></div><div><dt>Client state</dt><dd>Data that exist only in this browser, such as an open menu.</dd></div><div><dt>Optimistic update</dt><dd>Show the result before the server has confirmed it, and take it back after an error.</dd></div><div><dt>Idempotent</dt><dd>Doing it twice has the same effect as doing it once.</dd></div><div><dt>Backoff</dt><dd>Waiting longer after each failed try, with some chance in it.</dd></div><div><dt>Micro-frontend</dt><dd>A page put together from parts that several teams release independently.</dd></div><div><dt>BFF</dt><dd>Backend for frontend: a small server that belongs to exactly one frontend.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><figure class="diagram" id="fig-system-design-rapid-fire-form"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: The form of an answer"><svg class="dg dg-fit" viewBox="0 0 360 120" role="img" aria-labelledby="system-design-rapid-fire-form-t system-design-rapid-fire-form-d" preserveAspectRatio="xMidYMid meet">
+  <title id="system-design-rapid-fire-form-t">The form of an answer</title><desc id="system-design-rapid-fire-form-d">Choice, reason, price, turning point.</desc><rect class="f-green" x="4" y="34" width="80" height="54" rx="8"/><text class="d-bold d-mid" x="44" y="57">I take</text><text class="d-dim d-small d-mid" x="44" y="75">SSE</text><path class="d-arrow" d="M85 61 H92"/><rect class="f-blue" x="94" y="34" width="80" height="54" rx="8"/><text class="d-bold d-mid" x="134" y="57">because</text><text class="d-dim d-small d-mid" x="134" y="75">one way</text><path class="d-arrow" d="M175 61 H182"/><rect class="f-red" x="184" y="34" width="80" height="54" rx="8"/><text class="d-bold d-mid" x="224" y="57">price</text><text class="d-dim d-small d-mid" x="224" y="75">1 connection</text><path class="d-arrow" d="M265 61 H272"/><rect class="f-yellow" x="274" y="34" width="80" height="54" rx="8"/><text class="d-bold d-mid" x="314" y="57">unless</text><text class="d-dim d-small d-mid" x="314" y="75">two ways</text></svg></div>
+  <figcaption>Four short sentences. The last one shows that you know the limits of your choice.</figcaption></figure><h4>The 15 decisions</h4><div class="scroll" tabindex="0" role="region" aria-label="The 15 decisions"><table>
+  <thead><tr><th scope="col">Rendering and state</th><th scope="col">Network</th><th scope="col">Scale</th></tr></thead>
+  <tbody><tr><th scope="row">1. Rendering mode</th><td>6. REST or GraphQL</td><td>11. Large lists</td></tr><tr><th scope="row">2. Where does state live?</th><td>7. Cursor or offset</td><td>12. Uploads</td></tr><tr><th scope="row">3. Redux or not</th><td>8. Polling, SSE, WebSocket</td><td>13. Offline</td></tr><tr><th scope="row">4. What goes into the URL</th><td>9. Failed requests</td><td>14. Micro-frontends</td></tr><tr><th scope="row">5. Optimistic updates</th><td>10. BFF</td><td>15. Rolling out a feature</td></tr></tbody></table></div>
+  </section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><h3>Step 1: Rendering and state: decisions 1 to 5</h3><div class="new-word"><p><b>Trade-off:</b> There is hardly ever a right answer, only one that fits these requirements.</p></div><div class="think"><p><b>Stop and think.</b> 1. A blog, a shop, a dashboard: which rendering mode?</p><details class="qa"><summary>Show the answer</summary><p>Blog: static at build time. Product page: static with revalidation, stock and cart in the browser. Dashboard behind a login: in the browser, or on the server without a shared cache if the first load matters. I ask who may see it and how old it may be.</p></details></div><div class="new-word"><p><b>Server state:</b> Needs loading, caching, refreshing. A library such as TanStack Query does this.</p></div><div class="new-word"><p><b>Client state:</b> Needs none of that. <code>useState</code> is mostly enough.</p></div><div class="think"><p><b>Stop and think.</b> 2. Where does state live?</p><details class="qa"><summary>Show the answer</summary><p>As close as possible to where it is used. Server data in the query cache. What a link should contain, in the URL. Form input locally. Only what remains and is needed in many places goes into a store or a context. That is usually little.</p></details></div><div class="think"><p><b>Stop and think.</b> 3. Do you need Redux?</p><details class="qa"><summary>Show the answer</summary><p>Not at the beginning. With server state in a cache, little is left. For much shared state that changes often, a small store such as Zustand is enough. Redux Toolkit is worth it with many people, complicated flows, and the wish to trace every change.</p></details></div><div class="think"><p><b>Stop and think.</b> 4. What belongs into the URL?</p><details class="qa"><summary>Show the answer</summary><p>Everything that a person wants to share, mark, or find again after a reload: search, filters, page, open tab, open item. Not in it: secrets, half-finished input, and state that changes many times per second. For filters I use <code>replaceState</code> while typing.</p></details></div><div class="new-word"><p><b>Optimistic update:</b> Keep the old value, show the new one, and roll back after an error.</p></div><div class="think"><p><b>Stop and think.</b> 5. When optimistic, and when not?</p><details class="qa"><summary>Show the answer</summary><p>For actions that nearly always work and can easily be taken back: a like, a tick, a moved card. Not with money, bookings, or when the server decides about the result. There I show progress and wait.</p></details></div><h3>Step 2: Network: decisions 6 to 10</h3><div class="think"><p><b>Stop and think.</b> 6. REST or GraphQL?</p><details class="qa"><summary>Show the answer</summary><p>REST by default: simple, and HTTP caching works by itself. GraphQL if many different clients need many different pieces of connected data. The price: caching, permissions per field, and expensive queries become our problem. With TypeScript on both sides, tRPC is a third option.</p></details></div><div class="think"><p><b>Stop and think.</b> 7. Cursor or offset?</p><details class="qa"><summary>Show the answer</summary><p>Cursor for everything that grows or changes, such as a feed: no duplicates, and quick in the database even far down. Offset if people want to jump to page 17 and the data are quiet. The price of the cursor: no jumping and no total number of pages.</p></details></div><div class="think"><p><b>Stop and think.</b> 8. Polling, SSE or WebSocket?</p><details class="qa"><summary>Show the answer</summary><p>If some seconds of delay are fine: polling. If only the server sends: SSE, which is normal HTTP and reconnects by itself. If both sides talk quickly, such as in a chat with &quot;is typing&quot; or a shared document: WebSocket. The price of it: own reconnect, heartbeat and more complicated servers.</p></details></div><div class="new-word"><p><b>Idempotent:</b> GET, PUT and DELETE are, POST is not. An idempotency key makes a POST safe to repeat.</p></div><div class="new-word"><p><b>Backoff:</b> 1, 2, 4, 8 seconds, each with a random part.</p></div><div class="play" data-play="js" id="play-system-design-rapid-fire-backoff">
+  <h3>Try it: why the random part?</h3><p>Remove the jitter. What do 1,000 clients do then after a failure of the server?</p>
+  <label for="play-system-design-rapid-fire-backoff-code">Your code</label>
+  <textarea id="play-system-design-rapid-fire-backoff-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="10">const delay = (attempt, random) =&gt; Math.min(30000, 1000 * 2 ** attempt) * (0.5 + random / 2);
+let seed = 7; const chance = () =&gt; (seed = (seed * 16807) % 2147483647) / 2147483647;   // repeatable chance
+const seconds = {};
+for (let client = 0; client &lt; 1000; client++) {
+  const bucket = Math.floor(delay(2, chance()) / 500) / 2;      // third try, in steps of half a second
+  seconds[bucket] = (seconds[bucket] ?? 0) + 1;
+}
+console.log(Object.keys(seconds).length + ' different half seconds');
+console.log('most at the same time:', Math.max(...Object.values(seconds)) &lt; 300 ? 'under 300' : 'too many');</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-system-design-rapid-fire-backoff-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-system-design-rapid-fire-backoff-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> 9. A request fails. What do you do?</p><details class="qa"><summary>Show the answer</summary><p>I repeat only what is idempotent, and only after network errors, 429 and 5xx, never after 400. At most three times, with exponential backoff and jitter, and I respect <code>Retry-After</code>. Then a message with a button. What was typed must never be lost.</p></details></div><div class="new-word"><p><b>BFF:</b> It collects several services into one answer, keeps tokens, and translates between their models.</p></div><div class="think"><p><b>Stop and think.</b> 10. When does a BFF pay off?</p><details class="qa"><summary>Show the answer</summary><p>If one page needs data from many services, if web and phone need different answers, or to keep tokens out of the browser. The price: one more service to operate, and the danger that business rules move into it. In Next.js, Server Components often take on this role.</p></details></div><h3>Step 3: Scale: decisions 11 to 13</h3><div class="think"><p><b>Stop and think.</b> 11. A list with 50,000 entries?</p><details class="qa"><summary>Show the answer</summary><p>First: does anybody want to read 50,000 entries? Search and filters on the server, pages with a cursor. If it must be long, virtualise. The price: searching in the page, printing and screen readers need extra work.</p></details></div><div class="think"><p><b>Stop and think.</b> 12. An upload of 2 gigabytes?</p><details class="qa"><summary>Show the answer</summary><p>Directly from the browser to the storage with presigned URLs, in parts of about 10 megabytes, some in parallel. Each part can be repeated, and after an interruption only the missing ones are sent. Our server handles only the beginning and the end.</p></details></div><div class="think"><p><b>Stop and think.</b> 13. It should work offline. What does that mean?</p><details class="qa"><summary>Show the answer</summary><p>I ask how much: only read, or also change? Reading: a service worker caches the shell and the last data. Changing: actions go into a queue in IndexedDB and are sent later. The hard part is conflicts. For many fields &quot;the last one wins&quot; is enough, for texts I need a merge.</p></details></div><h3>Step 4: Teams: decisions 14 and 15</h3><div class="new-word"><p><b>Micro-frontend:</b> A solution for an organisation problem, not for a technical one.</p></div><div class="think"><p><b>Stop and think.</b> 14. Do you want micro-frontends?</p><details class="qa"><summary>Show the answer</summary><p>Only if several teams block each other when releasing. Below about five teams, a modular monolith with clear borders is simpler. The price: larger downloads, versions that differ, a common design that must be kept together, and errors at the borders.</p></details></div><div class="think"><p><b>Stop and think.</b> 15. How do you roll out a risky feature?</p><details class="qa"><summary>Show the answer</summary><p>Behind a flag: first for the team, then 1, 10, 50 and 100 per cent. For each step I decide beforehand which value would stop it, such as error rate or conversion. Switching off must take seconds, without a release. Afterwards, the flag is removed.</p></details></div><h3>Step 5: Numbers for the head</h3><p>With a few numbers, you can estimate instead of guessing.</p><h4>Good enough for a whiteboard</h4><div class="scroll" tabindex="0" role="region" aria-label="Good enough for a whiteboard"><table>
+  <thead><tr><th scope="col">What</th><th scope="col">About</th></tr></thead>
+  <tbody><tr><th scope="row">a frame at 60 Hz</th><td>16 ms</td></tr><tr><th scope="row">noticeable delay after a click</th><td>from 100 ms</td></tr><tr><th scope="row">round trip on a mobile network</th><td>50 to 150 ms</td></tr><tr><th scope="row">round trip between continents</th><td>150 to 250 ms</td></tr><tr><th scope="row">one JSON entry of a list</th><td>0.5 KB</td></tr><tr><th scope="row">a photo for a phone</th><td>100 to 200 KB</td></tr><tr><th scope="row">seconds per day</th><td>86,400, so roughly 100,000</td></tr></tbody></table></div>
+  <div class="play" data-play="js" id="play-system-design-rapid-fire-estimate">
+  <h3>Try it: requests per second</h3><p>Estimate 5 million people a day, 20 requests each. The peak is about three times the average.</p>
+  <label for="play-system-design-rapid-fire-estimate-code">Your code</label>
+  <textarea id="play-system-design-rapid-fire-estimate-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="5">const perSecond = (people, requests, peak = 3) =&gt; Math.round(people * requests / 86400 * peak);
+console.log('chat, polling every 5 s, 100,000 online:', 100000 / 5, 'per second');
+console.log('shop, 1 million a day, 30 requests:', perSecond(1e6, 30), 'per second at the peak');
+console.log('page of 50 rows:', 50 * 0.5, 'KB');</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-system-design-rapid-fire-estimate-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-system-design-rapid-fire-estimate-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> What does the first line tell you about polling?</p><details class="qa"><summary>Show the answer</summary><p>20,000 requests per second, and most of them bring nothing. With SSE or a WebSocket, there would be 100,000 quiet connections and only real messages. Such a rough calculation is a better reason than &quot;WebSockets are more modern&quot;.</p></details></div><div class="svg-stepper" data-stepper id="stepper-system-design-rapid-fire-live">
+  <div class="stepper-head"><b>Choosing the transport</b> <span class="stepper-count">3 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: Choosing the transport"><svg class="dg dg-fit" viewBox="0 0 360 130" role="img" aria-labelledby="system-design-rapid-fire-live-t system-design-rapid-fire-live-d" preserveAspectRatio="xMidYMid meet">
+  <title id="system-design-rapid-fire-live-t">Choosing the transport</title><desc id="system-design-rapid-fire-live-d">Seconds OK: polling. Server only: SSE. Both ways: WebSocket.</desc><g class="step-frame" data-caption="May it be some seconds late? Then ask regularly. Any server can do it."><rect class="f-green" x="6" y="36" width="108" height="54" rx="8"/><text class="d-bold d-mid" x="60" y="59">polling</text><text class="d-dim d-small d-mid" x="60" y="77">seconds</text><rect class="f-grey" x="126" y="36" width="108" height="54" rx="8"/><text class="d-bold d-mid" x="180" y="59">SSE</text><text class="d-dim d-small d-mid" x="180" y="77">one way</text><rect class="f-grey" x="246" y="36" width="108" height="54" rx="8"/><text class="d-bold d-mid" x="300" y="59">WebSocket</text><text class="d-dim d-small d-mid" x="300" y="77">both ways</text></g><g class="step-frame" data-caption="Should it be there at once, and only the server sends? Then SSE."><rect class="f-grey" x="6" y="36" width="108" height="54" rx="8"/><text class="d-bold d-mid" x="60" y="59">polling</text><text class="d-dim d-small d-mid" x="60" y="77">seconds</text><rect class="f-green" x="126" y="36" width="108" height="54" rx="8"/><text class="d-bold d-mid" x="180" y="59">SSE</text><text class="d-dim d-small d-mid" x="180" y="77">one way</text><rect class="f-grey" x="246" y="36" width="108" height="54" rx="8"/><text class="d-bold d-mid" x="300" y="59">WebSocket</text><text class="d-dim d-small d-mid" x="300" y="77">both ways</text></g><g class="step-frame is-last" data-caption="Do both sides send often and quickly? Only then a WebSocket."><rect class="f-grey" x="6" y="36" width="108" height="54" rx="8"/><text class="d-bold d-mid" x="60" y="59">polling</text><text class="d-dim d-small d-mid" x="60" y="77">seconds</text><rect class="f-grey" x="126" y="36" width="108" height="54" rx="8"/><text class="d-bold d-mid" x="180" y="59">SSE</text><text class="d-dim d-small d-mid" x="180" y="77">one way</text><rect class="f-green" x="246" y="36" width="108" height="54" rx="8"/><text class="d-bold d-mid" x="300" y="59">WebSocket</text><text class="d-dim d-small d-mid" x="300" y="77">both ways</text></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>May it be some seconds late? Then ask regularly. Any server can do it.</li><li>Should it be there at once, and only the server sends? Then SSE.</li><li>Do both sides send often and quickly? Only then a WebSocket.</li></ol>
+  <div class="stepper-controls"></div></div></section><section id="s5"><h2><span class="num">5</span>Going deeper</h2><p>You can skip this part the first time. Come back when the steps above feel easy.</p>
+    <h3>If they push back</h3><p>&quot;Why not GraphQL?&quot; is mostly not a hint that you are wrong. They want to see whether you know the price of your choice. Say in which situation their suggestion would be the better one, and whether this situation exists here. Change your mind if there is a new fact, not because of the tone.</p><h3>Monorepo or several repositories</h3><p>A monorepo makes changes across packages possible in one commit, and there is only one version of each tool. It needs tools that build only what is affected. Several repositories give independence, but each shared change becomes a series of pull requests. This is again a question about teams.</p><h3>Design system: build or buy</h3><p>Take ready-made, unstyled components for the difficult patterns, such as Radix, React Aria or Base UI, and put your own tokens on top. A complete set of your own needs people permanently. Copying finished code into the project, as shadcn/ui does, is in between: quick, but updates are your own job.</p><h3>Building for later</h3><p>Do not build for a hundred times as many users if nobody expects them. Say instead at which number the design breaks, and what the next step would be. &quot;Up to about 10,000 entries this runs in the browser. After that the filter moves to the server.&quot; That is planning without waste.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Three decisions, spoken in the form. Note that the last sentence is always there:</p><div class="codewalk"><div class="codebar"><span>Text</span><span class="what">choice, reason, price, turning point</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="choice, reason, price, turning point"><code>&quot;How do new messages arrive?&quot;
+SSE, because only the server sends here, and it reconnects by itself.
+The price is one open connection per tab.
+If we add &quot;is typing&quot;, I would switch to a WebSocket.
+
+&quot;Where are the filters stored?&quot;
+In the URL, so that links and the back button work.
+The price is that I must validate everything that comes from there.
+If a filter were private, I would keep it out.
+
+&quot;Do you use a global store?&quot;
+Not yet. Server data live in the query cache, the rest is local.
+The price is that we decide again later.
+If five distant parts need the same client state, I add Zustand.</code></pre>
+  <div class="walk-note"><p><b>Four sentences are enough.</b> Then wait for the next question.</p><p><b>The turning point</b> invites the interviewer to change the requirements. That is the best part of such rounds.</p></div></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> &quot;It depends.&quot; and nothing more.</p><p><span class="right">Right</span> On what? Then choose for this case.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> A technology without its price.</p><p><span class="right">Right</span> Always say what it costs.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> WebSocket for everything that is live.</p><p><span class="right">Right</span> The simplest way that meets the delay.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Micro-frontends because of the size of the code.</p><p><span class="right">Right</span> Because of the number of teams, if at all.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 40 seconds at a calm pace. Use your own words, not these.</p><p>“I answer with a choice, a reason, the cost, and the point at which I would change my mind.”</p><p>“By default: server state in a query cache, shareable state in the URL, everything else local. A global store comes only when several distant parts need the same client state.”</p><p>“For live data I take the simplest transport that meets the latency: polling, then SSE, and WebSocket only for two-way traffic.”</p><p>“I retry only idempotent requests, with exponential backoff and jitter, and I roll out risky changes behind a flag with a clear stop criterion.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>How do you decide if you do not know a technology?</summary><p>I say so, name what I would check, and take the option that is easiest to replace. In a real project, I would build a small trial for two days with one question that it must answer.</p></details><details class="qa"><summary>Which of your past decisions was wrong?</summary><p>Name a real one, when you noticed it, and what the change cost. This is one of the most important questions for senior roles, so prepare it.</p></details><details class="qa"><summary>How do you document a decision?</summary><p>One page: situation, options, choice, consequences. With a date, in the repository beside the code. In a year, somebody will ask why.</p></details><details class="qa"><summary>What would you leave out if you had only half the time?</summary><p>I keep the path that brings the most value, and make everything around it simpler: polling instead of live, pages instead of endless scrolling, one device size first. I say what the later repair will cost.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If one is wrong, that is normal. Go back to that step and read it once more.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What are the four parts of a good answer?</summary><h4>Answer</h4><p>Choice, reason, price, turning point.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Where does server state belong?</summary><h4>Answer</h4><p>In a cache of requests, such as TanStack Query.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which transport if only the server sends?</summary><h4>Answer</h4><p>SSE</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which status codes do you repeat?</summary><h4>Answer</h4><p>429 and 5xx, for idempotent requests.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What are micro-frontends a solution for?</summary><h4>Answer</h4><p>Several teams that want to release independently.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Roughly how many seconds does a day have?</summary><h4>Answer</h4><p>About 100,000 (exactly 86,400).</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>Choice, reason, price, turning point.</li><li>The simplest thing that is enough.</li><li>State close to its use.</li><li>Repeat only what is idempotent.</li><li>Estimate with round numbers.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>29 December 2026</b>. If they have changed since, trust the pages:</p>
+    <ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events" target="_blank" rel="noopener noreferrer">MDN: Server-sent events</a></li><li><a href="https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/" target="_blank" rel="noopener noreferrer">AWS Architecture Blog: Exponential Backoff and Jitter</a></li><li><a href="https://martinfowler.com/articles/micro-frontends.html" target="_blank" rel="noopener noreferrer">martinfowler.com: Micro Frontends</a></li><li><a href="https://tanstack.com/query/latest/docs/framework/react/overview" target="_blank" rel="noopener noreferrer">TanStack Query: Overview</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Related guides</b></p><ul><li><a href="../method/design-method.html">How do you run a frontend design interview?</a> <span class="tag Easy">Easy</span></li><li><a href="../modern-react/choosing-state-management.html">Choosing state management: local state, Context, Redux Toolkit, Zustand, signals and state machines</a> <span class="tag Hard">Hard</span></li><li><a href="../design/realtime-polling-sse-ws.html">Polling, long polling, Server-Sent Events and WebSockets compared</a> <span class="tag Easy">Easy</span></li><li><a href="../extras/retry-backoff-jitter.html">retry with exponential backoff, jitter and abort</a> <span class="tag Medium">Medium</span></li><li><a href="../design/client-feature-flags-no-flicker.html">Design client-side feature flags with safe defaults and no flicker</a> <span class="tag Medium">Medium</span></li><li><a href="../rapid/mock-system-design-round.html">Mock round: system design, an online exam in 45 minutes</a> <span class="tag Hard">Hard</span></li></ul>
+    <p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/rapid-fire-revision-and-mock-rounds">Rapid-fire revision and mock rounds</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/system-design-rapid-fire">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../rapid/accessibility-rapid-fire.html"><small>Previous</small>Accessibility rapid-fire: 15 quick questions</a><a class="next" href="../rapid/mock-javascript-round.html"><small>Next</small>Mock round: JavaScript, 45 minutes</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>system-design-rapid-fire</code>. Works offline.</p></footer></article></div></main>
+<script>
+(function(){
+  var fold=document.querySelector('.toc-fold');
+  if(fold&&matchMedia('(max-width: 64em)').matches){
+    fold.open=false;
+    fold.addEventListener('click',function(e){if(e.target.closest('a'))setTimeout(function(){fold.open=false;});});
+  }
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  // Schema 1 step-through diagrams (learn.js): Previous, Next and Restart.
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.stepper button[data-step]');
+    if(!b)return;
+    var fig=b.closest('.stepper'),frames=[].slice.call(fig.querySelectorAll('.frame'));
+    var by=Number(b.dataset.step),now=frames.findIndex(function(f){return !f.hidden;});
+    var next=by?Math.min(Math.max(0,now+by),frames.length-1):0;
+    frames.forEach(function(f,i){f.hidden=i!==next;});
+    var c=fig.querySelectorAll('[data-step]');
+    c[0].disabled=c[2].disabled=next===0;c[1].disabled=next===frames.length-1;
+    fig.querySelector('[aria-live]').textContent=frames[next].querySelector('p').textContent;
+    if(b.disabled)(by>0?c[0]:c[1]).focus();
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+// Browser runtime for schema-3 lessons, on top of guide-runtime.js. It is inlined only into their pages.
+(function () {
+  // Runs inside the frame, before the reader's code: prints console.log and errors on the page.
+  function hook() {
+    var out;
+    function show(v, deep, seen) {
+      seen = seen || [];
+      if (typeof v === 'string') return deep ? "'" + v + "'" : v;
+      if (typeof v === 'bigint') return v + 'n';
+      if (typeof v === 'function') return (/^class\b/.test(String(v)) ? '[class ' : '[function ') + (v.name || 'without a name') + ']';
+      if (Object.is(v, -0)) return '-0';
+      if (v === null || typeof v !== 'object') return String(v);
+      if (v instanceof Error) return v.name + ': ' + v.message;
+      if (v instanceof Promise) return 'Promise {}';
+      if (v instanceof Date) return v.toISOString();
+      if (v instanceof RegExp) return String(v);
+      if (v.nodeType) return v.outerHTML || String(v.textContent);
+      if (seen.indexOf(v) >= 0) return '[circular]';
+      seen = seen.concat([v]);
+      var inner = function (x) { return show(x, true, seen); }, name = v.constructor && v.constructor.name;
+      if (Array.isArray(v)) return '[' + v.map(inner).join(', ') + ']';
+      if (v instanceof Map) return 'Map {' + Array.from(v, function (e) { return inner(e[0]) + ' => ' + inner(e[1]); }).join(', ') + '}';
+      if (v instanceof Set) return 'Set {' + Array.from(v, inner).join(', ') + '}';
+      var body = Object.keys(v).map(function (k) { return k + ': ' + inner(v[k]); }).join(', ');
+      return (name && name !== 'Object' ? name + ' ' : '') + (body ? '{ ' + body + ' }' : '{}');
+    }
+    function print(text, bad) {
+      if (!out) { out = document.createElement('pre'); out.style.cssText = 'font:14px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0'; }
+      if (!out.parentNode) (document.body || document.documentElement).appendChild(out);
+      var line = document.createElement('div');
+      line.textContent = text; if (bad) line.style.color = '#b91c1c';
+      out.appendChild(line);
+    }
+    ['log', 'info', 'warn', 'error'].forEach(function (k) {
+      console[k] = function () { print(Array.prototype.map.call(arguments, function (v) { return show(v); }).join(' '), k === 'error'); };
+    });
+    addEventListener('error', function (e) { print(e.message, true); });
+    addEventListener('unhandledrejection', function (e) { print('Uncaught (in promise) ' + show(e.reason), true); });
+  }
+
+  // A small editor for lessons: change the code, see the result.
+  function play(root) {
+    if (root.classList.contains('is-ready')) return;
+    var code = root.querySelector('textarea'), frame = root.querySelector('iframe'), bar = root.querySelector('.play-buttons');
+    var first = code.value, solution = root.getAttribute('data-solution'), kind = root.getAttribute('data-play'), timer;
+    var base = '<base target="_blank"><style>@layer base{body{font:16px/1.5 system-ui,sans-serif;margin:12px;color:#111;background:#fff}}</style>';
+    var start = '<script>(' + hook + ')()<\/script>';
+    function page() {
+      if (kind === 'js') return '<!doctype html>' + base + '<body>' + start + '<script>' + code.value.replace(/<\/script/gi, '<\\/script') + '<\/script>';
+      // Without a doctype the browser would switch to its old layout rules.
+      return (/^\s*<!doctype/i.test(code.value) ? '' : '<!doctype html>') + (kind === 'run' ? start : '') + code.value + base;
+    }
+    function run() { frame.setAttribute('srcdoc', page()); }
+    function wait() { frame.setAttribute('srcdoc', base + '<p style="color:#555">Press Run.</p>'); }
+    function use(text) { code.value = text; if (kind === 'live') run(); else wait(); code.focus(); }
+    if (kind === 'live') code.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
+    Guide.put(bar, kind !== 'live' && Guide.el('button', { type: 'button', class: 'play-run', onclick: run }, 'Run'),
+      Guide.el('button', { type: 'button', onclick: function () { use(first); } }, 'Start again'),
+      solution && Guide.el('button', { type: 'button', onclick: function () { use(solution); } }, 'Show one solution'));
+    root.classList.add('is-ready');
+    if (kind === 'live') run(); else wait();
+  }
+  Guide.initPlays = function (scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-play]')).forEach(play);
+  };
+})();
+Guide.initSteppers(document);
+Guide.initPlays(document);
+
+</script>
+</body>
+</html>

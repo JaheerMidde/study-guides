@@ -25,7 +25,8 @@
       need: 'A bundler does four things one after the other: **collect, mark, cut, write**. Each question about size belongs to one of them.'
     },
     words: [
-      ['Bundler', 'Makes few files for the browser out of many of yours.'], ['Entry', 'The file with which it begins.'], ['Module graph', 'The map of who imports whom.'], ['Tree shaking', 'Leaving out what nobody uses.'], ['Side effect', 'A file does something as soon as it is loaded.'], ['CommonJS', 'The old module form with `require`.'], ['Dynamic import', '`import()` loads something only when needed.'], ['Chunk', 'One finished file.'], ['Minify', 'Shorten names and remove spaces.'], ['Content hash', 'A piece of the file name that depends on the content.'], ['Barrel file', 'A file that only passes on others.'], ['Bundle report', 'A picture of what takes up how much space.']
+      ['Bundler', 'Makes few files for the browser out of many of yours.'], ['Entry', 'The file with which it begins.'], ['Module graph', 'The map of who imports whom.'], ['Tree shaking', 'Leaving out what nobody uses.'], ['Side effect', 'A file does something as soon as it is loaded.'], ['CommonJS', 'The old module form with `require`.'], ['Dynamic import', '`import()` loads something only when needed.'], ['Chunk', 'One finished file.'], ['Minify', 'Shorten names and remove spaces.'], ['Content hash', 'A piece of the file name that depends on the content.'], ['Barrel file', 'A file that only passes on others.'], ['Bundle report', 'A picture of what takes up how much space.'],
+      ['Dependency graph', 'All files as points, with an arrow for each import. The bundler begins at the entry file and follows the arrows.']
     ],
     big: [
       { word: ['Bundler', 'You write many small files, and use packages from others. A bundler makes a few finished files out of them that the browser can load quickly.'] },
@@ -105,6 +106,10 @@
         ]
       }
     ],
+    after: [
+      'In the interview, these things have names of their own:',
+      { word: ['Dependency graph', 'All files as points, with an arrow for each import. The bundler begins at the entry file and follows the arrows.'] }
+    ],
     deeper: [
       { title: 'Why is Vite so quick while developing?', body: [
         'It does not bundle your code then at all. The browser fetches the single files itself, and only those that this page needs. Only for the finished version is everything bundled.'
@@ -139,9 +144,9 @@
       { wrong: 'Measuring in the development mode.', right: 'Always the finished build, compressed.' }
     ],
     say: [
-      'A bundler starts at one file, follows all imports and builds a map. After that it marks what is used, cuts at `import()`, and writes files with a hash in the name.',
-      'Tree shaking needs modules whose imports are fixed, and files that do nothing when they are loaded. A single call at the top level can keep a whole package.',
-      'I cut at pages first, and then at large things that few people need.',
+      'A bundler starts at one file, follows all imports and builds the dependency graph. After that it tree-shakes unused exports, splits chunks at `import()`, and writes files with a content hash in the name.',
+      'Tree shaking needs ES modules, whose imports are static, and files without side effects. A single call at the top level can keep a whole package.',
+      'I split by route first, and then at large things that few people need.',
       'If the bundle has grown, I look in the report, find the chain of imports, and then ask whether this page needs it at all.'
     ],
     follow: [

@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Class components: lifecycle methods and their hooks · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/class-lifecycle-hooks">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><details class="toc-fold" open><summary>On this page</summary>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></details></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/react">React &amp; Performance</a></li><li aria-current="page">class-lifecycle-hooks</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip">Guide 95 of 360</span><span class="tag chip id-chip">class-lifecycle-hooks</span><span class="tag chip">About 12 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/class-components">class components</a><a class="tag chip concept-chip" href="../../index.html#/tag/lifecycle">lifecycle</a><a class="tag chip concept-chip" href="../../index.html#/tag/hooks">hooks</a></p>
+  <h1>Class components: lifecycle methods and their hooks</h1>
+  <p class="lede">After this guide you can read an older class component, say in which order its methods run, and translate it into a function with hooks.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>In which order do the <b>lifecycle methods</b> run?</li><li>Which <b>hook</b> replaces which method?</li><li>What is really different, and not only written differently?</li><li>Which two things can <b>only</b> a class do?</li></ol></div>
+    <p>In everyday words: <em>“In an older project you open a file and find <code>class Cart extends React.Component</code> with <code>componentDidMount</code>. How do I read this, and how do I change it without breaking anything?”</em></p>
+    <div class="callout callout-tip"><h4>Before you start</h4><p>You know function components, <code>useState</code>, <code>useEffect</code>, and classes in JavaScript.</p><p>New code uses functions. But many companies have hundreds of class components, and interviewers ask about them. You need to read them well, and write one rarely.</p><p>It helps to read <a href="../react/useeffect-deps-cleanup.html">useEffect: the dependency array, cleanup, and when you do not need an effect</a> and <a href="../js/prototypes-classes.html">Prototypal inheritance and what the class keyword really creates</a> and <a href="../react/error-boundaries-suspense.html">Compose Error Boundaries and Suspense so one broken widget does not blank the page</a> and <a href="../react/hoc-render-props.html">Sharing logic: higher-order components, render props and hooks</a> first.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Just read them once. You do not have to remember them, because each one comes back in the steps below.</p>
+    <dl class="words glossary"><div><dt>Class component</dt><dd>A component written as a class with a method <code>render</code>. Props and state lie on <code>this</code>.</dd></div><div><dt>Lifecycle</dt><dd>The three stages of a component: it appears, it changes, it is removed.</dd></div><div><dt>Mounting</dt><dd>React creates the component and puts its elements on the page.</dd></div><div><dt>Updating</dt><dd>The component renders again because its props or its state have changed.</dd></div><div><dt>Unmounting</dt><dd>React removes the component.</dd></div><div><dt>componentDidMount</dt><dd>Runs once, after the first commit.</dd></div><div><dt>componentDidUpdate</dt><dd>Runs after every later commit, and gets the old props and the old state.</dd></div><div><dt>componentWillUnmount</dt><dd>Runs directly before the component is removed. The place for cleaning up.</dd></div><div><dt>Pure component</dt><dd>A class that extends <code>React.PureComponent</code>: it renders only if props or state have changed on the first level.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="svg-stepper" data-stepper id="stepper-class-lifecycle-hooks-life">
+  <div class="stepper-head"><b>The life of a class component</b> <span class="stepper-count">3 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: The life of a class component"><svg class="dg dg-fit" viewBox="0 0 360 150" role="img" aria-labelledby="class-lifecycle-hooks-life-t class-lifecycle-hooks-life-d" preserveAspectRatio="xMidYMid meet">
+  <title id="class-lifecycle-hooks-life-t">The life of a class component</title><desc id="class-lifecycle-hooks-life-d">Mount: constructor, render, didMount. Update: render, didUpdate. Unmount: willUnmount.</desc><g class="step-frame" data-caption="The component appears. The constructor sets up the state, render describes the page, and after the commit componentDidMount runs."><text class="d-bold d-mid" x="180" y="24">mounting</text><rect class="f-green" x="3" y="44" width="110" height="50" rx="8"/><text class="d-bold d-mid" x="58" y="74">constructor</text><rect class="f-green" x="121" y="44" width="110" height="50" rx="8"/><text class="d-bold d-mid" x="176" y="74">render</text><rect class="f-green" x="239" y="44" width="110" height="50" rx="8"/><text class="d-bold d-mid" x="294" y="74">did mount</text></g><g class="step-frame" data-caption="Props or state change. The same object renders again. After the commit, componentDidUpdate can compare with the old values."><text class="d-bold d-mid" x="180" y="24">updating</text><rect class="f-blue" x="62" y="44" width="110" height="50" rx="8"/><text class="d-bold d-mid" x="117" y="74">render</text><rect class="f-blue" x="180" y="44" width="110" height="50" rx="8"/><text class="d-bold d-mid" x="235" y="74">did update</text></g><g class="step-frame is-last" data-caption="The component leaves the page. componentWillUnmount cleans up."><text class="d-bold d-mid" x="180" y="24">unmounting</text><rect class="f-red" x="121" y="44" width="110" height="50" rx="8"/><text class="d-bold d-mid" x="176" y="74">will unmount</text></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>The component appears. The constructor sets up the state, render describes the page, and after the commit componentDidMount runs.</li><li>Props or state change. The same object renders again. After the commit, componentDidUpdate can compare with the old values.</li><li>The component leaves the page. componentWillUnmount cleans up.</li></ol>
+  <div class="stepper-controls"></div></div><h4>The translation</h4><div class="scroll" tabindex="0" role="region" aria-label="The translation"><table>
+  <thead><tr><th scope="col">Class</th><th scope="col">Function</th></tr></thead>
+  <tbody><tr><th scope="row"><code>this.state = { n: 0 }</code></th><td><code>const [n, setN] = useState(0)</code></td></tr><tr><th scope="row"><code>componentDidMount</code></th><td><code>useEffect(…, [])</code></td></tr><tr><th scope="row"><code>componentDidUpdate</code> with a comparison</th><td><code>useEffect(…, [value])</code></td></tr><tr><th scope="row"><code>componentWillUnmount</code></th><td>the cleanup of the effect</td></tr><tr><th scope="row"><code>shouldComponentUpdate</code>, <code>PureComponent</code></th><td><code>memo(Component)</code></td></tr><tr><th scope="row"><code>this.timer = …</code></th><td><code>useRef</code></td></tr><tr><th scope="row"><code>getDerivedStateFromProps</code></th><td>calculate while rendering, or a <code>key</code></td></tr><tr><th scope="row"><code>componentDidCatch</code>, <code>getDerivedStateFromError</code></th><td>no hook exists</td></tr></tbody></table></div>
+  </section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><h3>Step 1: Read a class component</h3><div class="new-word"><p><b>Class component:</b> React creates <b>one object</b> of the class and keeps it as long as the component is on the page. At each update it calls <code>render</code> of the same object.</p></div><div class="codewalk"><div class="codebar"><span>JSX</span><span class="what">Counter.jsx</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="Counter.jsx"><code><span class="k">class</span> Counter <span class="k">extends</span> React.Component {
+  state = { count: <span class="n">0</span> };
+
+  add = () =&gt; {
+    <span class="k">this</span>.<span class="f">setState</span>(previous =&gt; ({ count: previous.count + <span class="k">this</span>.props.step }));
+  };
+
+  <span class="f">render</span>() {
+    <span class="k">return</span> &lt;button <span class="a">onClick</span>={<span class="k">this</span>.add}&gt;{<span class="k">this</span>.state.count}<span class="t">&lt;/button</span>&gt;;
+  }
+}</code></pre>
+  <div class="walk-note"><p><b><code>state = …</code></b> is a class field. Older code sets <code>this.state</code> in the constructor.</p><p><b><code>add</code> is an arrow function</b>, so it keeps its <code>this</code> when React calls it. Older code writes <code>this.add = this.add.bind(this)</code> in the constructor.</p><p><b><code>this.setState</code></b> with a function gets the newest state, like the updater function of <code>useState</code>.</p></div></div><div class="think"><p><b>Stop and think.</b> What is the difference between <code>setState</code> and the setter of <code>useState</code>?</p><details class="qa"><summary>Show the answer</summary><p><code>setState</code> <b>merges</b>: <code>setState({ a: 1 })</code> keeps all other fields of the state. The setter of <code>useState</code> <b>replaces</b> the value. So with an object you write <code>setForm({ ...form, a: 1 })</code>. This is the most frequent mistake in a translation.</p></details></div><h3>Step 2: Mounting</h3><div class="new-word"><p><b>Lifecycle:</b> React calls certain methods at fixed moments. You only fill them in.</p></div><div class="new-word"><p><b>Mounting:</b> The order is: constructor, <code>render</code>, DOM changes, <code>componentDidMount</code>.</p></div><div class="new-word"><p><b>componentDidMount:</b> The elements are on the page. Here one loads data, starts timers and registers listeners.</p></div><div class="play" data-play="js" id="play-class-lifecycle-hooks-mount">
+  <h3>Try it: a tiny React</h3><p>Call <code>update({ id: 2 })</code> twice. Which method runs each time?</p>
+  <label for="play-class-lifecycle-hooks-mount-code">Your code</label>
+  <textarea id="play-class-lifecycle-hooks-mount-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="25">class Room {
+  constructor(props) { this.props = props; console.log('constructor'); }
+  render() { console.log('render', this.props.id); }
+  componentDidMount() { console.log('did mount'); }
+  componentDidUpdate(previous) { console.log('did update, before:', previous.id); }
+  componentWillUnmount() { console.log('will unmount'); }
+}
+function mount(Component, props) {
+  const instance = new Component(props);
+  instance.render();
+  instance.componentDidMount();
+  return {
+    update(next) {
+      const previous = instance.props;
+      instance.props = next;
+      instance.render();
+      instance.componentDidUpdate(previous);
+    },
+    remove() { instance.componentWillUnmount(); }
+  };
+}
+const room = mount(Room, { id: 1 });
+room.update({ id: 2 });
+room.remove();</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-class-lifecycle-hooks-mount-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-class-lifecycle-hooks-mount-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Is <code>useEffect(…, [])</code> exactly the same as <code>componentDidMount</code>?</p><details class="qa"><summary>Show the answer</summary><p>Almost. <code>componentDidMount</code> runs before the browser paints, like <code>useLayoutEffect</code>. <code>useEffect</code> usually runs after painting. For loading data this makes no difference. For measuring and moving an element, use <code>useLayoutEffect</code>, or the user sees a jump.</p></details></div><h3>Step 3: Updating</h3><div class="new-word"><p><b>Updating:</b> It is caused by new props, by <code>setState</code>, or by a parent that renders.</p></div><div class="new-word"><p><b>componentDidUpdate:</b> It runs after <b>every</b> update. So you must compare yourself what has changed. Without a comparison, a <code>setState</code> in it leads to an endless loop.</p></div><div class="lines-box"><p class="lines-title">Load again if the id changes</p><dl class="by-line"><div><dt><code><span class="f">componentDidUpdate</span>(previous) {</code></dt><dd>React hands over the old props.</dd></div><div><dt><code>  <span class="k">if</span> (previous.id !== <span class="k">this</span>.props.id) {</code></dt><dd>Only if this one value has changed.</dd></div><div><dt><code>    <span class="k">this</span>.<span class="f">load</span>(<span class="k">this</span>.props.id);</code></dt><dd>Do the same as in <code>componentDidMount</code>.</dd></div></dl></div><figure class="diagram" id="fig-class-lifecycle-hooks-split"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: The same two topics in a class and in hooks"><svg class="dg dg-fit" viewBox="0 0 360 200" role="img" aria-labelledby="class-lifecycle-hooks-split-t class-lifecycle-hooks-split-d" preserveAspectRatio="xMidYMid meet">
+  <title id="class-lifecycle-hooks-split-t">The same two topics in a class and in hooks</title><desc id="class-lifecycle-hooks-split-d">In the class, connection and title appear in didMount, didUpdate and willUnmount. With hooks, there is one effect for each.</desc><text class="d-bold d-mid" x="90" y="18">class</text><text class="d-bold d-mid" x="270" y="18">hooks</text><text class="d-dim d-small" x="6" y="48">did mount</text><rect class="f-green" x="84" y="28" width="40" height="34" rx="8"/><text class="d-bold d-mid" x="104" y="50">c</text><rect class="f-yellow" x="130" y="28" width="40" height="34" rx="8"/><text class="d-bold d-mid" x="150" y="50">t</text><text class="d-dim d-small" x="6" y="102">did update</text><rect class="f-green" x="84" y="82" width="40" height="34" rx="8"/><text class="d-bold d-mid" x="104" y="104">c</text><rect class="f-yellow" x="130" y="82" width="40" height="34" rx="8"/><text class="d-bold d-mid" x="150" y="104">t</text><text class="d-dim d-small" x="6" y="156">will unmount</text><rect class="f-green" x="84" y="136" width="40" height="34" rx="8"/><text class="d-bold d-mid" x="104" y="158">c</text><rect class="f-green" x="200" y="34" width="150" height="62" rx="8"/><text class="d-bold d-mid" x="275" y="61">effect</text><text class="d-dim d-small d-mid" x="275" y="79">connection</text><rect class="f-yellow" x="200" y="112" width="150" height="62" rx="8"/><text class="d-bold d-mid" x="275" y="139">effect</text><text class="d-dim d-small d-mid" x="275" y="157">title</text></svg></div>
+  <figcaption>Green is the connection, yellow is the page title. On the left they are mixed.</figcaption></figure><div class="think"><p><b>Stop and think.</b> Which design problem do you see in the picture?</p><details class="qa"><summary>Show the answer</summary><p>One topic, such as the subscription, is spread over three methods. And one method contains several topics that have nothing to do with each other. With hooks, each topic has one effect with its own cleanup. This is the main reason why hooks were made.</p></details></div><h3>Step 4: Unmounting</h3><div class="new-word"><p><b>Unmounting:</b> Every timer, listener and subscription from <code>componentDidMount</code> must be stopped here.</p></div><div class="new-word"><p><b>componentWillUnmount:</b> The DOM still exists at this moment. After it, <code>setState</code> has no effect any more.</p></div><div class="codewalk"><div class="codebar"><span>JSX</span><span class="what">Room.jsx, as a class</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="Room.jsx, as a class"><code><span class="k">class</span> Room <span class="k">extends</span> React.Component {
+  <span class="f">componentDidMount</span>() { <span class="k">this</span>.<span class="f">open</span>(<span class="k">this</span>.props.id); }
+  <span class="f">componentDidUpdate</span>(previous) {
+    <span class="k">if</span> (previous.id !== <span class="k">this</span>.props.id) {
+      <span class="k">this</span>.connection.<span class="f">close</span>();
+      <span class="k">this</span>.<span class="f">open</span>(<span class="k">this</span>.props.id);
+    }
+  }
+  <span class="f">componentWillUnmount</span>() { <span class="k">this</span>.connection.<span class="f">close</span>(); }
+  <span class="f">open</span>(id) { <span class="k">this</span>.connection = <span class="f">connect</span>(id); }
+  <span class="f">render</span>() { <span class="k">return</span> &lt;h2&gt;Room {<span class="k">this</span>.props.id}<span class="t">&lt;/h2</span>&gt;; }
+}</code></pre>
+  <div class="walk-note"><p><b><code>this.connection</code></b> is not state, because nothing on the page depends on it. With hooks it would be a variable inside the effect.</p><p><b>The pair <code>close</code> and <code>open</code></b> is easily forgotten in <code>componentDidUpdate</code>. Then the old connection stays open.</p></div></div><div class="codewalk"><div class="codebar"><span>JSX</span><span class="what">Room.jsx, as a function</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="Room.jsx, as a function"><code><span class="k">function</span> <span class="f">Room</span>({ id }) {
+  <span class="f">useEffect</span>(() =&gt; {
+    <span class="k">const</span> connection = <span class="f">connect</span>(id);
+    <span class="k">return</span> () =&gt; connection.<span class="f">close</span>();
+  }, [id]);
+  <span class="k">return</span> &lt;h2&gt;Room {id}<span class="t">&lt;/h2</span>&gt;;
+}</code></pre>
+  <div class="walk-note"><p><b>One effect replaces three methods.</b> The cleanup runs before the next effect and at the end.</p><p><b><code>[id]</code></b> replaces the comparison by hand.</p></div></div><div class="think"><p><b>Stop and think.</b> Do not ask &quot;which method does this effect replace?&quot;. What is the better question?</p><details class="qa"><summary>Show the answer</summary><p>&quot;With what does this effect keep the component in step?&quot; Here: with the connection of the current room. Whether it is the first render or the tenth does not matter. Whoever thinks in methods often forgets the update case.</p></details></div><h3>Step 5: this and the snapshot</h3><p>There is one real difference in behaviour. A class reads <code>this.props</code> at the moment when the code <b>runs</b>. A function sees the props of its render.</p><div class="play" data-play="js" id="play-class-lifecycle-hooks-snap">
+  <h3>Try it: a message after three seconds</h3><p>The person changes to Ravi before the message is sent. To whom does it go in each version?</p>
+  <label for="play-class-lifecycle-hooks-snap-code">Your code</label>
+  <textarea id="play-class-lifecycle-hooks-snap-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="14">// like a class: one object, whose props are replaced
+const instance = {
+  props: { to: 'Asha' },
+  send() { setTimeout(() =&gt; console.log('class: sent to', this.props.to), 50); }
+};
+instance.send();
+instance.props = { to: 'Ravi' };
+
+// like a function: each render has its own variables
+const render = ({ to }) =&gt; ({ send() { setTimeout(() =&gt; console.log('function: sent to', to), 50); } });
+const first = render({ to: 'Asha' });
+first.send();
+render({ to: 'Ravi' });</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-class-lifecycle-hooks-snap-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-class-lifecycle-hooks-snap-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Which behaviour is right here?</p><details class="qa"><summary>Show the answer</summary><p>That of the function. The person clicked &quot;send&quot; while Asha was open. In a class you have to save the value first: <code>const { to } = this.props;</code>. If you really want the newest value in a function, use a ref.</p></details></div><h3>Step 6: What only a class can do</h3><p>An error boundary catches errors that are thrown while its children render. There is still no hook for it.</p><div class="codewalk"><div class="codebar"><span>JSX</span><span class="what">ErrorBoundary.jsx</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="ErrorBoundary.jsx"><code><span class="k">class</span> ErrorBoundary <span class="k">extends</span> React.Component {
+  state = { error: <span class="n">null</span> };
+  <span class="k">static</span> <span class="f">getDerivedStateFromError</span>(error) { <span class="k">return</span> { error }; }
+  <span class="f">componentDidCatch</span>(error, info) { <span class="f">report</span>(error, info.componentStack); }
+  <span class="f">render</span>() {
+    <span class="k">if</span> (<span class="k">this</span>.state.error) <span class="k">return</span> &lt;p <span class="a">role</span>=<span class="s">&quot;alert&quot;</span>&gt;Something went wrong.&lt;/p&gt;;
+    <span class="k">return</span> <span class="k">this</span>.props.children;
+  }
+}</code></pre>
+  <div class="walk-note"><p><b><code>getDerivedStateFromError</code></b> returns the new state. It runs while rendering, so it must do nothing else.</p><p><b><code>componentDidCatch</code></b> runs in the commit. Here the error is reported.</p><p><b>It does not catch</b> errors in event handlers, in timers and in its own render.</p></div></div><div class="new-word"><p><b>Pure component:</b> <code>PureComponent</code> compares old and new props and state with <code>Object.is</code>, one level deep. For functions, <code>memo</code> does the same with the props.</p></div><p>The second one is <code>getSnapshotBeforeUpdate</code>. It reads something from the DOM directly <b>before</b> the change, for example the scroll position of a chat. In functions you help yourself with a ref and <code>useLayoutEffect</code>.</p><div class="think"><p><b>Stop and think.</b> Do you have to write this class yourself?</p><details class="qa"><summary>Show the answer</summary><p>Once per project, or never: the library <code>react-error-boundary</code> contains it and adds a way to try again. But you should know what it does inside, because this question comes often.</p></details></div></section><section id="s5"><h2><span class="num">5</span>Going deeper</h2><p>You can skip this part the first time. Come back when the steps above feel easy.</p>
+    <h3>Methods with UNSAFE_</h3><p><code>componentWillMount</code>, <code>componentWillReceiveProps</code> and <code>componentWillUpdate</code> run during the render phase. React may start a render and throw it away, so they can run several times. That is why they are called <code>UNSAFE_…</code> today. Move their code to <code>componentDidMount</code> or <code>componentDidUpdate</code>, or calculate it in <code>render</code>.</p><h3>State that is derived from props</h3><p><code>static getDerivedStateFromProps(props, state)</code> runs before each render and copies props into the state. It is almost always a sign of a problem: two places hold the same value. Calculate it while rendering, or let the parent hold it. To reset the state for another person, give the component a new <code>key</code>.</p><h3>Migrating a large project</h3><p>Classes and functions work together, so nothing has to be changed at once. Change a class when you have to work on it anyway. First write a test for its behaviour, then translate. Begin with the leaves of the tree. Error boundaries stay classes.</p><h3>forceUpdate and this.state</h3><p><code>this.forceUpdate()</code> renders although nothing has changed. It is needed only if data lie outside of React, and <code>useSyncExternalStore</code> is the clean way for that today. Writing <code>this.state.count = 5</code> directly changes the object, but React does not know about it and does not render.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>A complete translation. First the class:</p><div class="codewalk"><div class="codebar"><span>JSX</span><span class="what">Clock as a class</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="Clock as a class"><code><span class="k">class</span> Clock <span class="k">extends</span> React.PureComponent {
+  state = { now: <span class="k">new</span> <span class="f">Date</span>(), running: <span class="n">true</span> };
+  <span class="f">componentDidMount</span>() { <span class="k">this</span>.<span class="f">start</span>(); }
+  <span class="f">componentDidUpdate</span>(previousProps, previousState) {
+    <span class="k">if</span> (previousState.running !== <span class="k">this</span>.state.running) <span class="k">this</span>.state.running ? <span class="k">this</span>.<span class="f">start</span>() : <span class="k">this</span>.<span class="f">stop</span>();
+  }
+  <span class="f">componentWillUnmount</span>() { <span class="k">this</span>.<span class="f">stop</span>(); }
+  <span class="f">start</span>() { <span class="k">this</span>.timer = <span class="f">setInterval</span>(() =&gt; <span class="k">this</span>.<span class="f">setState</span>({ now: <span class="k">new</span> <span class="f">Date</span>() }), <span class="n">1000</span>); }
+  <span class="f">stop</span>() { <span class="f">clearInterval</span>(<span class="k">this</span>.timer); }
+  <span class="f">render</span>() {
+    <span class="k">return</span> (
+      <span class="t">&lt;p</span>&gt;
+        {<span class="k">this</span>.state.now.<span class="f">toLocaleTimeString</span>()}
+        <span class="t">&lt;button</span> <span class="a">onClick</span>={() =&gt; <span class="k">this</span>.<span class="f">setState</span>({ running: !<span class="k">this</span>.state.running })}&gt;
+          {<span class="k">this</span>.state.running ? <span class="s">'Pause'</span> : <span class="s">'Go on'</span>}
+        <span class="t">&lt;/button</span>&gt;
+      <span class="t">&lt;/p</span>&gt;
+    );
+  }
+}</code></pre>
+  <div class="walk-note"><p><b><code>setState({ now })</code></b> keeps <code>running</code>, because it merges.</p><p><b><code>start</code> and <code>stop</code></b> are called from three places.</p></div></div><div class="codewalk"><div class="codebar"><span>JSX</span><span class="what">Clock as a function</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="Clock as a function"><code><span class="k">const</span> Clock = <span class="f">memo</span>(<span class="k">function</span> <span class="f">Clock</span>() {
+  <span class="k">const</span> [now, setNow] = <span class="f">useState</span>(() =&gt; <span class="k">new</span> <span class="f">Date</span>());
+  <span class="k">const</span> [running, setRunning] = <span class="f">useState</span>(<span class="n">true</span>);
+
+  <span class="f">useEffect</span>(() =&gt; {
+    <span class="k">if</span> (!running) <span class="k">return</span>;
+    <span class="k">const</span> timer = <span class="f">setInterval</span>(() =&gt; <span class="f">setNow</span>(<span class="k">new</span> <span class="f">Date</span>()), <span class="n">1000</span>);
+    <span class="k">return</span> () =&gt; <span class="f">clearInterval</span>(timer);
+  }, [running]);
+
+  <span class="k">return</span> (
+    <span class="t">&lt;p</span>&gt;
+      {now.<span class="f">toLocaleTimeString</span>()}
+      <span class="t">&lt;button</span> <span class="a">onClick</span>={() =&gt; <span class="f">setRunning</span>(!running)}&gt;{running ? <span class="s">'Pause'</span> : <span class="s">'Go on'</span>}<span class="t">&lt;/button</span>&gt;
+    <span class="t">&lt;/p</span>&gt;
+  );
+});</code></pre>
+  <div class="walk-note"><p><b>Two states</b> instead of one object, because they change separately.</p><p><b>One effect</b> contains start and stop. It runs again when <code>running</code> changes.</p><p><b><code>useState(() =&gt; new Date())</code></b>: the function runs only at the first render.</p><p><b><code>memo</code></b> replaces <code>PureComponent</code>.</p></div></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Translating <code>setState({ a })</code> into <code>setForm({ a })</code>.</p><p><span class="right">Right</span> The setter replaces everything: <code>setForm({ ...form, a })</code>.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Only <code>componentDidMount</code> without <code>componentDidUpdate</code>.</p><p><span class="right">Right</span> If the data depend on a prop, both are needed. With hooks the dependency list does it.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> A method without a bound <code>this</code> as a handler.</p><p><span class="right">Right</span> An arrow function as a class field, or <code>bind</code> in the constructor.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> <code>setState</code> in <code>componentDidUpdate</code> without a condition.</p><p><span class="right">Right</span> Compare with the old props or state first, or it never ends.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 40 seconds at a calm pace. Use your own words, not these.</p><p>“A class component has three stages. On mounting, the constructor, render and componentDidMount run. On an update, render and componentDidUpdate, which gets the previous props and state. Before removal, componentWillUnmount.”</p><p>“With hooks, one effect with a dependency list and a cleanup covers all three. I do not translate method by method, I ask what the effect synchronises with.”</p><p>“Two differences matter in a migration. SetState merges, while the useState setter replaces. And a class reads this.props at call time, while a function closes over the props of its render.”</p><p>“Classes are still needed for error boundaries.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>Why did React introduce hooks?</summary><p>To reuse logic with state without wrappers, to keep one topic in one place instead of three methods, and because <code>this</code> is a frequent source of mistakes. Functions are also easier for tools such as the React Compiler.</p></details><details class="qa"><summary>Are class components deprecated?</summary><p>No. They still work in React 19, and there is no plan to remove them. The documentation recommends functions for new code.</p></details><details class="qa"><summary>Can you use a hook in a class?</summary><p>No. I wrap the class in a small function component that calls the hook and passes the value as a prop.</p></details><details class="qa"><summary>What does <code>shouldComponentUpdate</code> do?</summary><p>It gets the next props and state, and returns whether React should render. <code>false</code> skips the render of this component and its children. With functions it is the second argument of <code>memo</code>, with the opposite meaning: there <code>true</code> means &quot;equal, skip&quot;.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If one is wrong, that is normal. Go back to that step and read it once more.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Which method runs after the first commit?</summary><h4>Answer</h4><p><code>componentDidMount</code>.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What does <code>componentDidUpdate</code> receive?</summary><h4>Answer</h4><p>The previous props, the previous state, and a snapshot if there is one.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What does <code>setState({ a: 1 })</code> do with the other fields?</summary><h4>Answer</h4><p>It keeps them, because it merges.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Where do you stop a timer in a class?</summary><h4>Answer</h4><p>In <code>componentWillUnmount</code>.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Which kind of component still has to be a class?</summary><h4>Answer</h4><p>An error boundary.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What is the hook version of <code>this.timer</code>?</summary><h4>Answer</h4><p><code>useRef</code>, or a variable inside the effect.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>Mount, update, unmount.</li><li>One effect with cleanup replaces three methods.</li><li><code>setState</code> merges, the setter of <code>useState</code> replaces.</li><li><code>this.props</code> is the newest, a function sees its render.</li><li>Error boundaries remain classes.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>29 December 2026</b>. If they have changed since, trust the pages:</p>
+    <ul><li><a href="https://react.dev/reference/react/Component" target="_blank" rel="noopener noreferrer">React: Component (class reference)</a></li><li><a href="https://react.dev/reference/react/PureComponent" target="_blank" rel="noopener noreferrer">React: PureComponent</a></li><li><a href="https://react.dev/learn/synchronizing-with-effects" target="_blank" rel="noopener noreferrer">React: Synchronizing with effects</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Related guides</b></p><ul><li><a href="../react/useeffect-deps-cleanup.html">useEffect: the dependency array, cleanup, and when you do not need an effect</a> <span class="tag Easy">Easy</span></li><li><a href="../react/error-boundaries-suspense.html">Compose Error Boundaries and Suspense so one broken widget does not blank the page</a> <span class="tag Medium">Medium</span></li><li><a href="../react/uselayouteffect-tooltip-flicker.html">useLayoutEffect vs useEffect: fix a tooltip that flickers in the wrong position</a> <span class="tag Medium">Medium</span></li><li><a href="../js/this-rules.html">How this is determined: call site rules, call/apply/bind and arrow functions</a> <span class="tag Easy">Easy</span></li><li><a href="../react/hoc-render-props.html">Sharing logic: higher-order components, render props and hooks</a> <span class="tag Medium">Medium</span></li></ul>
+    <p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/react-fundamentals-and-hooks">React fundamentals and hooks</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/class-lifecycle-hooks">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../react/error-boundaries-suspense.html"><small>Previous</small>Compose Error Boundaries and Suspense so one broken widget does not blank the page</a><a class="next" href="../react/react-lazy-code-splitting.html"><small>Next</small>Route-level code splitting with React.lazy: loading states, prefetch and chunk errors</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>class-lifecycle-hooks</code>. Works offline.</p></footer></article></div></main>
+<script>
+(function(){
+  var fold=document.querySelector('.toc-fold');
+  if(fold&&matchMedia('(max-width: 64em)').matches){
+    fold.open=false;
+    fold.addEventListener('click',function(e){if(e.target.closest('a'))setTimeout(function(){fold.open=false;});});
+  }
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  // Schema 1 step-through diagrams (learn.js): Previous, Next and Restart.
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.stepper button[data-step]');
+    if(!b)return;
+    var fig=b.closest('.stepper'),frames=[].slice.call(fig.querySelectorAll('.frame'));
+    var by=Number(b.dataset.step),now=frames.findIndex(function(f){return !f.hidden;});
+    var next=by?Math.min(Math.max(0,now+by),frames.length-1):0;
+    frames.forEach(function(f,i){f.hidden=i!==next;});
+    var c=fig.querySelectorAll('[data-step]');
+    c[0].disabled=c[2].disabled=next===0;c[1].disabled=next===frames.length-1;
+    fig.querySelector('[aria-live]').textContent=frames[next].querySelector('p').textContent;
+    if(b.disabled)(by>0?c[0]:c[1]).focus();
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+// Browser runtime for schema-3 lessons, on top of guide-runtime.js. It is inlined only into their pages.
+(function () {
+  // Runs inside the frame, before the reader's code: prints console.log and errors on the page.
+  function hook() {
+    var out;
+    function show(v, deep, seen) {
+      seen = seen || [];
+      if (typeof v === 'string') return deep ? "'" + v + "'" : v;
+      if (typeof v === 'bigint') return v + 'n';
+      if (typeof v === 'function') return (/^class\b/.test(String(v)) ? '[class ' : '[function ') + (v.name || 'without a name') + ']';
+      if (Object.is(v, -0)) return '-0';
+      if (v === null || typeof v !== 'object') return String(v);
+      if (v instanceof Error) return v.name + ': ' + v.message;
+      if (v instanceof Promise) return 'Promise {}';
+      if (v instanceof Date) return v.toISOString();
+      if (v instanceof RegExp) return String(v);
+      if (v.nodeType) return v.outerHTML || String(v.textContent);
+      if (seen.indexOf(v) >= 0) return '[circular]';
+      seen = seen.concat([v]);
+      var inner = function (x) { return show(x, true, seen); }, name = v.constructor && v.constructor.name;
+      if (Array.isArray(v)) return '[' + v.map(inner).join(', ') + ']';
+      if (v instanceof Map) return 'Map {' + Array.from(v, function (e) { return inner(e[0]) + ' => ' + inner(e[1]); }).join(', ') + '}';
+      if (v instanceof Set) return 'Set {' + Array.from(v, inner).join(', ') + '}';
+      var body = Object.keys(v).map(function (k) { return k + ': ' + inner(v[k]); }).join(', ');
+      return (name && name !== 'Object' ? name + ' ' : '') + (body ? '{ ' + body + ' }' : '{}');
+    }
+    function print(text, bad) {
+      if (!out) { out = document.createElement('pre'); out.style.cssText = 'font:14px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0'; }
+      if (!out.parentNode) (document.body || document.documentElement).appendChild(out);
+      var line = document.createElement('div');
+      line.textContent = text; if (bad) line.style.color = '#b91c1c';
+      out.appendChild(line);
+    }
+    ['log', 'info', 'warn', 'error'].forEach(function (k) {
+      console[k] = function () { print(Array.prototype.map.call(arguments, function (v) { return show(v); }).join(' '), k === 'error'); };
+    });
+    addEventListener('error', function (e) { print(e.message, true); });
+    addEventListener('unhandledrejection', function (e) { print('Uncaught (in promise) ' + show(e.reason), true); });
+  }
+
+  // A small editor for lessons: change the code, see the result.
+  function play(root) {
+    if (root.classList.contains('is-ready')) return;
+    var code = root.querySelector('textarea'), frame = root.querySelector('iframe'), bar = root.querySelector('.play-buttons');
+    var first = code.value, solution = root.getAttribute('data-solution'), kind = root.getAttribute('data-play'), timer;
+    var base = '<base target="_blank"><style>@layer base{body{font:16px/1.5 system-ui,sans-serif;margin:12px;color:#111;background:#fff}}</style>';
+    var start = '<script>(' + hook + ')()<\/script>';
+    function page() {
+      if (kind === 'js') return '<!doctype html>' + base + '<body>' + start + '<script>' + code.value.replace(/<\/script/gi, '<\\/script') + '<\/script>';
+      // Without a doctype the browser would switch to its old layout rules.
+      return (/^\s*<!doctype/i.test(code.value) ? '' : '<!doctype html>') + (kind === 'run' ? start : '') + code.value + base;
+    }
+    function run() { frame.setAttribute('srcdoc', page()); }
+    function wait() { frame.setAttribute('srcdoc', base + '<p style="color:#555">Press Run.</p>'); }
+    function use(text) { code.value = text; if (kind === 'live') run(); else wait(); code.focus(); }
+    if (kind === 'live') code.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
+    Guide.put(bar, kind !== 'live' && Guide.el('button', { type: 'button', class: 'play-run', onclick: run }, 'Run'),
+      Guide.el('button', { type: 'button', onclick: function () { use(first); } }, 'Start again'),
+      solution && Guide.el('button', { type: 'button', onclick: function () { use(solution); } }, 'Show one solution'));
+    root.classList.add('is-ready');
+    if (kind === 'live') run(); else wait();
+  }
+  Guide.initPlays = function (scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-play]')).forEach(play);
+  };
+})();
+Guide.initSteppers(document);
+Guide.initPlays(document);
+
+</script>
+</body>
+</html>

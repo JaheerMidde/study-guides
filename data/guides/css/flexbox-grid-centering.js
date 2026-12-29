@@ -210,7 +210,7 @@
       }
     ],
     prereqs: [['css-layout', 'normal flow, position and a first look at both'], ['box-model', 'width, padding and margin'], ['html-basics', 'how elements lie inside each other']],
-    related: ['css-layout', 'flex-sizing-intrinsic-subgrid', 'flex-grid-overflow-debugging', 'box-model', 'css-basics'],
+    related: ['css-layout', 'flex-sizing-intrinsic-subgrid', 'flex-grid-overflow-debugging', 'box-model', 'css-basics', 'holy-grail-layout'],
     staff: [
       'Write down who decides the size, content or layout, for each shared component.',
       'Keep the HTML order equal to the reading order, and reorder only for looks in small ways.',

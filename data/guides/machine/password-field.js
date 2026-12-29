@@ -216,7 +216,7 @@
       }
     ],
     prereqs: [['controlled-vs-uncontrolled', 'who holds the text of a field'], ['html-forms', 'labels, types and sending'], ['accessibility-basics', 'names, states and announcements']],
-    related: ['html-forms', 'security-basics', 'accessibility-basics', 'state', 'textarea-character-counter'],
+    related: ['html-forms', 'security-basics', 'accessibility-basics', 'state', 'textarea-character-counter', 'contact-form'],
     staff: [
       'Check leaked passwords on the server by sending only a hash prefix.',
       'Limit sign-in attempts without letting strangers lock members out.',

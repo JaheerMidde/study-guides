@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Write promisify: from callbacks to promises · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/promisify-callbacks">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><details class="toc-fold" open><summary>On this page</summary>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></details></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/vanilla">Vanilla JS Coding</a></li><li aria-current="page">promisify-callbacks</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip">Guide 66 of 360</span><span class="tag chip id-chip">promisify-callbacks</span><span class="tag chip">About 12 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/javascript">javascript</a><a class="tag chip concept-chip" href="../../index.html#/tag/promises">promises</a><a class="tag chip concept-chip" href="../../index.html#/tag/callbacks">callbacks</a><a class="tag chip concept-chip" href="../../index.html#/tag/polyfill">polyfill</a><a class="tag chip concept-chip" href="../../index.html#/tag/coding-round">coding round</a></p>
+  <h1>Write promisify: from callbacks to promises</h1>
+  <p class="lede">After this guide you can turn any function with a callback into one that returns a promise, and name the cases in which this does not work.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What is the <b>convention</b> for callbacks in Node?</li><li>How do you add your own callback at the <b>end</b> of the arguments?</li><li>What about <b><code>this</code></b>?</li><li>Which functions <b>cannot</b> be converted in this way?</li></ol></div>
+    <h3>What you should build</h3><ul><li><code>promisify(fn)</code> returns a function that returns a promise</li><li>The error of the callback rejects the promise</li><li><code>this</code> and all arguments are passed on</li><li>Several result values are not lost</li></ul><p>In an interview you have about 20 min for this. When you do it for the first time, take as long as you like.</p><div class="card practice"><h3>Practise against the clock</h3>
+  <p>Read the list above, start the clock, and build it in an empty project or an online editor. Talk while you work, as you would with an interviewer. Read the steps of this guide afterwards.</p>
+  <p class="static-note"><a href="../../index.html#/guide/promisify-callbacks">Open the interactive view</a> for the timer and the score sheet.</p>
+  <p><b>Stuck for more than five minutes?</b> Open one hint, and go on alone.</p>
+  <details class="qa"><summary>Hint 1 of 3</summary><p>Return a normal <code>function (...args)</code>. Inside, return <code>new Promise(…)</code>.</p></details><details class="qa"><summary>Hint 2 of 3</summary><p>Call the original function with all arguments, and add your own callback at the end.</p></details><details class="qa"><summary>Hint 3 of 3</summary><p>In the callback: <code>error ? reject(error) : resolve(value)</code>.</p></details></div>
+    <p>In everyday words: <em>“Old functions take a callback: &quot;call me when you are finished&quot;. Newer code uses <code>await</code>. How do I write one helper that translates every old function into a new one?”</em></p>
+    <div class="callout callout-tip"><h4>Before you start</h4><p>You know callbacks, <code>new Promise</code>, and the rest parameter.</p><p>The helper is a function that returns a function, and this one returns a promise. Keep these three layers apart, and the task has only six lines.</p><p>It helps to read <a href="../js/promise-internals.html">Promise internals: thenable adoption ticks, settle-once, finally, combinators and unhandled rejections</a> and <a href="../js/closures.html">What a closure is, with three practical uses</a> and <a href="../vanilla/call-apply-bind-polyfills.html">Write call, apply and bind yourself</a> first.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Just read them once. You do not have to remember them, because each one comes back in the steps below.</p>
+    <dl class="words glossary"><div><dt>Callback</dt><dd>A function that you give to another one, so that it is called later.</dd></div><div><dt>Error-first callback</dt><dd>The Node convention: the callback gets <code>(error, value)</code>. Without an error, the first one is <code>null</code>.</dd></div><div><dt>Callback hell</dt><dd>Callbacks within callbacks, so that the code grows to the right and each level needs its own error handling.</dd></div><div><dt>Wrapper</dt><dd>A function that calls another one and changes something around it.</dd></div><div><dt>Higher-order function</dt><dd>A function that takes or returns a function.</dd></div><div><dt>Event</dt><dd>Something that can happen many times, for example a click. A promise can report only one result.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><figure class="diagram" id="fig-promisify-callbacks-layers"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Three layers"><svg class="dg dg-fit" viewBox="0 0 360 190" role="img" aria-labelledby="promisify-callbacks-layers-t promisify-callbacks-layers-d" preserveAspectRatio="xMidYMid meet">
+  <title id="promisify-callbacks-layers-t">Three layers</title><desc id="promisify-callbacks-layers-d">promisify takes fn and returns a wrapper; the wrapper returns a promise; our callback settles it.</desc><rect class="f-grey" x="4" y="4" width="352" height="182" rx="8"/><text class="d-bold d-mid" x="180" y="26">promisify(fn)</text><rect class="f-blue" x="24" y="38" width="312" height="136" rx="8"/><text class="d-bold d-mid" x="180" y="60">function (...args)</text><rect class="f-green" x="44" y="72" width="272" height="90" rx="8"/><text class="d-bold d-mid" x="180" y="94">new Promise</text><rect class="f-yellow" x="56" y="106" width="118" height="44" rx="8"/><text class="d-bold d-mid" x="115" y="133">fn(...args, cb)</text><path class="d-arrow" d="M176 128 H192"/><rect class="f-yellow" x="196" y="106" width="108" height="44" rx="8"/><text class="d-bold d-mid" x="250" y="124">resolve</text><text class="d-dim d-small d-mid" x="250" y="142">or reject</text></svg></div>
+  <figcaption>The outer layer runs once. The middle one runs at each call. The inner one runs when the work is done.</figcaption></figure><div class="lines-box"><p class="lines-title">Before and after</p><dl class="by-line"><div><dt><code><span class="f">readFile</span>(<span class="s">'a.txt'</span>, (error, text) =&gt; { … });</code></dt><dd>The old way. The result exists only inside the callback.</dd></div><div><dt><code><span class="k">const</span> text = <span class="k">await</span> <span class="f">readFileAsync</span>(<span class="s">'a.txt'</span>);</code></dt><dd>The new way. Errors are caught with <code>try</code> and <code>catch</code>, like all others.</dd></div></dl></div></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><h3>Step 1: The convention</h3><div class="new-word"><p><b>Callback:</b> It is called exactly once, when the work is finished or has failed.</p></div><div class="new-word"><p><b>Error-first callback:</b> The error stands in the first place, so that nobody forgets it. This fixed form is what makes one general helper possible.</p></div><div class="new-word"><p><b>Callback hell:</b> Three steps one after the other mean three levels, and each level has its own <code>if (error)</code>.</p></div><div class="play" data-play="js" id="play-promisify-callbacks-hell">
+  <h3>Try it: two steps with callbacks</h3><p>Add a third step by hand. How far to the right does the code go?</p>
+  <label for="play-promisify-callbacks-hell-code">Your code</label>
+  <textarea id="play-promisify-callbacks-hell-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="14">function getUser(id, callback) {
+  setTimeout(() =&gt; id &gt; 0 ? callback(null, { id, name: 'Asha' }) : callback(new Error('bad id')), 10);
+}
+function getOrders(user, callback) {
+  setTimeout(() =&gt; callback(null, [user.name + ' 1', user.name + ' 2']), 10);
+}
+getUser(1, (error, user) =&gt; {
+  if (error) return console.log(error.message);
+  getOrders(user, (error, orders) =&gt; {
+    if (error) return console.log(error.message);
+    console.log(orders);
+  });
+});</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-promisify-callbacks-hell-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-promisify-callbacks-hell-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Why does <code>throw</code> in a callback not reach the <code>try</code> around <code>getUser</code>?</p><details class="qa"><summary>Show the answer</summary><p>The callback runs later, in a new task. The <code>try</code> block was left long ago, and its frame is no longer on the call stack. So the error goes to the global error handler. With promises, it becomes a rejection that <code>await</code> throws at the right place.</p></details></div><h3>Step 2: By hand first</h3><p>Convert one function without a helper. Then you see which parts are always the same.</p><div class="lines-box"><p class="lines-title">getUser as a promise</p><dl class="by-line"><div><dt><code><span class="k">function</span> <span class="f">getUserAsync</span>(id) {</code></dt><dd>The same argument, but no callback.</dd></div><div><dt><code>  <span class="k">return</span> <span class="k">new</span> <span class="f">Promise</span>((resolve, reject) =&gt; {</code></dt><dd>The promise that the caller gets at once.</dd></div><div><dt><code>    <span class="f">getUser</span>(id, (error, user) =&gt; {</code></dt><dd>Call the old function with <b>our</b> callback.</dd></div><div><dt><code>      <span class="k">if</span> (error) <span class="f">reject</span>(error);</code></dt><dd>Translate the error into a rejection.</dd></div><div><dt><code>      <span class="k">else</span> <span class="f">resolve</span>(user);</code></dt><dd>Translate the value into a fulfilment.</dd></div></dl></div><div class="think"><p><b>Stop and think.</b> Which parts depend on <code>getUser</code>?</p><details class="qa"><summary>Show the answer</summary><p>Only its name and its arguments. Everything else would be the same for any function. So these two become variable: the function is a parameter of the helper, and the arguments are collected with <code>...args</code>.</p></details></div><h3>Step 3: The general helper</h3><div class="new-word"><p><b>Higher-order function:</b> <code>promisify</code> takes a function and returns a new one. It runs nothing itself.</p></div><div class="new-word"><p><b>Wrapper:</b> The returned function has the same arguments as the original, without the callback.</p></div><div class="play" data-play="js" id="play-promisify-callbacks-helper">
+  <h3>Try it: promisify</h3><p>Call <code>getUserAsync(-1)</code> in a <code>try</code> block, and print the message of the error.</p>
+  <label for="play-promisify-callbacks-helper-code">Your code</label>
+  <textarea id="play-promisify-callbacks-helper-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="21">function promisify(fn) {
+  return function (...args) {
+    return new Promise((resolve, reject) =&gt; {
+      fn.call(this, ...args, (error, value) =&gt; {
+        if (error) reject(error);
+        else resolve(value);
+      });
+    });
+  };
+}
+
+function getUser(id, callback) {
+  setTimeout(() =&gt; id &gt; 0 ? callback(null, { id, name: 'Asha' }) : callback(new Error('bad id')), 10);
+}
+const getUserAsync = promisify(getUser);
+(async () =&gt; {
+  const user = await getUserAsync(1);
+  console.log(user.name);
+  await getUserAsync(-1).catch(e =&gt; console.log(e.message));
+})();</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-promisify-callbacks-helper-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-promisify-callbacks-helper-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Where does the returned function get its <code>this</code>, and why does the arrow function matter?</p><details class="qa"><summary>Show the answer</summary><p>The outer one is a normal <code>function</code>, so it gets <code>this</code> from its call. The two arrow functions inside have no <code>this</code> of their own and use the same one. So <code>fn.call(this, …)</code> passes it on, and a method keeps its object.</p></details></div><h3>Step 4: Methods and lost objects</h3><p><code>promisify(db.query)</code> reads the function out of the object. If you call the result alone, <code>this</code> is missing.</p><div class="lines-box"><p class="lines-title">Two ways to keep the object</p><dl class="by-line"><div><dt><code>db.queryAsync = <span class="f">promisify</span>(db.query);</code></dt><dd>Store it on the object, and call it as <code>db.queryAsync(…)</code>. The dot sets <code>this</code>.</dd></div><div><dt><code><span class="k">const</span> query = <span class="f">promisify</span>(db.query.<span class="f">bind</span>(db));</code></dt><dd>Or fix <code>this</code> before. Then the function can be called alone.</dd></div></dl></div><div class="think"><p><b>Stop and think.</b> What do you see if you forget it?</p><details class="qa"><summary>Show the answer</summary><p>A <code>TypeError</code> such as &quot;Cannot read properties of undefined&quot;. It is thrown inside the executor of the promise. A promise turns such an error into a rejection, so it arrives in your <code>catch</code>, and not where you called <code>promisify</code>.</p></details></div><h3>Step 5: Where it does not fit</h3><div class="new-word"><p><b>Event:</b> A promise is settled once. <code>setInterval</code>, a click listener or a WebSocket report many times, so only the first report would arrive.</p></div><h4>What does not follow the convention?</h4><div class="scroll" tabindex="0" role="region" aria-label="What does not follow the convention?"><table>
+  <thead><tr><th scope="col">Function</th><th scope="col">Problem</th><th scope="col">Solution</th></tr></thead>
+  <tbody><tr><th scope="row"><code>setTimeout(fn, ms)</code></th><td>the callback stands first</td><td>write <code>wait(ms)</code> by hand</td></tr><tr><th scope="row"><code>navigator.geolocation.getCurrentPosition(ok, no)</code></th><td>two callbacks</td><td>by hand: <code>new Promise((ok, no) =&gt; …)</code></td></tr><tr><th scope="row">a callback with several values</th><td>a promise holds one value</td><td>resolve with an array or an object</td></tr><tr><th scope="row"><code>addEventListener</code></th><td>many calls</td><td>keep events, or an async iterator</td></tr></tbody></table></div>
+  <div class="svg-stepper" data-stepper id="stepper-promisify-callbacks-once">
+  <div class="stepper-head"><b>A promise and an event</b> <span class="stepper-count">3 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: A promise and an event"><svg class="dg dg-fit" viewBox="0 0 360 120" role="img" aria-labelledby="promisify-callbacks-once-t promisify-callbacks-once-d" preserveAspectRatio="xMidYMid meet">
+  <title id="promisify-callbacks-once-t">A promise and an event</title><desc id="promisify-callbacks-once-d">First click resolves the promise, later clicks are ignored by it, a listener hears all.</desc><g class="step-frame" data-caption="Nothing has happened yet. The promise is pending."><text class="d-bold" x="8" y="34">listener</text><text class="d-bold" x="8" y="88">promise</text><rect class="f-grey" x="100" y="12" width="76" height="34" rx="8"/><text class="d-bold d-mid" x="138" y="34"></text><rect class="f-grey" x="186" y="12" width="76" height="34" rx="8"/><text class="d-bold d-mid" x="224" y="34"></text><rect class="f-grey" x="272" y="12" width="76" height="34" rx="8"/><text class="d-bold d-mid" x="310" y="34"></text><rect class="f-yellow" x="100" y="66" width="76" height="34" rx="8"/><text class="d-bold d-mid" x="138" y="88">pending</text></g><g class="step-frame" data-caption="The first click settles the promise."><text class="d-bold" x="8" y="34">listener</text><text class="d-bold" x="8" y="88">promise</text><rect class="f-green" x="100" y="12" width="76" height="34" rx="8"/><text class="d-bold d-mid" x="138" y="34">click 1</text><rect class="f-grey" x="186" y="12" width="76" height="34" rx="8"/><text class="d-bold d-mid" x="224" y="34"></text><rect class="f-grey" x="272" y="12" width="76" height="34" rx="8"/><text class="d-bold d-mid" x="310" y="34"></text><rect class="f-green" x="100" y="66" width="76" height="34" rx="8"/><text class="d-bold d-mid" x="138" y="88">click 1</text></g><g class="step-frame is-last" data-caption="More clicks follow. The listener hears them, the promise does not report them any more."><text class="d-bold" x="8" y="34">listener</text><text class="d-bold" x="8" y="88">promise</text><rect class="f-green" x="100" y="12" width="76" height="34" rx="8"/><text class="d-bold d-mid" x="138" y="34">click 1</text><rect class="f-green" x="186" y="12" width="76" height="34" rx="8"/><text class="d-bold d-mid" x="224" y="34">click 2</text><rect class="f-green" x="272" y="12" width="76" height="34" rx="8"/><text class="d-bold d-mid" x="310" y="34">click 3</text><rect class="f-green" x="100" y="66" width="76" height="34" rx="8"/><text class="d-bold d-mid" x="138" y="88">click 1</text><rect class="f-grey d-dash" x="186" y="66" width="162" height="34" rx="8"/><text class="d-bold d-mid" x="267" y="88">ignored</text></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>Nothing has happened yet. The promise is pending.</li><li>The first click settles the promise.</li><li>More clicks follow. The listener hears them, the promise does not report them any more.</li></ol>
+  <div class="stepper-controls"></div></div><div class="think"><p><b>Stop and think.</b> How do you write <code>wait(ms)</code>?</p><details class="qa"><summary>Show the answer</summary><p><code>const wait = ms =&gt; new Promise(resolve =&gt; setTimeout(resolve, ms));</code>. It cannot fail, so <code>reject</code> is not needed. You use it in nearly every coding round.</p></details></div></section><section id="s5"><h2><span class="num">5</span>Going deeper</h2><p>You can skip this part the first time. Come back when the steps above feel easy.</p>
+    <h3>Several values</h3><p>Some callbacks get more than one value: <code>(error, stdout, stderr)</code>. Our helper would lose the third one. A variant collects them: <code>(error, ...values) =&gt; resolve(values.length &gt; 1 ? values : values[0])</code>. The return type then depends on the call, so an explicit option such as <code>{ multi: true }</code> is clearer.</p><h3>The built-in version</h3><p>Node has <code>util.promisify</code>. A function can provide its own version under the key <code>util.promisify.custom</code>. <code>setTimeout</code> does so. Many Node modules also have a ready promise version, for example <code>node:fs/promises</code>, so that you need no helper there.</p><h3>The other direction</h3><p>Sometimes an old library expects a callback, and you have an async function. <code>callbackify</code> calls it and passes on the result: <code>fn(...args).then(v =&gt; cb(null, v), cb)</code>. Call the callback outside the promise chain, for example in <code>queueMicrotask</code>. Otherwise an error thrown in the callback becomes a rejection that nobody handles.</p><h3>Callbacks that come twice</h3><p>A badly written function may call its callback twice, for example once with an error and once with a value. With plain callbacks, your code would run twice. A promise ignores the second call. So promisifying also makes such code safer.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>The complete helper with the option for several values:</p><div class="codewalk"><div class="codebar"><span>JavaScript</span><span class="what">promisify.js</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="promisify.js"><code><span class="k">export</span> <span class="k">function</span> <span class="f">promisify</span>(fn, { multi = <span class="n">false</span> } = {}) {
+  <span class="k">if</span> (<span class="k">typeof</span> fn !== <span class="s">'function'</span>) <span class="k">throw</span> <span class="k">new</span> <span class="f">TypeError</span>(<span class="s">'promisify needs a function'</span>);
+  <span class="k">return</span> <span class="k">function</span> (...args) {
+    <span class="k">return</span> <span class="k">new</span> <span class="f">Promise</span>((resolve, reject) =&gt; {
+      fn.<span class="f">call</span>(<span class="k">this</span>, ...args, (error, ...values) =&gt; {
+        <span class="k">if</span> (error) <span class="f">reject</span>(error);
+        <span class="k">else</span> <span class="f">resolve</span>(multi ? values : values[<span class="n">0</span>]);
+      });
+    });
+  };
+}</code></pre>
+  <div class="walk-note"><p><b>The check at the top</b> reports a wrong call where it happens, and not later in a promise.</p><p><b><code>...args</code>, then the callback:</b> the convention says that the callback is the last argument.</p><p><b><code>if (error)</code></b>: every truthy first argument counts as an error. Node does the same.</p><p><b><code>fn.call(this, …)</code></b> passes on the <code>this</code> of the returned function.</p></div></div><div class="play" data-play="js" id="play-promisify-callbacks-own" data-solution="function promisify(fn) {
+  return function (...args) {
+    return new Promise((resolve, reject) =&gt; {
+      fn.call(this, ...args, (error, value) =&gt; error ? reject(error) : resolve(value));
+    });
+  };
+}
+
+const add = (a, b, cb) =&gt; setTimeout(cb, 5, null, a + b);
+const bad = cb =&gt; setTimeout(cb, 5, new Error('no'));
+const shop = { rate: 2, price(n, cb) { cb(null, n * this.rate); } };
+const broken = () =&gt; { throw new Error('at once'); };
+const tests = [
+  async () =&gt; (await promisify(add)(2, 3)) === 5,
+  async () =&gt; promisify(bad)().then(() =&gt; false, e =&gt; e.message === 'no'),
+  async () =&gt; { shop.priceAsync = promisify(shop.price); return (await shop.priceAsync(4)) === 8; },
+  async () =&gt; promisify(broken)().then(() =&gt; false, e =&gt; e.message === 'at once')
+];
+(async () =&gt; {
+  for (const [i, t] of tests.entries()) console.log(i + 1, (await t().catch(() =&gt; false)) ? 'ok' : 'not yet');
+})();">
+  <h3>Write it yourself</h3><p>Write <code>promisify</code>. Test 3 checks <code>this</code>, test 4 checks an error that is thrown at once.</p>
+  <label for="play-promisify-callbacks-own-code">Your code</label>
+  <textarea id="play-promisify-callbacks-own-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="18">function promisify(fn) {
+  return async () =&gt; undefined;
+}
+
+const add = (a, b, cb) =&gt; setTimeout(cb, 5, null, a + b);
+const bad = cb =&gt; setTimeout(cb, 5, new Error('no'));
+const shop = { rate: 2, price(n, cb) { cb(null, n * this.rate); } };
+const broken = () =&gt; { throw new Error('at once'); };
+const tests = [
+  async () =&gt; (await promisify(add)(2, 3)) === 5,
+  async () =&gt; promisify(bad)().then(() =&gt; false, e =&gt; e.message === 'no'),
+  async () =&gt; { shop.priceAsync = promisify(shop.price); return (await shop.priceAsync(4)) === 8; },
+  async () =&gt; promisify(broken)().then(() =&gt; false, e =&gt; e.message === 'at once')
+];
+(async () =&gt; {
+  for (const [i, t] of tests.entries()) console.log(i + 1, (await t().catch(() =&gt; false)) ? 'ok' : 'not yet');
+})();</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-promisify-callbacks-own-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-promisify-callbacks-own-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Calling <code>fn</code> inside <code>promisify</code> itself.</p><p><span class="right">Right</span> Return a function. The work starts only when this one is called.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> An arrow function as the returned function.</p><p><span class="right">Right</span> A normal <code>function</code>, so that methods keep their <code>this</code>.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Resolving with the error: <code>resolve(error || value)</code>.</p><p><span class="right">Right</span> An error calls <code>reject</code>.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Promisifying something that reports many times.</p><p><span class="right">Right</span> Keep a listener, or use an async iterator.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 30 seconds at a calm pace. Use your own words, not these.</p><p>“Promisify is a higher-order function. It takes a function with an error-first callback as its last argument, and returns a wrapper that returns a promise.”</p><p>“The wrapper collects the arguments, calls the original with the same this, and appends its own callback. An error rejects the promise, a value resolves it.”</p><p>“It fits only functions that report once and follow the convention. For setTimeout or geolocation I write the promise by hand, and for events a promise is the wrong tool.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>How would you type it in TypeScript?</summary><p>With a generic for the arguments and one for the value: <code>&lt;A extends unknown[], T&gt;(fn: (...args: [...A, (error: Error | null, value: T) =&gt; void]) =&gt; void) =&gt; (...args: A) =&gt; Promise&lt;T&gt;</code>. Overloads of the original function get lost, only the last one is seen.</p></details><details class="qa"><summary>What happens if the callback is never called?</summary><p>The promise stays pending for ever, and so does the <code>await</code>. A race with a timeout protects against this.</p></details><details class="qa"><summary>Why not simply make the function <code>async</code>?</summary><p><code>async</code> does not wait for a callback. The function would return at once, with <code>undefined</code>. Something has to connect the callback with a promise, and that is <code>new Promise</code>.</p></details><details class="qa"><summary>How do you wait for an event once?</summary><p><code>new Promise(resolve =&gt; element.addEventListener(&quot;load&quot;, resolve, { once: true }))</code>. For an image there is also <code>img.decode()</code>, which returns a promise itself.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If one is wrong, that is normal. Go back to that step and read it once more.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What is the first argument of a Node callback?</summary><h4>Answer</h4><p>The error, or <code>null</code>.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Where does promisify put its own callback?</summary><h4>Answer</h4><p>Behind all other arguments.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> How many times can a promise report a result?</summary><h4>Answer</h4><p>Once.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Why does the wrapper use <code>fn.call(this, …)</code>?</summary><h4>Answer</h4><p>So that a method keeps its object.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Can <code>setTimeout</code> be promisified with the general helper?</summary><h4>Answer</h4><p>No. Its callback stands in the first place.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>A function that returns a function that returns a promise.</li><li>Error first: <code>reject</code>. Value: <code>resolve</code>.</li><li>Pass on <code>this</code> and all arguments.</li><li>One report only: no events.</li><li>Write <code>wait(ms)</code> from memory.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>29 December 2026</b>. If they have changed since, trust the pages:</p>
+    <ul><li><a href="https://nodejs.org/api/util.html#utilpromisifyoriginal" target="_blank" rel="noopener noreferrer">Node.js: util.promisify</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/Promise" target="_blank" rel="noopener noreferrer">MDN: Promise() constructor</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Using_promises" target="_blank" rel="noopener noreferrer">MDN: Using promises, creating a promise around an old callback API</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Related guides</b></p><ul><li><a href="../vanilla/promise-any-race-polyfills.html">Write Promise.any, Promise.race and a timeout yourself</a> <span class="tag Medium">Medium</span></li><li><a href="../js/promise-internals.html">Promise internals: thenable adoption ticks, settle-once, finally, combinators and unhandled rejections</a> <span class="tag Hard">Hard</span></li><li><a href="../js/curry-compose-pipe.html">Implement curry, compose and pipe, and know when they help</a> <span class="tag Medium">Medium</span></li><li><a href="../js/async-errors-boundaries.html">Errors across async boundaries: lost stack traces, swallowed failures and finally overrides</a> <span class="tag Hard">Hard</span></li></ul>
+    <p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/async-javascript-and-promises">Async JavaScript and promises</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/promisify-callbacks">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../vanilla/promise-any-race-polyfills.html"><small>Previous</small>Write Promise.any, Promise.race and a timeout yourself</a><a class="next" href="../vanilla/custom-modal-overlay.html"><small>Next</small>Custom Modal Overlay (native DOM, accessible)</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>promisify-callbacks</code>. Works offline.</p></footer></article></div></main>
+<script>
+(function(){
+  var fold=document.querySelector('.toc-fold');
+  if(fold&&matchMedia('(max-width: 64em)').matches){
+    fold.open=false;
+    fold.addEventListener('click',function(e){if(e.target.closest('a'))setTimeout(function(){fold.open=false;});});
+  }
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  // Schema 1 step-through diagrams (learn.js): Previous, Next and Restart.
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.stepper button[data-step]');
+    if(!b)return;
+    var fig=b.closest('.stepper'),frames=[].slice.call(fig.querySelectorAll('.frame'));
+    var by=Number(b.dataset.step),now=frames.findIndex(function(f){return !f.hidden;});
+    var next=by?Math.min(Math.max(0,now+by),frames.length-1):0;
+    frames.forEach(function(f,i){f.hidden=i!==next;});
+    var c=fig.querySelectorAll('[data-step]');
+    c[0].disabled=c[2].disabled=next===0;c[1].disabled=next===frames.length-1;
+    fig.querySelector('[aria-live]').textContent=frames[next].querySelector('p').textContent;
+    if(b.disabled)(by>0?c[0]:c[1]).focus();
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+// Browser runtime for schema-3 lessons, on top of guide-runtime.js. It is inlined only into their pages.
+(function () {
+  // Runs inside the frame, before the reader's code: prints console.log and errors on the page.
+  function hook() {
+    var out;
+    function show(v, deep, seen) {
+      seen = seen || [];
+      if (typeof v === 'string') return deep ? "'" + v + "'" : v;
+      if (typeof v === 'bigint') return v + 'n';
+      if (typeof v === 'function') return (/^class\b/.test(String(v)) ? '[class ' : '[function ') + (v.name || 'without a name') + ']';
+      if (Object.is(v, -0)) return '-0';
+      if (v === null || typeof v !== 'object') return String(v);
+      if (v instanceof Error) return v.name + ': ' + v.message;
+      if (v instanceof Promise) return 'Promise {}';
+      if (v instanceof Date) return v.toISOString();
+      if (v instanceof RegExp) return String(v);
+      if (v.nodeType) return v.outerHTML || String(v.textContent);
+      if (seen.indexOf(v) >= 0) return '[circular]';
+      seen = seen.concat([v]);
+      var inner = function (x) { return show(x, true, seen); }, name = v.constructor && v.constructor.name;
+      if (Array.isArray(v)) return '[' + v.map(inner).join(', ') + ']';
+      if (v instanceof Map) return 'Map {' + Array.from(v, function (e) { return inner(e[0]) + ' => ' + inner(e[1]); }).join(', ') + '}';
+      if (v instanceof Set) return 'Set {' + Array.from(v, inner).join(', ') + '}';
+      var body = Object.keys(v).map(function (k) { return k + ': ' + inner(v[k]); }).join(', ');
+      return (name && name !== 'Object' ? name + ' ' : '') + (body ? '{ ' + body + ' }' : '{}');
+    }
+    function print(text, bad) {
+      if (!out) { out = document.createElement('pre'); out.style.cssText = 'font:14px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0'; }
+      if (!out.parentNode) (document.body || document.documentElement).appendChild(out);
+      var line = document.createElement('div');
+      line.textContent = text; if (bad) line.style.color = '#b91c1c';
+      out.appendChild(line);
+    }
+    ['log', 'info', 'warn', 'error'].forEach(function (k) {
+      console[k] = function () { print(Array.prototype.map.call(arguments, function (v) { return show(v); }).join(' '), k === 'error'); };
+    });
+    addEventListener('error', function (e) { print(e.message, true); });
+    addEventListener('unhandledrejection', function (e) { print('Uncaught (in promise) ' + show(e.reason), true); });
+  }
+
+  // A small editor for lessons: change the code, see the result.
+  function play(root) {
+    if (root.classList.contains('is-ready')) return;
+    var code = root.querySelector('textarea'), frame = root.querySelector('iframe'), bar = root.querySelector('.play-buttons');
+    var first = code.value, solution = root.getAttribute('data-solution'), kind = root.getAttribute('data-play'), timer;
+    var base = '<base target="_blank"><style>@layer base{body{font:16px/1.5 system-ui,sans-serif;margin:12px;color:#111;background:#fff}}</style>';
+    var start = '<script>(' + hook + ')()<\/script>';
+    function page() {
+      if (kind === 'js') return '<!doctype html>' + base + '<body>' + start + '<script>' + code.value.replace(/<\/script/gi, '<\\/script') + '<\/script>';
+      // Without a doctype the browser would switch to its old layout rules.
+      return (/^\s*<!doctype/i.test(code.value) ? '' : '<!doctype html>') + (kind === 'run' ? start : '') + code.value + base;
+    }
+    function run() { frame.setAttribute('srcdoc', page()); }
+    function wait() { frame.setAttribute('srcdoc', base + '<p style="color:#555">Press Run.</p>'); }
+    function use(text) { code.value = text; if (kind === 'live') run(); else wait(); code.focus(); }
+    if (kind === 'live') code.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
+    Guide.put(bar, kind !== 'live' && Guide.el('button', { type: 'button', class: 'play-run', onclick: run }, 'Run'),
+      Guide.el('button', { type: 'button', onclick: function () { use(first); } }, 'Start again'),
+      solution && Guide.el('button', { type: 'button', onclick: function () { use(solution); } }, 'Show one solution'));
+    root.classList.add('is-ready');
+    if (kind === 'live') run(); else wait();
+  }
+  Guide.initPlays = function (scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-play]')).forEach(play);
+  };
+})();
+Guide.initSteppers(document);
+Guide.initPlays(document);
+
+</script>
+</body>
+</html>

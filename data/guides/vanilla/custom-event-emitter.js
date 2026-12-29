@@ -143,7 +143,7 @@
     say: [
       'I start with a Map from the event name to a list, with on and emit, and show that it works. Then come off and once.',
       'I store entries with the function and a mark for once, so that off also finds once listeners. I remove a once entry before I call it.',
-      'I never change a list, I replace it. So a running emit skips nobody. On returns a function for the end of the subscription, and with a count method I can test that nothing is left behind.'
+      'I treat the list as immutable: I replace it and never mutate it. So a running emit skips nobody. On returns an unsubscribe function, and with a count method I can test that nothing is left behind.'
     ],
     follow: [
       ['Why not simply use `EventTarget`?', 'In the browser often a good idea. With it you get an event object instead of several arguments, and a function counts only once.'],

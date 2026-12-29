@@ -196,7 +196,7 @@
       }
     ],
     prereqs: [['stopwatch-laps', 'why the clock is asked'], ['stale-closure-countdown', 'why a countdown can stop at 59'], ['useeffect-deps-cleanup', 'effect and cleanup']],
-    related: ['stopwatch-laps', 'stale-closure-countdown', 'react-19-2-activity-compiler', 'dates-time-zones', 'progress-bar'],
+    related: ['stopwatch-laps', 'stale-closure-countdown', 'react-19-2-activity-compiler', 'dates-time-zones', 'progress-bar', 'analog-clock'],
     staff: [
       'Say early what a page cannot do: ring while it is asleep.',
       'Use one clock for many countdowns on a screen.',

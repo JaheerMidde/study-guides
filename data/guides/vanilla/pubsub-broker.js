@@ -21,7 +21,7 @@
     ask: ['Which wildcards: one part (`*`) or any number (`**`)?', 'What applies if a listener sends a message itself?', 'Shall latecomers receive the last message?', 'What happens if a listener throws an error?'],
     plain: 'Write `subscribe(pattern, handler)` and `publish(topic, data)`. Somebody publishes `order.17.paid`, and everybody hears it who listens to `order.*.paid`. The sender does not know who is listening.',
     start: {
-      know: 'You know an event emitter: `on(name, f)` and `emit(name)`.',
+      know: 'You know an event emitter: `on(name, f)` and `emit(name)`. The custom event emitter was the base. New here are patterns in the names, priorities and stored messages.',
       need: 'A broker can do more: patterns instead of fixed names, and it stands **between** parts that do not know each other. The code is short. What is asked in the interview are the special cases.'
     },
     words: [
@@ -136,10 +136,10 @@
       { wrong: 'Using priorities for a real dependency.', right: 'A message of its own when the first part is finished.' }
     ],
     say: [
-      'Before the code I settle the rules: one star is exactly one part, two stars are any number. Everybody hears messages in the order in which they were published.',
+      'Before the code I settle the rules: one star is exactly one part, two stars are any number. Subscribers receive messages in the order of publishing.',
       'If a listener itself publishes, I put it into a queue. Otherwise the ones after it hear the new message before the old one.',
       'I keep the last message only for states, hand it to newcomers first, and limit the number.',
-      'Subscribing gives back a function for leaving, and takes an `AbortSignal`. I also remove the listener from the signal, so that nothing remains.'
+      'Subscribing returns an unsubscribe function, and takes an `AbortSignal`. I also remove the listener from the signal, so that nothing remains.'
     ],
     follow: [
       ['Why not use `EventTarget`?', 'It can do a lot, also `signal`. But it has no wildcards, no kept messages and no queue.'],
@@ -205,7 +205,7 @@
       }
     ],
     prereqs: [['custom-event-emitter', '`on`, `off`, `once` and `emit`'], ['cancellation-abort-backpressure', '`AbortController` and `AbortSignal`'], ['event-loop', 'what runs before what']],
-    related: ['custom-event-emitter', 'event-emitter', 'cancellation-abort-backpressure', 'mfe-cross-communication', 'find-memory-leak'],
+    related: ['custom-event-emitter', 'event-emitter', 'cancellation-abort-backpressure', 'mfe-cross-communication', 'find-memory-leak', 'typed-event-emitter'],
     staff: [
       'Use a broker between teams, and a function call inside a feature.',
       'Treat topics as a public interface: add, do not rename, and keep them in one typed list.',

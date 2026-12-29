@@ -205,7 +205,7 @@
       }
     ],
     prereqs: [['js-objects-arrays', 'objects, lists and references'], ['async-js', 'promises'], ['js-output-prediction', 'this, closures and the order']],
-    related: ['js-output-prediction', 'react-rapid-fire', 'promise-combinators', 'shallow-deep-copy', 'prototypes-classes'],
+    related: ['js-output-prediction', 'react-rapid-fire', 'promise-combinators', 'shallow-deep-copy', 'prototypes-classes', 'mock-javascript-round'],
     staff: [
       'A reason beside each rare tool.',
       'Use the round to warm up, not to sieve.',

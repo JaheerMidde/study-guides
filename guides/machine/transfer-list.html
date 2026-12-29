@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Build a transfer list: move items between two lists · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/transfer-list">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><details class="toc-fold" open><summary>On this page</summary>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></details></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/machine">Machine Coding</a></li><li aria-current="page">transfer-list</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip">Guide 191 of 360</span><span class="tag chip id-chip">transfer-list</span><span class="tag chip">About 11 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/state">state</a><a class="tag chip concept-chip" href="../../index.html#/tag/sets">sets</a><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a><a class="tag chip concept-chip" href="../../index.html#/tag/machine-coding">machine coding</a></p>
+  <h1>Build a transfer list: move items between two lists</h1>
+  <p class="lede">After this guide you can build two lists between which items move, with so little state that nothing can contradict itself.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Do you store <b>two lists</b>, or one?</li><li>Where are the <b>ticks</b> stored, and what happens to them after moving?</li><li>How many <b>functions</b> do the four buttons need?</li><li>What does a <b>keyboard</b> user notice after moving?</li></ol></div>
+    <h3>What you should build</h3><ul><li>Tick items and move them to the other side</li><li>Buttons for all items</li><li>Buttons are off when nothing is ticked</li><li>After moving, the ticks are gone and the focus is not lost</li></ul><p>In an interview you have about 40 min for this. When you do it for the first time, take as long as you like.</p><div class="card practice"><h3>Practise against the clock</h3>
+  <p>Read the list above, start the clock, and build it in an empty project or an online editor. Talk while you work, as you would with an interviewer. Read the steps of this guide afterwards.</p>
+  <p class="static-note"><a href="../../index.html#/guide/transfer-list">Open the interactive view</a> for the timer and the score sheet.</p>
+  <p><b>Stuck for more than five minutes?</b> Open one hint, and go on alone.</p>
+  <details class="qa"><summary>Hint 1 of 3</summary><p>Store each item once, with its side. The two lists are calculated with <code>filter</code>.</p></details><details class="qa"><summary>Hint 2 of 3</summary><p>Store the ticked ids in one <code>Set</code>. Which button is active follows from it.</p></details><details class="qa"><summary>Hint 3 of 3</summary><p>One function <code>move(ids, to)</code> is enough for all four buttons.</p></details></div>
+    <p>In everyday words: <em>“On the left are all rights, on the right those that a user has. You tick some, press an arrow, and they change sides. How do I store this so that no item is ever on both sides or on none?”</em></p>
+    <div class="callout callout-tip"><h4>Before you start</h4><p>You know <code>useState</code>, <code>Set</code>, <code>filter</code> and checkboxes.</p><p>The first idea is usually two arrays, and moving means: remove here, add there. Think for a moment before you begin. There is a form in which an item cannot be lost at all.</p><p>It helps to read <a href="../machine/todo-list.html">Todo List (add, toggle, edit, delete, filter)</a> and <a href="../machine/nested-checkbox-tree.html">Nested Checkbox Tree (indeterminate parents)</a> and <a href="../machine/contact-form.html">Build a contact form: checks, sending and messages</a> first.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Just read them once. You do not have to remember them, because each one comes back in the steps below.</p>
+    <dl class="words glossary"><div><dt>Single source of truth</dt><dd>Each fact is stored in exactly one place.</dd></div><div><dt>Derived value</dt><dd>Something that is calculated from the state while rendering, and not stored.</dd></div><div><dt>Set</dt><dd>A collection without duplicates, with a quick answer to &quot;is it in there?&quot;.</dd></div><div><dt>Immutable update</dt><dd>Create a new object or <code>Set</code> instead of changing the old one.</dd></div><div><dt>fieldset and legend</dt><dd>A group of fields with a heading that is read aloud with it.</dd></div><div><dt>Invariant</dt><dd>A rule that must always be true, for example &quot;each item is on exactly one side&quot;.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><figure class="diagram" id="fig-transfer-list-state"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Little state, two lists"><svg class="dg dg-fit" viewBox="0 0 360 190" role="img" aria-labelledby="transfer-list-state-t transfer-list-state-d" preserveAspectRatio="xMidYMid meet">
+  <title id="transfer-list-state-t">Little state, two lists</title><desc id="transfer-list-state-d">items and right give the left and right list; checked gives active buttons.</desc><rect class="f-green" x="4" y="10" width="100" height="44" rx="8"/><text class="d-bold d-mid" x="54" y="37">items</text><rect class="f-green" x="4" y="72" width="100" height="44" rx="8"/><text class="d-bold d-mid" x="54" y="99">right: Set</text><rect class="f-green" x="4" y="134" width="100" height="44" rx="8"/><text class="d-bold d-mid" x="54" y="161">checked: Set</text><path class="d-arrow" d="M106 32 H196"/><path class="d-arrow" d="M106 94 L196 44"/><path class="d-arrow" d="M106 40 L196 88"/><path class="d-arrow" d="M106 94 H196"/><path class="d-arrow" d="M106 156 H196"/><rect class="f-blue" x="200" y="10" width="154" height="44" rx="8"/><text class="d-bold d-mid" x="277" y="37">left list</text><rect class="f-blue" x="200" y="72" width="154" height="44" rx="8"/><text class="d-bold d-mid" x="277" y="99">right list</text><rect class="f-blue" x="200" y="134" width="154" height="44" rx="8"/><text class="d-bold d-mid" x="277" y="161">active buttons</text></svg></div>
+  <figcaption>Green is stored, blue is calculated in each render.</figcaption></figure><div class="new-word"><p><b>Invariant:</b> Good state makes the wrong case impossible. With one <code>side</code> per item, no item can be on two sides.</p></div></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><h3>Step 1: One list, not two</h3><div class="new-word"><p><b>Single source of truth:</b> We keep one array of items, and the ids of those on the right in a <code>Set</code>.</p></div><div class="new-word"><p><b>Derived value:</b> Left and right are results: <code>items.filter(i =&gt; !right.has(i.id))</code> and the opposite.</p></div><div class="play" data-play="js" id="play-transfer-list-model">
+  <h3>Try it: move</h3><p>Move 1 and 3 back to the left. In which order do they stand there?</p>
+  <label for="play-transfer-list-model-code">Your code</label>
+  <textarea id="play-transfer-list-model-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="12">const items = [{ id: 1, name: 'Read' }, { id: 2, name: 'Write' }, { id: 3, name: 'Delete' }];
+function move(right, ids, to) {
+  const next = new Set(right);
+  for (const id of ids) to === 'right' ? next.add(id) : next.delete(id);
+  return next;
+}
+const names = list =&gt; list.map(i =&gt; i.name);
+let right = new Set([2]);
+right = move(right, [3, 1], 'right');
+console.log('left', names(items.filter(i =&gt; !right.has(i.id))));
+console.log('right', names(items.filter(i =&gt; right.has(i.id))));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-transfer-list-model-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-transfer-list-model-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> The items keep the order of the original list. Is this always wanted?</p><details class="qa"><summary>Show the answer</summary><p>Often it is, because people find things again. If the interviewer wants &quot;newest at the bottom&quot;, a <code>Set</code> is still enough: it remembers the order in which ids were added. Then the right list is <code>[...right].map(id =&gt; byId.get(id))</code>. Ask before you begin.</p></details></div><h3>Step 2: The ticks</h3><div class="new-word"><p><b>Set:</b> One <code>Set</code> with the ticked ids is enough for both sides. An id is unique, so we need not know the side.</p></div><div class="new-word"><p><b>Immutable update:</b> React compares references. <code>checked.add(id)</code> changes the old <code>Set</code>, and nothing is rendered. So always <code>new Set(checked)</code> first.</p></div><div class="lines-box"><p class="lines-title">Tick and untick</p><dl class="by-line"><div><dt><code><span class="f">setChecked</span>(old =&gt; {</code></dt><dd>The updater function gets the newest value.</dd></div><div><dt><code>  <span class="k">const</span> next = <span class="k">new</span> <span class="f">Set</span>(old);</code></dt><dd>A copy.</dd></div><div><dt><code>  next.<span class="f">has</span>(id) ? next.<span class="k">delete</span>(id) : next.<span class="f">add</span>(id);</code></dt><dd>Change the copy.</dd></div><div><dt><code>  <span class="k">return</span> next;</code></dt><dd>A new reference, so React renders.</dd></div></dl></div><div class="think"><p><b>Stop and think.</b> What happens to the ticks after moving?</p><details class="qa"><summary>Show the answer</summary><p>They must go. Otherwise the items arrive ticked on the other side, and the button back is active at once. If the person presses by mistake, everything moves back. So <code>move</code> removes exactly the moved ids from <code>checked</code>.</p></details></div><h3>Step 3: Four buttons, one function</h3><h4>What does each button hand over?</h4><div class="scroll" tabindex="0" role="region" aria-label="What does each button hand over?"><table>
+  <thead><tr><th scope="col">Button</th><th scope="col">Ids</th><th scope="col">To</th></tr></thead>
+  <tbody><tr><th scope="row">Move all to the right</th><td>all of the left list</td><td>right</td></tr><tr><th scope="row">Move ticked to the right</th><td>ticked ones of the left list</td><td>right</td></tr><tr><th scope="row">Move ticked to the left</th><td>ticked ones of the right list</td><td>left</td></tr><tr><th scope="row">Move all to the left</th><td>all of the right list</td><td>left</td></tr></tbody></table></div>
+  <p>So the function gets the ids and the direction. The rule for &quot;disabled&quot; is the same for all: no ids.</p><div class="think"><p><b>Stop and think.</b> Why does &quot;move ticked to the right&quot; use only the ticked ones of the <b>left</b> list?</p><details class="qa"><summary>Show the answer</summary><p>Because ticks can exist on both sides at the same time. The ones on the right are already there. Moving them would do no harm, but their ticks would disappear, and the button would look active although nothing on the left is ticked.</p></details></div><h3>Step 4: For the keyboard and the screen reader</h3><div class="new-word"><p><b>fieldset and legend:</b> Each list is a group with a heading: &quot;Available, 3 items&quot;. The checkboxes inside need nothing more.</p></div><ol class="steps"><li>An arrow alone is not a name. Give the buttons a text such as &quot;Add ticked&quot;.</li><li>After moving, say what has happened: &quot;2 items added&quot; in a <code>role=&quot;status&quot;</code>.</li><li>If the pressed button becomes inactive, <code>disabled</code> would throw the focus away. Use <code>aria-disabled</code> and ignore the press.</li></ol><div class="svg-stepper" data-stepper id="stepper-transfer-list-move">
+  <div class="stepper-head"><b>Tick, move, tell</b> <span class="stepper-count">3 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: Tick, move, tell"><svg class="dg dg-fit" viewBox="0 0 360 150" role="img" aria-labelledby="transfer-list-move-t transfer-list-move-d" preserveAspectRatio="xMidYMid meet">
+  <title id="transfer-list-move-t">Tick, move, tell</title><desc id="transfer-list-move-d">Read is ticked on the left, moved to the right, the tick disappears, and 1 added is announced.</desc><g class="step-frame" data-caption="Nothing is ticked. &quot;Add ticked&quot; is off."><rect class="f-blue" x="6" y="14" width="130" height="36" rx="8"/><text class="d-bold d-mid" x="71" y="37">Read</text><rect class="f-blue" x="6" y="58" width="130" height="36" rx="8"/><text class="d-bold d-mid" x="71" y="81">Write</text><rect class="f-green" x="224" y="14" width="130" height="36" rx="8"/><text class="d-bold d-mid" x="289" y="37">Delete</text><path class="d-arrow" d="M144 54 H216"/></g><g class="step-frame" data-caption="Read is ticked. Now the button is active."><rect class="f-yellow" x="6" y="14" width="130" height="36" rx="8"/><text class="d-bold d-mid" x="71" y="37">✓ Read</text><rect class="f-blue" x="6" y="58" width="130" height="36" rx="8"/><text class="d-bold d-mid" x="71" y="81">Write</text><rect class="f-green" x="224" y="14" width="130" height="36" rx="8"/><text class="d-bold d-mid" x="289" y="37">Delete</text><path class="d-arrow" d="M144 54 H216"/></g><g class="step-frame is-last" data-caption="The button moves Read to the right. The tick is gone, and the status is read aloud."><rect class="f-blue" x="6" y="14" width="130" height="36" rx="8"/><text class="d-bold d-mid" x="71" y="37">Write</text><rect class="f-green" x="224" y="14" width="130" height="36" rx="8"/><text class="d-bold d-mid" x="289" y="37">Read</text><rect class="f-green" x="224" y="58" width="130" height="36" rx="8"/><text class="d-bold d-mid" x="289" y="81">Delete</text><path class="d-arrow" d="M144 54 H216"/><text class="d-bold d-mid" x="180" y="130">1 added</text></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>Nothing is ticked. &quot;Add ticked&quot; is off.</li><li>Read is ticked. Now the button is active.</li><li>The button moves Read to the right. The tick is gone, and the status is read aloud.</li></ol>
+  <div class="stepper-controls"></div></div><div class="think"><p><b>Stop and think.</b> Why is dragging not enough as the only way?</p><details class="qa"><summary>Show the answer</summary><p>It does not work with the keyboard and is hard for people with a tremor. WCAG 2.2, the guideline for accessible pages, demands a way without dragging. Dragging may be added, but the buttons remain.</p></details></div><h3>Step 5: Search and &quot;select all&quot;</h3><p>A usual extension: a search field above each list. The filter is one more derived value, and it raises a question.</p><div class="play" data-play="js" id="play-transfer-list-search">
+  <h3>Try it: hidden ticks</h3><p>Somebody ticks &quot;Read&quot;, then searches for &quot;Wr&quot; and presses &quot;Add ticked&quot;. Which one is moved? Change the code so that only visible ones move.</p>
+  <label for="play-transfer-list-search-code">Your code</label>
+  <textarea id="play-transfer-list-search-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="8">const items = [{ id: 1, name: 'Read' }, { id: 2, name: 'Write' }];
+const checked = new Set([1]);
+const visible = items.filter(i =&gt; i.name.toLowerCase().includes('wr'));
+const all = items.filter(i =&gt; checked.has(i.id)).map(i =&gt; i.name);
+const seen = visible.filter(i =&gt; checked.has(i.id)).map(i =&gt; i.name);
+console.log('all ticked:', all);
+console.log('ticked and visible:', seen);</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-transfer-list-search-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-transfer-list-search-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Which behaviour do you choose?</p><details class="qa"><summary>Show the answer</summary><p>Move only what can be seen. Otherwise something happens that the person does not notice. But keep the hidden ticks, and show the number: &quot;1 more is ticked but hidden&quot;. Say this decision aloud in the interview.</p></details></div></section><section id="s5"><h2><span class="num">5</span>Going deeper</h2><p>You can skip this part the first time. Come back when the steps above feel easy.</p>
+    <h3>Controlled by the parent</h3><p>In a form, the parent wants to know the result. Then <code>right</code> is a prop: <code>&lt;TransferList items={…} value={ids} onChange={…} /&gt;</code>. The ticks stay inside, because they interest nobody outside. This division is typical: the result belongs to the parent, the operation to the component.</p><h3>Many items</h3><p>With 5,000 items, each tick renders both lists. First step: <code>memo</code> for the row, and a stable <code>toggle</code>. Second step: render only the visible rows. The <code>Set</code> helps from the beginning, since <code>has</code> does not get slower with the size.</p><h3>Saving</h3><p>Send only the difference: which ids were added, which were removed. Two people may work on the same user. With the whole list, the second one would overwrite the changes of the first. With differences, both arrive.</p><h3>A range with Shift</h3><p>People expect that Shift and a click tick everything in between. Remember the index of the last click, and add all ids from there to here. <code>event.nativeEvent.shiftKey</code> is available in the change handler of a checkbox when it was clicked.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>The complete component:</p><div class="codewalk"><div class="codebar"><span>JSX</span><span class="what">TransferList.jsx</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="TransferList.jsx"><code><span class="k">function</span> <span class="f">List</span>({ title, items, checked, onToggle }) {
+  <span class="k">return</span> (
+    <span class="t">&lt;fieldset</span>&gt;
+      <span class="t">&lt;legend</span>&gt;{title}, {items.length} items&lt;/legend&gt;
+      {items.length === <span class="n">0</span> &amp;&amp; <span class="t">&lt;p</span>&gt;Nothing here&lt;/p&gt;}
+      <span class="t">&lt;ul</span>&gt;
+        {items.<span class="f">map</span>(item =&gt; (
+          <span class="t">&lt;li</span> <span class="a">key</span>={item.id}&gt;
+            <span class="t">&lt;label</span>&gt;
+              <span class="t">&lt;input</span> <span class="a">type</span>=<span class="s">&quot;checkbox&quot;</span> <span class="a">checked</span>={checked.<span class="f">has</span>(item.id)} <span class="a">onChange</span>={() =&gt; <span class="f">onToggle</span>(item.id)} /&gt;
+              {<span class="s">' '</span>}{item.name}
+            <span class="t">&lt;/label</span>&gt;
+          <span class="t">&lt;/li</span>&gt;
+        ))}
+      <span class="t">&lt;/ul</span>&gt;
+    <span class="t">&lt;/fieldset</span>&gt;
+  );
+}
+
+<span class="k">function</span> <span class="f">TransferList</span>({ items, initialRight = [] }) {
+  <span class="k">const</span> [right, setRight] = <span class="f">useState</span>(() =&gt; <span class="k">new</span> <span class="f">Set</span>(initialRight));
+  <span class="k">const</span> [checked, setChecked] = <span class="f">useState</span>(() =&gt; <span class="k">new</span> <span class="f">Set</span>());
+  <span class="k">const</span> [message, setMessage] = <span class="f">useState</span>(<span class="s">''</span>);
+
+  <span class="k">const</span> leftItems = items.<span class="f">filter</span>(item =&gt; !right.<span class="f">has</span>(item.id));
+  <span class="k">const</span> rightItems = items.<span class="f">filter</span>(item =&gt; right.<span class="f">has</span>(item.id));
+  <span class="k">const</span> ids = (list, onlyChecked) =&gt; list.<span class="f">filter</span>(i =&gt; !onlyChecked || checked.<span class="f">has</span>(i.id)).<span class="f">map</span>(i =&gt; i.id);
+
+  <span class="k">function</span> <span class="f">toggle</span>(id) {
+    <span class="k">const</span> next = <span class="k">new</span> <span class="f">Set</span>(checked);
+    <span class="k">if</span> (!next.<span class="k">delete</span>(id)) next.<span class="f">add</span>(id);
+    <span class="f">setChecked</span>(next);
+  }
+
+  <span class="k">function</span> <span class="f">move</span>(list, to) {
+    <span class="k">if</span> (list.length === <span class="n">0</span>) <span class="k">return</span>;
+    <span class="k">const</span> nextRight = <span class="k">new</span> <span class="f">Set</span>(right), nextChecked = <span class="k">new</span> <span class="f">Set</span>(checked);
+    <span class="k">for</span> (<span class="k">const</span> id <span class="k">of</span> list) {
+      <span class="k">if</span> (to === <span class="s">'right'</span>) nextRight.<span class="f">add</span>(id); <span class="k">else</span> nextRight.<span class="k">delete</span>(id);
+      nextChecked.<span class="k">delete</span>(id);
+    }
+    <span class="f">setRight</span>(nextRight);
+    <span class="f">setChecked</span>(nextChecked);
+    <span class="f">setMessage</span>(list.length + (to === <span class="s">'right'</span> ? <span class="s">' added'</span> : <span class="s">' removed'</span>));
+  }
+
+  <span class="k">const</span> actions = [
+    [<span class="s">'Add all'</span>, <span class="f">ids</span>(leftItems, <span class="n">false</span>), <span class="s">'right'</span>],
+    [<span class="s">'Add ticked'</span>, <span class="f">ids</span>(leftItems, <span class="n">true</span>), <span class="s">'right'</span>],
+    [<span class="s">'Remove ticked'</span>, <span class="f">ids</span>(rightItems, <span class="n">true</span>), <span class="s">'left'</span>],
+    [<span class="s">'Remove all'</span>, <span class="f">ids</span>(rightItems, <span class="n">false</span>), <span class="s">'left'</span>]
+  ];
+
+  <span class="k">return</span> (
+    <span class="t">&lt;div</span> <span class="a">className</span>=<span class="s">&quot;transfer&quot;</span>&gt;
+      <span class="t">&lt;List</span> <span class="a">title</span>=<span class="s">&quot;Available&quot;</span> <span class="a">items</span>={leftItems} <span class="a">checked</span>={checked} <span class="a">onToggle</span>={toggle} /&gt;
+      <span class="t">&lt;div</span> <span class="a">className</span>=<span class="s">&quot;transfer-buttons&quot;</span>&gt;
+        {actions.<span class="f">map</span>(([label, list, to]) =&gt; (
+          <span class="t">&lt;button</span> <span class="a">key</span>={label} <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">aria-disabled</span>={list.length === <span class="n">0</span>} <span class="a">onClick</span>={() =&gt; <span class="f">move</span>(list, to)}&gt;{label}<span class="t">&lt;/button</span>&gt;
+        ))}
+      <span class="t">&lt;/div</span>&gt;
+      <span class="t">&lt;List</span> <span class="a">title</span>=<span class="s">&quot;Chosen&quot;</span> <span class="a">items</span>={rightItems} <span class="a">checked</span>={checked} <span class="a">onToggle</span>={toggle} /&gt;
+      <span class="t">&lt;p</span> <span class="a">role</span>=<span class="s">&quot;status&quot;</span>&gt;{message}<span class="t">&lt;/p</span>&gt;
+    <span class="t">&lt;/div</span>&gt;
+  );
+}</code></pre>
+  <div class="walk-note"><p><b><code>next.delete(id)</code></b> returns whether the id was in the <code>Set</code>. So <code>toggle</code> needs only one line.</p><p><b>The table of actions</b> is data. The four buttons cannot behave differently by mistake.</p><p><b>Two setters in one handler</b> lead to one render, because React batches them.</p><p><b><code>aria-disabled</code></b> keeps the focus on the button. The check at the top of <code>move</code> does the rest. Style it like a disabled button.</p></div></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Two arrays that are changed at the same time.</p><p><span class="right">Right</span> One list and a <code>Set</code> for the side. Left and right are calculated.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Changing the <code>Set</code> in the state directly.</p><p><span class="right">Right</span> Copy it: <code>new Set(old)</code>.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Leaving the ticks after moving.</p><p><span class="right">Right</span> Remove the moved ids from the ticks.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Four functions for four buttons.</p><p><span class="right">Right</span> One function with a list of ids and a direction.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 45 seconds at a calm pace. Use your own words, not these.</p><p>“I keep one array of items and a Set with the ids on the right. Both lists are derived with filter, so an item can never be on two sides or get lost.”</p><p>“The checked ids are a second Set for both lists. One move function takes the ids and a direction, and it also clears the moved ids from the checked set.”</p><p>“For accessibility each list is a fieldset with a legend, the buttons have text, a status region says how many items moved, and I use aria-disabled so the focus is not lost.”</p><p>“As a next step I would make it controlled, with value and onChange, so it fits into a form.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>Would a reducer be better?</summary><p>With two related states and several actions, yes, it is reasonable: <code>toggle</code> and <code>move</code> as actions, and both <code>Set</code>s in one object. The rules then stand in one pure function that is easy to test.</p></details><details class="qa"><summary>How do you test it?</summary><p>I tick &quot;Read&quot; by its label, click &quot;Add ticked&quot; and check that it is now in the group &quot;Chosen&quot;. Then I check that &quot;Add ticked&quot; is marked as disabled again. The internal <code>Set</code> does not appear in the test.</p></details><details class="qa"><summary>What if the items change while the component is open?</summary><p>Ids that no longer exist stay in the <code>Set</code> but have no effect, since both lists are calculated from <code>items</code>. Before saving, I filter them out.</p></details><details class="qa"><summary>Why ids and not indexes?</summary><p>An index changes when the list is filtered or sorted. An id always means the same item.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If one is wrong, that is normal. Go back to that step and read it once more.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What is stored about the two lists?</summary><h4>Answer</h4><p>Only the ids of those on the right.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> How many <code>Set</code>s for the ticks are needed?</summary><h4>Answer</h4><p>One.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What does <code>move</code> do besides moving?</summary><h4>Answer</h4><p>It removes the ticks of the moved items and announces the number.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Why does <code>checked.add(id)</code> alone not work?</summary><h4>Answer</h4><p>The reference stays the same, so React sees no change.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Why <code>aria-disabled</code> and not <code>disabled</code>?</summary><h4>Answer</h4><p>The button keeps the focus.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>Each item stored once.</li><li>Lists are calculated.</li><li>One <code>move(ids, to)</code>.</li><li>Clear ticks, keep focus, announce.</li><li>Decide what happens to hidden ticks.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>29 December 2026</b>. If they have changed since, trust the pages:</p>
+    <ul><li><a href="https://react.dev/learn/choosing-the-state-structure" target="_blank" rel="noopener noreferrer">React: Choosing the state structure</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set" target="_blank" rel="noopener noreferrer">MDN: Set</a></li><li><a href="https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html" target="_blank" rel="noopener noreferrer">W3C: Understanding WCAG 2.5.7, dragging movements</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Related guides</b></p><ul><li><a href="../machine/nested-checkbox-tree.html">Nested Checkbox Tree (indeterminate parents)</a> <span class="tag Medium">Medium</span></li><li><a href="../machine/data-table.html">Data Table (sort, filter, paginate, select with indeterminate)</a> <span class="tag Hard">Hard</span></li><li><a href="../machine/tags-chips-input.html">Tags / Chips Input (invite by email)</a> <span class="tag Medium">Medium</span></li><li><a href="../machine/todo-list.html">Todo List (add, toggle, edit, delete, filter)</a> <span class="tag Easy">Easy</span></li><li><a href="../lld/component-api-design.html">Design a reusable component API: controlled and uncontrolled, compound and headless</a> <span class="tag Medium">Medium</span></li></ul>
+    <p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/machine-coding-patterns">Machine-coding patterns</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/transfer-list">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../machine/nested-checkbox-tree.html"><small>Previous</small>Nested Checkbox Tree (indeterminate parents)</a><a class="next" href="../machine/tic-tac-toe-nxn.html"><small>Next</small>Tic-Tac-Toe (N x N, history, keyboard)</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>transfer-list</code>. Works offline.</p></footer></article></div></main>
+<script>
+(function(){
+  var fold=document.querySelector('.toc-fold');
+  if(fold&&matchMedia('(max-width: 64em)').matches){
+    fold.open=false;
+    fold.addEventListener('click',function(e){if(e.target.closest('a'))setTimeout(function(){fold.open=false;});});
+  }
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  // Schema 1 step-through diagrams (learn.js): Previous, Next and Restart.
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.stepper button[data-step]');
+    if(!b)return;
+    var fig=b.closest('.stepper'),frames=[].slice.call(fig.querySelectorAll('.frame'));
+    var by=Number(b.dataset.step),now=frames.findIndex(function(f){return !f.hidden;});
+    var next=by?Math.min(Math.max(0,now+by),frames.length-1):0;
+    frames.forEach(function(f,i){f.hidden=i!==next;});
+    var c=fig.querySelectorAll('[data-step]');
+    c[0].disabled=c[2].disabled=next===0;c[1].disabled=next===frames.length-1;
+    fig.querySelector('[aria-live]').textContent=frames[next].querySelector('p').textContent;
+    if(b.disabled)(by>0?c[0]:c[1]).focus();
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+// Browser runtime for schema-3 lessons, on top of guide-runtime.js. It is inlined only into their pages.
+(function () {
+  // Runs inside the frame, before the reader's code: prints console.log and errors on the page.
+  function hook() {
+    var out;
+    function show(v, deep, seen) {
+      seen = seen || [];
+      if (typeof v === 'string') return deep ? "'" + v + "'" : v;
+      if (typeof v === 'bigint') return v + 'n';
+      if (typeof v === 'function') return (/^class\b/.test(String(v)) ? '[class ' : '[function ') + (v.name || 'without a name') + ']';
+      if (Object.is(v, -0)) return '-0';
+      if (v === null || typeof v !== 'object') return String(v);
+      if (v instanceof Error) return v.name + ': ' + v.message;
+      if (v instanceof Promise) return 'Promise {}';
+      if (v instanceof Date) return v.toISOString();
+      if (v instanceof RegExp) return String(v);
+      if (v.nodeType) return v.outerHTML || String(v.textContent);
+      if (seen.indexOf(v) >= 0) return '[circular]';
+      seen = seen.concat([v]);
+      var inner = function (x) { return show(x, true, seen); }, name = v.constructor && v.constructor.name;
+      if (Array.isArray(v)) return '[' + v.map(inner).join(', ') + ']';
+      if (v instanceof Map) return 'Map {' + Array.from(v, function (e) { return inner(e[0]) + ' => ' + inner(e[1]); }).join(', ') + '}';
+      if (v instanceof Set) return 'Set {' + Array.from(v, inner).join(', ') + '}';
+      var body = Object.keys(v).map(function (k) { return k + ': ' + inner(v[k]); }).join(', ');
+      return (name && name !== 'Object' ? name + ' ' : '') + (body ? '{ ' + body + ' }' : '{}');
+    }
+    function print(text, bad) {
+      if (!out) { out = document.createElement('pre'); out.style.cssText = 'font:14px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0'; }
+      if (!out.parentNode) (document.body || document.documentElement).appendChild(out);
+      var line = document.createElement('div');
+      line.textContent = text; if (bad) line.style.color = '#b91c1c';
+      out.appendChild(line);
+    }
+    ['log', 'info', 'warn', 'error'].forEach(function (k) {
+      console[k] = function () { print(Array.prototype.map.call(arguments, function (v) { return show(v); }).join(' '), k === 'error'); };
+    });
+    addEventListener('error', function (e) { print(e.message, true); });
+    addEventListener('unhandledrejection', function (e) { print('Uncaught (in promise) ' + show(e.reason), true); });
+  }
+
+  // A small editor for lessons: change the code, see the result.
+  function play(root) {
+    if (root.classList.contains('is-ready')) return;
+    var code = root.querySelector('textarea'), frame = root.querySelector('iframe'), bar = root.querySelector('.play-buttons');
+    var first = code.value, solution = root.getAttribute('data-solution'), kind = root.getAttribute('data-play'), timer;
+    var base = '<base target="_blank"><style>@layer base{body{font:16px/1.5 system-ui,sans-serif;margin:12px;color:#111;background:#fff}}</style>';
+    var start = '<script>(' + hook + ')()<\/script>';
+    function page() {
+      if (kind === 'js') return '<!doctype html>' + base + '<body>' + start + '<script>' + code.value.replace(/<\/script/gi, '<\\/script') + '<\/script>';
+      // Without a doctype the browser would switch to its old layout rules.
+      return (/^\s*<!doctype/i.test(code.value) ? '' : '<!doctype html>') + (kind === 'run' ? start : '') + code.value + base;
+    }
+    function run() { frame.setAttribute('srcdoc', page()); }
+    function wait() { frame.setAttribute('srcdoc', base + '<p style="color:#555">Press Run.</p>'); }
+    function use(text) { code.value = text; if (kind === 'live') run(); else wait(); code.focus(); }
+    if (kind === 'live') code.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
+    Guide.put(bar, kind !== 'live' && Guide.el('button', { type: 'button', class: 'play-run', onclick: run }, 'Run'),
+      Guide.el('button', { type: 'button', onclick: function () { use(first); } }, 'Start again'),
+      solution && Guide.el('button', { type: 'button', onclick: function () { use(solution); } }, 'Show one solution'));
+    root.classList.add('is-ready');
+    if (kind === 'live') run(); else wait();
+  }
+  Guide.initPlays = function (scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-play]')).forEach(play);
+  };
+})();
+Guide.initSteppers(document);
+Guide.initPlays(document);
+
+</script>
+</body>
+</html>

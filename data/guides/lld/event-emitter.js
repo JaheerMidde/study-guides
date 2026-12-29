@@ -21,7 +21,7 @@
     ask: ['Which **questions** do you ask before you write?', 'What happens if a listener **throws**?', 'What applies if the list **changes** while it is being called?', 'In which **order** do the listeners hear two events, if one triggers the other?', 'How do you prevent it from **leaking**?'],
     plain: 'In the coding round you write `on`, `off` and `emit` in ten minutes. In a **design round** something else is wanted: which decisions are hidden in it, and why do you make them like this?',
     start: {
-      know: 'You have written an event emitter before: a `Map` from the name to a list of functions.',
+      know: 'You have written an event emitter before: a `Map` from the name to a list of functions. Three earlier guides built one. This one is about the design questions around it, as asked in a senior round.',
       need: 'The simple version works as long as nothing special happens. Here it is about the special cases. For each one there are several correct answers. What counts is that you **notice** and **decide**.'
     },
     words: [
@@ -201,7 +201,7 @@
       }
     ],
     prereqs: [['custom-event-emitter', 'writing on, off, once and emit line by line'], ['js-objects-arrays', 'Map, Set and arrays'], ['ts-basics', 'reading simple types']],
-    related: ['custom-event-emitter', 'plugin-pipeline', 'state-store-design', 'solid-patterns', 'cancellation-abort-backpressure'],
+    related: ['custom-event-emitter', 'plugin-pipeline', 'state-store-design', 'solid-patterns', 'cancellation-abort-backpressure', 'typed-event-emitter', 'pubsub-broker'],
     staff: [
       'One file with all names, data and owners.',
       'Hand out on, and keep emit.',

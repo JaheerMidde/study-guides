@@ -137,7 +137,7 @@
       { wrong: '"Try again" resets only the boundary.', right: 'The failed promise is still in the cache. Remove it first.' }
     ],
     say: [
-      'use reads a promise while rendering. If it is not ready, the component stops, and the nearest Suspense shows its fallback. If it fails, the error goes to the error boundary.',
+      'use reads a promise while rendering. If it is still pending, the component suspends, and the nearest Suspense shows its fallback. If it fails, the error goes to the error boundary.',
       'The promise must be the same at each attempt. So I never create it while rendering, but take it from a server component, a cache or a library.',
       'On the server I start all requests first and wait only for what the first piece needs. The rest is streamed: the shell goes out at once, and the late parts follow in the same response.'
     ],

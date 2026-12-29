@@ -142,7 +142,7 @@ const TRACK_ROADMAPS = {
   vanilla: {
     code: 'vj',
     headline: 'Vanilla JS Coding, explained from zero',
-    intro: '10 hands-on coding exercises in plain JavaScript and the DOM—no framework allowed. Assumes basic closures, promises, arrays and event listeners.',
+    intro: '18 hands-on coding exercises in plain JavaScript and the DOM, with no framework allowed. Assumes basic closures, promises, arrays and event listeners.',
     cols: { Easy: 'Easy: core helpers', Medium: 'Medium: async and UI', Hard: 'Hard: full engines' },
     sections: { Easy: 'Easy: build the building blocks', Medium: 'Medium: async utilities and DOM widgets', Hard: 'Hard: deep clone, pub/sub and virtual DOM' },
     caption: 'Each arrow means "read this one first". Debounce leads directly into throttle, EventEmitter builds into the full Pub/Sub broker, and event delegation carries straight into accessible modals and a keyed virtual DOM.',
@@ -156,7 +156,15 @@ const TRACK_ROADMAPS = {
       'custom-modal-overlay': 'Accessible DOM modal',
       'deep-clone-full': 'Deep clone (full)',
       'pubsub-broker': 'Pub/Sub broker',
-      'lightweight-virtual-dom': 'Lightweight VDOM'
+      'lightweight-virtual-dom': 'Lightweight VDOM',
+      'call-apply-bind-polyfills': 'call, apply, bind',
+      'new-instanceof-polyfills': 'new, instanceof',
+      'promise-any-race-polyfills': 'Promise.any, race',
+      'promisify-callbacks': 'promisify',
+      'json-stringify-polyfill': 'JSON.stringify',
+      'classnames-helper': 'classNames helper',
+      'get-elements-by-class-name': 'Walk the DOM tree',
+      'flatten-object-omit': 'Flatten, deepOmit'
     },
     edges: [
       ['debounce', 'throttle-leading-trailing'],
@@ -164,14 +172,22 @@ const TRACK_ROADMAPS = {
       ['event-delegation-helper', 'custom-modal-overlay'],
       ['event-delegation-helper', 'lightweight-virtual-dom'],
       ['custom-event-emitter', 'pubsub-broker'],
-      ['promise-all-allsettled-polyfills', 'pubsub-broker']
+      ['promise-all-allsettled-polyfills', 'pubsub-broker'],
+      ['call-apply-bind-polyfills', 'new-instanceof-polyfills'],
+      ['promise-all-allsettled-polyfills', 'promise-any-race-polyfills'],
+      ['call-apply-bind-polyfills', 'promisify-callbacks'],
+      ['deep-clone-full', 'json-stringify-polyfill'],
+      ['array-flat-polyfill', 'classnames-helper'],
+      ['event-delegation-helper', 'get-elements-by-class-name'],
+      ['classnames-helper', 'get-elements-by-class-name'],
+      ['deep-clone-full', 'flatten-object-omit']
     ]
   },
 
   react: {
     code: 'rp',
     headline: 'React & Performance, explained from zero',
-    intro: '37 guides from props vs state and why components re-render to profiling 5,000-row catalogs, Core Web Vitals, hydration bugs, Zustand leaks and Lighthouse CI. Assumes basic JavaScript and JSX.',
+    intro: '41 guides from props vs state and why components re-render to profiling 5,000-row catalogs, Core Web Vitals, hydration bugs, Zustand leaks and Lighthouse CI. Assumes basic JavaScript and JSX.',
     cols: { Easy: 'Easy: mental model', Medium: 'Medium: hooks and debug', Hard: 'Hard: prod scale & CWV' },
     sections: { Easy: 'Easy: how React thinks and renders', Medium: 'Medium: real hooks, bugs and profiling', Hard: 'Hard: production performance, Next.js and state' },
     caption: 'Each arrow means "read this one first". Understanding re-renders, Context and Core Web Vitals unlocks the Profiler guide, stale-closure fixes, INP/LCP/CLS investigations and production Zustand/TanStack architecture.',
@@ -212,7 +228,11 @@ const TRACK_ROADMAPS = {
       'instant-back-forward': 'Instant back/forward',
       'gssp-to-app-router': 'gSSP → App Router',
       'optimistic-add-to-cart-server-actions': 'Optimistic cart actions',
-      'lighthouse-ci-pipeline': 'Lighthouse CI pipeline'
+      'lighthouse-ci-pipeline': 'Lighthouse CI pipeline',
+      'use-imperative-handle-refs': 'Refs to components',
+      'hoc-render-props': 'HOCs, render props',
+      'class-lifecycle-hooks': 'Class components',
+      'fiber-concurrent-rendering': 'Fiber, concurrency'
     },
     edges: [
       ['props-vs-state', 'refactor-form-usereducer'],
@@ -240,7 +260,18 @@ const TRACK_ROADMAPS = {
       ['lcp-38s-nextjs-pdp', 'tame-third-party-scripts'],
       ['react-profiler-slow-device-list', 'inp-5000-filter-optimization'],
       ['zustand-rerender-storm', 'zustand-cross-user-ssr-leak'],
-      ['use-client-bundle-bloat', 'gssp-to-app-router']
+      ['use-client-bundle-bloat', 'gssp-to-app-router'],
+      ['usestate-vs-useref', 'use-imperative-handle-refs'],
+      ['useeffect-deps-cleanup', 'use-imperative-handle-refs'],
+      ['controlled-vs-uncontrolled', 'use-imperative-handle-refs'],
+      ['custom-hooks-debounce-fetch', 'hoc-render-props'],
+      ['tabs-compound-components', 'hoc-render-props'],
+      ['use-imperative-handle-refs', 'hoc-render-props'],
+      ['useeffect-deps-cleanup', 'class-lifecycle-hooks'],
+      ['error-boundaries-suspense', 'class-lifecycle-hooks'],
+      ['hoc-render-props', 'class-lifecycle-hooks'],
+      ['virtual-dom-reconciliation-keys', 'fiber-concurrent-rendering'],
+      ['rules-of-hooks', 'fiber-concurrent-rendering']
     ]
   },
 
@@ -332,7 +363,7 @@ const TRACK_ROADMAPS = {
   css: {
     code: 'cs',
     headline: 'HTML & CSS, explained from zero',
-    intro: '16 guides covering semantic HTML, the box model, specificity, Flexbox, Grid, stacking contexts, container queries, paint pipelines, keyboard focus, @layer, fluid clamp() and accessible modals.',
+    intro: '19 guides covering semantic HTML, the box model, display values, block formatting contexts, specificity, Flexbox, Grid, stacking contexts, container queries, paint pipelines, keyboard focus, @layer, fluid clamp() and accessible modals.',
     cols: { Easy: 'Easy: core rules', Medium: 'Medium: layout & debug', Hard: 'Hard: modern & a11y' },
     sections: { Easy: 'Easy: HTML, box model and layout basics', Medium: 'Medium: debugging, queries and focus', Hard: 'Hard: cascade layers, GPU and accessible dialog' },
     caption: 'Each arrow means "read this one first". Specificity leads into @layer, Flexbox/Grid basics unlock overflow debugging and subgrid, and semantic HTML + keyboard focus unlock the accessible <dialog> modal.',
@@ -352,7 +383,10 @@ const TRACK_ROADMAPS = {
       'flex-sizing-intrinsic-subgrid': 'Intrinsic & subgrid',
       'fluid-typography-clamp': 'Fluid clamp() type',
       'gpu-layers-will-change-containment': 'GPU & containment',
-      'accessible-modal-dialog-element': 'Accessible <dialog>'
+      'accessible-modal-dialog-element': 'Accessible <dialog>',
+      'display-types': 'display values',
+      'block-formatting-context': 'BFC and margins',
+      'holy-grail-layout': 'Holy grail layout'
     },
     edges: [
       ['semantic-html-landmarks', 'keyboard-navigation-focus'],
@@ -364,14 +398,21 @@ const TRACK_ROADMAPS = {
       ['mobile-first-media-queries', 'fluid-typography-clamp'],
       ['reflow-repaint-composite', 'gpu-layers-will-change-containment'],
       ['z-index-stacking-contexts', 'accessible-modal-dialog-element'],
-      ['keyboard-navigation-focus', 'accessible-modal-dialog-element']
+      ['keyboard-navigation-focus', 'accessible-modal-dialog-element'],
+      ['box-model', 'display-types'],
+      ['display-types', 'block-formatting-context'],
+      ['box-model', 'block-formatting-context'],
+      ['flexbox-grid-centering', 'block-formatting-context'],
+      ['flexbox-grid-centering', 'holy-grail-layout'],
+      ['mobile-first-media-queries', 'holy-grail-layout'],
+      ['semantic-html-landmarks', 'holy-grail-layout']
     ]
   },
 
   machine: {
     code: 'mc',
     headline: 'Machine Coding, explained from zero',
-    intro: '30 timed React build challenges—from a 10-minute toggle switch to an autocomplete box, nested checkbox tree, virtualized list, file uploader and keyboard-accessible Kanban board.',
+    intro: '37 timed React build challenges, from a 10-minute toggle switch to an autocomplete box, nested checkbox tree, virtualized list, file uploader and keyboard-accessible Kanban board.',
     cols: { Easy: 'Easy: single widgets', Medium: 'Medium: async & state', Hard: 'Hard: complex apps' },
     sections: { Easy: 'Easy: crisp single-component builds', Medium: 'Medium: popovers, timers and nested state', Hard: 'Hard: full production-grade UI systems' },
     caption: 'Each arrow means "read this one first". Simple toggles, accordions and tabs build the state and ARIA muscles you need for autocomplete, dropdowns, modals, virtualized lists and drag-and-drop Kanban boards.',
@@ -405,7 +446,14 @@ const TRACK_ROADMAPS = {
       'data-table': 'Data table',
       'nested-comments': 'Nested comments',
       'file-uploader': 'File uploader',
-      'kanban-board': 'Kanban drag & drop'
+      'kanban-board': 'Kanban drag & drop',
+      'contact-form': 'Contact form',
+      'analog-clock': 'Analogue clock',
+      'transfer-list': 'Transfer list',
+      'poll-widget': 'Poll widget',
+      'memory-game': 'Memory game',
+      'job-board': 'Job board',
+      'form-builder': 'Form builder'
     },
     edges: [
       ['counter-quantity-stepper', 'star-rating'],
@@ -425,14 +473,29 @@ const TRACK_ROADMAPS = {
       ['tooltip', 'toast-notification-system'],
       ['nested-checkbox-tree', 'data-table'],
       ['pagination-ellipsis', 'data-table'],
-      ['infinite-scroll-feed', 'virtualized-list-dynamic-heights']
+      ['infinite-scroll-feed', 'virtualized-list-dynamic-heights'],
+      ['password-field', 'contact-form'],
+      ['countdown-timer', 'analog-clock'],
+      ['stopwatch-laps', 'analog-clock'],
+      ['todo-list', 'transfer-list'],
+      ['nested-checkbox-tree', 'transfer-list'],
+      ['contact-form', 'transfer-list'],
+      ['star-rating', 'poll-widget'],
+      ['contact-form', 'poll-widget'],
+      ['progress-bar', 'poll-widget'],
+      ['tic-tac-toe-nxn', 'memory-game'],
+      ['countdown-timer', 'memory-game'],
+      ['pagination-ellipsis', 'job-board'],
+      ['multi-step-form-wizard', 'form-builder'],
+      ['kanban-board', 'form-builder'],
+      ['contact-form', 'form-builder']
     ]
   },
 
   extras: {
     code: 'ex',
     headline: 'Coding Extras, explained from zero',
-    intro: '13 more classic coding-round prompts: hash maps, lodash helpers, memoize, LRU cache, retry with backoff, concurrency pools, calendar grids, undo/redo, file trees, Cmd+K palettes and chat UIs.',
+    intro: '16 more prompts: the newer interview rounds (debugging unknown code, working with an AI assistant, take-home projects), and hash maps, lodash helpers, memoize, LRU cache, retry with backoff, concurrency pools, calendar grids, undo/redo, file trees, Cmd+K palettes and chat UIs.',
     cols: { Easy: 'Easy: core helpers', Medium: 'Medium: cache & async', Hard: 'Hard: interactive UIs' },
     sections: { Easy: 'Easy: maps, grouping and memoize', Medium: 'Medium: paths, caching, retry and dates', Hard: 'Hard: editors, trees, palettes and chat' },
     caption: 'Each arrow means "read this one first". Memoize leads into LRU caching, retry backoff pairs with concurrency pools, and lodash helpers/path utilities set up trees, command palettes and undo/redo.',
@@ -449,7 +512,10 @@ const TRACK_ROADMAPS = {
       'resizable-split-pane': 'Resizable split pane',
       'file-explorer-tree': 'File explorer tree',
       'command-palette-cmd-k': 'Cmd+K palette',
-      'chat-ui-autoscroll-optimistic': 'Chat UI & autoscroll'
+      'chat-ui-autoscroll-optimistic': 'Chat UI & autoscroll',
+      'debugging-unknown-code-round': 'Debugging round',
+      'ai-assisted-coding-round': 'AI-assisted round',
+      'take-home-project': 'Take-home project'
     },
     edges: [
       ['two-sum', 'lru-cache'],
@@ -458,22 +524,27 @@ const TRACK_ROADMAPS = {
       ['get-set-by-path', 'file-explorer-tree'],
       ['retry-backoff-jitter', 'concurrency-promise-pool'],
       ['retry-backoff-jitter', 'chat-ui-autoscroll-optimistic'],
-      ['calendar-date-picker', 'command-palette-cmd-k']
+      ['calendar-date-picker', 'command-palette-cmd-k'],
+      ['debugging-unknown-code-round', 'ai-assisted-coding-round'],
+      ['ai-assisted-coding-round', 'take-home-project']
     ]
   },
 
   method: {
     code: 'sm',
     headline: 'System Design Method, explained from zero',
-    intro: '8 guides: start with a repeatable framework for any frontend system design interview, then walk through autocomplete, chat, dashboards, offline-first, video streaming, design systems and collaborative editing.',
+    intro: '14 guides: start with a repeatable framework for any frontend system design interview, then walk through autocomplete, chat, dashboards, offline-first, video streaming, design systems and collaborative editing, and six common products from a shop page to a spreadsheet.',
     sections: {
       Easy: 'Easy: the repeatable framework',
+      Medium: 'Medium: common products',
       Hard: 'Hard: full end-to-end systems'
     },
     columns: [
       { title: 'Step 1: the method', level: 'Easy', ids: ['design-method'] },
       { title: 'Core client systems', level: 'Hard', ids: ['design-autocomplete-e2e', 'design-chat-app', 'design-realtime-dashboard', 'design-offline-first-app'] },
-      { title: 'Media, DS & collab', level: 'Hard', ids: ['design-video-player-hls', 'design-system-component-library', 'design-collaborative-editor'] }
+      { title: 'Media, DS & collab', level: 'Hard', ids: ['design-video-player-hls', 'design-system-component-library', 'design-collaborative-editor'] },
+      { title: 'Shops and photos', level: 'Medium', ids: ['design-product-page', 'design-travel-booking', 'design-photo-sharing'] },
+      { title: 'Money, maps, sheets', level: 'Hard', ids: ['design-payment-dashboard', 'design-delivery-tracking', 'design-spreadsheet'] }
     ],
     caption: 'Each arrow means "read this one first". Learn the repeatable interview method first—every deep system design walkthrough applies the same steps, with chat and offline-first directly preparing collaborative editing.',
     labels: {
@@ -484,7 +555,13 @@ const TRACK_ROADMAPS = {
       'design-offline-first-app': 'Offline-first app',
       'design-video-player-hls': 'Video player (HLS)',
       'design-system-component-library': 'Design system library',
-      'design-collaborative-editor': 'Collaborative editor'
+      'design-collaborative-editor': 'Collaborative editor',
+      'design-product-page': 'Product page',
+      'design-payment-dashboard': 'Payments dashboard',
+      'design-delivery-tracking': 'Delivery tracking',
+      'design-travel-booking': 'Travel booking',
+      'design-photo-sharing': 'Photo sharing',
+      'design-spreadsheet': 'Spreadsheet'
     },
     edges: [
       ['design-method', 'design-autocomplete-e2e'],
@@ -494,7 +571,15 @@ const TRACK_ROADMAPS = {
       ['design-chat-app', 'design-collaborative-editor'],
       ['design-offline-first-app', 'design-collaborative-editor'],
       ['design-realtime-dashboard', 'design-video-player-hls'],
-      ['design-method', 'design-system-component-library']
+      ['design-method', 'design-system-component-library'],
+      ['design-method', 'design-product-page'],
+      ['design-method', 'design-payment-dashboard'],
+      ['design-method', 'design-delivery-tracking'],
+      ['design-method', 'design-travel-booking'],
+      ['design-autocomplete-e2e', 'design-travel-booking'],
+      ['design-method', 'design-photo-sharing'],
+      ['design-method', 'design-spreadsheet'],
+      ['design-collaborative-editor', 'design-spreadsheet']
     ]
   },
 
@@ -779,22 +864,55 @@ const TRACK_ROADMAPS = {
 
   rapid: {
     code: 'rf',
-    headline: 'Rapid Fire quizzes, ready for screening calls',
-    intro: '5 quick-hit guides and 15-question interactive quizzes covering var/let/const, HTML/CSS/browser trivia, JS output prediction, JS internals and React trivia.',
-    cols: { Easy: 'Easy: quick warm-up', Medium: 'Medium: 15-Q quizzes' },
-    sections: { Easy: 'Easy: quick fundamentals', Medium: 'Medium: interactive rapid-fire rounds' },
-    caption: 'Each arrow means "read this one first". Warm up on var/let/const and HTML/CSS trivia before tackling JS output prediction and React rapid-fire quizzes.',
+    headline: 'Rapid fire, output questions and mock rounds',
+    intro: '23 guides to test yourself: 72 output questions in six sets, nine rapid-fire sets from HTML to system design, and six mock interview rounds with a clock and a score sheet.',
+    cols: { Easy: 'Easy: quick warm-up', Medium: 'Medium: sets and rounds', Hard: 'Hard: design and full loop' },
+    sections: { Easy: 'Easy: quick fundamentals', Medium: 'Medium: output questions, rapid-fire sets and mock rounds', Hard: 'Hard: system design round and full loop' },
+    caption: 'Each arrow means "read this one first". Start with the output questions, go on to the rapid-fire sets, and finish with the mock rounds.',
     labels: {
       'let-var': 'var, let, const (1 min)',
       'html-css-browser-rapid-fire': 'HTML/CSS rapid-fire',
       'js-output-prediction': 'JS output (15 Qs)',
       'js-rapid-fire': 'JS trivia (15 Qs)',
-      'react-rapid-fire': 'React trivia (15 Qs)'
+      'react-rapid-fire': 'React trivia (15 Qs)',
+      'output-scope-closures': 'Output: scope',
+      'output-this-prototypes': 'Output: this',
+      'output-types-equality': 'Output: types',
+      'output-objects-arrays': 'Output: objects',
+      'output-promises-order': 'Output: async order',
+      'output-react': 'Output: React',
+      'ts-rapid-fire': 'TypeScript (15 Qs)',
+      'nextjs-rapid-fire': 'Next.js (15 Qs)',
+      'performance-rapid-fire': 'Performance (15 Qs)',
+      'security-rapid-fire': 'Security (15 Qs)',
+      'accessibility-rapid-fire': 'Accessibility (15 Qs)',
+      'system-design-rapid-fire': 'Design choices (15)',
+      'mock-javascript-round': 'Mock: JavaScript',
+      'mock-react-round': 'Mock: React',
+      'mock-machine-coding-round': 'Mock: machine coding',
+      'mock-system-design-round': 'Mock: system design',
+      'mock-behavioural-round': 'Mock: behavioural',
+      'mock-full-loop': 'Mock: full loop'
     },
     edges: [
       ['let-var', 'js-output-prediction'],
       ['let-var', 'js-rapid-fire'],
-      ['html-css-browser-rapid-fire', 'react-rapid-fire']
+      ['html-css-browser-rapid-fire', 'react-rapid-fire'],
+      ['output-scope-closures', 'output-this-prototypes'],
+      ['output-scope-closures', 'output-types-equality'],
+      ['output-types-equality', 'output-objects-arrays'],
+      ['output-scope-closures', 'output-react'],
+      ['js-rapid-fire', 'mock-javascript-round'],
+      ['output-promises-order', 'mock-javascript-round'],
+      ['output-this-prototypes', 'mock-javascript-round'],
+      ['react-rapid-fire', 'mock-react-round'],
+      ['output-react', 'mock-react-round'],
+      ['system-design-rapid-fire', 'mock-system-design-round'],
+      ['mock-javascript-round', 'mock-full-loop'],
+      ['mock-react-round', 'mock-full-loop'],
+      ['mock-machine-coding-round', 'mock-full-loop'],
+      ['mock-system-design-round', 'mock-full-loop'],
+      ['mock-behavioural-round', 'mock-full-loop']
     ]
   },
 

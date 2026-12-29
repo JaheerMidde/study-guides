@@ -204,7 +204,7 @@
       }
     ],
     prereqs: [['react-basics', 'components, props and state'], ['state', 'useState'], ['useeffect-deps-cleanup', 'effects']],
-    related: ['virtual-dom-reconciliation-keys', 'useeffect-deps-cleanup', 'memo-usememo-usecallback', 'react-context-rerenders', 'js-rapid-fire'],
+    related: ['virtual-dom-reconciliation-keys', 'useeffect-deps-cleanup', 'memo-usememo-usecallback', 'react-context-rerenders', 'js-rapid-fire', 'mock-react-round'],
     staff: [
       'Say since which version it holds.',
       'Profiler first, then move state, then memo.',

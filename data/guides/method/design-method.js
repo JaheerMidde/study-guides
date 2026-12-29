@@ -201,7 +201,7 @@
       }
     ],
     prereqs: [['react-basics', 'components and state'], ['props-vs-state', 'where state belongs'], ['performance-basics', 'the numbers that describe speed']],
-    related: ['design-realtime-dashboard', 'design-offline-first-app', 'design-autocomplete-e2e', 'realtime-polling-sse-ws', 'http-caching-etag'],
+    related: ['design-realtime-dashboard', 'design-offline-first-app', 'design-autocomplete-e2e', 'realtime-polling-sse-ws', 'http-caching-etag', 'system-design-rapid-fire', 'mock-system-design-round'],
     staff: [
       'Name the biggest risk early and the plan for it.',
       'Use rough sums to rule choices in or out.',

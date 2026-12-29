@@ -25,7 +25,8 @@
       need: 'Objects are not a tree but a **net**: two places can point to the same thing, and there can be circles. Whoever copies a net needs a table: "I have copied this one already, here is the copy."'
     },
     words: [
-      ['Reference', 'A variable does not hold the object but points to it.'], ['Shallow copy', 'Only the top level is new.'], ['Deep clone', 'Everything is new, down to the bottom.'], ['Cycle', 'An object leads back to itself.'], ['Shared object', 'Two places point to the same one.'], ['seen', 'The table: original to copy.'], ['Prototype', 'Where an object gets its methods from.'], ['Typed array', 'A view of raw bytes.'], ['Recursion', 'A function calls itself.'], ['structuredClone', 'The built-in deep copy.']
+      ['Reference', 'A variable does not hold the object but points to it.'], ['Shallow copy', 'Only the top level is new.'], ['Deep clone', 'Everything is new, down to the bottom.'], ['Cycle', 'An object leads back to itself.'], ['Shared object', 'Two places point to the same one.'], ['seen', 'The table: original to copy.'], ['Prototype', 'Where an object gets its methods from.'], ['Typed array', 'A view of raw bytes.'], ['Recursion', 'A function calls itself.'], ['structuredClone', 'The built-in deep copy.'],
+      ['Circular reference', 'An object that contains itself, directly or through others, such as `node.parent.child`. In this guide we called it a circle.']
     ],
     big: [
       { figure: 'net' },
@@ -122,6 +123,10 @@
         ]
       }
     ],
+    after: [
+      'In the interview, these things have names of their own:',
+      { word: ['Circular reference', 'An object that contains itself, directly or through others, such as `node.parent.child`. In this guide we called it a circle.'] }
+    ],
     deeper: [
       { title: 'Which kind is it?', body: [
         '`instanceof Date` fails for objects from an iframe, because that one has its own `Date`. `Object.prototype.toString.call(v)` gives `[object Date]` for both.'
@@ -154,8 +159,8 @@
       { wrong: 'A deep copy for each change of state.', right: 'Copy only the way to the changed place.' }
     ],
     say: [
-      'In a project I would first take `structuredClone`. It can do circles, `Map`, `Set` and `Date`. It loses classes and throws for functions.',
-      'If I write it myself, the core is a table from the original to the copy. I enter the copy while it is still empty, and only then fill it. That is how circles end, and shared things stay shared.',
+      'In a project I would first take `structuredClone`. It handles circular references, `Map`, `Set` and `Date`. It loses classes and throws for functions.',
+      'If I write it myself, the core is a table from the original to the copy. I enter the copy while it is still empty, and only then fill it. That is how circular references end, and shared references stay shared.',
       'Each kind gets its own empty copy. `Date` and buffers go through the table as well.',
       'I walk with a loop through the growing table instead of using recursion, so depth does not matter. What cannot be copied throws.'
     ],
@@ -223,7 +228,7 @@
       }
     ],
     prereqs: [['shallow-deep-copy', 'references, shallow and deep copies'], ['deep-equal', 'walking through two objects'], ['js-objects-arrays', 'objects and arrays']],
-    related: ['shallow-deep-copy', 'deep-equal', 'web-workers-offscreencanvas', 'lodash-style-helpers', 'custom-event-emitter'],
+    related: ['shallow-deep-copy', 'deep-equal', 'web-workers-offscreencanvas', 'lodash-style-helpers', 'custom-event-emitter', 'output-objects-arrays', 'json-stringify-polyfill'],
     staff: [
       'Test values, shape and independence, and use random graphs to find the cases you did not think of.',
       'Prefer data that is never changed over a clone at every border, and use types to say so.',

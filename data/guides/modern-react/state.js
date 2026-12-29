@@ -21,7 +21,7 @@
     ask: ['Why does `console.log(count)` right after `setCount(count + 1)` show the **old** number?', 'Why does calling `setCount(count + 1)` twice add only **one**?', 'When do you need an **updater function**, and when is it not enough?', 'Why does the page not change after `items.push(...)`?'],
     plain: 'I have called `setCount`, but the variable `count` is still the same. Why?',
     start: {
-      know: 'You know components, `useState` and click functions.',
+      know: 'You know components, `useState` and click functions. You know what state is. New here is when exactly a new value becomes visible.',
       need: 'Please predict what each example shows before you read the answer. This topic is about exactly this skill.'
     },
     words: [
@@ -148,9 +148,9 @@
       { wrong: '`useState(expensive())`', right: 'It runs at each render. Write `useState(() => expensive())`.' }
     ],
     say: [
-      'State is a snapshot. Each render has its own constants. The setter does not change my variable. It asks React for a new render, and only there do I see the new value.',
-      'React collects several setters and renders once. Two times count plus one gives only one more, because both see the same count. With an updater function, each gets the result of the one before.',
-      'React compares with Object.is. So I never change lists and objects in place, but create new ones. If I need the new value at once, I calculate it in a variable before I set it.'
+      'State is a snapshot. Each render has its own constants. The setter does not change my variable. It queues an update and triggers a new render, and only there do I see the new value.',
+      'React batches several setters into one render. Two times count plus one gives only one more, because both see the same count. With an updater function, each gets the result of the one before.',
+      'React compares with Object.is. So I never mutate arrays and objects, but create new ones. If I need the new value at once, I calculate it in a variable before I set it.'
     ],
     follow: [
       ['Is `setState` asynchronous?', 'It notes the task at once, and React renders a little later. You cannot wait for it, and the variable of the current render never changes.'],
@@ -229,7 +229,7 @@
       }
     ],
     prereqs: [['react-basics', 'components, props, state and events'], ['js-objects-arrays', 'spread, `map` and `filter` make new lists and objects']],
-    related: ['what-causes-rerender', 'usestate-vs-useref', 'stale-closure-countdown', 'refactor-form-usereducer', 'rules-of-hooks'],
+    related: ['what-causes-rerender', 'usestate-vs-useref', 'stale-closure-countdown', 'refactor-form-usereducer', 'rules-of-hooks', 'props-vs-state'],
     staff: [
       'Store as little state as possible and calculate the rest.',
       'Treat the browser copy of server data as possibly old.',

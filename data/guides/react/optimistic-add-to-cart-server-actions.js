@@ -25,7 +25,8 @@
       need: 'You show a **guess** before the answer is there. The guess is only laid over the real number, it never replaces it. If the server says no, the guess disappears, and the real number is visible again.'
     },
     words: [
-      ['Optimistic', 'Show the expected result before the answer.'], ['Server Action', 'A function on the server that is called from a form.'], ['Transition', 'An update that React marks as "still running".'], ['Pending', 'The action is still running.'], ['Rollback', 'Going back to the old value.'], ['Race', 'Two things at the same time, and the order decides.'], ['Double submit', 'The same wish arrives twice.'], ['Idempotency key', 'A number that says: this is the same wish.'], ['Transaction', 'Several changes in the database, all or none.']
+      ['Optimistic', 'Show the expected result before the answer.'], ['Server Action', 'A function on the server that is called from a form.'], ['Transition', 'An update that React marks as "still running".'], ['Pending', 'The action is still running.'], ['Rollback', 'Going back to the old value.'], ['Race', 'Two things at the same time, and the order decides.'], ['Double submit', 'The same wish arrives twice.'], ['Idempotency key', 'A number that says: this is the same wish.'], ['Transaction', 'Several changes in the database, all or none.'],
+      ['Optimistic update', 'Show the expected result before the server has confirmed it, and take it back after a refusal.']
     ],
     big: [
       { figure: 'layer' },
@@ -110,6 +111,10 @@
         ]
       }
     ],
+    after: [
+      'In the interview, these things have names of their own:',
+      { word: ['Optimistic update', 'Show the expected result before the server has confirmed it, and take it back after a refusal.'] }
+    ],
     deeper: [
       { title: 'Three quick clicks on "+"', body: [
         'Next.js sends the actions of a browser one after the other: 3 times 600 ms. For quantities it is better to send the **target** after a short pause: "make it 5". This is also harmless if it arrives twice.'
@@ -143,10 +148,10 @@
       { wrong: 'Guessing for a payment.', right: 'Wait for the answer there.' }
     ],
     say: [
-      'I first build the slow and correct version with a form and `useActionState`. Then I lay a guess over it with `useOptimistic`.',
+      'I first build the slow and correct version with a form and `useActionState`. Then I add an optimistic update with `useOptimistic`.',
       'The guess lives as long as the action. After a refusal the real number is visible by itself. I only have to write the reason next to the button. After success the action must refresh the page, otherwise the number jumps back.',
       'The last one in stock is decided by the database, with one conditional update in a transaction.',
-      'Against double sending there is a key per wish, which the server saves with a unique rule.'
+      'Against double submits there is an idempotency key per intent, which the server saves with a unique constraint.'
     ],
     follow: [
       ['What if the network breaks off in the middle?', 'You do not know whether it was saved. That is exactly what the key is for: send the same thing once more, without danger.'],
@@ -212,7 +217,7 @@
       }
     ],
     prereqs: [['fix-fetch-race', 'what happens if answers come in the wrong order'], ['gssp-to-app-router', 'server and client components in Next.js'], ['error-boundaries-suspense', 'where an error goes that nobody has caught']],
-    related: ['fix-fetch-race', 'gssp-to-app-router', 'controlled-vs-uncontrolled', 'error-boundaries-suspense', 'use-client-bundle-bloat'],
+    related: ['fix-fetch-race', 'gssp-to-app-router', 'controlled-vs-uncontrolled', 'error-boundaries-suspense', 'use-client-bundle-bloat', 'design-product-page'],
     staff: [
       'Decide per action whether to guess: how often is it right, and what does a wrong one cost?',
       'Agree with the business on whether a cart reserves the pair, and for how long.',

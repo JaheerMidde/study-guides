@@ -21,7 +21,7 @@
     ask: ['How do you **store** the conversation?', 'Somebody presses Stop and at once "Try again". How do you make sure that **late words** of the first answer do not land in the second?', 'What does "**another answer**" do with the question?', 'When does the page **scroll** by itself, and when never?'],
     plain: 'You know chats with an AI: a field at the bottom, question and answer above. It looks simple. What do you have to think of so that nothing gets mixed up and nothing jumps?',
     start: {
-      know: 'You know React with a reducer, and that an answer arrives in pieces (streaming).',
+      know: 'You know React with a reducer, and that an answer arrives in pieces (streaming). You know a chat between people. New here is a partner that answers in pieces, and can be stopped or asked again.',
       need: 'Most difficulties disappear if the data have the right shape. So we start with this question: what does a conversation look like as an object?'
     },
     words: [
@@ -193,7 +193,7 @@
       }
     ],
     prereqs: [['streaming', 'how the words arrive, and how Stop reaches the model'], ['react-basics', 'components, state and effects'], ['state-store-design', 'one place for the state, and actions that change it']],
-    related: ['streaming', 'rendering-model-output-safely', 'ai-feature-basics-frontend', 'state-store-design', 'structured-output-tool-calls-gen-ui'],
+    related: ['streaming', 'rendering-model-output-safely', 'ai-feature-basics-frontend', 'state-store-design', 'structured-output-tool-calls-gen-ui', 'design-chat-app', 'chat-ui-autoscroll-optimistic'],
     staff: [
       'Let the server hold the conversation, and the browser make the ids.',
       'Accept one open answer per conversation.',

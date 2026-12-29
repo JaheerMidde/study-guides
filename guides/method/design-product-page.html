@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Design a product page for a shop: fast, findable and always right · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/design-product-page">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><details class="toc-fold" open><summary>On this page</summary>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></details></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/method">System Design Method</a></li><li aria-current="page">design-product-page</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip">Guide 250 of 360</span><span class="tag chip id-chip">design-product-page</span><span class="tag chip">About 14 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/system-design">system design</a><a class="tag chip concept-chip" href="../../index.html#/tag/e-commerce">e-commerce</a><a class="tag chip concept-chip" href="../../index.html#/tag/rendering">rendering</a><a class="tag chip concept-chip" href="../../index.html#/tag/caching">caching</a><a class="tag chip concept-chip" href="../../index.html#/tag/performance">performance</a></p>
+  <h1>Design a product page for a shop: fast, findable and always right</h1>
+  <p class="lede">After this guide you can design a product page in 45 minutes: what is rendered where, what is cached for how long, and how price, stock and variants stay right.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Which parts of the page are the <b>same for everybody</b>, and which are not?</li><li>Why may the <b>price</b> be cached differently from the description?</li><li>How do <b>variants</b> such as size and colour work, and where are they stored?</li><li>What happens at &quot;Add to cart&quot; if the price <b>has just changed</b>?</li></ol></div>
+    <p>In everyday words: <em>“A person searches for a bag, finds your page in a search engine and opens it on a phone. The page must appear in about two seconds. It must show the right price. And a click on &quot;Add to cart&quot; must work at once. How do you design it?”</em></p>
+    <div class="callout callout-tip"><h4>Before you start</h4><p>You know the plan for a design interview, the ways of rendering a page, HTTP caching and Core Web Vitals.</p><p>The central idea: a product page consists of parts that <b>age at different speeds</b>. A description is right for weeks, a price for minutes, the stock for seconds. Design each part by its age, and most decisions follow by themselves.</p><p>It helps to read <a href="../method/design-method.html">How do you run a frontend design interview?</a> and <a href="../design/design-csr-ssr-ssg-isr.html">CSR, SSR, SSG and ISR: what each one is and when to pick it</a> and <a href="../design/cdn-cache-key.html">What a CDN does, and how the cache key decides what gets shared</a> and <a href="../design/responsive-product-image-gallery.html">Design a responsive, fast product image gallery (srcset, sizes, formats, CLS)</a> and <a href="../react/optimistic-add-to-cart-server-actions.html">Optimistic add-to-cart with Server Actions: races, rollback and double submits</a> first.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Just read them once. You do not have to remember them, because each one comes back in the steps below.</p>
+    <dl class="words glossary"><div><dt>Variant</dt><dd>One version of a product that can be bought, for example &quot;blue, size M&quot;.</dd></div><div><dt>SKU</dt><dd>Stock keeping unit: the number that identifies one variant in the warehouse.</dd></div><div><dt>LCP</dt><dd>Largest Contentful Paint: the moment at which the largest element in the window is visible. Good is 2.5 seconds or less.</dd></div><div><dt>Static shell</dt><dd>The part of a page that is generated in advance and is the same for everybody.</dd></div><div><dt>Revalidate</dt><dd>Ask or build again after some time, while the old version is still being served.</dd></div><div><dt>Structured data</dt><dd>A description of the page for search engines, written as JSON in the HTML.</dd></div><div><dt>Hydration</dt><dd>React connects its event handlers with the HTML that came from the server.</dd></div><div><dt>Optimistic update</dt><dd>Show the result of an action before the server has confirmed it.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><figure class="diagram" id="fig-design-product-page-page"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: The page, coloured by age"><svg class="dg dg-fit" viewBox="0 0 360 230" role="img" aria-labelledby="design-product-page-page-t design-product-page-page-d" preserveAspectRatio="xMidYMid meet">
+  <title id="design-product-page-page-t">The page, coloured by age</title><desc id="design-product-page-page-d">Picture, name and description static; price revalidated; stock and cart live; reviews loaded later.</desc><rect class="f-green" x="4" y="4" width="270" height="30" rx="8"/><text class="d-bold d-mid" x="139" y="24">shop, search</text><rect class="f-red" x="280" y="4" width="76" height="30" rx="8"/><text class="d-bold d-mid" x="318" y="24">cart</text><rect class="f-green" x="4" y="42" width="172" height="120" rx="8"/><text class="d-bold d-mid" x="90" y="107">picture</text><rect class="f-green" x="184" y="42" width="172" height="28" rx="8"/><text class="d-bold d-mid" x="270" y="61">name</text><rect class="f-yellow" x="184" y="76" width="172" height="28" rx="8"/><text class="d-bold d-mid" x="270" y="95">price</text><rect class="f-green" x="184" y="110" width="82" height="24" rx="8"/><text class="d-bold d-mid" x="225" y="127">sizes</text><rect class="f-red" x="274" y="110" width="82" height="24" rx="8"/><text class="d-bold d-mid" x="315" y="127">stock</text><rect class="f-purple" x="184" y="140" width="172" height="22" rx="8"/><text class="d-bold d-mid" x="270" y="156">add to cart</text><rect class="f-green" x="4" y="170" width="172" height="54" rx="8"/><text class="d-bold d-mid" x="90" y="202">description</text><rect class="f-grey" x="184" y="170" width="172" height="54" rx="8"/><text class="d-bold d-mid" x="270" y="202">reviews</text></svg></div>
+  <figcaption>Green: hours. Yellow: a minute. Red: seconds or personal. Grey: loaded later.</figcaption></figure><h4>Every part has an age</h4><div class="scroll" tabindex="0" role="region" aria-label="Every part has an age"><table>
+  <thead><tr><th scope="col">Part</th><th scope="col">May be old for</th><th scope="col">So</th></tr></thead>
+  <tbody><tr><th scope="row">name, text, pictures</th><td>hours</td><td>generated in advance, cached at the CDN</td></tr><tr><th scope="row">price</th><td>about a minute</td><td>revalidated often, checked again in the cart</td></tr><tr><th scope="row">stock</th><td>seconds</td><td>fetched after the page, checked again at the order</td></tr><tr><th scope="row">reviews</th><td>an hour</td><td>loaded when they come near</td></tr><tr><th scope="row">cart, name, &quot;seen before&quot;</th><td>not at all, personal</td><td>fetched in the browser, never in a shared cache</td></tr></tbody></table></div>
+  </section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><h3>Step 1: Ask, and set the limits</h3><ol class="steps"><li>How many products, and how often do prices change? <b>500,000 products, prices some times a day.</b></li><li>Must search engines find the page? <b>Yes. Half of the visitors come from there.</b></li><li>Which devices? <b>80 per cent phones, many with a slow connection.</b></li><li>What is not part of it today? <b>Payment, search, recommendations.</b></li></ol><div class="new-word"><p><b>LCP:</b> The goal as a number: LCP below 2.5 seconds for 75 per cent of the visits on phones. The largest element is nearly always the product picture.</p></div><div class="think"><p><b>Stop and think.</b> Which of the four answers decides most of the design?</p><details class="qa"><summary>Show the answer</summary><p>The second one. If search engines are to find the page, name, price and description must be in the HTML that the server sends. That excludes a page that is built only in the browser. The first answer then decides <b>when</b> this HTML is made.</p></details></div><h3>Step 2: Rendering: when is the HTML made?</h3><div class="new-word"><p><b>Static shell:</b> Name, text, pictures and price are the same for everybody. So one version per product is enough, and a CDN near the person can answer in about 50 milliseconds.</p></div><div class="new-word"><p><b>Revalidate:</b> Building 500,000 pages in advance would take hours. Build the 5,000 most visited ones, and the others at the first visit. After that they are cached.</p></div><div class="svg-stepper" data-stepper id="stepper-design-product-page-cache">
+  <div class="stepper-head"><b>A price changes</b> <span class="stepper-count">4 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: A price changes"><svg class="dg dg-fit" viewBox="0 0 360 130" role="img" aria-labelledby="design-product-page-cache-t design-product-page-cache-d" preserveAspectRatio="xMidYMid meet">
+  <title id="design-product-page-cache-t">A price changes</title><desc id="design-product-page-cache-d">Visitor gets the cached page; price changes; tag invalidates; next visitor gets new page.</desc><g class="step-frame" data-caption="The CDN has the page with 499. Visitors get it in about 50 ms."><rect class="f-blue" x="4" y="40" width="80" height="46" rx="8"/><text class="d-bold d-mid" x="44" y="68">visitor</text><path class="d-arrow" d="M86 63 H114"/><rect class="f-green" x="118" y="40" width="110" height="46" rx="8"/><text class="d-bold d-mid" x="173" y="59">page: 499</text><text class="d-dim d-small d-mid" x="173" y="77">CDN</text><path class="d-arrow" d="M230 63 H258"/><rect class="f-yellow" x="262" y="40" width="94" height="46" rx="8"/><text class="d-bold d-mid" x="309" y="59">price 499</text><text class="d-dim d-small d-mid" x="309" y="77">shop</text></g><g class="step-frame" data-caption="Somebody changes the price in the shop system. The page is old for a moment."><rect class="f-blue" x="4" y="40" width="80" height="46" rx="8"/><text class="d-bold d-mid" x="44" y="68">visitor</text><path class="d-arrow" d="M86 63 H114"/><rect class="f-green" x="118" y="40" width="110" height="46" rx="8"/><text class="d-bold d-mid" x="173" y="59">page: 499</text><text class="d-dim d-small d-mid" x="173" y="77">CDN</text><path class="d-arrow" d="M230 63 H258"/><rect class="f-yellow" x="262" y="40" width="94" height="46" rx="8"/><text class="d-bold d-mid" x="309" y="59">price 549</text><text class="d-dim d-small d-mid" x="309" y="77">shop</text></g><g class="step-frame" data-caption="The shop system reports &quot;product:42&quot;. The CDN marks exactly this page as old."><rect class="f-blue" x="4" y="40" width="80" height="46" rx="8"/><text class="d-bold d-mid" x="44" y="68">visitor</text><path class="d-arrow" d="M86 63 H114"/><rect class="f-red" x="118" y="40" width="110" height="46" rx="8"/><text class="d-bold d-mid" x="173" y="59">invalid</text><text class="d-dim d-small d-mid" x="173" y="77">CDN</text><path class="d-arrow" d="M230 63 H258"/><rect class="f-yellow" x="262" y="40" width="94" height="46" rx="8"/><text class="d-bold d-mid" x="309" y="59">price 549</text><text class="d-dim d-small d-mid" x="309" y="77">shop</text></g><g class="step-frame is-last" data-caption="The page is built again. From now on, everybody gets 549."><rect class="f-blue" x="4" y="40" width="80" height="46" rx="8"/><text class="d-bold d-mid" x="44" y="68">visitor</text><path class="d-arrow" d="M86 63 H114"/><rect class="f-green" x="118" y="40" width="110" height="46" rx="8"/><text class="d-bold d-mid" x="173" y="59">page: 549</text><text class="d-dim d-small d-mid" x="173" y="77">CDN</text><path class="d-arrow" d="M230 63 H258"/><rect class="f-yellow" x="262" y="40" width="94" height="46" rx="8"/><text class="d-bold d-mid" x="309" y="59">price 549</text><text class="d-dim d-small d-mid" x="309" y="77">shop</text></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>The CDN has the page with 499. Visitors get it in about 50 ms.</li><li>Somebody changes the price in the shop system. The page is old for a moment.</li><li>The shop system reports &quot;product:42&quot;. The CDN marks exactly this page as old.</li><li>The page is built again. From now on, everybody gets 549.</li></ol>
+  <div class="stepper-controls"></div></div><p>If somebody changes a price, the shop system calls an address of the page server: &quot;product 42 has changed&quot;. Only this one page is built again. This is called invalidation by tag.</p><div class="think"><p><b>Stop and think.</b> Why not simply render every visit on the server?</p><details class="qa"><summary>Show the answer</summary><p>It would work, and every price would be fresh. But each visit then needs a database, and the first byte comes after perhaps 400 instead of 50 milliseconds. On a day with ten times more visitors, all of them hit the database. A cache makes the normal case fast and the busy day harmless.</p></details></div><h3>Step 3: The data model: product and variants</h3><div class="new-word"><p><b>Variant:</b> A shirt in three sizes and two colours has up to six variants. Each has its own SKU, its stock and perhaps its own price.</p></div><div class="new-word"><p><b>SKU:</b> The cart stores the SKU, never &quot;blue shirt, size M&quot; as a text.</p></div><div class="play" data-play="js" id="play-design-product-page-variants">
+  <h3>Try it: which choices are still possible?</h3><p>Choose <code>{ colour: &quot;red&quot; }</code>. Which size remains? Then add a red M with a stock of 0.</p>
+  <label for="play-design-product-page-variants-code">Your code</label>
+  <textarea id="play-design-product-page-variants-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="15">const variants = [
+  { sku: 'S1', colour: 'blue', size: 'S', stock: 4 },
+  { sku: 'S2', colour: 'blue', size: 'M', stock: 0 },
+  { sku: 'S3', colour: 'red',  size: 'S', stock: 2 }
+];
+function options(name, chosen) {
+  const others = Object.entries(chosen).filter(([key]) =&gt; key !== name);
+  return [...new Set(variants.map(v =&gt; v[name]))].map(value =&gt; {
+    const fits = variants.filter(v =&gt; v[name] === value &amp;&amp; others.every(([k, x]) =&gt; v[k] === x));
+    return { value, exists: fits.length &gt; 0, buyable: fits.some(v =&gt; v.stock &gt; 0) };
+  });
+}
+for (const o of options('size', { colour: 'blue' })) console.log(o.value, 'exists', o.exists, 'buyable', o.buyable);
+for (const o of options('colour', { colour: 'blue', size: 'M' })) console.log(o.value, 'exists', o.exists, 'buyable', o.buyable);</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-design-product-page-variants-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-design-product-page-variants-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><p>The chosen variant belongs into the URL: <code>/bag/42?colour=blue&amp;size=M</code>. Then a link shows the same choice, the back button works, and a reload loses nothing.</p><div class="think"><p><b>Stop and think.</b> With <code>?colour=blue</code>, the shared cache would keep a separate version for every combination. How do you avoid this?</p><details class="qa"><summary>Show the answer</summary><p>Serve the same HTML for all combinations, and let the cache ignore these parameters. The HTML contains all variants, and the browser chooses one from the URL. A <code>&lt;link rel=&quot;canonical&quot;&gt;</code> without parameters tells search engines that it is one and the same page.</p></details></div><h3>Step 4: Loading: what comes first</h3><div class="new-word"><p><b>Hydration:</b> Only a few parts need JavaScript: the gallery, the choice of a variant, the button. The description needs none.</p></div><ol class="steps"><li><b>In the HTML:</b> name, price, main picture, variants, button, description.</li><li><b>At once, with priority:</b> the main picture with <code>fetchpriority=&quot;high&quot;</code>, in the right size through <code>srcset</code>, and never <code>loading=&quot;lazy&quot;</code>.</li><li><b>After that:</b> stock and cart, each in one small request.</li><li><b>When they come near:</b> reviews, similar products.</li></ol><figure class="diagram" id="fig-design-product-page-time"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: What the person sees, and when"><svg class="dg dg-fit" viewBox="0 0 360 130" role="img" aria-labelledby="design-product-page-time-t design-product-page-time-d" preserveAspectRatio="xMidYMid meet">
+  <title id="design-product-page-time-t">What the person sees, and when</title><desc id="design-product-page-time-d">HTML at 0.3 s, picture at 1.4 s, stock at 1.7 s, button works at 1.9 s.</desc><path class="d-line" d="M10 60 H350"/><circle class="f-green" cx="40" cy="60" r="9"/><text class="d-text d-mid" x="40" y="38">HTML</text><text class="d-dim d-small d-mid" x="40" y="92">0.3 s</text><circle class="f-green" cx="150" cy="60" r="9"/><text class="d-text d-mid" x="150" y="38">picture</text><text class="d-dim d-small d-mid" x="150" y="92">1.4 s</text><circle class="f-red" cx="225" cy="60" r="9"/><text class="d-text d-mid" x="225" y="38">stock</text><text class="d-dim d-small d-mid" x="225" y="92">1.7 s</text><circle class="f-purple" cx="310" cy="60" r="9"/><text class="d-text d-mid" x="310" y="38">button</text><text class="d-dim d-small d-mid" x="310" y="92">1.9 s</text></svg></div>
+  <figcaption>Assumed values for a phone with a slow connection. The picture does not wait for any JavaScript.</figcaption></figure><div class="think"><p><b>Stop and think.</b> The stock comes later than the page. What does the button show until then?</p><details class="qa"><summary>Show the answer</summary><p>It is active from the beginning. Nearly all products are in stock, so waiting would slow down everybody because of a few. If the answer then says &quot;sold out&quot;, the button changes and the reason stands beside it. The place for this line is reserved from the start, so that nothing jumps.</p></details></div><h3>Step 5: Deep dive: add to cart</h3><div class="new-word"><p><b>Optimistic update:</b> The number on the cart grows at once. In the background, the request runs.</p></div><div class="play" data-play="js" id="play-design-product-page-cart">
+  <h3>Try it: the server has the last word</h3><p>Set the price in the shop to 499. What does the person see now?</p>
+  <label for="play-design-product-page-cart-code">Your code</label>
+  <textarea id="play-design-product-page-cart-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="18">const shop = { S1: { price: 549, stock: 1 } };
+const server = async ({ sku, count, seenPrice }) =&gt; {
+  await new Promise(r =&gt; setTimeout(r, 30));
+  const item = shop[sku];
+  if (item.stock &lt; count) return { ok: false, reason: 'only ' + item.stock + ' left' };
+  return { ok: true, price: item.price, priceChanged: item.price !== seenPrice };
+};
+let shown = 0;
+async function add(sku, count, seenPrice) {
+  shown += count;
+  console.log('at once:', shown);
+  const answer = await server({ sku, count, seenPrice });
+  if (!answer.ok) { shown -= count; console.log('taken back:', shown, answer.reason); }
+  else if (answer.priceChanged) console.log('the price is now', answer.price, 'instead of', seenPrice);
+  else console.log('confirmed');
+}
+(async () =&gt; { await add('S1', 1, 499); await add('S1', 2, 549); })();</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-design-product-page-cart-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-design-product-page-cart-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><p>The browser sends the SKU, the number and the price <b>that it has shown</b>. It never decides the price. The server compares, and the person is told about a difference before paying.</p><div class="think"><p><b>Stop and think.</b> Somebody clicks twice because nothing seems to happen. How do you prevent two bags?</p><details class="qa"><summary>Show the answer</summary><p>With an idempotency key: the browser creates a random id per click intention and sends it along. If the same id comes again, the server gives the first answer once more and adds nothing. A blocked button helps too, but not against a repeated request after a broken connection.</p></details></div><h3>Step 6: Quality</h3><div class="new-word"><p><b>Structured data:</b> A <code>Product</code> with name, picture, price, currency and availability as JSON-LD. Search engines can then show price and stars directly in the results. It must contain the same as the visible page.</p></div><ol class="steps"><li><b>Accessibility:</b> colours and sizes are radio buttons with visible names, not coloured <code>div</code>s. A sold-out size stays reachable and says so. Pictures have useful alt texts.</li><li><b>Layout:</b> width and height for all pictures, reserved space for stock and reviews.</li><li><b>Security:</b> reviews come from strangers. Show them as text, never as HTML.</li><li><b>Measuring:</b> LCP and INP of real visitors, plus the share of visits with &quot;Add to cart&quot;.</li><li><b>Tests:</b> the choice of variants as pure functions, one end-to-end test from page to cart.</li></ol><div class="think"><p><b>Stop and think.</b> The marketing team wants to add five external scripts. What do you say?</p><details class="qa"><summary>Show the answer</summary><p>I ask what each one is for, and load them after the page has become usable. I agree on a budget, for example 100 kilobytes and no task longer than 50 milliseconds, and I measure each script separately. A script that costs 300 milliseconds LCP should earn more than it costs in sales.</p></details></div></section><section id="s5"><h2><span class="num">5</span>Going deeper</h2><p>You can skip this part the first time. Come back when the steps above feel easy.</p>
+    <h3>Prices per country or customer</h3><p>If the price depends on the country, the country becomes part of the cache key: one version per country, not per person. If it depends on the single customer, take the price out of the static part and load it separately, with a reserved place. Search engines then see the normal price.</p><h3>A sale at midnight</h3><p>At 0:00 thousands of prices change at the same time, and thousands of pages become invalid. If all are rebuilt at once, the database is overloaded. Build the sale pages in advance with a start time in the data, or stagger the invalidation, and serve the old page in the meantime. The cart always calculates with the right price.</p><h3>Products that no longer exist</h3><p>If it comes back, show the page with &quot;sold out&quot; and similar products. If it is gone for ever, answer with status 404 or 410, or redirect with 301 to the successor. A page that says &quot;not found&quot; with status 200 stays in the search engine for months.</p><h3>Instant navigation from the list</h3><p>In the list, the browser already knows name, picture and price. When a link comes into view or is touched, load the page in advance. With the View Transitions API, the picture can move from the list to its place on the product page, which makes the change feel shorter.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>The page as a component tree with the decision for each part. This is what you would draw:</p><div class="codewalk"><div class="codebar"><span>Text</span><span class="what">product page</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="product page"><code>ProductPage                 static, per product, revalidated by tag &quot;product:42&quot;
+├─ Breadcrumb               static
+├─ Gallery                  static HTML, small script for swiping; first picture has priority
+├─ BuyBox                   static HTML with price and all variants
+│   ├─ VariantPicker        client; state in the URL
+│   ├─ StockLine            client; GET /stock/42, 5 s cache, reserved height
+│   └─ AddToCart            client; POST /cart/items, optimistic, idempotency key
+├─ Description              static, no script
+├─ Reviews                  loaded when near; first page of 10, cursor
+└─ JsonLd                   static, same values as visible</code></pre>
+  <div class="walk-note"><p><b>Server first:</b> without JavaScript, everybody can still read name, price and description.</p><p><b>Only three client parts:</b> picker, stock and button.</p><p><b>The tag</b> connects a change in the shop system with exactly one page.</p></div></div><p>And the two requests that matter:</p><div class="codewalk"><div class="codebar"><span>Text</span><span class="what">interfaces</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="interfaces"><code>GET /api/stock/42
+200  Cache-Control: public, max-age=5
+{ &quot;S1&quot;: 4, &quot;S2&quot;: 0, &quot;S3&quot;: 2 }
+
+POST /api/cart/items
+Idempotency-Key: 5f1c…
+{ &quot;sku&quot;: &quot;S1&quot;, &quot;count&quot;: 1, &quot;seenPrice&quot;: { &quot;amount&quot;: 54900, &quot;currency&quot;: &quot;INR&quot; } }
+
+200 { &quot;cart&quot;: { &quot;count&quot;: 3 }, &quot;priceChanged&quot;: false }
+409 { &quot;error&quot;: &quot;not_enough_stock&quot;, &quot;available&quot;: 1 }</code></pre>
+  <div class="walk-note"><p><b>54900</b> is the price in paise. Whole numbers avoid rounding mistakes such as <code>0.1 + 0.2</code>.</p><p><b>5 seconds of cache</b> for the stock mean that 1,000 visitors cause one question to the warehouse and not 1,000.</p><p><b>409</b> says &quot;your request is fine, but it conflicts with the present state&quot;.</p></div></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> The whole page is rendered in the browser.</p><p><span class="right">Right</span> Name, price and picture stand in the HTML from the server.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> One cache time for everything.</p><p><span class="right">Right</span> Each part by its age.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> The main picture is lazy-loaded.</p><p><span class="right">Right</span> It gets priority. Everything below is lazy.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> The browser sends the price that is to be paid.</p><p><span class="right">Right</span> It sends the price it has seen. The server decides.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> The chosen size only in state.</p><p><span class="right">Right</span> In the URL, so that links, reload and back button work.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 50 seconds at a calm pace. Use your own words, not these.</p><p>“I would split the page by how quickly each part goes stale. Name, description and price are the same for everyone, so I pre-render them, cache them at the CDN and revalidate by tag when the product changes.”</p><p>“Stock and cart are fetched on the client after the first paint, because they change by the second or belong to one person. Personal data never goes into a shared cache.”</p><p>“The LCP element is the product image, so it is in the HTML with high fetch priority and the right size. Only the variant picker, the stock line and the button hydrate.”</p><p>“Add to cart is optimistic with an idempotency key. The server owns price and stock, and if the price has changed, we say so before checkout.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>How would you handle 100 variants?</summary><p>I send a compact table of SKU, options, price and stock with the page. That is a few kilobytes. For thousands of combinations, such as a configurable laptop, I would ask the server for the possible options after each choice.</p></details><details class="qa"><summary>How do you know that the page is fast enough?</summary><p>Real user monitoring: the 75th percentile of LCP, INP and CLS, separated by device and country. In addition, a budget in the build pipeline that fails a pull request which adds too much JavaScript.</p></details><details class="qa"><summary>What does the page do if the stock service is down?</summary><p>It stays usable. The line says nothing about the stock, the button remains active, and the cart checks again. An optional service must never block the purchase.</p></details><details class="qa"><summary>Server Components or a classic page with hydration?</summary><p>Server Components fit well: most of the page never becomes interactive, so its code need not be sent. The three client parts are small islands. The idea also works without them, for example with Astro or plain templates.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If one is wrong, that is normal. Go back to that step and read it once more.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Which part ages fastest: description, price or stock?</summary><h4>Answer</h4><p>The stock.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Why is the first picture not lazy?</summary><h4>Answer</h4><p>It is the LCP element and should come as early as possible.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Where is the chosen variant stored?</summary><h4>Answer</h4><p>In the URL.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What does the cart store?</summary><h4>Answer</h4><p>The SKU and the number.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Which status fits &quot;not enough in stock&quot;?</summary><h4>Answer</h4><p>409, Conflict.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Why does the browser send the price it has seen?</summary><h4>Answer</h4><p>So that the server can notice a difference and tell the person.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>Design each part by its age.</li><li>Static for everybody, separate for personal things.</li><li>The picture first, everything else later.</li><li>Variants in the URL, SKU in the cart.</li><li>The server decides price and stock.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>29 December 2026</b>. If they have changed since, trust the pages:</p>
+    <ul><li><a href="https://web.dev/articles/lcp" target="_blank" rel="noopener noreferrer">web.dev: Largest Contentful Paint</a></li><li><a href="https://nextjs.org/docs/app/guides/incremental-static-regeneration" target="_blank" rel="noopener noreferrer">Next.js: Incremental Static Regeneration</a></li><li><a href="https://developers.google.com/search/docs/appearance/structured-data/product" target="_blank" rel="noopener noreferrer">Google Search Central: Product structured data</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/HTMLImageElement/fetchPriority" target="_blank" rel="noopener noreferrer">MDN: fetchpriority</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Related guides</b></p><ul><li><a href="../method/design-method.html">How do you run a frontend design interview?</a> <span class="tag Easy">Easy</span></li><li><a href="../react/lcp-38s-nextjs-pdp.html">Break down and fix a 3.8 s LCP on a Next.js App Router product page</a> <span class="tag Hard">Hard</span></li><li><a href="../react/optimistic-add-to-cart-server-actions.html">Optimistic add-to-cart with Server Actions: races, rollback and double submits</a> <span class="tag Hard">Hard</span></li><li><a href="../design/url-driven-search-filters.html">Design a search results page whose filters live in the URL</a> <span class="tag Medium">Medium</span></li><li><a href="../next/seo-metadata-assets.html">SEO, metadata and assets in Next.js: metadata API, images, fonts and scripts</a> <span class="tag Medium">Medium</span></li></ul>
+    <p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/system-design-interviews">System design interviews</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/design-product-page">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../method/design-collaborative-editor.html"><small>Previous</small>Design a real-time collaborative editor: OT vs CRDT, presence and undo</a><a class="next" href="../method/design-payment-dashboard.html"><small>Next</small>Design a payments dashboard: millions of rows, money and roles</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>design-product-page</code>. Works offline.</p></footer></article></div></main>
+<script>
+(function(){
+  var fold=document.querySelector('.toc-fold');
+  if(fold&&matchMedia('(max-width: 64em)').matches){
+    fold.open=false;
+    fold.addEventListener('click',function(e){if(e.target.closest('a'))setTimeout(function(){fold.open=false;});});
+  }
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  // Schema 1 step-through diagrams (learn.js): Previous, Next and Restart.
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.stepper button[data-step]');
+    if(!b)return;
+    var fig=b.closest('.stepper'),frames=[].slice.call(fig.querySelectorAll('.frame'));
+    var by=Number(b.dataset.step),now=frames.findIndex(function(f){return !f.hidden;});
+    var next=by?Math.min(Math.max(0,now+by),frames.length-1):0;
+    frames.forEach(function(f,i){f.hidden=i!==next;});
+    var c=fig.querySelectorAll('[data-step]');
+    c[0].disabled=c[2].disabled=next===0;c[1].disabled=next===frames.length-1;
+    fig.querySelector('[aria-live]').textContent=frames[next].querySelector('p').textContent;
+    if(b.disabled)(by>0?c[0]:c[1]).focus();
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+// Browser runtime for schema-3 lessons, on top of guide-runtime.js. It is inlined only into their pages.
+(function () {
+  // Runs inside the frame, before the reader's code: prints console.log and errors on the page.
+  function hook() {
+    var out;
+    function show(v, deep, seen) {
+      seen = seen || [];
+      if (typeof v === 'string') return deep ? "'" + v + "'" : v;
+      if (typeof v === 'bigint') return v + 'n';
+      if (typeof v === 'function') return (/^class\b/.test(String(v)) ? '[class ' : '[function ') + (v.name || 'without a name') + ']';
+      if (Object.is(v, -0)) return '-0';
+      if (v === null || typeof v !== 'object') return String(v);
+      if (v instanceof Error) return v.name + ': ' + v.message;
+      if (v instanceof Promise) return 'Promise {}';
+      if (v instanceof Date) return v.toISOString();
+      if (v instanceof RegExp) return String(v);
+      if (v.nodeType) return v.outerHTML || String(v.textContent);
+      if (seen.indexOf(v) >= 0) return '[circular]';
+      seen = seen.concat([v]);
+      var inner = function (x) { return show(x, true, seen); }, name = v.constructor && v.constructor.name;
+      if (Array.isArray(v)) return '[' + v.map(inner).join(', ') + ']';
+      if (v instanceof Map) return 'Map {' + Array.from(v, function (e) { return inner(e[0]) + ' => ' + inner(e[1]); }).join(', ') + '}';
+      if (v instanceof Set) return 'Set {' + Array.from(v, inner).join(', ') + '}';
+      var body = Object.keys(v).map(function (k) { return k + ': ' + inner(v[k]); }).join(', ');
+      return (name && name !== 'Object' ? name + ' ' : '') + (body ? '{ ' + body + ' }' : '{}');
+    }
+    function print(text, bad) {
+      if (!out) { out = document.createElement('pre'); out.style.cssText = 'font:14px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0'; }
+      if (!out.parentNode) (document.body || document.documentElement).appendChild(out);
+      var line = document.createElement('div');
+      line.textContent = text; if (bad) line.style.color = '#b91c1c';
+      out.appendChild(line);
+    }
+    ['log', 'info', 'warn', 'error'].forEach(function (k) {
+      console[k] = function () { print(Array.prototype.map.call(arguments, function (v) { return show(v); }).join(' '), k === 'error'); };
+    });
+    addEventListener('error', function (e) { print(e.message, true); });
+    addEventListener('unhandledrejection', function (e) { print('Uncaught (in promise) ' + show(e.reason), true); });
+  }
+
+  // A small editor for lessons: change the code, see the result.
+  function play(root) {
+    if (root.classList.contains('is-ready')) return;
+    var code = root.querySelector('textarea'), frame = root.querySelector('iframe'), bar = root.querySelector('.play-buttons');
+    var first = code.value, solution = root.getAttribute('data-solution'), kind = root.getAttribute('data-play'), timer;
+    var base = '<base target="_blank"><style>@layer base{body{font:16px/1.5 system-ui,sans-serif;margin:12px;color:#111;background:#fff}}</style>';
+    var start = '<script>(' + hook + ')()<\/script>';
+    function page() {
+      if (kind === 'js') return '<!doctype html>' + base + '<body>' + start + '<script>' + code.value.replace(/<\/script/gi, '<\\/script') + '<\/script>';
+      // Without a doctype the browser would switch to its old layout rules.
+      return (/^\s*<!doctype/i.test(code.value) ? '' : '<!doctype html>') + (kind === 'run' ? start : '') + code.value + base;
+    }
+    function run() { frame.setAttribute('srcdoc', page()); }
+    function wait() { frame.setAttribute('srcdoc', base + '<p style="color:#555">Press Run.</p>'); }
+    function use(text) { code.value = text; if (kind === 'live') run(); else wait(); code.focus(); }
+    if (kind === 'live') code.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
+    Guide.put(bar, kind !== 'live' && Guide.el('button', { type: 'button', class: 'play-run', onclick: run }, 'Run'),
+      Guide.el('button', { type: 'button', onclick: function () { use(first); } }, 'Start again'),
+      solution && Guide.el('button', { type: 'button', onclick: function () { use(solution); } }, 'Show one solution'));
+    root.classList.add('is-ready');
+    if (kind === 'live') run(); else wait();
+  }
+  Guide.initPlays = function (scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-play]')).forEach(play);
+  };
+})();
+Guide.initSteppers(document);
+Guide.initPlays(document);
+
+</script>
+</body>
+</html>

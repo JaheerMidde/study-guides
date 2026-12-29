@@ -162,7 +162,7 @@
     ],
     say: [
       'Context gives a value to all components below without passing it through every level. It is good for things that many need and that change rarely, such as language, theme or the current user. It does not store anything itself.',
-      'When the value changes, compared with Object.is, every reader renders, also if it uses only one part of it. memo does not help, because it compares only props.',
+      'When the value changes, compared with Object.is, every consumer re-renders, even if it uses only one part of it. memo does not help, because it compares only props.',
       'Against too many renders I keep the value stable with useMemo, separate it into several contexts, or use a store with selectors if it changes often.'
     ],
     follow: [

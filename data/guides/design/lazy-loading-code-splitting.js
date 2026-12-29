@@ -19,7 +19,7 @@
     ask: ['What do **code splitting** and **lazy loading** mean, and why do they make a page faster?', 'What would you load **later**, and what must come **at once**?', 'What do you show while a part is loading, and when it **never arrives**?', 'How do you **measure** that it was worth it?'],
     plain: 'Your app has 40 pages. Somebody opens only the first one. Why should the browser load the code of all 40?',
     start: {
-      know: 'You know `import`, and that a tool such as Vite makes the finished files.',
+      know: 'You know `import`, and that a tool such as Vite makes the finished files. You have split React routes. New here is everything else that can wait: pictures, parts of a page, libraries.',
       need: 'JavaScript is expensive **three times**: it must be loaded, read and run. A picture of the same size only has to be loaded and shown. So the most gain is in the JavaScript.'
     },
     words: [
@@ -129,7 +129,7 @@
     say: [
       'Code splitting cuts the bundle into pieces, lazy loading fetches a piece only when it is needed. So the first visit loads less JavaScript, which must also be read and run.',
       'I split first by page, then at large parts behind a click, such as an editor. What is visible at once stays in the main file, and the largest picture is never loaded lazily.',
-      'I plan the waiting time with Suspense and load in advance when the mouse is over the button. For failures there is an error boundary. And I measure before and after.'
+      'I plan the waiting time with Suspense and prefetch the chunk on hover. For failures there is an error boundary. And I measure before and after.'
     ],
     follow: [
       ['Is it still necessary with HTTP/2?', 'Yes. Many files are cheaper there, but unused code must still be loaded, read and run.'],

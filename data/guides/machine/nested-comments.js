@@ -135,7 +135,7 @@
       { wrong: 'Deleting everything below as well.', right: 'A placeholder, as long as there are replies.' }
     ],
     say: [
-      'I store the comments flat: a map from id to comment, and for each parent the list of its replies. A change touches one entry, no matter how deep.',
+      'I normalise the data: a map from id to comment, and for each parent the list of its replies. A change touches one entry, no matter how deep.',
       'For drawing, `Comment` calls itself. It is at the top level of the file, otherwise React would create everything anew and half-written texts would be lost. Drafts live in the form.',
       'A new reply appears at once with an id of our own, which stays the key. If sending fails, the text stays, with "Try again".',
       'If a comment with replies is deleted, a placeholder remains, and it goes with its last reply. After each action I put the focus somewhere sensible.'

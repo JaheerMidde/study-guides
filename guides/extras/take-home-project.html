@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>The take-home project: plan it, build it, defend it · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/take-home-project">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><details class="toc-fold" open><summary>On this page</summary>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></details></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/extras">Coding Extras</a></li><li aria-current="page">take-home-project</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip">Guide 234 of 360</span><span class="tag chip id-chip">take-home-project</span><span class="tag chip">About 13 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/interview-rounds">interview rounds</a><a class="tag chip concept-chip" href="../../index.html#/tag/project-structure">project structure</a><a class="tag chip concept-chip" href="../../index.html#/tag/testing">testing</a><a class="tag chip concept-chip" href="../../index.html#/tag/communication">communication</a></p>
+  <h1>The take-home project: plan it, build it, defend it</h1>
+  <p class="lede">After this guide you can finish a take-home task in a limited time, so that somebody who reads it for fifteen minutes wants to talk to you.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What do reviewers look at <b>first</b>?</li><li>How do you decide what to <b>leave out</b>?</li><li>Which <b>tests</b> are worth it in four hours?</li><li>What are you asked in the <b>conversation</b> afterwards?</li></ol></div>
+    <h3>What you should build</h3><ul><li>Everything the task names works</li><li>It starts with two commands on another computer</li><li>Loading, empty and error states, keyboard, a few tests</li><li>A README with decisions, limits and next steps</li></ul><p>In an interview you have about 4 hours for this. When you do it for the first time, take as long as you like.</p><div class="card practice"><h3>Practise against the clock</h3>
+  <p>Read the list above, start the clock, and build it in an empty project or an online editor. Talk while you work, as you would with an interviewer. Read the steps of this guide afterwards.</p>
+  <p class="static-note"><a href="../../index.html#/guide/take-home-project">Open the interactive view</a> for the timer and the score sheet.</p>
+  <p><b>Stuck for more than five minutes?</b> Open one hint, and go on alone.</p>
+  <details class="qa"><summary>Hint 1 of 3</summary><p>Copy each sentence of the task into a list. Mark what is demanded, what is a wish, and what is unclear.</p></details><details class="qa"><summary>Hint 2 of 3</summary><p>Build one narrow path through everything first: load, show, change, save. Then make it wider.</p></details><details class="qa"><summary>Hint 3 of 3</summary><p>Keep the last hour for errors, tests and the README. Reviewers read this first.</p></details></div>
+    <p>In everyday words: <em>“You get a task by email: &quot;Build a small app that lists products, with search and favourites. Please do not spend more than four hours.&quot; There is nobody you can ask while you work, and no clock on the wall. What makes a good submission?”</em></p>
+    <div class="callout callout-tip"><h4>Before you start</h4><p>You know how to build a small app with React or Next.js, and how to test a component.</p><p>Take the time limit seriously. The question behind the task is: &quot;How does this person work when nobody is watching?&quot; A small thing that is finished answers it better than a large one that is half done.</p><p>It helps to read <a href="../machine/job-board.html">Build a job board: load ids first, then the details in pages</a> and <a href="../testing/rtl-jest-vitest-behaviour.html">React Testing Library and Jest or Vitest: test behaviour the way a user sees it</a> and <a href="../web/git-basics.html">Git and GitHub: commits, branches, merges and pull requests</a> and <a href="../extras/ai-assisted-coding-round.html">The coding round with an AI assistant</a> first.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Just read them once. You do not have to remember them, because each one comes back in the steps below.</p>
+    <dl class="words glossary"><div><dt>Scope</dt><dd>What belongs to the task and what does not.</dd></div><div><dt>Vertical slice</dt><dd>A narrow path through all layers that already works: data, state, page.</dd></div><div><dt>README</dt><dd>The text file that people open first in a project.</dd></div><div><dt>Trade-off</dt><dd>A decision in which you gain one thing and give up another.</dd></div><div><dt>Smoke test</dt><dd>A short test of the most important path: does it start, and does the main thing work?</dd></div><div><dt>Boilerplate</dt><dd>Code that a tool generates, and that says nothing about you.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><figure class="diagram" id="fig-take-home-project-time"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Four hours"><svg class="dg dg-fit" viewBox="0 0 360 130" role="img" aria-labelledby="take-home-project-time-t take-home-project-time-d" preserveAspectRatio="xMidYMid meet">
+  <title id="take-home-project-time-t">Four hours</title><desc id="take-home-project-time-d">Half an hour plan, one hour slice, one and a half hours features and states, one hour tests and README.</desc><rect class="f-yellow" x="4" y="30" width="46" height="56" rx="8"/><text class="d-bold d-mid" x="27" y="63">plan</text><rect class="f-green" x="54" y="30" width="84" height="56" rx="8"/><text class="d-bold d-mid" x="96" y="63">slice</text><rect class="f-blue" x="142" y="30" width="126" height="56" rx="8"/><text class="d-bold d-mid" x="205" y="54">features</text><text class="d-dim d-small d-mid" x="205" y="72">and edges</text><rect class="f-purple" x="272" y="30" width="84" height="56" rx="8"/><text class="d-bold d-mid" x="314" y="54">tests</text><text class="d-dim d-small d-mid" x="314" y="72">README</text><text class="d-dim d-small d-mid" x="14" y="110">0</text><text class="d-dim d-small d-mid" x="52" y="110">0:30</text><text class="d-dim d-small d-mid" x="140" y="110">1:30</text><text class="d-dim d-small d-mid" x="270" y="110">3:00</text><text class="d-dim d-small d-mid" x="340" y="110">4:00</text></svg></div>
+  <figcaption>The last hour is fixed. If something takes longer, leave out a wish and not the README.</figcaption></figure><h4>What is read, and in which order</h4><div class="scroll" tabindex="0" role="region" aria-label="What is read, and in which order"><table>
+  <thead><tr><th scope="col">Minute</th><th scope="col">The reviewer</th><th scope="col">So you need</th></tr></thead>
+  <tbody><tr><th scope="row">1</th><td>opens the README</td><td>how to start it, what it can do</td></tr><tr><th scope="row">2 to 3</th><td>starts it</td><td>two commands, no error, no key that is missing</td></tr><tr><th scope="row">4 to 7</th><td>clicks, types nonsense, switches off the network</td><td>empty, loading and error states</td></tr><tr><th scope="row">8 to 13</th><td>opens three or four files</td><td>clear names, small components, logic apart</td></tr><tr><th scope="row">14 to 15</th><td>looks at tests and commits</td><td>a few good tests, understandable steps</td></tr></tbody></table></div>
+  </section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><h3>Step 1: Read the task like a contract</h3><div class="new-word"><p><b>Scope:</b> Divide every sentence into: must, may, unclear.</p></div><div class="play" data-play="js" id="play-take-home-project-scope">
+  <h3>Try it: a list of requirements</h3><p>Add &quot;Nice to have: dark mode&quot; as a wish. How many must be finished before you begin with it?</p>
+  <label for="play-take-home-project-scope-code">Your code</label>
+  <textarea id="play-take-home-project-scope-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="12">const list = [
+  { text: 'shows products from the API', kind: 'must', done: true },
+  { text: 'search by name', kind: 'must', done: true },
+  { text: 'favourites survive a reload', kind: 'must', done: false },
+  { text: 'sorting', kind: 'may', done: false },
+  { text: 'search on the server or in the browser?', kind: 'unclear', done: false }
+];
+const open = kind =&gt; list.filter(x =&gt; x.kind === kind &amp;&amp; !x.done).map(x =&gt; x.text);
+console.log('finish first:', open('must'));
+console.log('decide and write down:', open('unclear'));
+console.log(open('must').length ? 'no extras yet' : 'now the wishes');</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-take-home-project-scope-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-take-home-project-scope-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Something is unclear. Do you ask, or decide?</p><details class="qa"><summary>Show the answer</summary><p>If it changes the whole solution, ask once, with all questions in one short mail. Otherwise decide, and write the decision into the README: &quot;I search in the browser, because there are only 100 products. With 10,000, I would search on the server.&quot; This shows more than a question.</p></details></div><h3>Step 2: A narrow path first</h3><div class="new-word"><p><b>Vertical slice:</b> After the first hour: products are loaded, one can be marked as a favourite, and this survives a reload. It is ugly, but complete.</p></div><div class="svg-stepper" data-stepper id="stepper-take-home-project-slice">
+  <div class="stepper-head"><b>Always something that works</b> <span class="stepper-count">3 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: Always something that works"><svg class="dg dg-fit" viewBox="0 0 360 160" role="img" aria-labelledby="take-home-project-slice-t take-home-project-slice-d" preserveAspectRatio="xMidYMid meet">
+  <title id="take-home-project-slice-t">Always something that works</title><desc id="take-home-project-slice-d">First a narrow slice through data, state and page, then more slices beside it.</desc><g class="step-frame" data-caption="After the first hour: products are loaded and shown. All three layers exist, and it works."><text class="d-dim d-small" x="6" y="38">page</text><rect class="f-green" x="56" y="12" width="92" height="40" rx="8"/><text class="d-bold d-mid" x="102" y="37">load</text><rect class="f-grey d-dash" x="156" y="12" width="92" height="40" rx="8"/><text class="d-bold d-mid" x="202" y="37"></text><rect class="f-grey d-dash" x="256" y="12" width="92" height="40" rx="8"/><text class="d-bold d-mid" x="302" y="37"></text><text class="d-dim d-small" x="6" y="86">state</text><rect class="f-green" x="56" y="60" width="92" height="40" rx="8"/><text class="d-bold d-mid" x="102" y="85">load</text><rect class="f-grey d-dash" x="156" y="60" width="92" height="40" rx="8"/><text class="d-bold d-mid" x="202" y="85"></text><rect class="f-grey d-dash" x="256" y="60" width="92" height="40" rx="8"/><text class="d-bold d-mid" x="302" y="85"></text><text class="d-dim d-small" x="6" y="134">data</text><rect class="f-green" x="56" y="108" width="92" height="40" rx="8"/><text class="d-bold d-mid" x="102" y="133">load</text><rect class="f-grey d-dash" x="156" y="108" width="92" height="40" rx="8"/><text class="d-bold d-mid" x="202" y="133"></text><rect class="f-grey d-dash" x="256" y="108" width="92" height="40" rx="8"/><text class="d-bold d-mid" x="302" y="133"></text></g><g class="step-frame" data-caption="The second slice: the search. The app works again."><text class="d-dim d-small" x="6" y="38">page</text><rect class="f-green" x="56" y="12" width="92" height="40" rx="8"/><text class="d-bold d-mid" x="102" y="37">load</text><rect class="f-green" x="156" y="12" width="92" height="40" rx="8"/><text class="d-bold d-mid" x="202" y="37">search</text><rect class="f-grey d-dash" x="256" y="12" width="92" height="40" rx="8"/><text class="d-bold d-mid" x="302" y="37"></text><text class="d-dim d-small" x="6" y="86">state</text><rect class="f-green" x="56" y="60" width="92" height="40" rx="8"/><text class="d-bold d-mid" x="102" y="85">load</text><rect class="f-green" x="156" y="60" width="92" height="40" rx="8"/><text class="d-bold d-mid" x="202" y="85">search</text><rect class="f-grey d-dash" x="256" y="60" width="92" height="40" rx="8"/><text class="d-bold d-mid" x="302" y="85"></text><text class="d-dim d-small" x="6" y="134">data</text><rect class="f-green" x="56" y="108" width="92" height="40" rx="8"/><text class="d-bold d-mid" x="102" y="133">load</text><rect class="f-green" x="156" y="108" width="92" height="40" rx="8"/><text class="d-bold d-mid" x="202" y="133">search</text><rect class="f-grey d-dash" x="256" y="108" width="92" height="40" rx="8"/><text class="d-bold d-mid" x="302" y="133"></text></g><g class="step-frame is-last" data-caption="The third one: favourites that survive a reload. If the time were over now, you could send it."><text class="d-dim d-small" x="6" y="38">page</text><rect class="f-green" x="56" y="12" width="92" height="40" rx="8"/><text class="d-bold d-mid" x="102" y="37">load</text><rect class="f-green" x="156" y="12" width="92" height="40" rx="8"/><text class="d-bold d-mid" x="202" y="37">search</text><rect class="f-green" x="256" y="12" width="92" height="40" rx="8"/><text class="d-bold d-mid" x="302" y="37">favourites</text><text class="d-dim d-small" x="6" y="86">state</text><rect class="f-green" x="56" y="60" width="92" height="40" rx="8"/><text class="d-bold d-mid" x="102" y="85">load</text><rect class="f-green" x="156" y="60" width="92" height="40" rx="8"/><text class="d-bold d-mid" x="202" y="85">search</text><rect class="f-green" x="256" y="60" width="92" height="40" rx="8"/><text class="d-bold d-mid" x="302" y="85">favourites</text><text class="d-dim d-small" x="6" y="134">data</text><rect class="f-green" x="56" y="108" width="92" height="40" rx="8"/><text class="d-bold d-mid" x="102" y="133">load</text><rect class="f-green" x="156" y="108" width="92" height="40" rx="8"/><text class="d-bold d-mid" x="202" y="133">search</text><rect class="f-green" x="256" y="108" width="92" height="40" rx="8"/><text class="d-bold d-mid" x="302" y="133">favourites</text></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>After the first hour: products are loaded and shown. All three layers exist, and it works.</li><li>The second slice: the search. The app works again.</li><li>The third one: favourites that survive a reload. If the time were over now, you could send it.</li></ol>
+  <div class="stepper-controls"></div></div><div class="new-word"><p><b>Boilerplate:</b> Use a generator such as Vite or <code>create-next-app</code>, and delete everything you do not need: the logo, the sample page, unused packages.</p></div><div class="think"><p><b>Stop and think.</b> What is the danger if you build layer by layer: first all types, then all components, then the data?</p><details class="qa"><summary>Show the answer</summary><p>You notice only at the end that something does not fit together. If the time is over, you have perfect types and nothing to click. With a slice, you can stop at any moment and still hand in something that works.</p></details></div><h3>Step 3: Structure that can be read quickly</h3><div class="lines-box"><p class="lines-title">Enough for a small app</p><dl class="by-line"><div><dt><code>src/api.js</code></dt><dd>All requests, with checks of the answer. The only file that knows addresses.</dd></div><div><dt><code>src/favourites.js</code></dt><dd>Pure functions and the storage. No React in it, so it is easy to test.</dd></div><div><dt><code>src/useProducts.js</code></dt><dd>A hook: data, loading, error.</dd></div><div><dt><code>src/ProductList.jsx</code></dt><dd>The page part. Gets data, shows them.</dd></div><div><dt><code>src/ProductList.test.jsx</code></dt><dd>The test beside the file that it tests.</dd></div></dl></div><p>More folders are not better. A reviewer should guess correctly where something is.</p><div class="think"><p><b>Stop and think.</b> Should you use Redux, a design system or a monorepo to show what you can do?</p><details class="qa"><summary>Show the answer</summary><p>No. Tools without a reason count against you, because people see how you would decide in the team. Choose the simplest thing that is enough, and write in the README from which point on you would take something larger.</p></details></div><h3>Step 4: The edges</h3><p>Every submission shows the good case. The difference lies here:</p><ol class="steps"><li><b>Empty:</b> no result for the search, no favourites yet.</li><li><b>Loading:</b> something with the size of the content, so that nothing jumps.</li><li><b>Error:</b> a message and a way to try again.</li><li><b>Keyboard:</b> all functions can be reached, and the focus is visible.</li><li><b>Narrow window:</b> 360 pixels wide, nothing sticks out.</li><li><b>Broken storage:</b> a private window or strange data in <code>localStorage</code> do not crash the app.</li></ol><div class="play" data-play="js" id="play-take-home-project-store">
+  <h3>Try it: storage that cannot crash</h3><p>Give <code>load</code> the text <code>{&quot;a&quot;:1}</code>. What should come out, and what does come out?</p>
+  <label for="play-take-home-project-store-code">Your code</label>
+  <textarea id="play-take-home-project-store-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="12">function load(text) {
+  try {
+    const data = JSON.parse(text);
+    return Array.isArray(data) ? data.filter(x =&gt; typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+console.log(load('[&quot;a&quot;,&quot;b&quot;]'));
+console.log(load('[&quot;a&quot;,5,null]'));
+console.log(load('not json'), load(null));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-take-home-project-store-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-take-home-project-store-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Why does <code>load(null)</code> work without a special case?</p><details class="qa"><summary>Show the answer</summary><p><code>localStorage.getItem</code> gives <code>null</code> if nothing was stored. <code>JSON.parse(null)</code> turns it into the text &quot;null&quot; and returns <code>null</code>. This is not an array, so the function returns an empty list. Write a test for it, because nobody sees this at first glance.</p></details></div><h3>Step 5: A few good tests</h3><div class="new-word"><p><b>Smoke test:</b> One test that uses the app like a person: products appear, search, mark one, it is in the favourites.</p></div><ol class="steps"><li>One test for the main path.</li><li>One for the error: the request fails, the message appears, &quot;Try again&quot; works.</li><li>Some small ones for pure functions with edge cases.</li></ol><p>That is enough for four hours. Test what a person notices, and not the inside: no test should break because you rename a state.</p><div class="think"><p><b>Stop and think.</b> You have no time for tests. What do you do?</p><details class="qa"><summary>Show the answer</summary><p>Write one for the main path anyway: ten lines. Then list in the README which ones you would add next. No test at all is a frequent reason for rejection, while missing completeness is not.</p></details></div><h3>Step 6: README and commits</h3><div class="new-word"><p><b>README:</b> One screen: start it, what it does, decisions, what is missing, time used.</p></div><div class="new-word"><p><b>Trade-off:</b> &quot;I keep the favourites in <code>localStorage</code>. It is simple and works without an account. The price: they exist only in this browser.&quot;</p></div><p>Commit in steps that make sense: &quot;Load and show products&quot;, &quot;Add search&quot;, &quot;Handle errors&quot;. One single commit &quot;done&quot; hides how you work.</p><div class="think"><p><b>Stop and think.</b> You used code from an AI assistant or from another project. Do you say so?</p><details class="qa"><summary>Show the answer</summary><p>Yes, in one sentence. If the task does not mention AI, ask before you begin. In the conversation, you must be able to explain and change every line. Whoever hides it is usually found out there.</p></details></div></section><section id="s5"><h2><span class="num">5</span>Going deeper</h2><p>You can skip this part the first time. Come back when the steps above feel easy.</p>
+    <h3>The conversation afterwards</h3><p>Expect three kinds of questions. &quot;Why did you do it like this?&quot; Name the alternative and the reason. &quot;What if there were 100,000 products?&quot; Go through the layers: server, transfer, list, state. &quot;Please add X now.&quot; They want to see whether you find your way in your own code. Read it again on the evening before.</p><h3>When a task is too much</h3><p>Four hours are usual, a weekend is not. If the task is much larger, you may say so politely, suggest a smaller part, or ask for another form of interview. If it looks like a real feature of the company, ask how the result will be used.</p><h3>Put it online?</h3><p>A running version helps the reviewer, if it costs you ten minutes and the company has not forbidden it. Do not publish the text of the task, and no keys. Many companies ask you to keep the repository private.</p><h3>Accessibility as a sign</h3><p>Many submissions fail at simple things: a heart without a name, a search field without a label. Run Lighthouse or axe once at the end. It takes two minutes. If you mention in the README that you tested with the keyboard, the reviewer will try it.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>A README that answers all questions of the reviewer. Copy the structure, not the words:</p><div class="codewalk"><div class="codebar"><span>Text</span><span class="what">README.md</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="README.md"><code># Product list
+
+npm install
+npm run dev        (Node 22 or newer)
+npm test
+
+## What it does
+Lists products, searches by name, keeps favourites after a reload.
+
+## Decisions
+- Search runs in the browser: there are 100 products. From about 2,000 I would ask the server.
+- Favourites are in localStorage: no account needed, but only in this browser.
+- No state library: two hooks are enough here.
+
+## Tests
+Main path, failed request, and the storage functions with broken data.
+
+## Not done
+- Sorting (a wish in the task). I would add it to the URL together with the search.
+- Pictures are not optimised.
+
+## Time
+About 4 hours: 1 plan and slice, 2 features and states, 1 tests and README.</code></pre>
+  <div class="walk-note"><p><b>The commands come first.</b> Try them in a new folder before you send it.</p><p><b>Each decision has a reason and a limit.</b> These are the questions of the next conversation.</p><p><b>&quot;Not done&quot;</b> shows that you noticed it. Otherwise the reviewer believes that you forgot it.</p></div></div><ul><li>Before sending: clone it into an empty folder, and start it as described.</li><li>Search for <code>console.log</code>, <code>TODO</code> and unused files.</li><li>Is there a key or a password in the code or in the history?</li><li>Use it once with the keyboard only, and once without a network.</li></ul></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Ten features, and none of them finished.</p><p><span class="right">Right</span> Everything demanded, complete and tidy. Then stop.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Secretly using twenty hours.</p><p><span class="right">Right</span> Keep to the limit, and say what you would do next.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> A generated README with the text of the tool.</p><p><span class="right">Right</span> One screen in your own words.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Only the good case.</p><p><span class="right">Right</span> Empty, loading, error, keyboard, narrow window.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Forgetting your own code before the conversation.</p><p><span class="right">Right</span> Read it again, and think of three improvements.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 40 seconds at a calm pace. Use your own words, not these.</p><p>“I started by splitting the brief into must-haves, nice-to-haves and open questions, and I wrote my assumptions into the README.”</p><p>“Then I built a vertical slice, so there was always something that worked, and extended it. The last hour was reserved for error states, tests and documentation.”</p><p>“I kept the stack small on purpose. For this size, two hooks are enough. I would add server-side search and a query library once the data grows.”</p><p>“With more time, I would first do the sorting in the URL, then image optimisation, and an end-to-end test for the main path.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>What would you change for 100,000 products?</summary><p>The server searches, sorts and returns pages with a cursor. The search goes into the URL and is debounced. The list renders only visible rows. The favourites are stored as ids on the server.</p></details><details class="qa"><summary>Which part are you not happy with?</summary><p>Name something real, with the reason and the repair. &quot;The hook does loading and caching. I would separate them.&quot; &quot;Everything is fine&quot; sounds as if you had not looked again.</p></details><details class="qa"><summary>Why did you not use TypeScript?</summary><p>If the job uses it, take it. If you left it out, say honestly why, for example the time, and show with comments or JSDoc that you think in types.</p></details><details class="qa"><summary>How would you bring this into production?</summary><p>A pipeline that runs lint, types and tests, a preview for each pull request, error reporting, and a small measurement of loading time. Then release in steps.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If one is wrong, that is normal. Go back to that step and read it once more.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What does a reviewer open first?</summary><h4>Answer</h4><p>The README.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What do you do with an unclear requirement?</summary><h4>Answer</h4><p>Decide, and write the reason down. Ask only if it changes everything.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What is a vertical slice?</summary><h4>Answer</h4><p>A narrow path through all layers that already works.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which test do you write if there is time for only one?</summary><h4>Answer</h4><p>The one for the main path.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What do you do directly before sending?</summary><h4>Answer</h4><p>Clone it into an empty folder and start it as the README says.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>Must, may, unclear.</li><li>One narrow path first.</li><li>The edges make the difference.</li><li>A few tests, as a person would use it.</li><li>README: start, decisions, limits.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>29 December 2026</b>. If they have changed since, trust the pages:</p>
+    <ul><li><a href="https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes" target="_blank" rel="noopener noreferrer">GitHub Docs: About the repository README file</a></li><li><a href="https://testing-library.com/docs/guiding-principles" target="_blank" rel="noopener noreferrer">Testing Library: Guiding principles</a></li><li><a href="https://vite.dev/guide/" target="_blank" rel="noopener noreferrer">Vite: Getting started</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Related guides</b></p><ul><li><a href="../testing/rtl-jest-vitest-behaviour.html">React Testing Library and Jest or Vitest: test behaviour the way a user sees it</a> <span class="tag Medium">Medium</span></li><li><a href="../machine/job-board.html">Build a job board: load ids first, then the details in pages</a> <span class="tag Medium">Medium</span></li><li><a href="../extras/ai-assisted-coding-round.html">The coding round with an AI assistant</a> <span class="tag Medium">Medium</span></li><li><a href="../extras/debugging-unknown-code-round.html">The debugging round: find mistakes in code you have never seen</a> <span class="tag Medium">Medium</span></li><li><a href="../testing/frontend-testing-strategy.html">A testing strategy for a frontend: pyramid, trophy and what to test where</a> <span class="tag Medium">Medium</span></li></ul>
+    <p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/newer-interview-rounds">Newer interview rounds</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/take-home-project">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../extras/ai-assisted-coding-round.html"><small>Previous</small>The coding round with an AI assistant</a><a class="next" href="../method/design-method.html"><small>Next</small>How do you run a frontend design interview?</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>take-home-project</code>. Works offline.</p></footer></article></div></main>
+<script>
+(function(){
+  var fold=document.querySelector('.toc-fold');
+  if(fold&&matchMedia('(max-width: 64em)').matches){
+    fold.open=false;
+    fold.addEventListener('click',function(e){if(e.target.closest('a'))setTimeout(function(){fold.open=false;});});
+  }
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  // Schema 1 step-through diagrams (learn.js): Previous, Next and Restart.
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.stepper button[data-step]');
+    if(!b)return;
+    var fig=b.closest('.stepper'),frames=[].slice.call(fig.querySelectorAll('.frame'));
+    var by=Number(b.dataset.step),now=frames.findIndex(function(f){return !f.hidden;});
+    var next=by?Math.min(Math.max(0,now+by),frames.length-1):0;
+    frames.forEach(function(f,i){f.hidden=i!==next;});
+    var c=fig.querySelectorAll('[data-step]');
+    c[0].disabled=c[2].disabled=next===0;c[1].disabled=next===frames.length-1;
+    fig.querySelector('[aria-live]').textContent=frames[next].querySelector('p').textContent;
+    if(b.disabled)(by>0?c[0]:c[1]).focus();
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+// Browser runtime for schema-3 lessons, on top of guide-runtime.js. It is inlined only into their pages.
+(function () {
+  // Runs inside the frame, before the reader's code: prints console.log and errors on the page.
+  function hook() {
+    var out;
+    function show(v, deep, seen) {
+      seen = seen || [];
+      if (typeof v === 'string') return deep ? "'" + v + "'" : v;
+      if (typeof v === 'bigint') return v + 'n';
+      if (typeof v === 'function') return (/^class\b/.test(String(v)) ? '[class ' : '[function ') + (v.name || 'without a name') + ']';
+      if (Object.is(v, -0)) return '-0';
+      if (v === null || typeof v !== 'object') return String(v);
+      if (v instanceof Error) return v.name + ': ' + v.message;
+      if (v instanceof Promise) return 'Promise {}';
+      if (v instanceof Date) return v.toISOString();
+      if (v instanceof RegExp) return String(v);
+      if (v.nodeType) return v.outerHTML || String(v.textContent);
+      if (seen.indexOf(v) >= 0) return '[circular]';
+      seen = seen.concat([v]);
+      var inner = function (x) { return show(x, true, seen); }, name = v.constructor && v.constructor.name;
+      if (Array.isArray(v)) return '[' + v.map(inner).join(', ') + ']';
+      if (v instanceof Map) return 'Map {' + Array.from(v, function (e) { return inner(e[0]) + ' => ' + inner(e[1]); }).join(', ') + '}';
+      if (v instanceof Set) return 'Set {' + Array.from(v, inner).join(', ') + '}';
+      var body = Object.keys(v).map(function (k) { return k + ': ' + inner(v[k]); }).join(', ');
+      return (name && name !== 'Object' ? name + ' ' : '') + (body ? '{ ' + body + ' }' : '{}');
+    }
+    function print(text, bad) {
+      if (!out) { out = document.createElement('pre'); out.style.cssText = 'font:14px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0'; }
+      if (!out.parentNode) (document.body || document.documentElement).appendChild(out);
+      var line = document.createElement('div');
+      line.textContent = text; if (bad) line.style.color = '#b91c1c';
+      out.appendChild(line);
+    }
+    ['log', 'info', 'warn', 'error'].forEach(function (k) {
+      console[k] = function () { print(Array.prototype.map.call(arguments, function (v) { return show(v); }).join(' '), k === 'error'); };
+    });
+    addEventListener('error', function (e) { print(e.message, true); });
+    addEventListener('unhandledrejection', function (e) { print('Uncaught (in promise) ' + show(e.reason), true); });
+  }
+
+  // A small editor for lessons: change the code, see the result.
+  function play(root) {
+    if (root.classList.contains('is-ready')) return;
+    var code = root.querySelector('textarea'), frame = root.querySelector('iframe'), bar = root.querySelector('.play-buttons');
+    var first = code.value, solution = root.getAttribute('data-solution'), kind = root.getAttribute('data-play'), timer;
+    var base = '<base target="_blank"><style>@layer base{body{font:16px/1.5 system-ui,sans-serif;margin:12px;color:#111;background:#fff}}</style>';
+    var start = '<script>(' + hook + ')()<\/script>';
+    function page() {
+      if (kind === 'js') return '<!doctype html>' + base + '<body>' + start + '<script>' + code.value.replace(/<\/script/gi, '<\\/script') + '<\/script>';
+      // Without a doctype the browser would switch to its old layout rules.
+      return (/^\s*<!doctype/i.test(code.value) ? '' : '<!doctype html>') + (kind === 'run' ? start : '') + code.value + base;
+    }
+    function run() { frame.setAttribute('srcdoc', page()); }
+    function wait() { frame.setAttribute('srcdoc', base + '<p style="color:#555">Press Run.</p>'); }
+    function use(text) { code.value = text; if (kind === 'live') run(); else wait(); code.focus(); }
+    if (kind === 'live') code.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
+    Guide.put(bar, kind !== 'live' && Guide.el('button', { type: 'button', class: 'play-run', onclick: run }, 'Run'),
+      Guide.el('button', { type: 'button', onclick: function () { use(first); } }, 'Start again'),
+      solution && Guide.el('button', { type: 'button', onclick: function () { use(solution); } }, 'Show one solution'));
+    root.classList.add('is-ready');
+    if (kind === 'live') run(); else wait();
+  }
+  Guide.initPlays = function (scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-play]')).forEach(play);
+  };
+})();
+Guide.initSteppers(document);
+Guide.initPlays(document);
+
+</script>
+</body>
+</html>

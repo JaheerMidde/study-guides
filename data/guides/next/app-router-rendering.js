@@ -205,7 +205,7 @@
       }
     ],
     prereqs: [['nextjs-from-zero', 'pages, layouts and `loading.js`'], ['rendering-modes', 'what static and dynamic mean for a visitor'], ['use-hook-suspense', 'how `<Suspense>` works']],
-    related: ['rendering-modes', 'caching-revalidation-next16', 'use-hook-suspense', 'instant-back-forward', 'gssp-to-app-router'],
+    related: ['rendering-modes', 'caching-revalidation-next16', 'use-hook-suspense', 'instant-back-forward', 'gssp-to-app-router', 'design-csr-ssr-ssg-isr'],
     staff: [
       'Write down which routes must be static, and let the build enforce it.',
       'Report errors inside streamed pages. Their status is 200.',

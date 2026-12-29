@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Output questions 1: scope, hoisting and closures (12 snippets) · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/output-scope-closures">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><details class="toc-fold" open><summary>On this page</summary>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></details></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/rapid">Rapid Fire &amp; Mock Rounds</a></li><li aria-current="page">output-scope-closures</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip">Guide 52 of 360</span><span class="tag chip id-chip">output-scope-closures</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/javascript">javascript</a><a class="tag chip concept-chip" href="../../index.html#/tag/hoisting">hoisting</a><a class="tag chip concept-chip" href="../../index.html#/tag/closures">closures</a><a class="tag chip concept-chip" href="../../index.html#/tag/scope">scope</a><a class="tag chip concept-chip" href="../../index.html#/tag/output-questions">output questions</a></p>
+  <h1>Output questions 1: scope, hoisting and closures (12 snippets)</h1>
+  <p class="lede">After this guide you can predict what 12 snippets about scope, hoisting and closures print, and name the rule behind each line.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Which <b>scope</b> does this name belong to?</li><li>What does it hold <b>before</b> its own line has run?</li><li>Do two functions share <b>one variable</b>, or does each have its own?</li><li>When is the variable <b>read</b>: when the function is created, or when it is called?</li></ol></div>
+    <p>In everyday words: <em>“An interviewer shows you ten lines of code and asks: &quot;What does this print?&quot; All 12 snippets here are about one thing: which variable a name means, and what that variable holds at this moment.”</em></p>
+    <div class="callout callout-tip"><h4>Before you start</h4><p>You know <code>var</code>, <code>let</code>, <code>const</code>, functions, and what a closure is.</p><p>Do each snippet in the same way. Read it, say the output aloud, press Run, and only then open the explanation. A wrong guess is useful: it shows you which rule to read again.</p><p>It helps to read <a href="../js/var-let-const.html">var, let and const: scope, hoisting and the temporal dead zone</a> and <a href="../js/closures.html">What a closure is, with three practical uses</a> and <a href="../js/execution-context-tdz.html">Execution contexts, this, the TDZ and Annex B hoisting: why a script-to-module migration broke</a> first.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Just read them once. You do not have to remember them, because each one comes back in the steps below.</p>
+    <dl class="words glossary"><div><dt>Scope</dt><dd>The part of the code in which a name can be used.</dd></div><div><dt>Execution context</dt><dd>The record that JavaScript creates for each function call. It holds the variables of this call.</dd></div><div><dt>Hoisting</dt><dd>All names of a scope are registered before its first line runs.</dd></div><div><dt>Temporal dead zone</dt><dd>The time between entering a scope and running the <code>let</code> or <code>const</code> line. Reading the name then throws an error.</dd></div><div><dt>Shadowing</dt><dd>An inner variable hides an outer one with the same name.</dd></div><div><dt>Closure</dt><dd>A function together with the variables of the scope in which it was created.</dd></div><div><dt>IIFE</dt><dd>Immediately invoked function expression: a function that is called at the place where it is written.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><p>JavaScript runs every scope in <b>two phases</b>. All 12 answers follow from them.</p><figure class="diagram" id="fig-output-scope-closures-phases"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Two phases of every scope"><svg class="dg dg-fit" viewBox="0 0 360 190" role="img" aria-labelledby="output-scope-closures-phases-t output-scope-closures-phases-d" preserveAspectRatio="xMidYMid meet">
+  <title id="output-scope-closures-phases-t">Two phases of every scope</title><desc id="output-scope-closures-phases-d">Creation phase: var gets undefined, function gets the function, let and const have no value. Execution phase: lines run from top to bottom.</desc><text class="d-bold d-mid" x="180" y="18">1. creation phase</text><rect class="f-yellow" x="4" y="28" width="112" height="56" rx="8"/><text class="d-bold d-mid" x="60" y="52">var a</text><text class="d-dim d-small d-mid" x="60" y="70">undefined</text><rect class="f-green" x="124" y="28" width="112" height="56" rx="8"/><text class="d-bold d-mid" x="180" y="52">function b</text><text class="d-dim d-small d-mid" x="180" y="70">ready to call</text><rect class="f-red" x="244" y="28" width="112" height="56" rx="8"/><text class="d-bold d-mid" x="300" y="52">let, const</text><text class="d-dim d-small d-mid" x="300" y="70">no value: error</text><path class="d-arrow" d="M180 90 V110"/><text class="d-bold d-mid" x="180" y="128">2. execution phase</text><rect class="f-blue" x="4" y="138" width="352" height="44" rx="8"/><text class="d-bold d-mid" x="180" y="165">lines run, values are assigned</text></svg></div>
+  <figcaption>Most output questions ask what a name holds between the two phases.</figcaption></figure><ol class="steps"><li><b>Creation phase:</b> JavaScript goes through the scope and registers every name. <code>var</code> gets <code>undefined</code>, a function declaration gets the whole function, <code>let</code>, <code>const</code> and <code>class</code> get no value yet.</li><li><b>Execution phase:</b> the lines run from top to bottom. Now each assignment happens.</li></ol><p>A function looks up a name in its own scope first, then in the scope around it, and so on. It uses the place where the function is <b>written</b>, not the place where it is called. This is called lexical scope.</p></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><h3>Step 1: var, let and function before their line</h3><div class="new-word"><p><b>Hoisting:</b> Registering happens in the creation phase, so a name exists before its line. What it holds depends on the keyword.</p></div><div class="play" data-play="js" id="play-output-scope-closures-q1">
+  <h3>Question 1</h3><p>Three different names are read before their line. What does each one hold?</p>
+  <label for="play-output-scope-closures-q1-code">Your code</label>
+  <textarea id="play-output-scope-closures-q1-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="6">console.log(a);
+console.log(typeof b);
+console.log(b());
+var a = 1;
+function b() { return a; }</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-output-scope-closures-q1-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-output-scope-closures-q1-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Why does <code>b()</code> return <code>undefined</code> and not 1?</p><details class="qa"><summary>Show the answer</summary><p>The creation phase stored the whole function in <code>b</code>, so it can be called. But the line <code>a = 1</code> has not run yet. <code>b</code> reads <code>a</code> at the moment of the call, and at this moment <code>a</code> still holds <code>undefined</code>.</p></details></div><div class="play" data-play="js" id="play-output-scope-closures-q2">
+  <h3>Question 2</h3><p>There are two things with the name <code>run</code>. Which one wins, and when?</p>
+  <label for="play-output-scope-closures-q2-code">Your code</label>
+  <textarea id="play-output-scope-closures-q2-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="5">console.log(typeof run);
+var run = 5;
+function run() {}
+console.log(typeof run);</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-output-scope-closures-q2-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-output-scope-closures-q2-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Why is it a function first and a number later?</p><details class="qa"><summary>Show the answer</summary><p>In the creation phase, <code>var run</code> changes nothing if the name exists already, so the function stays. In the execution phase, the line <code>run = 5</code> replaces it. The line <code>function run() {}</code> does nothing any more, because it was handled in the creation phase.</p></details></div><h3>Step 2: The temporal dead zone</h3><div class="new-word"><p><b>Temporal dead zone:</b> <code>let</code> and <code>const</code> are registered too, but without a value. JavaScript throws a <code>ReferenceError</code> if you read them too early, so that the mistake is noticed at once.</p></div><div class="new-word"><p><b>Shadowing:</b> If an inner scope registers the same name, every line of the inner scope means the inner variable, also the lines <b>before</b> the declaration.</p></div><div class="play" data-play="js" id="play-output-scope-closures-q3">
+  <h3>Question 3</h3><p>Does the inner block print &quot;outer&quot;?</p>
+  <label for="play-output-scope-closures-q3-code">Your code</label>
+  <textarea id="play-output-scope-closures-q3-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="12">let name = 'outer';
+{
+  try {
+    console.log(name);
+  } catch (error) {
+    console.log(error.name);
+  }
+  let name = 'inner';
+  console.log(name);
+}
+console.log(name);</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-output-scope-closures-q3-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-output-scope-closures-q3-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> The outer <code>name</code> has a value. Why is there an error?</p><details class="qa"><summary>Show the answer</summary><p>The block registers its own <code>name</code> in its creation phase. From then on, <code>name</code> means the inner variable in the whole block. It has no value until its line, so reading it throws. JavaScript does not go on to look in the outer scope.</p></details></div><div class="play" data-play="js" id="play-output-scope-closures-q4">
+  <h3>Question 4</h3><p>A default value uses another parameter. In which call does it work?</p>
+  <label for="play-output-scope-closures-q4-code">Your code</label>
+  <textarea id="play-output-scope-closures-q4-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="8">function show(a = 1, b = a + 1) { return [a, b]; }
+console.log(show());
+console.log(show(5));
+
+function wrong(a = b, b = 2) { return [a, b]; }
+try { console.log(wrong()); } catch (error) { console.log(error.name); }
+console.log(wrong(1));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-output-scope-closures-q4-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-output-scope-closures-q4-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Why does <code>wrong(1)</code> work, but <code>wrong()</code> does not?</p><details class="qa"><summary>Show the answer</summary><p>Parameters are filled from left to right, and they have a temporal dead zone like <code>let</code>. In <code>wrong()</code>, the default of <code>a</code> reads <code>b</code> before <code>b</code> has a value. In <code>wrong(1)</code>, <code>a</code> gets 1, so its default <code>b</code> is never read.</p></details></div><h3>Step 3: var ignores blocks</h3><div class="new-word"><p><b>Scope:</b> <code>let</code> and <code>const</code> belong to the nearest block <code>{ }</code>. <code>var</code> belongs to the nearest <b>function</b>, whatever blocks are in between.</p></div><div class="play" data-play="js" id="play-output-scope-closures-q5">
+  <h3>Question 5</h3><p>How many variables called <code>x</code> exist here? And how many called <code>y</code>?</p>
+  <label for="play-output-scope-closures-q5-code">Your code</label>
+  <textarea id="play-output-scope-closures-q5-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="8">var x = 1;
+let y = 1;
+if (true) {
+  var x = 2;
+  let y = 2;
+}
+console.log(x, y);</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-output-scope-closures-q5-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-output-scope-closures-q5-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Why does <code>var x = 2</code> change the outer <code>x</code>?</p><details class="qa"><summary>Show the answer</summary><p>An <code>if</code> block makes no new scope for <code>var</code>. So both lines mean the same <code>x</code>, and the second one only assigns 2. <code>let y</code> in the block is a second variable. It exists only until the closing brace.</p></details></div><div class="play" data-play="js" id="play-output-scope-closures-q6">
+  <h3>Question 6</h3><p>The function never runs the <code>if</code> block. Does this matter?</p>
+  <label for="play-output-scope-closures-q6-code">Your code</label>
+  <textarea id="play-output-scope-closures-q6-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="11">var level = 'global';
+function test() {
+  console.log(level);
+  if (false) {
+    var level = 'local';
+  }
+  console.log(level);
+}
+test();
+console.log(level);</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-output-scope-closures-q6-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-output-scope-closures-q6-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> The line <code>var level = …</code> never runs. Why does it have an effect?</p><details class="qa"><summary>Show the answer</summary><p>Registering names happens in the creation phase, before any condition is checked. So <code>test</code> has its own <code>level</code>, and it hides the global one. The assignment never runs, so the value stays <code>undefined</code>.</p></details></div><h3>Step 4: Closures read the variable late</h3><div class="new-word"><p><b>Execution context:</b> Each call creates a new one, with new variables. Normally they are removed when the call ends.</p></div><div class="new-word"><p><b>Closure:</b> If an inner function still needs these variables, they stay in memory. The function keeps a link to the <b>variable</b>, not a copy of its value.</p></div><figure class="diagram" id="fig-output-scope-closures-shared"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Two calls, two variables"><svg class="dg dg-fit" viewBox="0 0 360 160" role="img" aria-labelledby="output-scope-closures-shared-t output-scope-closures-shared-d" preserveAspectRatio="xMidYMid meet">
+  <title id="output-scope-closures-shared-t">Two calls, two variables</title><desc id="output-scope-closures-shared-d">a.up and a.now point to one count, b.up and b.now point to another count.</desc><rect class="f-blue" x="4" y="10" width="80" height="40" rx="8"/><text class="d-bold d-mid" x="44" y="35">a.up</text><rect class="f-blue" x="4" y="60" width="80" height="40" rx="8"/><text class="d-bold d-mid" x="44" y="85">a.now</text><rect class="f-green" x="104" y="34" width="70" height="44" rx="8"/><text class="d-bold d-mid" x="139" y="52">count</text><text class="d-dim d-small d-mid" x="139" y="70">2</text><path class="d-arrow" d="M86 30 L102 46"/><path class="d-arrow" d="M86 80 L102 64"/><rect class="f-purple" x="190" y="10" width="80" height="40" rx="8"/><text class="d-bold d-mid" x="230" y="35">b.up</text><rect class="f-purple" x="190" y="60" width="80" height="40" rx="8"/><text class="d-bold d-mid" x="230" y="85">b.now</text><rect class="f-green" x="288" y="34" width="68" height="44" rx="8"/><text class="d-bold d-mid" x="322" y="52">count</text><text class="d-dim d-small d-mid" x="322" y="70">1</text><path class="d-arrow" d="M272 30 L286 46"/><path class="d-arrow" d="M272 80 L286 64"/><text class="d-dim d-small d-mid" x="88" y="134">first call of counter</text><text class="d-dim d-small d-mid" x="274" y="134">second call of counter</text></svg></div>
+  <figcaption>Functions from the same call share a variable. A second call creates a second one.</figcaption></figure><div class="play" data-play="js" id="play-output-scope-closures-q7">
+  <h3>Question 7</h3><p>Write down the value of <code>count</code> in each of the two calls of <code>counter</code>.</p>
+  <label for="play-output-scope-closures-q7-code">Your code</label>
+  <textarea id="play-output-scope-closures-q7-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="11">function counter() {
+  let count = 0;
+  return { up: () =&gt; ++count, now: () =&gt; count };
+}
+const a = counter();
+const b = counter();
+a.up();
+a.up();
+b.up();
+console.log(a.now(), b.now());</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-output-scope-closures-q7-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-output-scope-closures-q7-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Do <code>a.up</code> and <code>a.now</code> share something? Do <code>a</code> and <code>b</code>?</p><details class="qa"><summary>Show the answer</summary><p><code>a.up</code> and <code>a.now</code> were created in the same call, so both see the same <code>count</code>. <code>b</code> comes from a second call with its own execution context, so it has its own <code>count</code>.</p></details></div><div class="play" data-play="js" id="play-output-scope-closures-q8">
+  <h3>Question 8</h3><p>When is <code>price</code> read?</p>
+  <label for="play-output-scope-closures-q8-code">Your code</label>
+  <textarea id="play-output-scope-closures-q8-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="7">let price = 10;
+const early = 'costs ' + price;
+const late = () =&gt; 'costs ' + price;
+price = 20;
+console.log(early);
+console.log(late());</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-output-scope-closures-q8-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-output-scope-closures-q8-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> What is the difference between the two lines?</p><details class="qa"><summary>Show the answer</summary><p><code>early</code> is a finished text. It was put together when the line ran, with the value 10. <code>late</code> is a function, and its body runs only at the call. Then it looks up <code>price</code> and finds 20.</p></details></div><h3>Step 5: Closures in loops</h3><p>This is the most frequent output question of all. The only thing that matters: how many variables does the loop create?</p><div class="play" data-play="js" id="play-output-scope-closures-q9">
+  <h3>Question 9</h3><p>Six callbacks run after the loops have finished. What does each one find?</p>
+  <label for="play-output-scope-closures-q9-code">Your code</label>
+  <textarea id="play-output-scope-closures-q9-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="7">for (var i = 0; i &lt; 3; i++) {
+  setTimeout(() =&gt; console.log('var', i));
+}
+for (let j = 0; j &lt; 3; j++) {
+  setTimeout(() =&gt; console.log('let', j));
+}</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-output-scope-closures-q9-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-output-scope-closures-q9-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Where does the 3 come from, if the loop ends at 2?</p><details class="qa"><summary>Show the answer</summary><p>The loop stops when <code>i &lt; 3</code> is false, so <code>i</code> is 3 at the end. With <code>var</code> there is one <code>i</code>, and all three callbacks read it after the loop. With <code>let</code>, the loop creates a new <code>j</code> for each round and copies the value over.</p></details></div><div class="svg-stepper" data-stepper id="stepper-output-scope-closures-loop">
+  <div class="stepper-head"><b>The loop with var, step by step</b> <span class="stepper-count">5 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: The loop with var, step by step"><svg class="dg dg-fit" viewBox="0 0 360 150" role="img" aria-labelledby="output-scope-closures-loop-t output-scope-closures-loop-d" preserveAspectRatio="xMidYMid meet">
+  <title id="output-scope-closures-loop-t">The loop with var, step by step</title><desc id="output-scope-closures-loop-d">The three callbacks are queued while i goes from 0 to 3. They run afterwards and all read 3.</desc><g class="step-frame" data-caption="Round 1: i is 0. The first callback is queued. It does not run yet."><rect class="f-green" x="20" y="40" width="90" height="56" rx="8"/><text class="d-bold d-mid" x="65" y="64">i</text><text class="d-dim d-small d-mid" x="65" y="82">0</text><rect class="f-blue" x="150" y="40" width="60" height="56" rx="8"/><text class="d-bold d-mid" x="180" y="64">waits</text><text class="d-dim d-small d-mid" x="180" y="82">reads i</text><text class="d-dim d-small d-mid" x="65" y="24">one variable</text><text class="d-dim d-small d-mid" x="250" y="24">callbacks</text></g><g class="step-frame" data-caption="Round 2: i is 1. The second callback is queued."><rect class="f-green" x="20" y="40" width="90" height="56" rx="8"/><text class="d-bold d-mid" x="65" y="64">i</text><text class="d-dim d-small d-mid" x="65" y="82">1</text><rect class="f-blue" x="150" y="40" width="60" height="56" rx="8"/><text class="d-bold d-mid" x="180" y="64">waits</text><text class="d-dim d-small d-mid" x="180" y="82">reads i</text><rect class="f-blue" x="218" y="40" width="60" height="56" rx="8"/><text class="d-bold d-mid" x="248" y="64">waits</text><text class="d-dim d-small d-mid" x="248" y="82">reads i</text><text class="d-dim d-small d-mid" x="65" y="24">one variable</text><text class="d-dim d-small d-mid" x="250" y="24">callbacks</text></g><g class="step-frame" data-caption="Round 3: i is 2. The third callback is queued."><rect class="f-green" x="20" y="40" width="90" height="56" rx="8"/><text class="d-bold d-mid" x="65" y="64">i</text><text class="d-dim d-small d-mid" x="65" y="82">2</text><rect class="f-blue" x="150" y="40" width="60" height="56" rx="8"/><text class="d-bold d-mid" x="180" y="64">waits</text><text class="d-dim d-small d-mid" x="180" y="82">reads i</text><rect class="f-blue" x="218" y="40" width="60" height="56" rx="8"/><text class="d-bold d-mid" x="248" y="64">waits</text><text class="d-dim d-small d-mid" x="248" y="82">reads i</text><rect class="f-blue" x="286" y="40" width="60" height="56" rx="8"/><text class="d-bold d-mid" x="316" y="64">waits</text><text class="d-dim d-small d-mid" x="316" y="82">reads i</text><text class="d-dim d-small d-mid" x="65" y="24">one variable</text><text class="d-dim d-small d-mid" x="250" y="24">callbacks</text></g><g class="step-frame" data-caption="i becomes 3, the condition is false, and the loop ends."><rect class="f-green" x="20" y="40" width="90" height="56" rx="8"/><text class="d-bold d-mid" x="65" y="64">i</text><text class="d-dim d-small d-mid" x="65" y="82">3</text><rect class="f-blue" x="150" y="40" width="60" height="56" rx="8"/><text class="d-bold d-mid" x="180" y="64">waits</text><text class="d-dim d-small d-mid" x="180" y="82">reads i</text><rect class="f-blue" x="218" y="40" width="60" height="56" rx="8"/><text class="d-bold d-mid" x="248" y="64">waits</text><text class="d-dim d-small d-mid" x="248" y="82">reads i</text><rect class="f-blue" x="286" y="40" width="60" height="56" rx="8"/><text class="d-bold d-mid" x="316" y="64">waits</text><text class="d-dim d-small d-mid" x="316" y="82">reads i</text><text class="d-dim d-small d-mid" x="65" y="24">one variable</text><text class="d-dim d-small d-mid" x="250" y="24">callbacks</text></g><g class="step-frame is-last" data-caption="Only now the callbacks run. All three read the same i, and it is 3."><rect class="f-green" x="20" y="40" width="90" height="56" rx="8"/><text class="d-bold d-mid" x="65" y="64">i</text><text class="d-dim d-small d-mid" x="65" y="82">3</text><rect class="f-yellow" x="150" y="40" width="60" height="56" rx="8"/><text class="d-bold d-mid" x="180" y="64">prints</text><text class="d-dim d-small d-mid" x="180" y="82">3</text><rect class="f-yellow" x="218" y="40" width="60" height="56" rx="8"/><text class="d-bold d-mid" x="248" y="64">prints</text><text class="d-dim d-small d-mid" x="248" y="82">3</text><rect class="f-yellow" x="286" y="40" width="60" height="56" rx="8"/><text class="d-bold d-mid" x="316" y="64">prints</text><text class="d-dim d-small d-mid" x="316" y="82">3</text><text class="d-dim d-small d-mid" x="65" y="24">one variable</text><text class="d-dim d-small d-mid" x="250" y="24">callbacks</text></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>Round 1: i is 0. The first callback is queued. It does not run yet.</li><li>Round 2: i is 1. The second callback is queued.</li><li>Round 3: i is 2. The third callback is queued.</li><li>i becomes 3, the condition is false, and the loop ends.</li><li>Only now the callbacks run. All three read the same i, and it is 3.</li></ol>
+  <div class="stepper-controls"></div></div><div class="new-word"><p><b>IIFE:</b> Before <code>let</code> existed, a function that is called at once was used to create a new variable per round.</p></div><div class="play" data-play="js" id="play-output-scope-closures-q10">
+  <h3>Question 10</h3><p>All loops use <code>var</code>. Which one still prints 0, 1, 2?</p>
+  <label for="play-output-scope-closures-q10-code">Your code</label>
+  <textarea id="play-output-scope-closures-q10-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="10">var out = [];
+for (var i = 0; i &lt; 3; i++) out.push(() =&gt; i);
+console.log(out.map(f =&gt; f()));
+
+var fixed = [];
+for (var k = 0; k &lt; 3; k++) {
+  (function (copy) { fixed.push(() =&gt; copy); })(k);
+}
+console.log(fixed.map(f =&gt; f()));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-output-scope-closures-q10-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-output-scope-closures-q10-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Why does the inner function help?</p><details class="qa"><summary>Show the answer</summary><p>Each call of it creates a new execution context with its own <code>copy</code>. The argument <code>k</code> is copied into it at the moment of the call. So each arrow function has a variable of its own that nobody changes later.</p></details></div><h3>Step 6: Two harder ones</h3><div class="play" data-play="js" id="play-output-scope-closures-q11">
+  <h3>Question 11</h3><p><code>show</code> is called inside <code>run</code>. Which <code>x</code> does it use?</p>
+  <label for="play-output-scope-closures-q11-code">Your code</label>
+  <textarea id="play-output-scope-closures-q11-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="9">const x = 'module';
+function show() { console.log(x); }
+function run(callback) {
+  const x = 'run';
+  callback();
+  console.log(x);
+}
+run(show);</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-output-scope-closures-q11-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-output-scope-closures-q11-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Why does <code>show</code> not see the <code>x</code> of <code>run</code>?</p><details class="qa"><summary>Show the answer</summary><p>The scope chain is fixed where the function is <b>written</b>. <code>show</code> is written at the top level, so the next scope around it is the top level. Where it is called does not matter. This is lexical scope.</p></details></div><div class="play" data-play="js" id="play-output-scope-closures-q12">
+  <h3>Question 12</h3><p>A named function expression. Where is the name <code>inner</code> known?</p>
+  <label for="play-output-scope-closures-q12-code">Your code</label>
+  <textarea id="play-output-scope-closures-q12-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="7">const outer = function inner(n) {
+  return n &lt;= 1 ? 1 : n * inner(n - 1);
+};
+console.log(outer(4));
+console.log(typeof inner);
+console.log(outer.name);</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-output-scope-closures-q12-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-output-scope-closures-q12-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> What is the name of a function expression good for?</p><details class="qa"><summary>Show the answer</summary><p>It is known only <b>inside</b> the function. So the function can call itself, even if <code>outer</code> later gets another value. The name also appears in error messages. Outside, <code>typeof</code> of an unknown name gives &quot;undefined&quot; and no error.</p></details></div></section><section id="s5"><h2><span class="num">5</span>Going deeper</h2><p>You can skip this part the first time. Come back when the steps above feel easy.</p>
+    <h3>Where the variables of a closure live</h3><p>The variables of a call are kept in an object that the specification calls an <b>environment record</b>. A function has a hidden link to the record of the scope in which it was created. In the DevTools you can see it as <code>[[Scopes]]</code>.</p><p>The garbage collector removes data that nothing refers to any more. As long as the function can be reached, its record can be reached too. So a listener that is never removed also keeps these variables in memory.</p><h3>typeof is not always safe</h3><p><code>typeof unknown</code> gives &quot;undefined&quot; for a name that does not exist at all. But <code>typeof x</code> throws a <code>ReferenceError</code> if <code>x</code> is a <code>let</code> that comes later in the same scope. The name exists, and it is in its temporal dead zone.</p><h3>Function declarations inside a block</h3><p>In strict mode, <code>function f() {}</code> inside a block belongs to this block. In old scripts without strict mode, the name also becomes a <code>var</code> of the outer function when the line is reached. Modules are always strict, so in modern code only the first rule matters.</p><h3>What a loop with let really does</h3><p>The specification creates a new environment record for each round. At the end of a round, it copies the current value of <code>j</code> into the new one, and then runs <code>j++</code> there. That is why each callback keeps its own number, although it looks like one variable.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>One larger snippet that mixes the rules. Write down the output first:</p><div class="play" data-play="js" id="play-output-scope-closures-mix">
+  <h3>All together</h3><p>Say for each printed line which rule decides it.</p>
+  <label for="play-output-scope-closures-mix-code">Your code</label>
+  <textarea id="play-output-scope-closures-mix-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="11">var a = 1;
+function first() {
+  console.log(a);
+  var a = 2;
+  return () =&gt; a++;
+}
+const next = first();
+console.log(next());
+console.log(next());
+console.log(a);</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-output-scope-closures-mix-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-output-scope-closures-mix-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="lines-box"><p class="lines-title">Line by line</p><dl class="by-line"><div><dt><code>console.<span class="f">log</span>(a);</code></dt><dd>Prints <code>undefined</code>. <code>var a</code> inside <code>first</code> is registered in the creation phase and hides the outer <code>a</code>.</dd></div><div><dt><code><span class="k">return</span> () =&gt; a++;</code></dt><dd>The arrow function closes over the inner <code>a</code>, which is 2 by now.</dd></div><div><dt><code>console.<span class="f">log</span>(<span class="f">next</span>());</code></dt><dd>Prints 2. <code>a++</code> returns the old value and then stores 3.</dd></div><div><dt><code>console.<span class="f">log</span>(<span class="f">next</span>());</code></dt><dd>Prints 3. It is still the same variable, because <code>next</code> keeps it in memory.</dd></div><div><dt><code>console.<span class="f">log</span>(a);</code></dt><dd>Prints 1. At the top level, <code>a</code> means the outer variable. Nobody changed it.</dd></div></dl></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> &quot;<code>let</code> is not hoisted.&quot;</p><p><span class="right">Right</span> It is registered, but it has no value until its line. Reading it earlier throws a <code>ReferenceError</code>.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> &quot;A closure stores the value.&quot;</p><p><span class="right">Right</span> It keeps a link to the variable and reads it at the call.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> &quot;The function uses the variables of the place where it is called.&quot;</p><p><span class="right">Right</span> It uses the scopes around the place where it is written.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> &quot;Code in <code>if (false)</code> has no effect.&quot;</p><p><span class="right">Right</span> A <code>var</code> in it is still registered for the whole function.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Saying only the output.</p><p><span class="right">Right</span> Say the output and the rule. The rule is what the interviewer listens for.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 35 seconds at a calm pace. Use your own words, not these.</p><p>“I look at each scope in two phases. In the creation phase all names are registered: var gets undefined, function declarations get the function, and let and const stay in the temporal dead zone until their line runs.”</p><p>“For a function I look at where it is written, because scope is lexical. A closure keeps a reference to the variable and reads it when the function is called.”</p><p>“In a loop with var, all callbacks share one variable. With let, each iteration gets its own binding, so each callback keeps its own value.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>How do you repair a loop with <code>var</code> without using <code>let</code>?</summary><p>I create a new scope per iteration: a function that takes the value as a parameter, or <code>forEach</code>, whose callback gets its own parameter each time. <code>setTimeout</code> also accepts the value as a third argument.</p></details><details class="qa"><summary>Why does <code>let</code> have a temporal dead zone at all?</summary><p>So that using a variable too early fails at the line with the mistake. With <code>var</code> you get <code>undefined</code>, and the program goes wrong somewhere later.</p></details><details class="qa"><summary>Can a closure cause a memory leak?</summary><p>Yes, if the function lives longer than needed. A listener on <code>window</code> that was never removed keeps its variables, and everything they refer to. So I remove listeners and timers in a cleanup.</p></details><details class="qa"><summary>What is the difference between a function declaration and a function expression here?</summary><p>A declaration is ready before the first line. An expression is an ordinary assignment, so with <code>const</code> the name is in the temporal dead zone, and with <code>var</code> it is <code>undefined</code> and calling it throws a <code>TypeError</code>.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If one is wrong, that is normal. Go back to that step and read it once more.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What does <code>console.log(x); var x = 5;</code> print?</summary><h4>Answer</h4><p><code>undefined</code>. The name is registered, but the assignment has not run yet.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What does <code>f(); const f = () =&gt; 1;</code> do?</summary><h4>Answer</h4><p>It throws a <code>ReferenceError</code>, because <code>f</code> is in the temporal dead zone.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> How many variables does <code>for (let i = 0; i &lt; 3; i++)</code> create for the callbacks?</summary><h4>Answer</h4><p>One new <code>i</code> for each iteration.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which scope does <code>var</code> belong to?</summary><h4>Answer</h4><p>The nearest function, or the global scope. Blocks do not matter.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> When does a closure read its variable?</summary><h4>Answer</h4><p>When the function is called.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What does <code>typeof notDefinedAnywhere</code> give?</summary><h4>Answer</h4><p>The text &quot;undefined&quot;, and no error.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>First the creation phase, then the execution phase.</li><li><code>var</code>: <code>undefined</code>. Function declaration: ready. <code>let</code> and <code>const</code>: temporal dead zone.</li><li>Scope is decided by where the function is written.</li><li>A closure keeps the variable, not the value.</li><li>One <code>var</code> for the whole loop, one <code>let</code> for each iteration.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>29 December 2026</b>. If they have changed since, trust the pages:</p>
+    <ul><li><a href="https://developer.mozilla.org/en-US/docs/Glossary/Hoisting" target="_blank" rel="noopener noreferrer">MDN: Hoisting</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/let" target="_blank" rel="noopener noreferrer">MDN: let, with the temporal dead zone</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Closures" target="_blank" rel="noopener noreferrer">MDN: Closures</a></li><li><a href="https://tc39.es/ecma262/#sec-environment-records" target="_blank" rel="noopener noreferrer">ECMAScript: Environment Records</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Related guides</b></p><ul><li><a href="../rapid/js-output-prediction.html">JS output prediction: 15 snippets (hoisting, this, closures, the event loop)</a> <span class="tag Medium">Medium</span></li><li><a href="../js/closures-loops-sibling-leak.html">Closures in loops, per-iteration bindings, and the leak a sibling closure causes</a> <span class="tag Hard">Hard</span></li><li><a href="../rapid/output-this-prototypes.html">Output questions 2: this, new and prototypes (12 snippets)</a> <span class="tag Medium">Medium</span></li><li><a href="../rapid/let-var.html">var, let and const in one minute</a> <span class="tag Easy">Easy</span></li><li><a href="../js/execution-context-tdz.html">Execution contexts, this, the TDZ and Annex B hoisting: why a script-to-module migration broke</a> <span class="tag Hard">Hard</span></li><li><a href="../js/closures.html">What a closure is, with three practical uses</a> <span class="tag Easy">Easy</span></li><li><a href="../rapid/output-promises-order.html">Output questions 5: promises, async and the event loop (12 snippets)</a> <span class="tag Hard">Hard</span></li></ul>
+    <p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/rapid-fire-revision-and-mock-rounds">Rapid-fire revision and mock rounds</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/output-scope-closures">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../js/vite-dev-works-build-breaks.html"><small>Previous</small>Works in vite dev, breaks in vite build: interop, env leaks, dynamic imports and minification</a><a class="next" href="../rapid/output-this-prototypes.html"><small>Next</small>Output questions 2: this, new and prototypes (12 snippets)</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>output-scope-closures</code>. Works offline.</p></footer></article></div></main>
+<script>
+(function(){
+  var fold=document.querySelector('.toc-fold');
+  if(fold&&matchMedia('(max-width: 64em)').matches){
+    fold.open=false;
+    fold.addEventListener('click',function(e){if(e.target.closest('a'))setTimeout(function(){fold.open=false;});});
+  }
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  // Schema 1 step-through diagrams (learn.js): Previous, Next and Restart.
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.stepper button[data-step]');
+    if(!b)return;
+    var fig=b.closest('.stepper'),frames=[].slice.call(fig.querySelectorAll('.frame'));
+    var by=Number(b.dataset.step),now=frames.findIndex(function(f){return !f.hidden;});
+    var next=by?Math.min(Math.max(0,now+by),frames.length-1):0;
+    frames.forEach(function(f,i){f.hidden=i!==next;});
+    var c=fig.querySelectorAll('[data-step]');
+    c[0].disabled=c[2].disabled=next===0;c[1].disabled=next===frames.length-1;
+    fig.querySelector('[aria-live]').textContent=frames[next].querySelector('p').textContent;
+    if(b.disabled)(by>0?c[0]:c[1]).focus();
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+// Browser runtime for schema-3 lessons, on top of guide-runtime.js. It is inlined only into their pages.
+(function () {
+  // Runs inside the frame, before the reader's code: prints console.log and errors on the page.
+  function hook() {
+    var out;
+    function show(v, deep, seen) {
+      seen = seen || [];
+      if (typeof v === 'string') return deep ? "'" + v + "'" : v;
+      if (typeof v === 'bigint') return v + 'n';
+      if (typeof v === 'function') return (/^class\b/.test(String(v)) ? '[class ' : '[function ') + (v.name || 'without a name') + ']';
+      if (Object.is(v, -0)) return '-0';
+      if (v === null || typeof v !== 'object') return String(v);
+      if (v instanceof Error) return v.name + ': ' + v.message;
+      if (v instanceof Promise) return 'Promise {}';
+      if (v instanceof Date) return v.toISOString();
+      if (v instanceof RegExp) return String(v);
+      if (v.nodeType) return v.outerHTML || String(v.textContent);
+      if (seen.indexOf(v) >= 0) return '[circular]';
+      seen = seen.concat([v]);
+      var inner = function (x) { return show(x, true, seen); }, name = v.constructor && v.constructor.name;
+      if (Array.isArray(v)) return '[' + v.map(inner).join(', ') + ']';
+      if (v instanceof Map) return 'Map {' + Array.from(v, function (e) { return inner(e[0]) + ' => ' + inner(e[1]); }).join(', ') + '}';
+      if (v instanceof Set) return 'Set {' + Array.from(v, inner).join(', ') + '}';
+      var body = Object.keys(v).map(function (k) { return k + ': ' + inner(v[k]); }).join(', ');
+      return (name && name !== 'Object' ? name + ' ' : '') + (body ? '{ ' + body + ' }' : '{}');
+    }
+    function print(text, bad) {
+      if (!out) { out = document.createElement('pre'); out.style.cssText = 'font:14px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0'; }
+      if (!out.parentNode) (document.body || document.documentElement).appendChild(out);
+      var line = document.createElement('div');
+      line.textContent = text; if (bad) line.style.color = '#b91c1c';
+      out.appendChild(line);
+    }
+    ['log', 'info', 'warn', 'error'].forEach(function (k) {
+      console[k] = function () { print(Array.prototype.map.call(arguments, function (v) { return show(v); }).join(' '), k === 'error'); };
+    });
+    addEventListener('error', function (e) { print(e.message, true); });
+    addEventListener('unhandledrejection', function (e) { print('Uncaught (in promise) ' + show(e.reason), true); });
+  }
+
+  // A small editor for lessons: change the code, see the result.
+  function play(root) {
+    if (root.classList.contains('is-ready')) return;
+    var code = root.querySelector('textarea'), frame = root.querySelector('iframe'), bar = root.querySelector('.play-buttons');
+    var first = code.value, solution = root.getAttribute('data-solution'), kind = root.getAttribute('data-play'), timer;
+    var base = '<base target="_blank"><style>@layer base{body{font:16px/1.5 system-ui,sans-serif;margin:12px;color:#111;background:#fff}}</style>';
+    var start = '<script>(' + hook + ')()<\/script>';
+    function page() {
+      if (kind === 'js') return '<!doctype html>' + base + '<body>' + start + '<script>' + code.value.replace(/<\/script/gi, '<\\/script') + '<\/script>';
+      // Without a doctype the browser would switch to its old layout rules.
+      return (/^\s*<!doctype/i.test(code.value) ? '' : '<!doctype html>') + (kind === 'run' ? start : '') + code.value + base;
+    }
+    function run() { frame.setAttribute('srcdoc', page()); }
+    function wait() { frame.setAttribute('srcdoc', base + '<p style="color:#555">Press Run.</p>'); }
+    function use(text) { code.value = text; if (kind === 'live') run(); else wait(); code.focus(); }
+    if (kind === 'live') code.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
+    Guide.put(bar, kind !== 'live' && Guide.el('button', { type: 'button', class: 'play-run', onclick: run }, 'Run'),
+      Guide.el('button', { type: 'button', onclick: function () { use(first); } }, 'Start again'),
+      solution && Guide.el('button', { type: 'button', onclick: function () { use(solution); } }, 'Show one solution'));
+    root.classList.add('is-ready');
+    if (kind === 'live') run(); else wait();
+  }
+  Guide.initPlays = function (scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-play]')).forEach(play);
+  };
+})();
+Guide.initSteppers(document);
+Guide.initPlays(document);
+
+</script>
+</body>
+</html>

@@ -131,7 +131,7 @@
     say: [
       'I test a component as a person uses it. I look for things by role and name. So the test at the same time proves that keyboard and screen reader can find them.',
       'getBy means: it is there. queryBy is only for saying that it is not there. findBy waits. I operate with userEvent and await, and I never wait for a fixed time.',
-      'I check what is visible, and at the border what was sent. So the tests stay green when I tidy up, and become red when a person has a problem. For layout I need a real browser.'
+      'I check what is visible, and at the border what was sent. So the tests stay green when I refactor, and become red when a person has a problem. For layout I need a real browser.'
     ],
     follow: [
       ['How do you test a hook of your own?', 'Best through a component that uses it. For a general hook there is `renderHook`.'],
@@ -196,7 +196,7 @@
       }
     ],
     prereqs: [['test-what', 'which things are worth a test'], ['react-basics', 'components, state and events'], ['frontend-testing-strategy', 'where component tests stand among the others']],
-    related: ['frontend-testing-strategy', 'mock-network-msw', 'test-what', 'accessibility-testing-ci-axe', 'react-basics'],
+    related: ['frontend-testing-strategy', 'mock-network-msw', 'test-what', 'accessibility-testing-ci-axe', 'react-basics', 'take-home-project'],
     staff: [
       'Move the most annoying old tests first, and let the linter guard the new ones.',
       'Have one file through which all tests start the app.',

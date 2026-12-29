@@ -198,7 +198,7 @@
       }
     ],
     prereqs: [['xss', 'how a foreign script gets into a page'], ['cookies-samesite-csrf', 'what a foreign page can do'], ['security-basics', 'origins and HTTPS']],
-    related: ['xss', 'trusted-types-dom-sinks', 'supply-chain-third-party-sri', 'cookies-samesite-csrf', 'client-feature-flags-no-flicker'],
+    related: ['xss', 'trusted-types-dom-sinks', 'supply-chain-third-party-sri', 'cookies-samesite-csrf', 'client-feature-flags-no-flicker', 'security-rapid-fire'],
     staff: [
       'Keep the tag manager away from the page where people pay.',
       'Define all headers in one file, and test them at the real address.',

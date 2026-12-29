@@ -134,8 +134,8 @@
       { wrong: 'Two contexts replace every store.', right: 'They do not separate the parts of the state. For this you need selectors.' }
     ],
     say: [
-      'With one context the value is an object of state and dispatch. At every change it is new, and all readers render, also the buttons that only send.',
-      'I split it in two. React guarantees that dispatch never changes, so its readers are not woken any more. And I pass the page as children, so that it does not render because of its parent.',
+      'With one context the value is an object of state and dispatch. It has a new reference at every change, so all consumers re-render, also the buttons that only dispatch.',
+      'I split it in two. React guarantees that dispatch never changes, so its consumers no longer re-render. And I pass the page as children, so that it does not render because of its parent.',
       'I hide both behind two hooks. If many components read different small parts, I take a store with selectors. But first I measure in the Profiler whether it matters at all.'
     ],
     follow: [

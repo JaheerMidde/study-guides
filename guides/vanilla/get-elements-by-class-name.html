@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Walk the DOM: write getElementsByClassName and a small text search · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/get-elements-by-class-name">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><details class="toc-fold" open><summary>On this page</summary>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></details></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/vanilla">Vanilla JS Coding</a></li><li aria-current="page">get-elements-by-class-name</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip">Guide 60 of 360</span><span class="tag chip id-chip">get-elements-by-class-name</span><span class="tag chip">About 13 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/javascript">javascript</a><a class="tag chip concept-chip" href="../../index.html#/tag/dom">dom</a><a class="tag chip concept-chip" href="../../index.html#/tag/recursion">recursion</a><a class="tag chip concept-chip" href="../../index.html#/tag/tree">tree</a><a class="tag chip concept-chip" href="../../index.html#/tag/coding-round">coding round</a></p>
+  <h1>Walk the DOM: write getElementsByClassName and a small text search</h1>
+  <p class="lede">After this guide you can visit every element of a page in the right order, with and without recursion, and rebuild <code>getElementsByClassName</code>.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>How do you <b>visit</b> every element below a root?</li><li>In which <b>order</b> must the results come?</li><li>What is the difference between <code>children</code> and <b><code>childNodes</code></b>?</li><li>Is the result <b>live</b>, or a copy?</li></ol></div>
+    <h3>What you should build</h3><ul><li>Finds all elements with a class below a root</li><li>Several classes at once: <code>&quot;card active&quot;</code></li><li>Results in document order, without the root itself</li><li>A version without recursion</li></ul><p>In an interview you have about 30 min for this. When you do it for the first time, take as long as you like.</p><div class="card practice"><h3>Practise against the clock</h3>
+  <p>Read the list above, start the clock, and build it in an empty project or an online editor. Talk while you work, as you would with an interviewer. Read the steps of this guide afterwards.</p>
+  <p class="static-note"><a href="../../index.html#/guide/get-elements-by-class-name">Open the interactive view</a> for the timer and the score sheet.</p>
+  <p><b>Stuck for more than five minutes?</b> Open one hint, and go on alone.</p>
+  <details class="qa"><summary>Hint 1 of 3</summary><p>The DOM is a tree. Visit an element, check it, then do the same for each of its children.</p></details><details class="qa"><summary>Hint 2 of 3</summary><p>Check the class with <code>element.classList.contains(name)</code>, not with <code>className.includes</code>.</p></details><details class="qa"><summary>Hint 3 of 3</summary><p>Without recursion: keep a stack of elements that you still have to visit. Push the children in reverse order.</p></details></div>
+    <p>In everyday words: <em>“The browser has a function that finds all elements with a certain class. How would I write it myself, only with <code>children</code>? This question tests whether you can walk through a tree.”</em></p>
+    <div class="callout callout-tip"><h4>Before you start</h4><p>You know the DOM, <code>children</code>, <code>classList</code>, and recursion.</p><p>Each element is in the same situation: it can match, and it has children. So one function is enough, which does two things: check this element, then call itself for each child.</p><p>It helps to read <a href="../web/dom-events.html">The DOM and events</a> and <a href="../vanilla/event-delegation-helper.html">Event Delegation Helper</a> and <a href="../vanilla/classnames-helper.html">Write the classnames helper</a> first.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Just read them once. You do not have to remember them, because each one comes back in the steps below.</p>
+    <dl class="words glossary"><div><dt>DOM tree</dt><dd>The page as objects in memory. Each element has one parent and any number of children.</dd></div><div><dt>Node</dt><dd>Everything in the tree: elements, texts and comments.</dd></div><div><dt>Traversal</dt><dd>Visiting all nodes of a tree in a fixed order.</dd></div><div><dt>Depth-first</dt><dd>Go down to the first child, and finish its whole branch before you go to the next sibling.</dd></div><div><dt>Breadth-first</dt><dd>Visit level by level: first all children, then all grandchildren.</dd></div><div><dt>Document order</dt><dd>The order in which the opening tags stand in the HTML. It is the same as depth-first.</dd></div><div><dt>Stack</dt><dd>A list in which you take the entry that was added last.</dd></div><div><dt>Live collection</dt><dd>A list that changes by itself when the page changes.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><figure class="diagram" id="fig-get-elements-by-class-name-tree"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Visit in document order"><svg class="dg dg-fit" viewBox="0 0 360 180" role="img" aria-labelledby="get-elements-by-class-name-tree-t get-elements-by-class-name-tree-d" preserveAspectRatio="xMidYMid meet">
+  <title id="get-elements-by-class-name-tree-t">Visit in document order</title><desc id="get-elements-by-class-name-tree-d">main 1, section 2, p 3, p 4, footer 5, a 6.</desc><rect class="f-blue" x="130" y="4" width="100" height="36" rx="8"/><text class="d-bold d-mid" x="180" y="27">1 main</text><path class="d-arrow" d="M156 42 L108 64"/><path class="d-arrow" d="M204 42 L252 64"/><rect class="f-green" x="50" y="68" width="110" height="36" rx="8"/><text class="d-bold d-mid" x="105" y="91">2 section</text><rect class="f-green" x="206" y="68" width="100" height="36" rx="8"/><text class="d-bold d-mid" x="256" y="91">5 footer</text><path class="d-arrow" d="M84 106 L52 128"/><path class="d-arrow" d="M126 106 L148 128"/><path class="d-arrow" d="M256 106 V128"/><rect class="f-yellow" x="10" y="132" width="80" height="36" rx="8"/><text class="d-bold d-mid" x="50" y="155">3 p</text><rect class="f-yellow" x="112" y="132" width="80" height="36" rx="8"/><text class="d-bold d-mid" x="152" y="155">4 p</text><rect class="f-yellow" x="216" y="132" width="80" height="36" rx="8"/><text class="d-bold d-mid" x="256" y="155">6 a</text></svg></div>
+  <figcaption>The numbers show the order of the visits. A branch is finished before the next one begins.</figcaption></figure><div class="new-word"><p><b>DOM tree:</b> We need only three things of an element: <code>element.children</code>, <code>element.classList</code> and <code>element.parentElement</code>.</p></div><p>Most DOM questions in interviews are the same walk with another check: find by class, find by text, count the tags, find the deepest element, find the common parent of two elements.</p></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><h3>Step 1: Visit every element</h3><div class="new-word"><p><b>Traversal:</b> The order in which we visit is decided by the place of the check: before or after the calls for the children.</p></div><div class="new-word"><p><b>Depth-first:</b> Recursion gives this order by itself: the call for the first child must be finished before the second one begins.</p></div><div class="lines-box"><p class="lines-title">The walk</p><dl class="by-line"><div><dt><code><span class="k">function</span> <span class="f">walk</span>(element, visit) {</code></dt><dd><code>visit</code> is a function that we call for each element.</dd></div><div><dt><code>  <span class="f">visit</span>(element);</code></dt><dd>First the element itself.</dd></div><div><dt><code>  <span class="k">for</span> (<span class="k">const</span> child <span class="k">of</span> element.children) {</code></dt><dd>Then each child element, from first to last.</dd></div><div><dt><code>    <span class="f">walk</span>(child, visit);</code></dt><dd>The same again. If there are no children, the loop does nothing, and the recursion ends.</dd></div></dl></div><div class="play" data-play="run" id="play-get-elements-by-class-name-walk">
+  <h3>Try it: the order of the visits</h3><p>Predict the order first. Then move <code>visit(element)</code> below the loop. Which order is it now?</p>
+  <label for="play-get-elements-by-class-name-walk-code">Your code</label>
+  <textarea id="play-get-elements-by-class-name-walk-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="14">&lt;main id=&quot;a&quot;&gt;
+  &lt;section id=&quot;b&quot;&gt;&lt;p id=&quot;c&quot;&gt;one&lt;/p&gt;&lt;p id=&quot;d&quot;&gt;two&lt;/p&gt;&lt;/section&gt;
+  &lt;footer id=&quot;e&quot;&gt;&lt;a id=&quot;f&quot; href=&quot;#x&quot;&gt;link&lt;/a&gt;&lt;/footer&gt;
+&lt;/main&gt;
+&lt;script&gt;
+function walk(element, visit) {
+  visit(element);
+  for (const child of element.children) walk(child, visit);
+}
+const order = [];
+walk(document.querySelector('#a'), el =&gt; order.push(el.id));
+console.log(order.join(' '));
+&lt;/script&gt;</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-get-elements-by-class-name-walk-label">What the browser shows</p>
+  <iframe title="Result of your code" aria-describedby="play-get-elements-by-class-name-walk-label" sandbox="allow-scripts allow-forms" style="height:260px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> How often is each element visited, and what does this mean for the time?</p><details class="qa"><summary>Show the answer</summary><p>Exactly once. So the time grows linearly with the number of elements, O(n). The memory for the recursion depends on the depth of the tree, because each open call needs a frame on the call stack.</p></details></div><h3>Step 2: Check the class</h3><div class="new-word"><p><b>Document order:</b> The browser promises this order for its results. With our walk we get it for free.</p></div><div class="lines-box"><p class="lines-title">The first version</p><dl class="by-line"><div><dt><code><span class="k">function</span> <span class="f">byClass</span>(root, name) {</code></dt><dd>We search <b>below</b> <code>root</code>, as <code>root.getElementsByClassName</code> does.</dd></div><div><dt><code>  <span class="k">const</span> found = [];</code></dt><dd>One list for the whole search.</dd></div><div><dt><code>  (<span class="k">function</span> <span class="f">search</span>(element) {</code></dt><dd>An inner function, so that the caller sees neither the list nor the recursion.</dd></div><div><dt><code>    <span class="k">for</span> (<span class="k">const</span> child <span class="k">of</span> element.children) {</code></dt><dd>We begin with the children, so the root itself is never in the result.</dd></div><div><dt><code>      <span class="k">if</span> (child.classList.<span class="f">contains</span>(name)) found.<span class="f">push</span>(child);</code></dt><dd><code>contains</code> compares whole class names.</dd></div><div><dt><code>      <span class="f">search</span>(child);</code></dt><dd>Go on below, also if the element has matched. Matches can lie inside each other.</dd></div><div><dt><code>  })(root);</code></dt><dd>Start the search.</dd></div></dl></div><div class="think"><p><b>Stop and think.</b> Why not <code>child.className.includes(name)</code>?</p><details class="qa"><summary>Show the answer</summary><p><code>className</code> is one long string. <code>includes(&quot;btn&quot;)</code> is also true for &quot;btn-group&quot; and &quot;nobtn&quot;. For SVG elements, <code>className</code> is not even a string but an object, and <code>includes</code> throws an error. <code>classList</code> works for both.</p></details></div><h3>Step 3: Several classes</h3><p>The real function accepts &quot;card active&quot;, and then an element needs <b>both</b> classes. The order does not matter.</p><div class="play" data-play="run" id="play-get-elements-by-class-name-many">
+  <h3>Try it: all classes</h3><p>Search for &quot;active card&quot;. Is the result the same? What happens with an empty text?</p>
+  <label for="play-get-elements-by-class-name-many-code">Your code</label>
+  <textarea id="play-get-elements-by-class-name-many-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="24">&lt;div id=&quot;root&quot;&gt;
+  &lt;div class=&quot;card active&quot; id=&quot;one&quot;&gt;&lt;span class=&quot;card&quot; id=&quot;two&quot;&gt;&lt;/span&gt;&lt;/div&gt;
+  &lt;div class=&quot;card-list active&quot; id=&quot;three&quot;&gt;&lt;/div&gt;
+  &lt;div class=&quot;active big card&quot; id=&quot;four&quot;&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;script&gt;
+function byClass(root, names) {
+  const wanted = names.trim().split(/\s+/).filter(Boolean);
+  const found = [];
+  if (wanted.length === 0) return found;
+  (function search(element) {
+    for (const child of element.children) {
+      if (wanted.every(name =&gt; child.classList.contains(name))) found.push(child);
+      search(child);
+    }
+  })(root);
+  return found;
+}
+const root = document.querySelector('#root');
+console.log(byClass(root, 'card active').map(e =&gt; e.id));
+console.log(byClass(root, 'card').map(e =&gt; e.id));
+console.log(byClass(root, '  ').length);
+&lt;/script&gt;</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-get-elements-by-class-name-many-label">What the browser shows</p>
+  <iframe title="Result of your code" aria-describedby="play-get-elements-by-class-name-many-label" sandbox="allow-scripts allow-forms" style="height:260px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Why is the empty text handled separately?</p><details class="qa"><summary>Show the answer</summary><p><code>[].every(…)</code> is true for an empty list, because no element contradicts it. So without the check, an empty text would match <b>every</b> element. The real function returns an empty result.</p></details></div><h3>Step 4: Without recursion</h3><div class="new-word"><p><b>Stack:</b> The recursion uses the call stack to remember where it has to go on. We can also keep this list ourselves.</p></div><div class="svg-stepper" data-stepper id="stepper-get-elements-by-class-name-stack">
+  <div class="stepper-head"><b>The same walk with a stack</b> <span class="stepper-count">6 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: The same walk with a stack"><svg class="dg dg-fit" viewBox="0 0 360 160" role="img" aria-labelledby="get-elements-by-class-name-stack-t get-elements-by-class-name-stack-d" preserveAspectRatio="xMidYMid meet">
+  <title id="get-elements-by-class-name-stack-t">The same walk with a stack</title><desc id="get-elements-by-class-name-stack-d">Stack holds footer, section. section is taken, its children p, p are pushed. Then p, p, footer, a.</desc><g class="step-frame" data-caption="At the start, the children of main lie on the stack. The first child is on top."><rect class="f-blue" x="20" y="100" width="110" height="32" rx="8"/><text class="d-bold d-mid" x="75" y="121">footer</text><rect class="f-yellow" x="20" y="62" width="110" height="32" rx="8"/><text class="d-bold d-mid" x="75" y="83">section</text><text class="d-dim d-small d-mid" x="75" y="152">stack</text><rect class="f-green" x="160" y="62" width="194" height="46" rx="8"/><text class="d-bold d-mid" x="257" y="90">nothing yet</text><text class="d-dim d-small d-mid" x="257" y="152">visited</text></g><g class="step-frame" data-caption="section is taken and checked. Its children come on top."><rect class="f-blue" x="20" y="100" width="110" height="32" rx="8"/><text class="d-bold d-mid" x="75" y="121">footer</text><rect class="f-blue" x="20" y="62" width="110" height="32" rx="8"/><text class="d-bold d-mid" x="75" y="83">p 2</text><rect class="f-yellow" x="20" y="24" width="110" height="32" rx="8"/><text class="d-bold d-mid" x="75" y="45">p 1</text><text class="d-dim d-small d-mid" x="75" y="152">stack</text><rect class="f-green" x="160" y="62" width="194" height="46" rx="8"/><text class="d-bold d-mid" x="257" y="90">section</text><text class="d-dim d-small d-mid" x="257" y="152">visited</text></g><g class="step-frame" data-caption="p 1 is taken. It has no children."><rect class="f-blue" x="20" y="100" width="110" height="32" rx="8"/><text class="d-bold d-mid" x="75" y="121">footer</text><rect class="f-yellow" x="20" y="62" width="110" height="32" rx="8"/><text class="d-bold d-mid" x="75" y="83">p 2</text><text class="d-dim d-small d-mid" x="75" y="152">stack</text><rect class="f-green" x="160" y="62" width="194" height="46" rx="8"/><text class="d-bold d-mid" x="257" y="90">section, p 1</text><text class="d-dim d-small d-mid" x="257" y="152">visited</text></g><g class="step-frame" data-caption="p 2 is taken."><rect class="f-yellow" x="20" y="100" width="110" height="32" rx="8"/><text class="d-bold d-mid" x="75" y="121">footer</text><text class="d-dim d-small d-mid" x="75" y="152">stack</text><rect class="f-green" x="160" y="62" width="194" height="46" rx="8"/><text class="d-bold d-mid" x="257" y="90">section, p 1, p 2</text><text class="d-dim d-small d-mid" x="257" y="152">visited</text></g><g class="step-frame" data-caption="footer is taken, and its child comes on the stack."><rect class="f-yellow" x="20" y="100" width="110" height="32" rx="8"/><text class="d-bold d-mid" x="75" y="121">a</text><text class="d-dim d-small d-mid" x="75" y="152">stack</text><rect class="f-green" x="160" y="62" width="194" height="46" rx="8"/><text class="d-bold d-mid" x="257" y="90">…, p 2, footer</text><text class="d-dim d-small d-mid" x="257" y="152">visited</text></g><g class="step-frame is-last" data-caption="The stack is empty. All elements were visited in document order."><text class="d-dim d-small d-mid" x="75" y="152">stack</text><rect class="f-green" x="160" y="62" width="194" height="46" rx="8"/><text class="d-bold d-mid" x="257" y="90">…, footer, a</text><text class="d-dim d-small d-mid" x="257" y="152">visited</text></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>At the start, the children of main lie on the stack. The first child is on top.</li><li>section is taken and checked. Its children come on top.</li><li>p 1 is taken. It has no children.</li><li>p 2 is taken.</li><li>footer is taken, and its child comes on the stack.</li><li>The stack is empty. All elements were visited in document order.</li></ol>
+  <div class="stepper-controls"></div></div><div class="lines-box"><p class="lines-title">The loop</p><dl class="by-line"><div><dt><code><span class="k">const</span> stack = [...root.children].<span class="f">reverse</span>();</code></dt><dd>The elements still to visit. The first child must lie on top, so reverse the order.</dd></div><div><dt><code><span class="k">while</span> (stack.length &gt; <span class="n">0</span>) {</code></dt><dd>As long as something is left.</dd></div><div><dt><code>  <span class="k">const</span> element = stack.<span class="f">pop</span>();</code></dt><dd>Take the one on top.</dd></div><div><dt><code>  <span class="k">if</span> (<span class="f">matches</span>(element)) found.<span class="f">push</span>(element);</code></dt><dd>Check it.</dd></div><div><dt><code>  stack.<span class="f">push</span>(...[...element.children].<span class="f">reverse</span>());</code></dt><dd>Its children come on top, so they are visited before its siblings.</dd></div></dl></div><div class="new-word"><p><b>Breadth-first:</b> Take the elements from the <b>front</b> instead (<code>shift</code>), and add children at the end. Then you visit level by level. The order of the results is no longer the document order.</p></div><div class="think"><p><b>Stop and think.</b> When would you choose the loop?</p><details class="qa"><summary>Show the answer</summary><p>If the tree can be extremely deep, since the call stack has a limit of some ten thousand frames. Real pages are 10 to 40 levels deep, so the recursion is fine. In an interview, write the recursion first and offer the loop.</p></details></div><h3>Step 5: Search for text</h3><div class="new-word"><p><b>Node:</b> <code>childNodes</code> contains all nodes, also texts and comments. <code>children</code> contains only elements. For a text search you need <code>childNodes</code>.</p></div><div class="play" data-play="run" id="play-get-elements-by-class-name-text">
+  <h3>Try it: which elements contain this text directly?</h3><p>Why is <code>div</code> not in the result, although the word stands inside it?</p>
+  <label for="play-get-elements-by-class-name-text-code">Your code</label>
+  <textarea id="play-get-elements-by-class-name-text-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="15">&lt;div id=&quot;root&quot;&gt;&lt;p id=&quot;p1&quot;&gt;Hello &lt;b id=&quot;b1&quot;&gt;world&lt;/b&gt;&lt;/p&gt;&lt;p id=&quot;p2&quot;&gt;world map&lt;/p&gt;&lt;/div&gt;
+&lt;script&gt;
+function byText(root, text) {
+  const found = [];
+  (function search(element) {
+    for (const node of element.childNodes) {
+      if (node.nodeType === Node.TEXT_NODE &amp;&amp; node.data.includes(text) &amp;&amp; !found.includes(element)) found.push(element);
+      if (node.nodeType === Node.ELEMENT_NODE) search(node);
+    }
+  })(root);
+  return found;
+}
+console.log(byText(document.querySelector('#root'), 'world').map(e =&gt; e.id));
+&lt;/script&gt;</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-get-elements-by-class-name-text-label">What the browser shows</p>
+  <iframe title="Result of your code" aria-describedby="play-get-elements-by-class-name-text-label" sandbox="allow-scripts allow-forms" style="height:260px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> What would <code>element.textContent.includes(text)</code> find?</p><details class="qa"><summary>Show the answer</summary><p>Also all parents: <code>div</code> and <code>p1</code>, because <code>textContent</code> contains the texts of all descendants. It also builds the whole text again for each element, so the time grows with the square of the depth. Looking at the text nodes is exact and visits each node once.</p></details></div><h3>Step 6: Live or not live</h3><div class="new-word"><p><b>Live collection:</b> The real <code>getElementsByClassName</code> returns an <code>HTMLCollection</code> that follows the page. <code>querySelectorAll</code> returns a <code>NodeList</code> that does not change. Our array does not change either.</p></div><div class="play" data-play="run" id="play-get-elements-by-class-name-live">
+  <h3>Try it: a loop that skips elements</h3><p>Why does one element keep its class? Use <code>[...list]</code> in the loop.</p>
+  <label for="play-get-elements-by-class-name-live-code">Your code</label>
+  <textarea id="play-get-elements-by-class-name-live-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="7">&lt;i class=&quot;old&quot;&gt;&lt;/i&gt;&lt;i class=&quot;old&quot;&gt;&lt;/i&gt;&lt;i class=&quot;old&quot;&gt;&lt;/i&gt;
+&lt;script&gt;
+const list = document.getElementsByClassName('old');
+for (let i = 0; i &lt; list.length; i++) list[i].classList.remove('old');
+console.log('left:', document.querySelectorAll('.old').length);
+&lt;/script&gt;</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-get-elements-by-class-name-live-label">What the browser shows</p>
+  <iframe title="Result of your code" aria-describedby="play-get-elements-by-class-name-live-label" sandbox="allow-scripts allow-forms" style="height:200px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> What happens in this loop, round by round?</p><details class="qa"><summary>Show the answer</summary><p>In round 0, the first element loses its class and leaves the list at once. The second one moves to position 0. Round 1 looks at position 1, which is now the third element. So the second one is never visited.</p></details></div></section><section id="s5"><h2><span class="num">5</span>Going deeper</h2><p>You can skip this part the first time. Come back when the steps above feel easy.</p>
+    <h3>Shadow DOM and iframes</h3><p>A walk over <code>children</code> does not go into a shadow root or an iframe. The built-in functions do not either. If you need the content of an open shadow root, visit <code>element.shadowRoot</code> as well. For an iframe of another origin, the browser forbids any access.</p><h3>TreeWalker</h3><p>The browser has a ready-made walk: <code>document.createTreeWalker(root, NodeFilter.SHOW_TEXT)</code>. <code>nextNode()</code> gives one node after the other, without recursion and without an array. For text nodes in a large page, it is the fastest way. Search and highlight extensions work with it.</p><h3>Find the same element in a second tree</h3><p>A well-known variation: two identical trees, and an element of the first one. Find the partner in the second one. Walk upwards from the element and note its position among its siblings at each step. Then follow these positions down in the second tree. No search is needed, so the time depends only on the depth.</p><h3>How the browser does it</h3><p>For the real function, the browser keeps a cache for each class name and clears it when the DOM changes. That is why it is much faster than our walk if it is called often. In product code, always use the built-in one.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Both versions side by side:</p><div class="codewalk"><div class="codebar"><span>JavaScript</span><span class="what">byClass.js</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="byClass.js"><code><span class="k">const</span> matcher = names =&gt; {
+  <span class="k">const</span> wanted = names.<span class="f">trim</span>().<span class="f">split</span>(<span class="s">/\s+/</span>).<span class="f">filter</span>(Boolean);
+  <span class="k">return</span> el =&gt; wanted.length &gt; <span class="n">0</span> &amp;&amp; wanted.<span class="f">every</span>(name =&gt; el.classList.<span class="f">contains</span>(name));
+};
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">byClass</span>(root, names) {
+  <span class="k">const</span> matches = <span class="f">matcher</span>(names);
+  <span class="k">const</span> found = [];
+  (<span class="k">function</span> <span class="f">search</span>(element) {
+    <span class="k">for</span> (<span class="k">const</span> child <span class="k">of</span> element.children) {
+      <span class="k">if</span> (<span class="f">matches</span>(child)) found.<span class="f">push</span>(child);
+      <span class="f">search</span>(child);
+    }
+  })(root);
+  <span class="k">return</span> found;
+}
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">byClassLoop</span>(root, names) {
+  <span class="k">const</span> matches = <span class="f">matcher</span>(names);
+  <span class="k">const</span> found = [];
+  <span class="k">const</span> stack = [...root.children].<span class="f">reverse</span>();
+  <span class="k">while</span> (stack.length &gt; <span class="n">0</span>) {
+    <span class="k">const</span> element = stack.<span class="f">pop</span>();
+    <span class="k">if</span> (<span class="f">matches</span>(element)) found.<span class="f">push</span>(element);
+    stack.<span class="f">push</span>(...[...element.children].<span class="f">reverse</span>());
+  }
+  <span class="k">return</span> found;
+}</code></pre>
+  <div class="walk-note"><p><b><code>matcher</code></b> splits the names once, and not for every element. It returns the check as a function.</p><p><b><code>root</code> can be <code>document</code></b>, because it also has <code>children</code>.</p><p><b>Both give document order.</b> A good test compares them with <code>[...root.getElementsByClassName(names)]</code>.</p></div></div><div class="play" data-play="run" id="play-get-elements-by-class-name-own" data-solution="&lt;div id=&quot;root&quot;&gt;&lt;p&gt;1&lt;/p&gt;&lt;section&gt;&lt;p&gt;2&lt;/p&gt;&lt;p&gt;3 &lt;b&gt;x&lt;/b&gt;&lt;/p&gt;&lt;/section&gt;&lt;/div&gt;
+&lt;script&gt;
+function byTag(root, tag) {
+  const found = [];
+  for (const child of root.children) {
+    if (child.tagName === tag.toUpperCase()) found.push(child);
+    found.push(...byTag(child, tag));
+  }
+  return found;
+}
+const root = document.querySelector('#root');
+for (const tag of ['p', 'b', 'div', 'section']) {
+  const same = byTag(root, tag).length === root.getElementsByTagName(tag).length;
+  console.log(tag, same ? 'ok' : 'not yet');
+}
+&lt;/script&gt;">
+  <h3>Write it yourself</h3><p>Write <code>byTag(root, tag)</code>: all elements with this tag name, below the root. <code>tagName</code> is in capital letters for HTML.</p>
+  <label for="play-get-elements-by-class-name-own-code">Your code</label>
+  <textarea id="play-get-elements-by-class-name-own-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="12">&lt;div id=&quot;root&quot;&gt;&lt;p&gt;1&lt;/p&gt;&lt;section&gt;&lt;p&gt;2&lt;/p&gt;&lt;p&gt;3 &lt;b&gt;x&lt;/b&gt;&lt;/p&gt;&lt;/section&gt;&lt;/div&gt;
+&lt;script&gt;
+function byTag(root, tag) {
+  return [];
+}
+const root = document.querySelector('#root');
+for (const tag of ['p', 'b', 'div', 'section']) {
+  const same = byTag(root, tag).length === root.getElementsByTagName(tag).length;
+  console.log(tag, same ? 'ok' : 'not yet');
+}
+&lt;/script&gt;</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-get-elements-by-class-name-own-label">What the browser shows</p>
+  <iframe title="Result of your code" aria-describedby="play-get-elements-by-class-name-own-label" sandbox="allow-scripts allow-forms" style="height:260px" srcdoc="Press Run."></iframe></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Stopping at an element that has matched.</p><p><span class="right">Right</span> Go on with its children. Matches can lie inside each other.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> <code>className.includes(name)</code></p><p><span class="right">Right</span> <code>classList.contains(name)</code>, which compares whole names.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> <code>childNodes</code> for a search by class.</p><p><span class="right">Right</span> <code>children</code>. A text node has no <code>classList</code>, and the code throws.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Changing classes while looping over a live collection.</p><p><span class="right">Right</span> Copy it first: <code>[...collection]</code>.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 40 seconds at a calm pace. Use your own words, not these.</p><p>“The DOM is a tree, so I do a depth-first traversal: check the element, then recurse into each child. Checking before the recursion gives document order.”</p><p>“I use children and classList.contains, because className is a plain string and would match parts of names. For several classes, every one of them must be present.”</p><p>“The time is linear in the number of elements, and the recursion depth equals the depth of the tree. If this could be large, I would use an explicit stack.”</p><p>“One difference to the native method: it returns a live HTMLCollection, mine returns a static array.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>How do you find the closest common parent of two elements?</summary><p>I collect all parents of the first one in a <code>Set</code>, then I walk up from the second one until I meet an element of the set. The time depends only on the depth.</p></details><details class="qa"><summary>How do you find the first match only?</summary><p>I return as soon as a call has found something, and pass the result up: <code>const hit = search(child); if (hit) return hit;</code>. That is <code>querySelector</code>.</p></details><details class="qa"><summary>How would you support a selector such as <code>.card p</code>?</summary><p>I walk through the tree and check each <code>p</code>. Then I go up its parents and look for <code>.card</code>. Browsers also check selectors from right to left, because this rejects most elements after one step.</p></details><details class="qa"><summary>How large may a DOM be?</summary><p>Lighthouse warns from about 800 elements in the body and marks more than about 1,400 as too many. Large trees make style calculation and layout slow. For long lists I render only the visible rows.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If one is wrong, that is normal. Go back to that step and read it once more.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What does <code>children</code> leave out that <code>childNodes</code> contains?</summary><h4>Answer</h4><p>Texts and comments.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Which traversal gives document order?</summary><h4>Answer</h4><p>Depth-first, with the check before the children.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Why reverse the children for the stack?</summary><h4>Answer</h4><p>The last one pushed is taken first, and that must be the first child.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What does <code>[].every(f)</code> return?</summary><h4>Answer</h4><p>true.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Is the result of <code>querySelectorAll</code> live?</summary><h4>Answer</h4><p>No. It is a static <code>NodeList</code>.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What decides the memory use of the recursion?</summary><h4>Answer</h4><p>The depth of the tree.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>Check, then go down: document order.</li><li><code>children</code> for elements, <code>childNodes</code> for texts.</li><li>Whole class names with <code>classList</code>.</li><li>Recursion or your own stack: the same walk.</li><li>Copy a live collection before you change something.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>29 December 2026</b>. If they have changed since, trust the pages:</p>
+    <ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Element/getElementsByClassName" target="_blank" rel="noopener noreferrer">MDN: Element.getElementsByClassName()</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Element/children" target="_blank" rel="noopener noreferrer">MDN: Element.children</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/TreeWalker" target="_blank" rel="noopener noreferrer">MDN: TreeWalker</a></li><li><a href="https://developer.chrome.com/docs/lighthouse/performance/dom-size" target="_blank" rel="noopener noreferrer">Chrome for Developers: Avoid an excessive DOM size</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Related guides</b></p><ul><li><a href="../vanilla/event-delegation-helper.html">Event Delegation Helper</a> <span class="tag Easy">Easy</span></li><li><a href="../js/js-dom-events.html">DOM events: capture, target and bubble phases, and event delegation</a> <span class="tag Easy">Easy</span></li><li><a href="../vanilla/lightweight-virtual-dom.html">Lightweight Virtual DOM with Keyed Diffing</a> <span class="tag Hard">Hard</span></li><li><a href="../extras/file-explorer-tree.html">File explorer: an expandable folder tree with rename and keyboard support</a> <span class="tag Hard">Hard</span></li><li><a href="../css/z-index-stacking-contexts.html">Debugging &quot;z-index: 9999 does not work&quot; (stacking contexts)</a> <span class="tag Medium">Medium</span></li></ul>
+    <p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/javascript-in-depth">JavaScript in depth</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/get-elements-by-class-name">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../vanilla/classnames-helper.html"><small>Previous</small>Write the classnames helper</a><a class="next" href="../vanilla/call-apply-bind-polyfills.html"><small>Next</small>Write call, apply and bind yourself</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>get-elements-by-class-name</code>. Works offline.</p></footer></article></div></main>
+<script>
+(function(){
+  var fold=document.querySelector('.toc-fold');
+  if(fold&&matchMedia('(max-width: 64em)').matches){
+    fold.open=false;
+    fold.addEventListener('click',function(e){if(e.target.closest('a'))setTimeout(function(){fold.open=false;});});
+  }
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  // Schema 1 step-through diagrams (learn.js): Previous, Next and Restart.
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.stepper button[data-step]');
+    if(!b)return;
+    var fig=b.closest('.stepper'),frames=[].slice.call(fig.querySelectorAll('.frame'));
+    var by=Number(b.dataset.step),now=frames.findIndex(function(f){return !f.hidden;});
+    var next=by?Math.min(Math.max(0,now+by),frames.length-1):0;
+    frames.forEach(function(f,i){f.hidden=i!==next;});
+    var c=fig.querySelectorAll('[data-step]');
+    c[0].disabled=c[2].disabled=next===0;c[1].disabled=next===frames.length-1;
+    fig.querySelector('[aria-live]').textContent=frames[next].querySelector('p').textContent;
+    if(b.disabled)(by>0?c[0]:c[1]).focus();
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+// Browser runtime for schema-3 lessons, on top of guide-runtime.js. It is inlined only into their pages.
+(function () {
+  // Runs inside the frame, before the reader's code: prints console.log and errors on the page.
+  function hook() {
+    var out;
+    function show(v, deep, seen) {
+      seen = seen || [];
+      if (typeof v === 'string') return deep ? "'" + v + "'" : v;
+      if (typeof v === 'bigint') return v + 'n';
+      if (typeof v === 'function') return (/^class\b/.test(String(v)) ? '[class ' : '[function ') + (v.name || 'without a name') + ']';
+      if (Object.is(v, -0)) return '-0';
+      if (v === null || typeof v !== 'object') return String(v);
+      if (v instanceof Error) return v.name + ': ' + v.message;
+      if (v instanceof Promise) return 'Promise {}';
+      if (v instanceof Date) return v.toISOString();
+      if (v instanceof RegExp) return String(v);
+      if (v.nodeType) return v.outerHTML || String(v.textContent);
+      if (seen.indexOf(v) >= 0) return '[circular]';
+      seen = seen.concat([v]);
+      var inner = function (x) { return show(x, true, seen); }, name = v.constructor && v.constructor.name;
+      if (Array.isArray(v)) return '[' + v.map(inner).join(', ') + ']';
+      if (v instanceof Map) return 'Map {' + Array.from(v, function (e) { return inner(e[0]) + ' => ' + inner(e[1]); }).join(', ') + '}';
+      if (v instanceof Set) return 'Set {' + Array.from(v, inner).join(', ') + '}';
+      var body = Object.keys(v).map(function (k) { return k + ': ' + inner(v[k]); }).join(', ');
+      return (name && name !== 'Object' ? name + ' ' : '') + (body ? '{ ' + body + ' }' : '{}');
+    }
+    function print(text, bad) {
+      if (!out) { out = document.createElement('pre'); out.style.cssText = 'font:14px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0'; }
+      if (!out.parentNode) (document.body || document.documentElement).appendChild(out);
+      var line = document.createElement('div');
+      line.textContent = text; if (bad) line.style.color = '#b91c1c';
+      out.appendChild(line);
+    }
+    ['log', 'info', 'warn', 'error'].forEach(function (k) {
+      console[k] = function () { print(Array.prototype.map.call(arguments, function (v) { return show(v); }).join(' '), k === 'error'); };
+    });
+    addEventListener('error', function (e) { print(e.message, true); });
+    addEventListener('unhandledrejection', function (e) { print('Uncaught (in promise) ' + show(e.reason), true); });
+  }
+
+  // A small editor for lessons: change the code, see the result.
+  function play(root) {
+    if (root.classList.contains('is-ready')) return;
+    var code = root.querySelector('textarea'), frame = root.querySelector('iframe'), bar = root.querySelector('.play-buttons');
+    var first = code.value, solution = root.getAttribute('data-solution'), kind = root.getAttribute('data-play'), timer;
+    var base = '<base target="_blank"><style>@layer base{body{font:16px/1.5 system-ui,sans-serif;margin:12px;color:#111;background:#fff}}</style>';
+    var start = '<script>(' + hook + ')()<\/script>';
+    function page() {
+      if (kind === 'js') return '<!doctype html>' + base + '<body>' + start + '<script>' + code.value.replace(/<\/script/gi, '<\\/script') + '<\/script>';
+      // Without a doctype the browser would switch to its old layout rules.
+      return (/^\s*<!doctype/i.test(code.value) ? '' : '<!doctype html>') + (kind === 'run' ? start : '') + code.value + base;
+    }
+    function run() { frame.setAttribute('srcdoc', page()); }
+    function wait() { frame.setAttribute('srcdoc', base + '<p style="color:#555">Press Run.</p>'); }
+    function use(text) { code.value = text; if (kind === 'live') run(); else wait(); code.focus(); }
+    if (kind === 'live') code.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
+    Guide.put(bar, kind !== 'live' && Guide.el('button', { type: 'button', class: 'play-run', onclick: run }, 'Run'),
+      Guide.el('button', { type: 'button', onclick: function () { use(first); } }, 'Start again'),
+      solution && Guide.el('button', { type: 'button', onclick: function () { use(solution); } }, 'Show one solution'));
+    root.classList.add('is-ready');
+    if (kind === 'live') run(); else wait();
+  }
+  Guide.initPlays = function (scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-play]')).forEach(play);
+  };
+})();
+Guide.initSteppers(document);
+Guide.initPlays(document);
+
+</script>
+</body>
+</html>

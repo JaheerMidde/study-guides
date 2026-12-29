@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Design a photo sharing site: upload, feed and a grid of pictures · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/design-photo-sharing">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><details class="toc-fold" open><summary>On this page</summary>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></details></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/method">System Design Method</a></li><li aria-current="page">design-photo-sharing</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip">Guide 254 of 360</span><span class="tag chip id-chip">design-photo-sharing</span><span class="tag chip">About 14 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/system-design">system design</a><a class="tag chip concept-chip" href="../../index.html#/tag/images">images</a><a class="tag chip concept-chip" href="../../index.html#/tag/upload">upload</a><a class="tag chip concept-chip" href="../../index.html#/tag/infinite-scroll">infinite scroll</a><a class="tag chip concept-chip" href="../../index.html#/tag/performance">performance</a></p>
+  <h1>Design a photo sharing site: upload, feed and a grid of pictures</h1>
+  <p class="lede">After this guide you can design a site whose content is pictures: a feed that does not jump, an upload that survives bad reception, and a grid of 1,000 photos.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>How does a feed of pictures stay <b>still</b> while loading?</li><li>What happens between &quot;Choose photo&quot; and &quot;Published&quot;?</li><li>In which <b>sizes</b> is a photo stored, and who decides which one is loaded?</li><li>How do likes stay <b>right</b> if three places show the same photo?</li></ol></div>
+    <p>In everyday words: <em>“A person scrolls through photos of friends on the bus, gives some hearts and uploads a picture of 12 megabytes, while the reception is coming and going. Pictures are large, many, and everything should feel light. How do you design this?”</em></p>
+    <div class="callout callout-tip"><h4>Before you start</h4><p>You know the plan for a design interview, <code>srcset</code>, the IntersectionObserver, and pages with a cursor.</p><p>In most designs, JavaScript is the heaviest part. Here it is the pictures: about 95 per cent of the bytes. So nearly each decision is a decision about pictures: which size, when, and from where.</p><p>It helps to read <a href="../method/design-method.html">How do you run a frontend design interview?</a> and <a href="../design/responsive-product-image-gallery.html">Design a responsive, fast product image gallery (srcset, sizes, formats, CLS)</a> and <a href="../machine/infinite-scroll-feed.html">Infinite Scroll Feed with IntersectionObserver</a> and <a href="../machine/file-uploader.html">File Uploader (drop zone, validation, concurrent queue, progress, cancel/retry)</a> and <a href="../design/feed.html">Design an infinite news feed</a> first.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Just read them once. You do not have to remember them, because each one comes back in the steps below.</p>
+    <dl class="words glossary"><div><dt>Aspect ratio</dt><dd>Width divided by height, for example 4:5. With it, the browser knows the height before the picture has loaded.</dd></div><div><dt>Rendition</dt><dd>A copy of a picture in a certain size and format.</dd></div><div><dt>Blur placeholder</dt><dd>A tiny, blurred version that is shown until the picture is there.</dd></div><div><dt>Presigned URL</dt><dd>An address that allows an upload directly to the storage for a few minutes.</dd></div><div><dt>Resumable upload</dt><dd>An upload in parts that continues after an interruption.</dd></div><div><dt>Normalised store</dt><dd>Each thing is stored once under its id, and lists contain only ids.</dd></div><div><dt>Decoding</dt><dd>Turning a compressed file into pixels. Costs time and much memory.</dd></div><div><dt>EXIF</dt><dd>Data that a camera writes into the file, such as time, direction and place.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><figure class="diagram" id="fig-design-photo-sharing-parts"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Two ways: in and out"><svg class="dg dg-fit" viewBox="0 0 360 170" role="img" aria-labelledby="design-photo-sharing-parts-t design-photo-sharing-parts-d" preserveAspectRatio="xMidYMid meet">
+  <title id="design-photo-sharing-parts-t">Two ways: in and out</title><desc id="design-photo-sharing-parts-d">Upload: phone, storage, processing. Reading: CDN to the feed, API for the data.</desc><rect class="f-yellow" x="4" y="60" width="84" height="50" rx="8"/><text class="d-bold d-mid" x="46" y="90">browser</text><path class="d-arrow" d="M90 74 L126 34"/><text class="d-dim d-small d-mid" x="94" y="34">parts</text><rect class="f-blue" x="130" y="8" width="92" height="44" rx="8"/><text class="d-bold d-mid" x="176" y="35">storage</text><path class="d-arrow" d="M224 30 H258"/><rect class="f-purple" x="262" y="8" width="94" height="44" rx="8"/><text class="d-bold d-mid" x="309" y="26">sizes</text><text class="d-dim d-small d-mid" x="309" y="44">320 to 2048</text><path class="d-arrow" d="M309 54 V114"/><rect class="f-green" x="262" y="118" width="94" height="44" rx="8"/><text class="d-bold d-mid" x="309" y="145">CDN</text><path class="d-arrow" d="M260 140 H92 V114"/><text class="d-dim d-small d-mid" x="176" y="158">photos</text><rect class="f-grey" x="130" y="64" width="92" height="42" rx="8"/><text class="d-bold d-mid" x="176" y="81">API</text><text class="d-dim d-small d-mid" x="176" y="99">JSON</text><path class="d-arrow" d="M126 85 H92"/></svg></div>
+  <figcaption>The heavy files never touch the application server. It handles only small JSON.</figcaption></figure><h4>What does one photo weigh?</h4><div class="scroll" tabindex="0" role="region" aria-label="What does one photo weigh?"><table>
+  <thead><tr><th scope="col">Version</th><th scope="col">Size</th><th scope="col">Bytes</th></tr></thead>
+  <tbody><tr><th scope="row">original from the phone</th><td>4000 × 5000</td><td>12 MB</td></tr><tr><th scope="row">feed on a phone</th><td>1080 × 1350, AVIF</td><td>about 150 KB</td></tr><tr><th scope="row">tile in the grid</th><td>320 × 320, AVIF</td><td>about 15 KB</td></tr><tr><th scope="row">blur placeholder</th><td>20 × 25</td><td>about 30 bytes as text</td></tr></tbody></table></div>
+  </section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><h3>Step 1: Ask, and set the limits</h3><ol class="steps"><li>What can one do? <b>Feed, profile with grid, upload, like, comment.</b></li><li>Which devices? <b>Mostly phones, many with slow connections.</b></li><li>How large? <b>Photos up to 20 MB, one to ten per post.</b></li><li>Not today: <b>video, messages, search, advertising.</b></li></ol><div class="think"><p><b>Stop and think.</b> Which two goals would you write down as numbers?</p><details class="qa"><summary>Show the answer</summary><p>&quot;The first photo is visible within 2.5 seconds&quot; (LCP) and &quot;nothing jumps while loading&quot; (CLS below 0.1). A third one is useful for this product: at most 2 megabytes for the first ten posts, because many people pay for their data.</p></details></div><h3>Step 2: Pictures in the right size</h3><div class="new-word"><p><b>Rendition:</b> After the upload, the server makes several: 320, 640, 1080 and 2048 pixels wide, each as AVIF and as JPEG. The original stays in the archive.</p></div><div class="new-word"><p><b>Aspect ratio:</b> Width and height come with the data of the post. So the place is reserved from the first moment.</p></div><div class="play" data-play="js" id="play-design-photo-sharing-pick">
+  <h3>Try it: which file does the browser take?</h3><p>A phone is 390 pixels wide and has 3 device pixels per CSS pixel. Which file does it take for the full width, and which for a third?</p>
+  <label for="play-design-photo-sharing-pick-code">Your code</label>
+  <textarea id="play-design-photo-sharing-pick-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="9">const widths = [320, 640, 1080, 2048];
+function pick(cssWidth, pixelRatio) {
+  const needed = cssWidth * pixelRatio;
+  return widths.find(w =&gt; w &gt;= needed) ?? widths.at(-1);
+}
+console.log('phone, full width', 390 * 3, pick(390, 3));
+console.log('phone, grid of 3 ', 130 * 3, pick(130, 3));
+console.log('laptop, 470 wide ', 470 * 2, pick(470, 2));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-design-photo-sharing-pick-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-design-photo-sharing-pick-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><p>The browser does this by itself if <code>srcset</code> and <code>sizes</code> are right. Real browsers may also take a smaller file, for example when saving data. The first line shows a weakness: 1170 is just above 1080, so the phone loads four times as much. An additional size of 1280 saves most of it.</p><div class="think"><p><b>Stop and think.</b> Is a sharpness of three device pixels per CSS pixel worth it for photos?</p><details class="qa"><summary>Show the answer</summary><p>Hardly. With photos, nearly nobody sees a difference above two, but the file has more than twice as many pixels. Many sites therefore limit it: <code>sizes</code> is written as if the picture were narrower. This is a good example of a decision that you should name together with its price.</p></details></div><h3>Step 3: The feed</h3><ol class="steps"><li>The first page of five posts comes with the HTML. The first photo has priority, the others are lazy.</li><li>When the end comes within two screens, load the next page with a cursor.</li><li>Each post reserves its place through <code>aspect-ratio</code>, and shows the blur placeholder.</li><li>After 50 posts, take those far above out of the DOM, and keep their height.</li></ol><div class="new-word"><p><b>Blur placeholder:</b> About 30 bytes, directly in the JSON of the post. It needs no request of its own.</p></div><div class="new-word"><p><b>Decoding:</b> A photo of 1080 × 1350 needs 4 bytes per pixel, so nearly 6 megabytes of memory. A hundred of them are 600 megabytes. This is why the DOM must not grow for ever.</p></div><div class="svg-stepper" data-stepper id="stepper-design-photo-sharing-scroll">
+  <div class="stepper-head"><b>Scrolling through the feed</b> <span class="stepper-count">4 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: Scrolling through the feed"><svg class="dg dg-fit" viewBox="0 0 360 170" role="img" aria-labelledby="design-photo-sharing-scroll-t design-photo-sharing-scroll-d" preserveAspectRatio="xMidYMid meet">
+  <title id="design-photo-sharing-scroll-t">Scrolling through the feed</title><desc id="design-photo-sharing-scroll-d">Visible sharp, near loading, far placeholder, passed ones removed.</desc><g class="step-frame" data-caption="The window shows post 1. It is sharp. Post 2 is near and is already being loaded. The others show only the blur."><rect class="f-green" x="8" y="40" width="62" height="84" rx="8"/><text class="d-bold d-mid" x="39" y="78">1</text><text class="d-dim d-small d-mid" x="39" y="96">visible</text><rect class="f-yellow" x="78" y="40" width="62" height="84" rx="8"/><text class="d-bold d-mid" x="109" y="78">2</text><text class="d-dim d-small d-mid" x="109" y="96">loading</text><rect class="f-grey" x="148" y="40" width="62" height="84" rx="8"/><text class="d-bold d-mid" x="179" y="78">3</text><text class="d-dim d-small d-mid" x="179" y="96">blur</text><rect class="f-grey" x="218" y="40" width="62" height="84" rx="8"/><text class="d-bold d-mid" x="249" y="78">4</text><text class="d-dim d-small d-mid" x="249" y="96">blur</text><rect class="f-grey" x="288" y="40" width="62" height="84" rx="8"/><text class="d-bold d-mid" x="319" y="78">5</text><text class="d-dim d-small d-mid" x="319" y="96">blur</text><rect class="d-box" fill="none" x="4" y="30" width="70" height="104" rx="8"/></g><g class="step-frame" data-caption="Scrolled: post 2 is visible, and post 3 begins to load."><rect class="f-green" x="8" y="40" width="62" height="84" rx="8"/><text class="d-bold d-mid" x="39" y="78">1</text><text class="d-dim d-small d-mid" x="39" y="96"></text><rect class="f-green" x="78" y="40" width="62" height="84" rx="8"/><text class="d-bold d-mid" x="109" y="78">2</text><text class="d-dim d-small d-mid" x="109" y="96">visible</text><rect class="f-yellow" x="148" y="40" width="62" height="84" rx="8"/><text class="d-bold d-mid" x="179" y="78">3</text><text class="d-dim d-small d-mid" x="179" y="96">loading</text><rect class="f-grey" x="218" y="40" width="62" height="84" rx="8"/><text class="d-bold d-mid" x="249" y="78">4</text><text class="d-dim d-small d-mid" x="249" y="96">blur</text><rect class="f-grey" x="288" y="40" width="62" height="84" rx="8"/><text class="d-bold d-mid" x="319" y="78">5</text><text class="d-dim d-small d-mid" x="319" y="96">blur</text><rect class="d-box" fill="none" x="74" y="30" width="70" height="104" rx="8"/></g><g class="step-frame" data-caption="Post 3 is visible. Now the end is less than two screens away: the next page is requested."><rect class="f-grey d-dash" x="8" y="40" width="62" height="84" rx="8"/><text class="d-bold d-mid" x="39" y="78">1</text><text class="d-dim d-small d-mid" x="39" y="96">empty</text><rect class="f-green" x="78" y="40" width="62" height="84" rx="8"/><text class="d-bold d-mid" x="109" y="78">2</text><text class="d-dim d-small d-mid" x="109" y="96"></text><rect class="f-green" x="148" y="40" width="62" height="84" rx="8"/><text class="d-bold d-mid" x="179" y="78">3</text><text class="d-dim d-small d-mid" x="179" y="96">visible</text><rect class="f-yellow" x="218" y="40" width="62" height="84" rx="8"/><text class="d-bold d-mid" x="249" y="78">4</text><text class="d-dim d-small d-mid" x="249" y="96">loading</text><rect class="f-grey" x="288" y="40" width="62" height="84" rx="8"/><text class="d-bold d-mid" x="319" y="78">5</text><text class="d-dim d-small d-mid" x="319" y="96">blur</text><rect class="d-box" fill="none" x="144" y="30" width="70" height="104" rx="8"/></g><g class="step-frame is-last" data-caption="Post 1 is far above. Its picture leaves the DOM, and an empty box of the same height stays."><rect class="f-grey d-dash" x="8" y="40" width="62" height="84" rx="8"/><text class="d-bold d-mid" x="39" y="78">1</text><text class="d-dim d-small d-mid" x="39" y="96">empty</text><rect class="f-grey d-dash" x="78" y="40" width="62" height="84" rx="8"/><text class="d-bold d-mid" x="109" y="78">2</text><text class="d-dim d-small d-mid" x="109" y="96">empty</text><rect class="f-green" x="148" y="40" width="62" height="84" rx="8"/><text class="d-bold d-mid" x="179" y="78">3</text><text class="d-dim d-small d-mid" x="179" y="96"></text><rect class="f-green" x="218" y="40" width="62" height="84" rx="8"/><text class="d-bold d-mid" x="249" y="78">4</text><text class="d-dim d-small d-mid" x="249" y="96">visible</text><rect class="f-yellow" x="288" y="40" width="62" height="84" rx="8"/><text class="d-bold d-mid" x="319" y="78">5</text><text class="d-dim d-small d-mid" x="319" y="96">loading</text><rect class="d-box" fill="none" x="214" y="30" width="70" height="104" rx="8"/></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>The window shows post 1. It is sharp. Post 2 is near and is already being loaded. The others show only the blur.</li><li>Scrolled: post 2 is visible, and post 3 begins to load.</li><li>Post 3 is visible. Now the end is less than two screens away: the next page is requested.</li><li>Post 1 is far above. Its picture leaves the DOM, and an empty box of the same height stays.</li></ol>
+  <div class="stepper-controls"></div></div><div class="think"><p><b>Stop and think.</b> The person opens a photo and goes back. How is the feed at the same place again?</p><details class="qa"><summary>Show the answer</summary><p>The loaded pages stay in the cache of requests, and the heights are known from the aspect ratios. So the page is as high as before, and the browser can restore the scroll position. If the photo opens as a dialog with its own URL, the feed never leaves at all.</p></details></div><h3>Step 4: Deep dive: the upload</h3><div class="new-word"><p><b>EXIF:</b> The file from the phone contains the place where the photo was taken. Remove it before publishing, or people unknowingly publish their address.</p></div><div class="new-word"><p><b>Presigned URL:</b> The browser asks our server for permission and then sends the file directly to the storage. Our servers never touch 12 megabytes.</p></div><div class="new-word"><p><b>Resumable upload:</b> In parts of 1 megabyte. After an interruption, the browser asks which parts have arrived, and sends only the rest.</p></div><div class="play" data-play="js" id="play-design-photo-sharing-upload">
+  <h3>Try it: an upload with a break</h3><p>Make the connection break three times. After how many tries should it stop, and what does the person see?</p>
+  <label for="play-design-photo-sharing-upload-code">Your code</label>
+  <textarea id="play-design-photo-sharing-upload-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="17">const parts = ['a', 'b', 'c', 'd'], stored = new Set();
+let breaks = 1;
+async function send(i) {
+  if (i === 2 &amp;&amp; breaks-- &gt; 0) throw new Error('offline');
+  stored.add(i);
+}
+async function upload() {
+  for (let attempt = 1; attempt &lt;= 3; attempt++) {
+    const missing = parts.map((_, i) =&gt; i).filter(i =&gt; !stored.has(i));   // ask what is missing
+    console.log('attempt', attempt, 'missing', missing);
+    try { for (const i of missing) await send(i); return 'finished'; }
+    catch (error) { console.log(error.message, 'at', Math.round(stored.size / parts.length * 100) + '%'); }
+  }
+  return 'waiting for your tap';
+}
+upload().then(console.log);</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-design-photo-sharing-upload-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-design-photo-sharing-upload-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><ol class="steps"><li><b>Choose:</b> show a preview at once with <code>URL.createObjectURL(file)</code>.</li><li><b>Prepare:</b> shrink to 2048 pixels in a worker. 12 megabytes become about 1.</li><li><b>Send:</b> already while the text is being written.</li><li><b>Publish:</b> a short request with the ids of the photos and the text.</li><li><b>Process:</b> the server makes the renditions. Until then, only the author sees the post, with their own preview.</li></ol><div class="think"><p><b>Stop and think.</b> Why does the upload start before &quot;Publish&quot; is pressed?</p><details class="qa"><summary>Show the answer</summary><p>Because writing a text takes twenty seconds, and in that time the photo has arrived. &quot;Publish&quot; then feels instant. The price: photos are uploaded that are never published. The storage deletes them after a day. Shrinking in the browser saves data too, but loses the original.</p></details></div><h3>Step 5: Data: each photo once</h3><div class="new-word"><p><b>Normalised store:</b> Feed, profile and detail view show the same photo. If each had its own copy, a heart in one view would be missing in the other.</p></div><div class="play" data-play="js" id="play-design-photo-sharing-like">
+  <h3>Try it: one like, three places</h3><p>Let the server refuse the like. What do all three places show afterwards?</p>
+  <label for="play-design-photo-sharing-like-code">Your code</label>
+  <textarea id="play-design-photo-sharing-like-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="10">const posts = { p1: { likes: 7, mine: false }, p2: { likes: 0, mine: false } };
+const lists = { feed: ['p2', 'p1'], profile: ['p1'], open: 'p1' };
+function setLike(id, mine) {
+  const post = posts[id];
+  if (post.mine === mine) return;                       // pressing twice changes nothing
+  posts[id] = { mine, likes: post.likes + (mine ? 1 : -1) };
+}
+const show = () =&gt; console.log('feed', lists.feed.map(id =&gt; posts[id].likes), 'profile', posts[lists.profile[0]].likes, 'open', posts[lists.open].likes);
+show(); setLike('p1', true); setLike('p1', true); show();</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-design-photo-sharing-like-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-design-photo-sharing-like-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><p>The heart is optimistic. The request says <code>PUT /likes/p1</code> or <code>DELETE /likes/p1</code>, never &quot;switch&quot;. Then it can be repeated without harm.</p><div class="think"><p><b>Stop and think.</b> Somebody taps the heart five times quickly. What do you send?</p><details class="qa"><summary>Show the answer</summary><p>Only the last state. Each tap changes the page at once. The request waits 300 milliseconds and then sends what is shown. If a request is already running, wait for it and then compare: is the wish still the same as what the server knows? If so, send nothing.</p></details></div><h3>Step 6: Quality</h3><ol class="steps"><li><b>Alt texts:</b> offer a field for a description when uploading. Suggest one if there is a model for it, and let the person confirm it.</li><li><b>Double tap for a like</b> is an extra. The heart is a real button with a name and <code>aria-pressed</code>.</li><li><b>Safety:</b> the server checks the type by the content of the file and not by its name, and stores photos on a domain of their own.</li><li><b>Private accounts:</b> addresses of photos carry a signature that expires. Otherwise anybody with the link can see them.</li><li><b>Measuring:</b> LCP of the feed, share of finished uploads, bytes per visit.</li></ol><div class="think"><p><b>Stop and think.</b> How should the CDN cache photos?</p><details class="qa"><summary>Show the answer</summary><p>For a year and <code>immutable</code>, because a photo under a certain address never changes. If somebody edits it, it gets a new address. When a photo is deleted, it must also disappear from the CDN: delete by tag, and do not wait until the time is over.</p></details></div></section><section id="s5"><h2><span class="num">5</span>Going deeper</h2><p>You can skip this part the first time. Come back when the steps above feel easy.</p>
+    <h3>A grid with different heights</h3><p>A square grid is simple CSS Grid with <code>object-fit: cover</code>. A &quot;masonry&quot; layout, in which photos keep their shape, needs a calculation: put each photo into the column that is shortest so far. Since the ratios are known, it can be done before loading. Keep the order in the HTML the same as the order in which people read.</p><h3>Showing on arrival</h3><p><code>img.decode()</code> returns a promise that resolves when the picture is ready to be shown. Then the change from the placeholder to the photo costs no frame. <code>decoding=&quot;async&quot;</code> on lazy pictures does something similar without JavaScript.</p><h3>Without a connection</h3><p>A service worker can keep the last 50 photos and the first page of the feed. Uploads wait in IndexedDB and start again when the page is open and the network is back. Background Sync would do it with a closed page too, but does not exist in Safari.</p><h3>Which posts come first?</h3><p>The order is made by the server, and the page only shows it. But the page delivers the signals: which post was visible for longer than a second? Collect them with an IntersectionObserver and send them in groups with <code>sendBeacon</code>. Say openly that this is a form of tracking, and that it needs consent in some countries.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>One post in the feed. Nearly everything important stands in the attributes of the picture:</p><div class="codewalk"><div class="codebar"><span>JSX</span><span class="what">Post.jsx</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="Post.jsx"><code><span class="k">function</span> <span class="f">Post</span>({ id, first }) {
+  <span class="k">const</span> post = <span class="f">usePost</span>(id);                                  <span class="c">// from the normalised store</span>
+  <span class="k">const</span> url = w =&gt; post.base + <span class="s">'/'</span> + w + <span class="s">'.avif'</span>;
+  <span class="k">return</span> (
+    <span class="t">&lt;article</span> <span class="a">aria-labelledby</span>={<span class="s">'by-'</span> + id}&gt;
+      <span class="t">&lt;h2</span> <span class="a">id</span>={<span class="s">'by-'</span> + id}&gt;<span class="t">&lt;a</span> <span class="a">href</span>={<span class="s">'/u/'</span> + post.user}&gt;{post.user}<span class="t">&lt;/a</span>&gt;<span class="t">&lt;/h2</span>&gt;
+      <span class="t">&lt;img</span>
+        <span class="a">src</span>={<span class="f">url</span>(<span class="n">1080</span>)}
+        <span class="a">srcSet</span>={[<span class="n">320</span>, <span class="n">640</span>, <span class="n">1080</span>, <span class="n">1280</span>, <span class="n">2048</span>].<span class="f">map</span>(w =&gt; <span class="f">url</span>(w) + <span class="s">' '</span> + w + <span class="s">'w'</span>).<span class="f">join</span>(<span class="s">', '</span>)}
+        <span class="a">sizes</span>=<span class="s">&quot;(min-width: 40rem) 470px, 100vw&quot;</span>
+        <span class="a">width</span>={post.width} <span class="a">height</span>={post.height}
+        <span class="a">loading</span>={first ? <span class="s">'eager'</span> : <span class="s">'lazy'</span>}
+        <span class="a">fetchPriority</span>={first ? <span class="s">'high'</span> : <span class="s">'auto'</span>}
+        <span class="a">decoding</span>=<span class="s">&quot;async&quot;</span>
+        <span class="a">alt</span>={post.alt || <span class="s">'Photo by '</span> + post.user}
+        <span class="a">style</span>={{ width: <span class="s">'100%'</span>, height: <span class="s">'auto'</span>, backgroundImage: <span class="s">'url('</span> + post.blur + <span class="s">')'</span>, backgroundSize: <span class="s">'cover'</span> }}
+      /&gt;
+      <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">aria-pressed</span>={post.mine} <span class="a">aria-label</span>=<span class="s">&quot;Like&quot;</span> <span class="a">onClick</span>={() =&gt; <span class="f">toggleLike</span>(id)}&gt;
+        {post.mine ? <span class="s">'♥'</span> : <span class="s">'♡'</span>} {post.likes}
+      <span class="t">&lt;/button</span>&gt;
+    <span class="t">&lt;/article</span>&gt;
+  );
+}</code></pre>
+  <div class="walk-note"><p><b><code>width</code> and <code>height</code></b> are the numbers of the original. The browser needs only their ratio. So nothing jumps.</p><p><b>Only the first post</b> is loaded with priority. All others wait until they come near.</p><p><b><code>sizes</code></b> says how wide the picture will be, before the CSS has been loaded.</p><p><b>The post gets only its id.</b> So a like renders this post in every list and not the whole feed.</p></div></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> One size for all devices.</p><p><span class="right">Right</span> Several renditions, <code>srcset</code> and <code>sizes</code>.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Pictures without width and height.</p><p><span class="right">Right</span> Send the ratio with the data and reserve the place.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> The upload runs through your own application server.</p><p><span class="right">Right</span> Directly to the storage with a presigned URL, in parts.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> A copy of the post in every list.</p><p><span class="right">Right</span> One store by id, lists of ids.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> A request that switches the like.</p><p><span class="right">Right</span> A request that says the wanted state.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 50 seconds at a calm pace. Use your own words, not these.</p><p>“In this product, images are about 95 per cent of the bytes, so I design around them: several renditions, srcset and sizes, AVIF, a blur placeholder in the JSON, and the aspect ratio so nothing shifts.”</p><p>“The feed is cursor-paginated. The first image has high priority, the rest load lazily, and posts far outside the viewport leave the DOM, because decoded images need a lot of memory.”</p><p>“The upload resizes in a worker, goes straight to storage through a presigned URL in resumable chunks, and starts while the user is still writing the caption. We strip the location data.”</p><p>“Posts live once in a normalised store, so an optimistic like updates the feed, the profile and the detail view together. The request sets a state instead of toggling it.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>How would you add video?</summary><p>Only the video in the middle of the window plays, without sound. A poster picture comes first. The video is cut into segments and served in several qualities with HLS. At most two players exist at a time.</p></details><details class="qa"><summary>How do you handle ten photos in one post?</summary><p>Load the first one, and the second as soon as the post is visible. The strip is a scroll container with <code>scroll-snap</code>, so swiping needs no JavaScript. Buttons and &quot;3 of 10&quot; make it usable without a touch.</p></details><details class="qa"><summary>How do you stop people from uploading forbidden content?</summary><p>That is decided on the server: a check after the upload, before others see it. The page needs a state &quot;is being checked&quot;, and a clear message with a way to object.</p></details><details class="qa"><summary>What do you do first if LCP is bad?</summary><p>I look at which part takes the time: server, start of loading, transfer, or rendering. Often the first picture is lazy, or its address is only known after JavaScript has run. Both can be repaired in minutes.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If one is wrong, that is normal. Go back to that step and read it once more.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Which part of the page weighs the most here?</summary><h4>Answer</h4><p>The pictures.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> How does the browser know the height before loading?</summary><h4>Answer</h4><p>From width and height, that is the aspect ratio.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Why does the upload not run through your server?</summary><h4>Answer</h4><p>It would have to pass on large files. The storage can take them directly.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What does <code>sizes</code> tell the browser?</summary><h4>Answer</h4><p>How wide the picture will be shown.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Why does a like send the wanted state?</summary><h4>Answer</h4><p>So that a repeated request does no harm.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Which hidden data must be removed from a photo?</summary><h4>Answer</h4><p>The EXIF data, above all the place.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>Design around the pictures.</li><li>The right size, a reserved place, late loading.</li><li>Upload early, in parts, directly to the storage.</li><li>Each post once, lists of ids.</li><li>Remove the place from the file.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>29 December 2026</b>. If they have changed since, trust the pages:</p>
+    <ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Guides/Responsive_images" target="_blank" rel="noopener noreferrer">MDN: Responsive images</a></li><li><a href="https://web.dev/articles/optimize-cls" target="_blank" rel="noopener noreferrer">web.dev: Optimise Cumulative Layout Shift</a></li><li><a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/PresignedUrlUploadObject.html" target="_blank" rel="noopener noreferrer">AWS: Uploading objects with presigned URLs</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Related guides</b></p><ul><li><a href="../design/feed.html">Design an infinite news feed</a> <span class="tag Medium">Medium</span></li><li><a href="../design/news-feed-client-data-layer.html">Design the client data layer for a news feed with likes and comments</a> <span class="tag Medium">Medium</span></li><li><a href="../design/responsive-product-image-gallery.html">Design a responsive, fast product image gallery (srcset, sizes, formats, CLS)</a> <span class="tag Medium">Medium</span></li><li><a href="../machine/file-uploader.html">File Uploader (drop zone, validation, concurrent queue, progress, cancel/retry)</a> <span class="tag Hard">Hard</span></li><li><a href="../machine/image-carousel.html">Image Carousel (autoplay, pause, swipe)</a> <span class="tag Medium">Medium</span></li><li><a href="../machine/infinite-scroll-feed.html">Infinite Scroll Feed with IntersectionObserver</a> <span class="tag Hard">Hard</span></li></ul>
+    <p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/system-design-interviews">System design interviews</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/design-photo-sharing">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../method/design-travel-booking.html"><small>Previous</small>Design a travel booking site: search, compare, book</a><a class="next" href="../method/design-spreadsheet.html"><small>Next</small>Design a spreadsheet: a million cells, formulas and undo</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>design-photo-sharing</code>. Works offline.</p></footer></article></div></main>
+<script>
+(function(){
+  var fold=document.querySelector('.toc-fold');
+  if(fold&&matchMedia('(max-width: 64em)').matches){
+    fold.open=false;
+    fold.addEventListener('click',function(e){if(e.target.closest('a'))setTimeout(function(){fold.open=false;});});
+  }
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  // Schema 1 step-through diagrams (learn.js): Previous, Next and Restart.
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.stepper button[data-step]');
+    if(!b)return;
+    var fig=b.closest('.stepper'),frames=[].slice.call(fig.querySelectorAll('.frame'));
+    var by=Number(b.dataset.step),now=frames.findIndex(function(f){return !f.hidden;});
+    var next=by?Math.min(Math.max(0,now+by),frames.length-1):0;
+    frames.forEach(function(f,i){f.hidden=i!==next;});
+    var c=fig.querySelectorAll('[data-step]');
+    c[0].disabled=c[2].disabled=next===0;c[1].disabled=next===frames.length-1;
+    fig.querySelector('[aria-live]').textContent=frames[next].querySelector('p').textContent;
+    if(b.disabled)(by>0?c[0]:c[1]).focus();
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+// Browser runtime for schema-3 lessons, on top of guide-runtime.js. It is inlined only into their pages.
+(function () {
+  // Runs inside the frame, before the reader's code: prints console.log and errors on the page.
+  function hook() {
+    var out;
+    function show(v, deep, seen) {
+      seen = seen || [];
+      if (typeof v === 'string') return deep ? "'" + v + "'" : v;
+      if (typeof v === 'bigint') return v + 'n';
+      if (typeof v === 'function') return (/^class\b/.test(String(v)) ? '[class ' : '[function ') + (v.name || 'without a name') + ']';
+      if (Object.is(v, -0)) return '-0';
+      if (v === null || typeof v !== 'object') return String(v);
+      if (v instanceof Error) return v.name + ': ' + v.message;
+      if (v instanceof Promise) return 'Promise {}';
+      if (v instanceof Date) return v.toISOString();
+      if (v instanceof RegExp) return String(v);
+      if (v.nodeType) return v.outerHTML || String(v.textContent);
+      if (seen.indexOf(v) >= 0) return '[circular]';
+      seen = seen.concat([v]);
+      var inner = function (x) { return show(x, true, seen); }, name = v.constructor && v.constructor.name;
+      if (Array.isArray(v)) return '[' + v.map(inner).join(', ') + ']';
+      if (v instanceof Map) return 'Map {' + Array.from(v, function (e) { return inner(e[0]) + ' => ' + inner(e[1]); }).join(', ') + '}';
+      if (v instanceof Set) return 'Set {' + Array.from(v, inner).join(', ') + '}';
+      var body = Object.keys(v).map(function (k) { return k + ': ' + inner(v[k]); }).join(', ');
+      return (name && name !== 'Object' ? name + ' ' : '') + (body ? '{ ' + body + ' }' : '{}');
+    }
+    function print(text, bad) {
+      if (!out) { out = document.createElement('pre'); out.style.cssText = 'font:14px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0'; }
+      if (!out.parentNode) (document.body || document.documentElement).appendChild(out);
+      var line = document.createElement('div');
+      line.textContent = text; if (bad) line.style.color = '#b91c1c';
+      out.appendChild(line);
+    }
+    ['log', 'info', 'warn', 'error'].forEach(function (k) {
+      console[k] = function () { print(Array.prototype.map.call(arguments, function (v) { return show(v); }).join(' '), k === 'error'); };
+    });
+    addEventListener('error', function (e) { print(e.message, true); });
+    addEventListener('unhandledrejection', function (e) { print('Uncaught (in promise) ' + show(e.reason), true); });
+  }
+
+  // A small editor for lessons: change the code, see the result.
+  function play(root) {
+    if (root.classList.contains('is-ready')) return;
+    var code = root.querySelector('textarea'), frame = root.querySelector('iframe'), bar = root.querySelector('.play-buttons');
+    var first = code.value, solution = root.getAttribute('data-solution'), kind = root.getAttribute('data-play'), timer;
+    var base = '<base target="_blank"><style>@layer base{body{font:16px/1.5 system-ui,sans-serif;margin:12px;color:#111;background:#fff}}</style>';
+    var start = '<script>(' + hook + ')()<\/script>';
+    function page() {
+      if (kind === 'js') return '<!doctype html>' + base + '<body>' + start + '<script>' + code.value.replace(/<\/script/gi, '<\\/script') + '<\/script>';
+      // Without a doctype the browser would switch to its old layout rules.
+      return (/^\s*<!doctype/i.test(code.value) ? '' : '<!doctype html>') + (kind === 'run' ? start : '') + code.value + base;
+    }
+    function run() { frame.setAttribute('srcdoc', page()); }
+    function wait() { frame.setAttribute('srcdoc', base + '<p style="color:#555">Press Run.</p>'); }
+    function use(text) { code.value = text; if (kind === 'live') run(); else wait(); code.focus(); }
+    if (kind === 'live') code.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
+    Guide.put(bar, kind !== 'live' && Guide.el('button', { type: 'button', class: 'play-run', onclick: run }, 'Run'),
+      Guide.el('button', { type: 'button', onclick: function () { use(first); } }, 'Start again'),
+      solution && Guide.el('button', { type: 'button', onclick: function () { use(solution); } }, 'Show one solution'));
+    root.classList.add('is-ready');
+    if (kind === 'live') run(); else wait();
+  }
+  Guide.initPlays = function (scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-play]')).forEach(play);
+  };
+})();
+Guide.initSteppers(document);
+Guide.initPlays(document);
+
+</script>
+</body>
+</html>

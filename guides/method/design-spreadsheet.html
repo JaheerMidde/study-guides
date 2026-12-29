@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Design a spreadsheet: a million cells, formulas and undo · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/design-spreadsheet">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><details class="toc-fold" open><summary>On this page</summary>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></details></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/method">System Design Method</a></li><li aria-current="page">design-spreadsheet</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip">Guide 255 of 360</span><span class="tag chip id-chip">design-spreadsheet</span><span class="tag chip">About 14 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/system-design">system design</a><a class="tag chip concept-chip" href="../../index.html#/tag/virtualisation">virtualisation</a><a class="tag chip concept-chip" href="../../index.html#/tag/graphs">graphs</a><a class="tag chip concept-chip" href="../../index.html#/tag/canvas">canvas</a><a class="tag chip concept-chip" href="../../index.html#/tag/state">state</a></p>
+  <h1>Design a spreadsheet: a million cells, formulas and undo</h1>
+  <p class="lede">After this guide you can design a spreadsheet in the browser: only visible cells are drawn, formulas calculate in the right order, and every change can be undone.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>How do you store a sheet with a <b>million cells</b>, most of them empty?</li><li>In which <b>order</b> are formulas calculated?</li><li>What happens with <code>A1 = B1</code> and <code>B1 = A1</code>?</li><li><b>DOM or canvas</b> for the grid?</li></ol></div>
+    <p>In everyday words: <em>“You type 5 into a cell, and forty others change, because formulas depend on it. The sheet has 10,000 rows and 100 columns, and scrolling should be smooth. A spreadsheet looks like a table, but inside it is a small programming language. How do you design it?”</em></p>
+    <div class="callout callout-tip"><h4>Before you start</h4><p>You know the plan for a design interview, virtualised lists, and undo with commands.</p><p>Divide it into two halves that hardly know each other: a <b>calculation core</b> without any page, and a <b>grid</b> that shows what the core says. Most candidates speak only about the grid. The core is the more interesting half.</p><p>It helps to read <a href="../method/design-method.html">How do you run a frontend design interview?</a> and <a href="../react/virtualisation.html">How do you render a list of 10,000 rows?</a> and <a href="../extras/text-editor-undo-redo.html">Text editor with undo and redo: the command pattern</a> and <a href="../machine/data-table.html">Data Table (sort, filter, paginate, select with indeterminate)</a> and <a href="../method/design-collaborative-editor.html">Design a real-time collaborative editor: OT vs CRDT, presence and undo</a> first.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Just read them once. You do not have to remember them, because each one comes back in the steps below.</p>
+    <dl class="words glossary"><div><dt>Sparse</dt><dd>Mostly empty. Only what exists is stored.</dd></div><div><dt>Dependency graph</dt><dd>Cells as points, and an arrow from each cell to all that use it.</dd></div><div><dt>Topological order</dt><dd>An order in which each cell comes after all that it needs.</dd></div><div><dt>Cycle</dt><dd>A way through the graph that leads back to its beginning.</dd></div><div><dt>Parser</dt><dd>A program that turns a text such as <code>=A1+2</code> into a structure.</dd></div><div><dt>AST</dt><dd>Abstract syntax tree: the structure of a formula as a tree.</dd></div><div><dt>Overlay</dt><dd>A single real input field that is placed over the cell being edited.</dd></div><div><dt>Frozen row</dt><dd>A row that stays visible while scrolling, mostly the header.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><figure class="diagram" id="fig-design-spreadsheet-halves"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Two halves"><svg class="dg dg-fit" viewBox="0 0 360 170" role="img" aria-labelledby="design-spreadsheet-halves-t design-spreadsheet-halves-d" preserveAspectRatio="xMidYMid meet">
+  <title id="design-spreadsheet-halves-t">Two halves</title><desc id="design-spreadsheet-halves-d">Grid sends set A1 = 5; core parses, plans, calculates; returns changed cells.</desc><rect class="d-box" x="4" y="8" width="130" height="154" rx="10" fill="none"/><text class="d-bold d-mid" x="69" y="28">grid</text><rect class="f-blue" x="14" y="38" width="110" height="34" rx="8"/><text class="d-bold d-mid" x="69" y="60">visible cells</text><rect class="f-blue" x="14" y="78" width="110" height="34" rx="8"/><text class="d-bold d-mid" x="69" y="100">one input</text><rect class="f-blue" x="14" y="118" width="110" height="34" rx="8"/><text class="d-bold d-mid" x="69" y="140">keyboard</text><rect class="d-box" x="226" y="8" width="130" height="154" rx="10" fill="none"/><text class="d-bold d-mid" x="291" y="28">core</text><rect class="f-green" x="236" y="38" width="110" height="34" rx="8"/><text class="d-bold d-mid" x="291" y="60">inputs</text><rect class="f-green" x="236" y="78" width="110" height="34" rx="8"/><text class="d-bold d-mid" x="291" y="100">graph</text><rect class="f-green" x="236" y="118" width="110" height="34" rx="8"/><text class="d-bold d-mid" x="291" y="140">values</text><path class="d-arrow" d="M136 60 H222"/><text class="d-dim d-small d-mid" x="180" y="50">A1 = 5</text><path class="d-arrow" d="M224 126 H138"/><text class="d-dim d-small d-mid" x="180" y="146">changed</text></svg></div>
+  <figcaption>Only two kinds of messages pass between them. That is why the core can later run in a worker.</figcaption></figure><h4>Each cell has three things</h4><div class="scroll" tabindex="0" role="region" aria-label="Each cell has three things"><table>
+  <thead><tr><th scope="col">What</th><th scope="col">Example</th><th scope="col">Stored?</th></tr></thead>
+  <tbody><tr><th scope="row">input</th><td><code>=A1*2</code></td><td>yes, this is the truth</td></tr><tr><th scope="row">value</th><td><code>10</code></td><td>calculated, kept in memory</td></tr><tr><th scope="row">appearance</th><td><code>₹10.00</code>, bold</td><td>format stored, text calculated</td></tr></tbody></table></div>
+  </section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><h3>Step 1: Ask, and set the limits</h3><ol class="steps"><li>How large? <b>Up to 10,000 rows and 100 columns, about 50,000 filled cells.</b></li><li>Which formulas? <b>Calculating, comparing, and about 20 functions such as SUM.</b></li><li>Several people at once? <b>Later. The design should not prevent it.</b></li><li>Not today: <b>charts, pivot tables, import of Excel files.</b></li></ol><p>The goal as a number: after pressing Enter, all visible cells are right within 100 milliseconds, and scrolling runs at 60 frames per second.</p><div class="think"><p><b>Stop and think.</b> Why ask about several people if it is not part of today?</p><details class="qa"><summary>Show the answer</summary><p>Because it influences how changes are described. If each change is a small message such as &quot;set A1 to 5&quot;, you can store it, undo it and later send it to others. If a change just overwrites the whole sheet, all three become impossible, and you would have to begin again.</p></details></div><h3>Step 2: The data model</h3><div class="new-word"><p><b>Sparse:</b> A million cells as an array of arrays would cost perhaps 100 megabytes, nearly all for nothing. A <code>Map</code> from &quot;B7&quot; to a cell contains only the filled ones.</p></div><div class="play" data-play="js" id="play-design-spreadsheet-names">
+  <h3>Try it: from column to letters</h3><p>What is column 701, and what comes after it? Why is this not simply base 26?</p>
+  <label for="play-design-spreadsheet-names-code">Your code</label>
+  <textarea id="play-design-spreadsheet-names-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="7">function columnName(i) {                       // 0 = A
+  let name = '';
+  for (i += 1; i &gt; 0; i = Math.floor((i - 1) / 26)) name = String.fromCharCode(65 + (i - 1) % 26) + name;
+  return name;
+}
+console.log([0, 25, 26, 51, 52, 701, 702].map(columnName));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-design-spreadsheet-names-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-design-spreadsheet-names-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><p>In base 26 there would be a zero. Columns have none: after Z comes AA, not &quot;BA&quot;. That is the reason for the <code>- 1</code>.</p><div class="think"><p><b>Stop and think.</b> What happens to all keys if somebody inserts a row at the top?</p><details class="qa"><summary>Show the answer</summary><p>With &quot;B7&quot; as the key, all cells below would have to be renamed. Better: each row and each column gets a stable id, and an array gives their order. Then inserting changes only this one array. Formulas also refer to the ids and show the letters only as text.</p></details></div><h3>Step 3: Reading formulas</h3><div class="new-word"><p><b>Parser:</b> It cuts <code>=A1+B1*2</code> into pieces: <code>A1</code>, <code>+</code>, <code>B1</code>, <code>*</code>, <code>2</code>. Then it builds a tree out of them.</p></div><div class="new-word"><p><b>AST:</b> The tree knows that <code>B1*2</code> belongs together and comes first. Calculating means: go through the tree from below.</p></div><div class="play" data-play="js" id="play-design-spreadsheet-parse" data-solution="function evaluate(text, cell) {
+  const tokens = text.match(/[A-Z]+\d+|\d+(?:\.\d+)?|[-+*/()]/g) ?? [];
+  let at = 0;
+  const factor = () =&gt; {
+    const t = tokens[at++];
+    if (t === '(') { const v = sum(); at++; return v; }          // skip the closing bracket
+    return /^[A-Z]/.test(t) ? cell(t) : Number(t);
+  };
+  const term = () =&gt; { let v = factor(); while (/^[*/]$/.test(tokens[at])) { const op = tokens[at++], r = factor(); v = op === '*' ? v * r : v / r; } return v; };
+  const sum = () =&gt; { let v = term(); while (/^[-+]$/.test(tokens[at])) { const op = tokens[at++], r = term(); v = op === '+' ? v + r : v - r; } return v; };
+  return sum();
+}
+console.log(evaluate('(1+2)*3', () =&gt; 0));">
+  <h3>Try it: a small parser</h3><p>Add brackets: <code>=(1+2)*3</code>. Hint: <code>factor</code> must recognise an opening bracket.</p>
+  <label for="play-design-spreadsheet-parse-code">Your code</label>
+  <textarea id="play-design-spreadsheet-parse-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="12">function evaluate(text, cell) {
+  const tokens = text.match(/[A-Z]+\d+|\d+(?:\.\d+)?|[-+*/()]/g) ?? [];
+  let at = 0;
+  const factor = () =&gt; { const t = tokens[at++]; return /^[A-Z]/.test(t) ? cell(t) : Number(t); };
+  const term = () =&gt; { let v = factor(); while (/^[*/]$/.test(tokens[at])) { const op = tokens[at++], r = factor(); v = op === '*' ? v * r : v / r; } return v; };
+  const sum = () =&gt; { let v = term(); while (/^[-+]$/.test(tokens[at])) { const op = tokens[at++], r = term(); v = op === '+' ? v + r : v - r; } return v; };
+  return sum();
+}
+const cells = { A1: 5, B1: 10 };
+console.log(evaluate('A1+B1*2', name =&gt; cells[name]));
+console.log(evaluate('20-5-3', name =&gt; cells[name]));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-design-spreadsheet-parse-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-design-spreadsheet-parse-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Why not simply replace the names by values and call <code>eval</code>?</p><details class="qa"><summary>Show the answer</summary><p><code>eval</code> runs any JavaScript. A sheet that somebody sends you could read your data. In addition, formulas have rules of their own: <code>^</code> is a power, <code>=</code> compares, texts and empty cells count differently. A parser of a hundred lines is safe and gives useful error messages.</p></details></div><h3>Step 4: Deep dive: calculate in the right order</h3><div class="new-word"><p><b>Dependency graph:</b> If C1 contains <code>=A1+B1</code>, arrows lead from A1 and B1 to C1. When A1 changes, follow the arrows to find everything that is affected.</p></div><div class="new-word"><p><b>Topological order:</b> Only calculate a cell when all its inputs are finished. Otherwise it would use an old value, or be calculated several times.</p></div><div class="svg-stepper" data-stepper id="stepper-design-spreadsheet-order">
+  <div class="stepper-head"><b>A1 changes</b> <span class="stepper-count">4 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: A1 changes"><svg class="dg dg-fit" viewBox="0 0 360 160" role="img" aria-labelledby="design-spreadsheet-order-t design-spreadsheet-order-d" preserveAspectRatio="xMidYMid meet">
+  <title id="design-spreadsheet-order-t">A1 changes</title><desc id="design-spreadsheet-order-d">Graph of A1, B1, C1 = A1+B1, D1 = C1*A1. C1 first, then D1.</desc><g class="step-frame" data-caption="5 is typed into A1. Two cells use it: C1 and D1."><rect class="f-yellow" x="10" y="10" width="80" height="48" rx="8"/><text class="d-bold d-mid" x="50" y="30">A1</text><text class="d-dim d-small d-mid" x="50" y="48">5</text><rect class="f-grey" x="10" y="100" width="80" height="48" rx="8"/><text class="d-bold d-mid" x="50" y="120">B1</text><text class="d-dim d-small d-mid" x="50" y="138">2</text><rect class="f-grey" x="140" y="55" width="80" height="48" rx="8"/><text class="d-bold d-mid" x="180" y="75">C1</text><text class="d-dim d-small d-mid" x="180" y="93">A1+B1</text><rect class="f-grey" x="270" y="55" width="80" height="48" rx="8"/><text class="d-bold d-mid" x="310" y="75">D1</text><text class="d-dim d-small d-mid" x="310" y="93">C1*A1</text><path class="d-arrow" d="M92 40 L136 66"/><path class="d-arrow" d="M92 118 L136 94"/><path class="d-arrow" d="M222 79 H266"/><path class="d-arrow" d="M92 26 H310 V51"/></g><g class="step-frame" data-caption="C1 = A1 + B1 needs only finished cells. It is calculated first."><rect class="f-green" x="10" y="10" width="80" height="48" rx="8"/><text class="d-bold d-mid" x="50" y="30">A1</text><text class="d-dim d-small d-mid" x="50" y="48">5</text><rect class="f-grey" x="10" y="100" width="80" height="48" rx="8"/><text class="d-bold d-mid" x="50" y="120">B1</text><text class="d-dim d-small d-mid" x="50" y="138">2</text><rect class="f-yellow" x="140" y="55" width="80" height="48" rx="8"/><text class="d-bold d-mid" x="180" y="75">C1</text><text class="d-dim d-small d-mid" x="180" y="93">A1+B1</text><rect class="f-grey" x="270" y="55" width="80" height="48" rx="8"/><text class="d-bold d-mid" x="310" y="75">D1</text><text class="d-dim d-small d-mid" x="310" y="93">C1*A1</text><path class="d-arrow" d="M92 40 L136 66"/><path class="d-arrow" d="M92 118 L136 94"/><path class="d-arrow" d="M222 79 H266"/><path class="d-arrow" d="M92 26 H310 V51"/></g><g class="step-frame" data-caption="D1 = C1 * A1 also needs C1. So it comes after it, and is calculated only once."><rect class="f-green" x="10" y="10" width="80" height="48" rx="8"/><text class="d-bold d-mid" x="50" y="30">A1</text><text class="d-dim d-small d-mid" x="50" y="48">5</text><rect class="f-grey" x="10" y="100" width="80" height="48" rx="8"/><text class="d-bold d-mid" x="50" y="120">B1</text><text class="d-dim d-small d-mid" x="50" y="138">2</text><rect class="f-green" x="140" y="55" width="80" height="48" rx="8"/><text class="d-bold d-mid" x="180" y="75">C1</text><text class="d-dim d-small d-mid" x="180" y="93">A1+B1</text><rect class="f-yellow" x="270" y="55" width="80" height="48" rx="8"/><text class="d-bold d-mid" x="310" y="75">D1</text><text class="d-dim d-small d-mid" x="310" y="93">C1*A1</text><path class="d-arrow" d="M92 40 L136 66"/><path class="d-arrow" d="M92 118 L136 94"/><path class="d-arrow" d="M222 79 H266"/><path class="d-arrow" d="M92 26 H310 V51"/></g><g class="step-frame is-last" data-caption="B1 was never touched. In a sheet with 50,000 formulas, this is the normal case for nearly all cells."><rect class="f-green" x="10" y="10" width="80" height="48" rx="8"/><text class="d-bold d-mid" x="50" y="30">A1</text><text class="d-dim d-small d-mid" x="50" y="48">5</text><rect class="f-grey" x="10" y="100" width="80" height="48" rx="8"/><text class="d-bold d-mid" x="50" y="120">B1</text><text class="d-dim d-small d-mid" x="50" y="138">2</text><rect class="f-green" x="140" y="55" width="80" height="48" rx="8"/><text class="d-bold d-mid" x="180" y="75">C1</text><text class="d-dim d-small d-mid" x="180" y="93">A1+B1</text><rect class="f-yellow" x="270" y="55" width="80" height="48" rx="8"/><text class="d-bold d-mid" x="310" y="75">D1</text><text class="d-dim d-small d-mid" x="310" y="93">C1*A1</text><path class="d-arrow" d="M92 40 L136 66"/><path class="d-arrow" d="M92 118 L136 94"/><path class="d-arrow" d="M222 79 H266"/><path class="d-arrow" d="M92 26 H310 V51"/></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>5 is typed into A1. Two cells use it: C1 and D1.</li><li>C1 = A1 + B1 needs only finished cells. It is calculated first.</li><li>D1 = C1 * A1 also needs C1. So it comes after it, and is calculated only once.</li><li>B1 was never touched. In a sheet with 50,000 formulas, this is the normal case for nearly all cells.</li></ol>
+  <div class="stepper-controls"></div></div><div class="play" data-play="js" id="play-design-spreadsheet-topo">
+  <h3>Try it: only what is affected</h3><p>Change <code>B1</code>. Which cells are calculated then? Then set <code>A1</code> to depend on <code>D1</code>.</p>
+  <label for="play-design-spreadsheet-topo-code">Your code</label>
+  <textarea id="play-design-spreadsheet-topo-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="20">const needs = { C1: ['A1', 'B1'], D1: ['C1', 'A1'], E1: ['B1'], F1: ['D1', 'E1'] };
+const users = {};
+for (const [cell, inputs] of Object.entries(needs)) for (const i of inputs) (users[i] ??= []).push(cell);
+
+function plan(changed) {
+  const order = [], state = {};
+  function visit(cell) {
+    if (state[cell] === 'done') return;
+    if (state[cell] === 'open') throw new Error('cycle at ' + cell);
+    state[cell] = 'open';
+    for (const user of users[cell] ?? []) visit(user);
+    state[cell] = 'done';
+    order.unshift(cell);                         // finished last, so it comes first
+  }
+  visit(changed);
+  return order.slice(1);
+}
+console.log(plan('A1'));
+console.log(plan('B1'));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-design-spreadsheet-topo-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-design-spreadsheet-topo-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="new-word"><p><b>Cycle:</b> <code>A1 = B1</code> and <code>B1 = A1</code> never end. The search finds this when it meets a cell that is still open. All cells of the circle show an error, and the rest of the sheet goes on working.</p></div><div class="think"><p><b>Stop and think.</b> A value does not change although its input has changed, for example <code>=A1&gt;0</code>. What can you save?</p><details class="qa"><summary>Show the answer</summary><p>If the new value is the same as the old one, nothing after it has to be calculated. So go through the plan in order, and skip a cell if none of its inputs has really changed. In large sheets, this saves most of the work.</p></details></div><h3>Step 5: The grid</h3><p>About 30 rows and 15 columns are visible, so 450 cells of a million.</p><h4>DOM or canvas?</h4><div class="scroll" tabindex="0" role="region" aria-label="DOM or canvas?"><table>
+  <thead><tr><th scope="col"></th><th scope="col">DOM with virtualisation</th><th scope="col">Canvas</th></tr></thead>
+  <tbody><tr><th scope="row">speed</th><td>good up to some thousand cells</td><td>very good, everything in one picture</td></tr><tr><th scope="row">text, selecting, fonts</th><td>for free</td><td>write it yourself</td></tr><tr><th scope="row">accessibility</th><td>ARIA grid</td><td>needs a second, hidden structure</td></tr><tr><th scope="row">effort</th><td>small</td><td>large</td></tr></tbody></table></div>
+  <p>For this size I take the DOM: virtualise in both directions and move the cells with <code>transform</code>. Google Sheets draws on a canvas, because it must handle much larger sheets and also has the people to maintain it.</p><div class="new-word"><p><b>Frozen row:</b> Header and first column are separate layers. They follow in only one direction each. <code>position: sticky</code> does this without JavaScript.</p></div><div class="new-word"><p><b>Overlay:</b> There is only <b>one</b> input field. It lies over the active cell and is moved. 450 input fields would be slow and would lose what is typed when scrolling.</p></div><div class="think"><p><b>Stop and think.</b> How do you find the first visible row if rows have different heights?</p><details class="qa"><summary>Show the answer</summary><p>Store the sums of the heights: row 0 begins at 0, row 1 at 24, row 2 at 60. Then find the scroll position with a binary search, about 14 steps for 10,000 rows. If one height changes, all sums below change. For very large sheets, a Fenwick tree makes this quick too.</p></details></div><h3>Step 6: Keyboard, copying, undo</h3><ol class="steps"><li><b>Two modes:</b> navigating (arrows move the selection) and editing (arrows move the cursor). Enter, F2 or a letter begins editing, Escape cancels.</li><li><b>Selection</b> is a rectangle: start and end. Shift and arrows change the end.</li><li><b>Copying</b> writes text with tabs and line breaks, so that it also works with other programs.</li><li><b>Pasting</b> 500 cells is <b>one</b> step for undo, and one calculation at the end.</li><li><b>Undo:</b> each step stores the old inputs of the changed cells. The values are calculated again.</li></ol><div class="think"><p><b>Stop and think.</b> If you copy <code>=A1</code> from B1 to B2, <code>=A2</code> appears there. What does this mean for the data?</p><details class="qa"><summary>Show the answer</summary><p>A reference is relative by default: &quot;the cell to my left&quot;. When pasting, move it by the distance. <code>$A$1</code> stays fixed. So the parser must keep for each part whether it is fixed, and copying works on the tree and not on the text.</p></details></div></section><section id="s5"><h2><span class="num">5</span>Going deeper</h2><p>You can skip this part the first time. Come back when the steps above feel easy.</p>
+    <h3>Calculate in a worker</h3><p>With 50,000 formulas, one change can take longer than 50 milliseconds. Put the core into a web worker. The page sends changes and gets a list of new values for the visible cells first. Since the core knows no DOM, this move is easy. This is the reward for dividing the two halves.</p><h3>Ranges</h3><p><code>=SUM(A1:A10000)</code> would create 10,000 arrows. Store a range as one point in the graph, and connect the cells through it. Ranges that overlap can share parts. If only one cell changes, the sum can also be corrected by the difference instead of being added up again.</p><h3>Several people</h3><p>Send changes as &quot;set the input of cell (row id, column id) to X&quot;. If two people change the same cell, the last one wins. That is acceptable for a cell. Each browser calculates the values itself, so only inputs are sent. Structural changes, such as inserting rows, need a list that can be merged, for example with Yjs.</p><h3>Accessibility</h3><p>The grid gets <code>role=&quot;grid&quot;</code> with <code>aria-rowcount</code> and <code>aria-colcount</code>, because only a part is in the DOM. Each cell has <code>aria-colindex</code>. One cell has <code>tabindex=&quot;0&quot;</code>, all others -1. When the selection moves, the focus moves too, and the screen reader reads &quot;B7, 10, formula&quot;.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>A small calculation core. It knows inputs, values and dependencies, and nothing about a page:</p><div class="codewalk"><div class="codebar"><span>JavaScript</span><span class="what">sheet.js</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="sheet.js"><code><span class="k">export</span> <span class="k">function</span> <span class="f">createSheet</span>(evaluate) {                    <span class="c">// evaluate(formula, readCell) gives a value</span>
+  <span class="k">const</span> inputs = <span class="k">new</span> <span class="f">Map</span>(), values = <span class="k">new</span> <span class="f">Map</span>(), users = <span class="k">new</span> <span class="f">Map</span>(), needs = <span class="k">new</span> <span class="f">Map</span>();
+  <span class="k">const</span> history = [];
+  <span class="k">const</span> refs = text =&gt; text.<span class="f">startsWith</span>(<span class="s">'='</span>) ? [...<span class="k">new</span> <span class="f">Set</span>(text.<span class="f">match</span>(<span class="s">/[A-Z]+\d+/g</span>) ?? [])] : [];
+
+  <span class="k">function</span> <span class="f">connect</span>(cell, text) {
+    <span class="k">for</span> (<span class="k">const</span> old <span class="k">of</span> needs.<span class="k">get</span>(cell) ?? []) users.<span class="k">get</span>(old)?.<span class="k">delete</span>(cell);
+    needs.<span class="k">set</span>(cell, <span class="f">refs</span>(text));
+    <span class="k">for</span> (<span class="k">const</span> next <span class="k">of</span> needs.<span class="k">get</span>(cell)) users.<span class="k">set</span>(next, (users.<span class="k">get</span>(next) ?? <span class="k">new</span> <span class="f">Set</span>()).<span class="f">add</span>(cell));
+  }
+
+  <span class="k">function</span> <span class="f">affected</span>(cell) {                                <span class="c">// cell first, then everything after it</span>
+    <span class="k">const</span> order = [], open = <span class="k">new</span> <span class="f">Set</span>(), done = <span class="k">new</span> <span class="f">Set</span>(), circle = <span class="k">new</span> <span class="f">Set</span>();
+    (<span class="k">function</span> <span class="f">visit</span>(c) {
+      <span class="k">if</span> (done.<span class="f">has</span>(c)) <span class="k">return</span>;
+      <span class="k">if</span> (open.<span class="f">has</span>(c)) { <span class="k">let</span> on = <span class="n">false</span>; <span class="k">for</span> (<span class="k">const</span> x <span class="k">of</span> open) <span class="k">if</span> (on ||= x === c) circle.<span class="f">add</span>(x); <span class="k">return</span>; }
+      open.<span class="f">add</span>(c);
+      <span class="k">for</span> (<span class="k">const</span> user <span class="k">of</span> users.<span class="k">get</span>(c) ?? []) <span class="f">visit</span>(user);
+      open.<span class="k">delete</span>(c); done.<span class="f">add</span>(c);
+      order.<span class="f">unshift</span>(c);
+    })(cell);
+    <span class="k">return</span> { order, circle };
+  }
+
+  <span class="k">function</span> <span class="f">read</span>(cell) {
+    <span class="k">const</span> v = values.<span class="k">get</span>(cell) ?? <span class="n">0</span>;
+    <span class="k">if</span> (v === <span class="s">'#CYCLE'</span>) <span class="k">throw</span> v;
+    <span class="k">return</span> v;
+  }
+
+  <span class="k">function</span> <span class="f">apply</span>(cell, text) {
+    inputs.<span class="k">set</span>(cell, text);
+    <span class="f">connect</span>(cell, text);
+    <span class="k">const</span> { order, circle } = <span class="f">affected</span>(cell);
+    <span class="k">for</span> (<span class="k">const</span> c <span class="k">of</span> order) {
+      <span class="k">const</span> input = inputs.<span class="k">get</span>(c) ?? <span class="s">''</span>;
+      <span class="k">try</span> {
+        <span class="k">if</span> (circle.<span class="f">has</span>(c)) <span class="k">throw</span> <span class="s">'#CYCLE'</span>;
+        values.<span class="k">set</span>(c, input.<span class="f">startsWith</span>(<span class="s">'='</span>) ? <span class="f">evaluate</span>(input.<span class="f">slice</span>(<span class="n">1</span>), read)
+          : input !== <span class="s">''</span> &amp;&amp; !<span class="f">isNaN</span>(input) ? <span class="f">Number</span>(input) : input);
+      } <span class="k">catch</span> (error) { values.<span class="k">set</span>(c, error === <span class="s">'#CYCLE'</span> ? error : <span class="s">'#ERROR'</span>); }
+    }
+    <span class="k">return</span> order;                                          <span class="c">// these cells must be drawn again</span>
+  }
+
+  <span class="k">return</span> {
+    <span class="k">get</span>: cell =&gt; values.<span class="k">get</span>(cell) ?? <span class="s">''</span>,
+    input: cell =&gt; inputs.<span class="k">get</span>(cell) ?? <span class="s">''</span>,
+    <span class="k">set</span>(cell, text) { history.<span class="f">push</span>([cell, inputs.<span class="k">get</span>(cell) ?? <span class="s">''</span>]); <span class="k">return</span> <span class="f">apply</span>(cell, text); },
+    <span class="f">undo</span>() { <span class="k">const</span> step = history.<span class="f">pop</span>(); <span class="k">return</span> step ? <span class="f">apply</span>(...step) : []; }
+  };
+}</code></pre>
+  <div class="walk-note"><p><b><code>connect</code></b> first removes the old arrows. If you forget this, a cell still reacts to inputs that its formula no longer contains.</p><p><b><code>affected</code></b> is the topological order from the play above, together with the cells of a circle.</p><p><b><code>apply</code> returns the changed cells.</b> The grid then draws only those among them that are visible.</p><p><b><code>undo</code></b> sets the old input. All values follow by themselves.</p></div></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> A two-dimensional array for all cells.</p><p><span class="right">Right</span> A <code>Map</code> with only the filled ones.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Calculating the whole sheet after each change.</p><p><span class="right">Right</span> Only the affected cells, in topological order.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> <code>eval</code> for formulas.</p><p><span class="right">Right</span> A parser of your own.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> An input field in every cell.</p><p><span class="right">Right</span> One, which is moved over the active cell.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Storing values as the truth.</p><p><span class="right">Right</span> Store the inputs. Values follow from them.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 45 seconds at a calm pace. Use your own words, not these.</p><p>“I split it into a calculation engine without any UI and a grid that renders what the engine says. The engine can later move into a worker.”</p><p>“Cells are stored sparsely, by input. Formulas are parsed into a tree, and their references build a dependency graph. After a change, I recalculate only the affected cells in topological order. A cycle shows an error in its cells.”</p><p>“The grid is virtualised in both directions. There is one real input as an overlay on the active cell. For this size I choose DOM over canvas because of accessibility and effort.”</p><p>“Every change is a small command with the old input. That gives undo now, and collaboration later.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>When would you switch to a canvas?</summary><p>If measurements show that scrolling with the DOM misses frames, mostly from several thousand visible cells or with much formatting. Then I keep an invisible DOM for screen readers and the one input field.</p></details><details class="qa"><summary>How do you test the core?</summary><p>As pure logic: set inputs, read values. Tables of formulas with expected results, cycles, deleted cells, and a random test: after 1,000 random changes, the values must be the same as after a complete calculation.</p></details><details class="qa"><summary>How do you handle <code>=NOW()</code>?</summary><p>Such functions change without an input. Mark their cells as volatile, and calculate them at each change and perhaps once a minute. Everything that depends on them follows.</p></details><details class="qa"><summary>How would you load a very large sheet?</summary><p>The structure and the visible part first, the rest in blocks. The core needs all inputs for calculating, so the server sends stored values along. The page shows them until the core has caught up.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If one is wrong, that is normal. Go back to that step and read it once more.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What is stored: input or value?</summary><h4>Answer</h4><p>The input. The value is calculated.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What does the dependency graph tell you?</summary><h4>Answer</h4><p>Which cells are affected by a change.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What is a topological order?</summary><h4>Answer</h4><p>Each cell comes after all that it needs.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> How do you notice a cycle?</summary><h4>Answer</h4><p>The search meets a cell that is still open.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> How many input fields does the grid have?</summary><h4>Answer</h4><p>One.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What does undo have to store?</summary><h4>Answer</h4><p>The old inputs of the changed cells.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>Core and grid, separate.</li><li>Store only filled cells, and only inputs.</li><li>Graph, then topological order.</li><li>Draw what is visible, with one input field.</li><li>Changes as small commands.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>29 December 2026</b>. If they have changed since, trust the pages:</p>
+    <ul><li><a href="https://www.w3.org/WAI/ARIA/apg/patterns/grid/" target="_blank" rel="noopener noreferrer">W3C ARIA APG: Grid pattern</a></li><li><a href="https://en.wikipedia.org/wiki/Topological_sorting" target="_blank" rel="noopener noreferrer">Wikipedia: Topological sorting</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Using_web_workers" target="_blank" rel="noopener noreferrer">MDN: Using Web Workers</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Related guides</b></p><ul><li><a href="../react/virtualisation.html">How do you render a list of 10,000 rows?</a> <span class="tag Medium">Medium</span></li><li><a href="../extras/text-editor-undo-redo.html">Text editor with undo and redo: the command pattern</a> <span class="tag Hard">Hard</span></li><li><a href="../method/design-collaborative-editor.html">Design a real-time collaborative editor: OT vs CRDT, presence and undo</a> <span class="tag Hard">Hard</span></li><li><a href="../platform/web-workers-offscreencanvas.html">Web Workers: moving work off the main thread (and OffscreenCanvas)</a> <span class="tag Medium">Medium</span></li><li><a href="../lld/state-store-design.html">Design a small state store: observer, singleton and testability</a> <span class="tag Medium">Medium</span></li></ul>
+    <p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/system-design-interviews">System design interviews</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/design-spreadsheet">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../method/design-photo-sharing.html"><small>Previous</small>Design a photo sharing site: upload, feed and a grid of pictures</a><a class="next" href="../redux/redux-flow.html"><small>Next</small>How does data flow in Redux?</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>design-spreadsheet</code>. Works offline.</p></footer></article></div></main>
+<script>
+(function(){
+  var fold=document.querySelector('.toc-fold');
+  if(fold&&matchMedia('(max-width: 64em)').matches){
+    fold.open=false;
+    fold.addEventListener('click',function(e){if(e.target.closest('a'))setTimeout(function(){fold.open=false;});});
+  }
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  // Schema 1 step-through diagrams (learn.js): Previous, Next and Restart.
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.stepper button[data-step]');
+    if(!b)return;
+    var fig=b.closest('.stepper'),frames=[].slice.call(fig.querySelectorAll('.frame'));
+    var by=Number(b.dataset.step),now=frames.findIndex(function(f){return !f.hidden;});
+    var next=by?Math.min(Math.max(0,now+by),frames.length-1):0;
+    frames.forEach(function(f,i){f.hidden=i!==next;});
+    var c=fig.querySelectorAll('[data-step]');
+    c[0].disabled=c[2].disabled=next===0;c[1].disabled=next===frames.length-1;
+    fig.querySelector('[aria-live]').textContent=frames[next].querySelector('p').textContent;
+    if(b.disabled)(by>0?c[0]:c[1]).focus();
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+// Browser runtime for schema-3 lessons, on top of guide-runtime.js. It is inlined only into their pages.
+(function () {
+  // Runs inside the frame, before the reader's code: prints console.log and errors on the page.
+  function hook() {
+    var out;
+    function show(v, deep, seen) {
+      seen = seen || [];
+      if (typeof v === 'string') return deep ? "'" + v + "'" : v;
+      if (typeof v === 'bigint') return v + 'n';
+      if (typeof v === 'function') return (/^class\b/.test(String(v)) ? '[class ' : '[function ') + (v.name || 'without a name') + ']';
+      if (Object.is(v, -0)) return '-0';
+      if (v === null || typeof v !== 'object') return String(v);
+      if (v instanceof Error) return v.name + ': ' + v.message;
+      if (v instanceof Promise) return 'Promise {}';
+      if (v instanceof Date) return v.toISOString();
+      if (v instanceof RegExp) return String(v);
+      if (v.nodeType) return v.outerHTML || String(v.textContent);
+      if (seen.indexOf(v) >= 0) return '[circular]';
+      seen = seen.concat([v]);
+      var inner = function (x) { return show(x, true, seen); }, name = v.constructor && v.constructor.name;
+      if (Array.isArray(v)) return '[' + v.map(inner).join(', ') + ']';
+      if (v instanceof Map) return 'Map {' + Array.from(v, function (e) { return inner(e[0]) + ' => ' + inner(e[1]); }).join(', ') + '}';
+      if (v instanceof Set) return 'Set {' + Array.from(v, inner).join(', ') + '}';
+      var body = Object.keys(v).map(function (k) { return k + ': ' + inner(v[k]); }).join(', ');
+      return (name && name !== 'Object' ? name + ' ' : '') + (body ? '{ ' + body + ' }' : '{}');
+    }
+    function print(text, bad) {
+      if (!out) { out = document.createElement('pre'); out.style.cssText = 'font:14px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0'; }
+      if (!out.parentNode) (document.body || document.documentElement).appendChild(out);
+      var line = document.createElement('div');
+      line.textContent = text; if (bad) line.style.color = '#b91c1c';
+      out.appendChild(line);
+    }
+    ['log', 'info', 'warn', 'error'].forEach(function (k) {
+      console[k] = function () { print(Array.prototype.map.call(arguments, function (v) { return show(v); }).join(' '), k === 'error'); };
+    });
+    addEventListener('error', function (e) { print(e.message, true); });
+    addEventListener('unhandledrejection', function (e) { print('Uncaught (in promise) ' + show(e.reason), true); });
+  }
+
+  // A small editor for lessons: change the code, see the result.
+  function play(root) {
+    if (root.classList.contains('is-ready')) return;
+    var code = root.querySelector('textarea'), frame = root.querySelector('iframe'), bar = root.querySelector('.play-buttons');
+    var first = code.value, solution = root.getAttribute('data-solution'), kind = root.getAttribute('data-play'), timer;
+    var base = '<base target="_blank"><style>@layer base{body{font:16px/1.5 system-ui,sans-serif;margin:12px;color:#111;background:#fff}}</style>';
+    var start = '<script>(' + hook + ')()<\/script>';
+    function page() {
+      if (kind === 'js') return '<!doctype html>' + base + '<body>' + start + '<script>' + code.value.replace(/<\/script/gi, '<\\/script') + '<\/script>';
+      // Without a doctype the browser would switch to its old layout rules.
+      return (/^\s*<!doctype/i.test(code.value) ? '' : '<!doctype html>') + (kind === 'run' ? start : '') + code.value + base;
+    }
+    function run() { frame.setAttribute('srcdoc', page()); }
+    function wait() { frame.setAttribute('srcdoc', base + '<p style="color:#555">Press Run.</p>'); }
+    function use(text) { code.value = text; if (kind === 'live') run(); else wait(); code.focus(); }
+    if (kind === 'live') code.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
+    Guide.put(bar, kind !== 'live' && Guide.el('button', { type: 'button', class: 'play-run', onclick: run }, 'Run'),
+      Guide.el('button', { type: 'button', onclick: function () { use(first); } }, 'Start again'),
+      solution && Guide.el('button', { type: 'button', onclick: function () { use(solution); } }, 'Show one solution'));
+    root.classList.add('is-ready');
+    if (kind === 'live') run(); else wait();
+  }
+  Guide.initPlays = function (scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-play]')).forEach(play);
+  };
+})();
+Guide.initSteppers(document);
+Guide.initPlays(document);
+
+</script>
+</body>
+</html>

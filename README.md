@@ -1,6 +1,6 @@
 # Staff Prep (Personal Local Study Notes)
 
-311 offline study guides for frontend interviews.
+360 offline study guides for frontend interviews.
 
 ## Open it
 

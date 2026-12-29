@@ -129,7 +129,7 @@
     say: [
       'A z-index is only compared within one stacking context. Such a group is painted as one piece. So a menu with 9999 in a card on level 0 lies behind the next card on level 0.',
       'Groups are not only created by z-index, but also by opacity, transform, filter, fixed and sticky. I compare the chains of both elements and look at the first pair below the common parent.',
-      'First I remove an accidental group. For menus and dialogs I use popover and dialog, because the top layer lies above everything and is not cut off. Within components I use isolation: isolate.'
+      'First I remove an accidental stacking context. For menus and dialogs I use popover and dialog, because the top layer lies above everything and is not cut off. Within components I use isolation: isolate.'
     ],
     follow: [
       ['How do you see stacking contexts in DevTools?', 'Edge has a 3D view, and there are extensions. Chrome shows layers. The small script does it in most cases.'],

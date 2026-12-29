@@ -205,7 +205,7 @@
       }
     ],
     prereqs: [['pagination-ellipsis', 'the buttons for the pages'], ['nested-checkbox-tree', 'boxes with a half state'], ['memo-usememo-usecallback', 'when calculating again is worth avoiding']],
-    related: ['pagination-ellipsis', 'virtualized-list-dynamic-heights', 'nested-checkbox-tree', 'offset-vs-cursor-pagination', 'refactor-form-usereducer'],
+    related: ['pagination-ellipsis', 'virtualized-list-dynamic-heights', 'nested-checkbox-tree', 'offset-vs-cursor-pagination', 'refactor-form-usereducer', 'design-payment-dashboard'],
     staff: [
       'All work on one side: browser or server.',
       'A grid that can be edited is another product.',

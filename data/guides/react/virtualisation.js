@@ -210,7 +210,7 @@
       }
     ],
     prereqs: [['virtual-dom-reconciliation-keys', 'why each row needs a `key`'], ['usestate-vs-useref', 'state and rendering'], ['performance-basics', 'why many elements are slow']],
-    related: ['catalog-5000-dom-gpu-heap', 'virtual-dom-reconciliation-keys', 'inp-5000-filter-optimization', 'memo-usememo-usecallback', 'react-profiler-slow-device-list'],
+    related: ['catalog-5000-dom-gpu-heap', 'virtual-dom-reconciliation-keys', 'inp-5000-filter-optimization', 'memo-usememo-usecallback', 'react-profiler-slow-device-list', 'virtualized-list-dynamic-heights'],
     staff: [
       'Write the fixed-height version by hand, and take a library as soon as rows are measured.',
       'Test the number of rows, the focus, the Tab key and `aria-rowindex` in a real browser.',

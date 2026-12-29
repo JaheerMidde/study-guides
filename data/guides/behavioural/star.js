@@ -202,7 +202,7 @@
       }
     ],
     prereqs: [],
-    related: ['beh-tell-me-about-yourself', 'beh-proudest-project', 'beh-failed-missed-deadline', 'beh-conflict-peer-senior', 'beh-disagree-and-commit'],
+    related: ['beh-tell-me-about-yourself', 'beh-proudest-project', 'beh-failed-missed-deadline', 'beh-conflict-peer-senior', 'beh-disagree-and-commit', 'mock-behavioural-round'],
     staff: [
       'Name what you decided not to do.',
       'Show how others came to agree.',

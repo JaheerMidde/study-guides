@@ -21,7 +21,7 @@
     ask: ['What does each of the **four** watch?', 'Why is `ResizeObserver` better than the event **`resize`** of the window?', '**When** does each one call you: at once, before the picture, or later?', 'What is the classic **trap** of each?'],
     plain: 'You want to load a picture only when it becomes visible. Or react when a box becomes narrower. Do you have to ask all the time? No: the browser tells you. With which tools?',
     start: {
-      know: 'You know how to find elements with `querySelector`, and what a callback is.',
+      know: 'You know how to find elements with `querySelector`, and what a callback is. You know the IntersectionObserver. New here are its three relatives.',
       need: 'All four observers work in the same way: you create one, give it a function, and say what it should watch. If you have understood one, you know all of them. So we begin with the common pattern.'
     },
     words: [

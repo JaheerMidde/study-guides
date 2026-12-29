@@ -137,7 +137,7 @@
     ],
     say: [
       'I put up four nets: the callbacks of React, `error`, `unhandledrejection`, and a check of `answer.ok` for requests.',
-      'An error boundary only sees drawing. A broken click handler leaves the page standing, with a dead button.',
+      'An error boundary only catches errors while rendering. A broken click handler leaves the page standing, with a dead button.',
       'Each report carries the release, and in the pipeline we upload the source maps for exactly this release. They are not public.',
       'I sort by people, and somebody is only told if something is new, grows or comes back. And I count successes, because a dead button throws nothing.'
     ],

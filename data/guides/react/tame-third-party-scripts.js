@@ -151,7 +151,7 @@
     ],
     say: [
       'First I measure each script by leaving it out, with consent given. Then I have a list with costs, and look for an owner for each one.',
-      '`async` is not enough: the script then runs in the same line as the clicks.',
+      '`async` is not enough: the script still runs on the main thread, like the clicks.',
       'I ask four questions: does anybody need it, must it run in the browser, does everybody need it, must it be there at the start? From this follow: delete, server, facade or a part, later.',
       'So that it stays that way, there is a list with owner and end date, a common limit, and a test every night.'
     ],

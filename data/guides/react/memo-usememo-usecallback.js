@@ -145,9 +145,9 @@
       { wrong: '`memo` stops every render.', right: 'Its own state and a context still cause renders.' }
     ],
     say: [
-      'memo remembers a component and skips it when all props are the same. useMemo remembers the result of a calculation, and useCallback remembers a function. All three compare with Object.is.',
+      'All three are memoisation. memo skips the render of a component when its props are the same. useMemo keeps the result of a calculation, useCallback keeps a function. They compare shallowly, with Object.is.',
       'useCallback alone does nothing. A normal child renders with its parent anyway and does not compare its props. It helps only together with memo or in a dependency list.',
-      'Remembering costs memory and comparisons, so I measure first. Often it is enough to move the state down. With the React Compiler, I hardly write these tools by hand.'
+      'Memoisation costs memory and comparisons, so I profile first. Often it is enough to move the state down. With the React Compiler, I hardly write these tools by hand.'
     ],
     follow: [
       ['What is the difference between `useMemo` and `memo`?', '`memo` wraps a component from the outside. `useMemo` is a hook inside a component and remembers one value.'],

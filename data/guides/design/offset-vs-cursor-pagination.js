@@ -223,7 +223,7 @@
       }
     ],
     prereqs: [['js-objects-arrays', 'arrays and `slice`'], ['async-js', 'loading with `fetch`'], ['react-basics', 'lists and state']],
-    related: ['rest-vs-graphql-frontend', 'news-feed-client-data-layer', 'url-driven-search-filters', 'realtime-polling-sse-ws', 'big-o-basics'],
+    related: ['rest-vs-graphql-frontend', 'news-feed-client-data-layer', 'url-driven-search-filters', 'realtime-polling-sse-ws', 'big-o-basics', 'design-payment-dashboard'],
     staff: [
       'Keep the cursor contract small so that storage can change.',
       'Cap page size and offset depth on the server.',

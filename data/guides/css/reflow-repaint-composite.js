@@ -25,7 +25,8 @@
       need: 'After **every change** the browser has to work again. Some changes make a lot of work, some almost none. When you know which is which, you write smooth pages.'
     },
     words: [
-      ['Frame', 'One picture on the screen. Usually 60 per second.'], ['Layout', 'Calculate size and position of all elements. Also called reflow.'], ['Paint', 'Draw colours, text and borders. Also called repaint.'], ['Layer', 'A picture of its own that can be moved.'], ['Composite', 'Put the finished layers together.'], ['Main thread', 'The one thread on which your JavaScript and the layout run.'], ['Forced layout', 'A calculation in the middle of your script, because you ask for a size.'], ['Layout thrashing', 'Many forced layouts in a loop.']
+      ['Frame', 'One picture on the screen. Usually 60 per second.'], ['Layout', 'Calculate size and position of all elements. Also called reflow.'], ['Paint', 'Draw colours, text and borders. Also called repaint.'], ['Layer', 'A picture of its own that can be moved.'], ['Composite', 'Put the finished layers together.'], ['Main thread', 'The one thread on which your JavaScript and the layout run.'], ['Forced layout', 'A calculation in the middle of your script, because you ask for a size.'], ['Layout thrashing', 'Many forced layouts in a loop.'],
+      ['Compositor thread', 'A thread of the browser beside the main thread. It moves finished layers, so `transform` stays smooth even while JavaScript is running.']
     ],
     big: [
       { stepper: 'pipe' },
@@ -95,6 +96,10 @@
         ]
       }
     ],
+    after: [
+      'In the interview, these things have names of their own:',
+      { word: ['Compositor thread', 'A thread of the browser beside the main thread. It moves finished layers, so `transform` stays smooth even while JavaScript is running.'] }
+    ],
     deeper: [
       { title: 'will-change', body: [
         '`will-change: transform` gives an element its own layer in advance. Each layer costs memory. So use it only for a few elements, shortly before an animation.'
@@ -126,9 +131,9 @@
       { wrong: 'It is smooth on my laptop.', right: 'Test with a slowed CPU.' }
     ],
     say: [
-      'After a change the browser calculates the layout, paints, and puts the layers together. Width or top need all three steps, a colour starts at paint, and transform and opacity on their own layer only need the last one.',
+      'After a change the browser does layout, paint and compositing. Width or top need all three steps, a colour starts at paint, and transform and opacity on their own layer only need the last one.',
       'Layout thrashing is reading and writing alternately. After a write, every read of a size forces a calculation. I read everything first, and then write. So it is one layout instead of a hundred.',
-      'I find it in the Performance panel with a slowed CPU: many purple bars below one function. And for animations I take transform and opacity, because they run on another thread.'
+      'I find it in the Performance panel with a slowed CPU: many purple bars below one function. And for animations I take transform and opacity, because the compositor thread handles them without the main thread.'
     ],
     follow: [
       ['Is a forced layout always bad?', 'No. One is often necessary, for example to place a tooltip. Only many in a loop are the problem.'],

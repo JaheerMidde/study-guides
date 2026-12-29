@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Output questions 4: objects, arrays and references (12 snippets) · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/output-objects-arrays">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><details class="toc-fold" open><summary>On this page</summary>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></details></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/rapid">Rapid Fire &amp; Mock Rounds</a></li><li aria-current="page">output-objects-arrays</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip">Guide 55 of 360</span><span class="tag chip id-chip">output-objects-arrays</span><span class="tag chip">About 13 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/javascript">javascript</a><a class="tag chip concept-chip" href="../../index.html#/tag/references">references</a><a class="tag chip concept-chip" href="../../index.html#/tag/arrays">arrays</a><a class="tag chip concept-chip" href="../../index.html#/tag/objects">objects</a><a class="tag chip concept-chip" href="../../index.html#/tag/output-questions">output questions</a></p>
+  <h1>Output questions 4: objects, arrays and references (12 snippets)</h1>
+  <p class="lede">After this guide you can predict 12 snippets about copying, changing and walking through objects and arrays.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Do two names point to <b>the same object</b>?</li><li>Does this method <b>change</b> the array, or return a new one?</li><li>How <b>deep</b> does a copy go?</li><li>In which <b>order</b> do keys come, and which ones are skipped?</li></ol></div>
+    <p>In everyday words: <em>“You copy an object, change the copy, and the original changes too. Or you sort a list, and another part of the page is suddenly sorted as well. How do I see such a thing before I run the code?”</em></p>
+    <div class="callout callout-tip"><h4>Before you start</h4><p>You know objects, arrays, spread, and that an object is handled through a reference.</p><p>Draw it. Put each object into a box, and draw an arrow from each variable to its box. After every line ask: did an <b>arrow</b> move, or did the <b>content</b> of a box change?</p><p>It helps to read <a href="../js/shallow-deep-copy.html">Shallow vs deep copy: spread, Object.assign, JSON and structuredClone</a> and <a href="../web/js-objects-arrays.html">JavaScript basics: objects, arrays, destructuring, JSON and modules</a> and <a href="../rapid/output-types-equality.html">Output questions 3: types, equality and coercion (12 snippets)</a> first.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Just read them once. You do not have to remember them, because each one comes back in the steps below.</p>
+    <dl class="words glossary"><div><dt>Reference</dt><dd>The address of an object in memory. A variable holds this address and not the object itself.</dd></div><div><dt>Mutation</dt><dd>Changing the content of an existing object.</dd></div><div><dt>Reassignment</dt><dd>Letting a variable point to something else. The old object stays as it was.</dd></div><div><dt>Shallow copy</dt><dd>A new outer object. The objects inside are still shared.</dd></div><div><dt>Deep copy</dt><dd>New objects on all levels.</dd></div><div><dt>Sparse array</dt><dd>An array with holes: positions that do not exist.</dd></div><div><dt>Enumerable</dt><dd>Whether a property appears in <code>Object.keys</code> and similar functions.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><figure class="diagram" id="fig-output-objects-arrays-boxes"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Two names, one object"><svg class="dg dg-fit" viewBox="0 0 360 170" role="img" aria-labelledby="output-objects-arrays-boxes-t output-objects-arrays-boxes-d" preserveAspectRatio="xMidYMid meet">
+  <title id="output-objects-arrays-boxes-t">Two names, one object</title><desc id="output-objects-arrays-boxes-d">Left: a and b point to one object with n 2. Right: after a new assignment, a points to a second object with n 3.</desc><rect class="f-blue" x="4" y="20" width="44" height="36" rx="8"/><text class="d-bold d-mid" x="26" y="43">a</text><rect class="f-purple" x="4" y="90" width="44" height="36" rx="8"/><text class="d-bold d-mid" x="26" y="113">b</text><path class="d-arrow" d="M50 40 L84 60"/><path class="d-arrow" d="M50 106 L84 86"/><rect class="f-green" x="88" y="50" width="72" height="46" rx="8"/><text class="d-bold d-mid" x="124" y="78">n: 2</text><rect class="f-blue" x="190" y="20" width="44" height="36" rx="8"/><text class="d-bold d-mid" x="212" y="43">a</text><rect class="f-purple" x="190" y="90" width="44" height="36" rx="8"/><text class="d-bold d-mid" x="212" y="113">b</text><path class="d-arrow" d="M236 38 H278"/><path class="d-arrow" d="M236 108 H278"/><rect class="f-yellow" x="282" y="16" width="72" height="46" rx="8"/><text class="d-bold d-mid" x="318" y="44">n: 3</text><rect class="f-green" x="282" y="86" width="72" height="46" rx="8"/><text class="d-bold d-mid" x="318" y="114">n: 2</text><text class="d-bold d-mid" x="82" y="154">b.n = 2</text><text class="d-bold d-mid" x="272" y="154">a = { n: 3 }</text></svg></div>
+  <figcaption>Left: the box was changed, and both see it. Right: only the arrow of a has moved.</figcaption></figure><p>Primitives (strings, numbers, booleans) are copied as values. For objects, arrays and functions, only the <b>reference</b> is copied. Passing an argument to a function works in the same way: the function gets a copy of the reference.</p><h4>Does it change the array?</h4><div class="scroll" tabindex="0" role="region" aria-label="Does it change the array?"><table>
+  <thead><tr><th scope="col">Changes the array</th><th scope="col">Returns a new array</th></tr></thead>
+  <tbody><tr><th scope="row"><code>push</code>, <code>pop</code>, <code>shift</code>, <code>unshift</code></th><td><code>concat</code>, <code>slice</code>, spread</td></tr><tr><th scope="row"><code>splice</code></th><td><code>toSpliced</code></td></tr><tr><th scope="row"><code>sort</code>, <code>reverse</code></th><td><code>toSorted</code>, <code>toReversed</code></td></tr><tr><th scope="row"><code>fill</code>, <code>arr[i] = x</code></th><td><code>map</code>, <code>filter</code>, <code>flat</code>, <code>with</code></td></tr></tbody></table></div>
+  </section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><h3>Step 1: Mutation or reassignment</h3><div class="new-word"><p><b>Reference:</b> <code>const b = a</code> copies the address. Now two names point to one object.</p></div><div class="new-word"><p><b>Mutation:</b> <code>a.x = 1</code> changes the box, and everybody who points to it sees the change.</p></div><div class="new-word"><p><b>Reassignment:</b> <code>a = {}</code> moves only one arrow.</p></div><div class="play" data-play="js" id="play-output-objects-arrays-q1">
+  <h3>Question 1</h3><p>Draw the boxes and arrows after each line.</p>
+  <label for="play-output-objects-arrays-q1-code">Your code</label>
+  <textarea id="play-output-objects-arrays-q1-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="6">let a = { n: 1 };
+let b = a;
+b.n = 2;
+a = { n: 3 };
+console.log(a.n, b.n);</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-output-objects-arrays-q1-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-output-objects-arrays-q1-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Why is <code>b.n</code> still 2 at the end?</p><details class="qa"><summary>Show the answer</summary><p><code>b.n = 2</code> changed the shared object. Then <code>a = { n: 3 }</code> created a second object and moved the arrow of <code>a</code> to it. <code>b</code> still points to the first one.</p></details></div><div class="play" data-play="js" id="play-output-objects-arrays-q2">
+  <h3>Question 2</h3><p>The function does two things with its parameter. Which one is visible outside?</p>
+  <label for="play-output-objects-arrays-q2-code">Your code</label>
+  <textarea id="play-output-objects-arrays-q2-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="9">function change(user) {
+  user.age = 30;
+  user = { age: 99 };
+  user.age = 100;
+}
+const asha = { age: 25 };
+change(asha);
+console.log(asha.age);</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-output-objects-arrays-q2-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-output-objects-arrays-q2-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Does JavaScript pass objects by reference?</p><details class="qa"><summary>Show the answer</summary><p>It passes a <b>copy of the reference</b>. Through it, the function can change the object. But when the function assigns to its parameter, only its own arrow moves. The variable of the caller cannot be changed.</p></details></div><h3>Step 2: How deep is the copy?</h3><div class="new-word"><p><b>Shallow copy:</b> Spread, <code>Object.assign</code> and <code>slice</code> copy one level. If a value is an object, only its reference is copied.</p></div><div class="svg-stepper" data-stepper id="stepper-output-objects-arrays-copy">
+  <div class="stepper-head"><b>What spread copies</b> <span class="stepper-count">4 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: What spread copies"><svg class="dg dg-fit" viewBox="0 0 360 170" role="img" aria-labelledby="output-objects-arrays-copy-t output-objects-arrays-copy-d" preserveAspectRatio="xMidYMid meet">
+  <title id="output-objects-arrays-copy-t">What spread copies</title><desc id="output-objects-arrays-copy-d">one has name Pen and a reference to tags. two gets its own name and the same reference.</desc><g class="step-frame" data-caption="one has a name and a reference to an array with tags."><rect class="f-blue" x="4" y="14" width="120" height="54" rx="8"/><text class="d-bold d-mid" x="64" y="37">one</text><text class="d-dim d-small d-mid" x="64" y="55">name: Pen</text><path class="d-arrow" d="M126 40 L206 72"/><rect class="f-green" x="210" y="58" width="146" height="54" rx="8"/><text class="d-bold d-mid" x="283" y="81">tags</text><text class="d-dim d-small d-mid" x="283" y="99">blue</text></g><g class="step-frame" data-caption="Spread creates a new object. The name is copied, and so is the reference to the array."><rect class="f-blue" x="4" y="14" width="120" height="54" rx="8"/><text class="d-bold d-mid" x="64" y="37">one</text><text class="d-dim d-small d-mid" x="64" y="55">name: Pen</text><rect class="f-purple" x="4" y="98" width="120" height="54" rx="8"/><text class="d-bold d-mid" x="64" y="121">two</text><text class="d-dim d-small d-mid" x="64" y="139">name: Pen</text><path class="d-arrow" d="M126 40 L206 72"/><path class="d-arrow" d="M126 126 L206 94"/><rect class="f-green" x="210" y="58" width="146" height="54" rx="8"/><text class="d-bold d-mid" x="283" y="81">tags</text><text class="d-dim d-small d-mid" x="283" y="99">blue</text></g><g class="step-frame" data-caption="two.name = &quot;Bag&quot; changes only the new object."><rect class="f-blue" x="4" y="14" width="120" height="54" rx="8"/><text class="d-bold d-mid" x="64" y="37">one</text><text class="d-dim d-small d-mid" x="64" y="55">name: Pen</text><rect class="f-purple" x="4" y="98" width="120" height="54" rx="8"/><text class="d-bold d-mid" x="64" y="121">two</text><text class="d-dim d-small d-mid" x="64" y="139">name: Bag</text><path class="d-arrow" d="M126 40 L206 72"/><path class="d-arrow" d="M126 126 L206 94"/><rect class="f-green" x="210" y="58" width="146" height="54" rx="8"/><text class="d-bold d-mid" x="283" y="81">tags</text><text class="d-dim d-small d-mid" x="283" y="99">blue</text></g><g class="step-frame is-last" data-caption="two.tags.push(&quot;new&quot;) changes the shared array. So one sees it too."><rect class="f-blue" x="4" y="14" width="120" height="54" rx="8"/><text class="d-bold d-mid" x="64" y="37">one</text><text class="d-dim d-small d-mid" x="64" y="55">name: Pen</text><rect class="f-purple" x="4" y="98" width="120" height="54" rx="8"/><text class="d-bold d-mid" x="64" y="121">two</text><text class="d-dim d-small d-mid" x="64" y="139">name: Bag</text><path class="d-arrow" d="M126 40 L206 72"/><path class="d-arrow" d="M126 126 L206 94"/><rect class="f-yellow" x="210" y="58" width="146" height="54" rx="8"/><text class="d-bold d-mid" x="283" y="81">tags</text><text class="d-dim d-small d-mid" x="283" y="99">blue, new</text></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>one has a name and a reference to an array with tags.</li><li>Spread creates a new object. The name is copied, and so is the reference to the array.</li><li>two.name = &quot;Bag&quot; changes only the new object.</li><li>two.tags.push(&quot;new&quot;) changes the shared array. So one sees it too.</li></ol>
+  <div class="stepper-controls"></div></div><div class="play" data-play="js" id="play-output-objects-arrays-q3">
+  <h3>Question 3</h3><p>Which of the two changes reaches the original?</p>
+  <label for="play-output-objects-arrays-q3-code">Your code</label>
+  <textarea id="play-output-objects-arrays-q3-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="6">const one = { name: 'Pen', tags: ['blue'] };
+const two = { ...one };
+two.name = 'Bag';
+two.tags.push('new');
+console.log(one.name, one.tags);</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-output-objects-arrays-q3-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-output-objects-arrays-q3-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> How do you add the tag without changing <code>one</code>?</p><details class="qa"><summary>Show the answer</summary><p>Copy every level that you change: <code>const two = { ...one, tags: [...one.tags, &quot;new&quot;] }</code>. This is exactly what you do for a state update in React.</p></details></div><div class="new-word"><p><b>Deep copy:</b> <code>structuredClone(value)</code> copies all levels. The way over JSON loses some types.</p></div><div class="play" data-play="js" id="play-output-objects-arrays-q4">
+  <h3>Question 4</h3><p>What gets lost on the way through JSON?</p>
+  <label for="play-output-objects-arrays-q4-code">Your code</label>
+  <textarea id="play-output-objects-arrays-q4-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="5">const data = { when: new Date(0), no: undefined, nan: NaN, list: [undefined], f() {} };
+const copy = JSON.parse(JSON.stringify(data));
+console.log(Object.keys(copy));
+console.log(typeof copy.when, copy.nan, copy.list);</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-output-objects-arrays-q4-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-output-objects-arrays-q4-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> What would <code>structuredClone(data)</code> do with this object?</p><details class="qa"><summary>Show the answer</summary><p>It would throw a <code>DataCloneError</code>, because functions cannot be cloned. Without <code>f</code>, it keeps the <code>Date</code>, <code>undefined</code> and <code>NaN</code>. It also handles <code>Map</code>, <code>Set</code> and circular references.</p></details></div><h3>Step 3: Methods that change the array</h3><div class="play" data-play="js" id="play-output-objects-arrays-q5">
+  <h3>Question 5</h3><p>Three names, but how many arrays?</p>
+  <label for="play-output-objects-arrays-q5-code">Your code</label>
+  <textarea id="play-output-objects-arrays-q5-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="6">const list = [3, 1, 2];
+const sorted = list.sort();
+const copy = list.toSorted((a, b) =&gt; b - a);
+console.log(list, sorted === list);
+console.log(copy, list[0]);</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-output-objects-arrays-q5-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-output-objects-arrays-q5-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Why does this matter in React?</p><details class="qa"><summary>Show the answer</summary><p><code>sort</code> changes the array in the state and returns the same reference. React compares references with <code>Object.is</code>, sees no change, and may skip the render. Use <code>toSorted</code>, or copy first: <code>[...list].sort()</code>.</p></details></div><div class="play" data-play="js" id="play-output-objects-arrays-q6">
+  <h3>Question 6</h3><p>What does each method <b>return</b>?</p>
+  <label for="play-output-objects-arrays-q6-code">Your code</label>
+  <textarea id="play-output-objects-arrays-q6-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="5">const a = [1, 2, 3, 4];
+console.log(a.push(5), a.splice(1, 2), a);
+console.log(a.slice(1, 2), a.length);
+console.log([1, 2, 3].reverse().concat([0]));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-output-objects-arrays-q6-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-output-objects-arrays-q6-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> How do <code>slice</code> and <code>splice</code> differ?</p><details class="qa"><summary>Show the answer</summary><p><code>slice(from, to)</code> returns a part and changes nothing. <code>splice(from, count)</code> removes elements from the array itself and returns the removed ones. The second number is an end in one, and an amount in the other.</p></details></div><h3>Step 4: Holes, length and delete</h3><div class="new-word"><p><b>Sparse array:</b> A hole is not the same as <code>undefined</code>. <code>forEach</code>, <code>map</code> and <code>filter</code> skip holes. <code>for</code> with an index and <code>for...of</code> do not.</p></div><div class="play" data-play="js" id="play-output-objects-arrays-q7">
+  <h3>Question 7</h3><p>How often does the callback run?</p>
+  <label for="play-output-objects-arrays-q7-code">Your code</label>
+  <textarea id="play-output-objects-arrays-q7-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="7">const a = new Array(3);
+let calls = 0;
+a.map(() =&gt; calls++);
+console.log(a.length, calls);
+console.log([...a].map((_, i) =&gt; i));
+console.log(Array.from({ length: 3 }, (_, i) =&gt; i * 2));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-output-objects-arrays-q7-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-output-objects-arrays-q7-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Why does the spread version work?</p><details class="qa"><summary>Show the answer</summary><p><code>new Array(3)</code> has a length but no positions, so <code>map</code> has nothing to call. Spread walks through the array with its iterator, which gives <code>undefined</code> for each hole. So the new array has three real positions.</p></details></div><div class="play" data-play="js" id="play-output-objects-arrays-q8">
+  <h3>Question 8</h3><p><code>length</code> can also be written.</p>
+  <label for="play-output-objects-arrays-q8-code">Your code</label>
+  <textarea id="play-output-objects-arrays-q8-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="8">const a = [1, 2, 3];
+delete a[1];
+console.log(a.length, 1 in a, a[1]);
+a.length = 1;
+console.log(a);
+a[3] = 'x';
+console.log(a.length, a.filter(() =&gt; true));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-output-objects-arrays-q8-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-output-objects-arrays-q8-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> How do you remove an element properly?</p><details class="qa"><summary>Show the answer</summary><p><code>delete</code> leaves a hole, and the length stays. Use <code>splice(index, 1)</code> to change the array, or <code>filter</code> or <code>toSpliced(index, 1)</code> to get a new one.</p></details></div><h3>Step 5: Keys: order and conversion</h3><div class="new-word"><p><b>Enumerable:</b> <code>Object.keys</code> gives the own enumerable keys. <code>for...in</code> also gives inherited ones.</p></div><div class="play" data-play="js" id="play-output-objects-arrays-q9">
+  <h3>Question 9</h3><p>The keys come out in a different order than they were written.</p>
+  <label for="play-output-objects-arrays-q9-code">Your code</label>
+  <textarea id="play-output-objects-arrays-q9-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="5">const o = { b: 1, 2: 'two', a: 2, 1: 'one' };
+console.log(Object.keys(o));
+o['1'] = 'new';
+console.log(o[1]);</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-output-objects-arrays-q9-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-output-objects-arrays-q9-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> What is the rule for the order?</p><details class="qa"><summary>Show the answer</summary><p>Keys that look like whole numbers come first, in ascending order. Then the other strings, in the order in which they were created. So never use an object with number keys if the order matters. Use an array or a <code>Map</code>.</p></details></div><div class="play" data-play="js" id="play-output-objects-arrays-q10">
+  <h3>Question 10</h3><p>Two objects are used as keys. How many entries are there?</p>
+  <label for="play-output-objects-arrays-q10-code">Your code</label>
+  <textarea id="play-output-objects-arrays-q10-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="8">const x = { id: 1 }, y = { id: 2 };
+const plain = {};
+plain[x] = 'first';
+plain[y] = 'second';
+console.log(Object.keys(plain), plain[x]);
+const map = new Map([[x, 'first'], [y, 'second']]);
+console.log(map.size, map.get(x), map.get({ id: 1 }));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-output-objects-arrays-q10-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-output-objects-arrays-q10-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Why does <code>map.get({ id: 1 })</code> find nothing?</p><details class="qa"><summary>Show the answer</summary><p>A <code>Map</code> compares objects by reference. The object in the call is a new one, so it is a different key. In the plain object, both keys were turned into the same string &quot;[object Object]&quot;, and the second value replaced the first.</p></details></div><h3>Step 6: Two harder ones</h3><div class="play" data-play="js" id="play-output-objects-arrays-q11">
+  <h3>Question 11</h3><p><code>fill</code> gets one array. How many inner arrays are there?</p>
+  <label for="play-output-objects-arrays-q11-code">Your code</label>
+  <textarea id="play-output-objects-arrays-q11-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="7">const grid = Array(2).fill([]);
+grid[0].push('x');
+console.log(grid);
+const right = Array.from({ length: 2 }, () =&gt; []);
+right[0].push('x');
+console.log(right);</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-output-objects-arrays-q11-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-output-objects-arrays-q11-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Where do you meet this in practice?</p><details class="qa"><summary>Show the answer</summary><p>With a board or a table: <code>Array(3).fill(Array(3).fill(null))</code>. All rows are the same array, so one move changes a whole column. <code>Array.from</code> with a function creates a new row each time.</p></details></div><div class="play" data-play="js" id="play-output-objects-arrays-q12">
+  <h3>Question 12</h3><p>What does <code>const</code> protect, and what does <code>freeze</code> protect?</p>
+  <label for="play-output-objects-arrays-q12-code">Your code</label>
+  <textarea id="play-output-objects-arrays-q12-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="8">const config = Object.freeze({ mode: 'dark', sizes: [1] });
+config.mode = 'light';
+config.sizes.push(2);
+console.log(config.mode, config.sizes);
+const { mode, ...rest } = config;
+rest.extra = true;
+console.log(Object.isFrozen(rest), rest.sizes === config.sizes);</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-output-objects-arrays-q12-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-output-objects-arrays-q12-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Why is there no error for <code>config.mode = &quot;light&quot;</code>?</p><details class="qa"><summary>Show the answer</summary><p>Outside strict mode, a write to a frozen object is ignored silently. In a module or a class it throws a <code>TypeError</code>. <code>const</code> protects only the arrow, <code>freeze</code> only the first level. The inner array is still changeable.</p></details></div></section><section id="s5"><h2><span class="num">5</span>Going deeper</h2><p>You can skip this part the first time. Come back when the steps above feel easy.</p>
+    <h3>Why spread is enough for state</h3><p>A state update copies only the levels on the path to the change. All other objects keep their references. So a component with <code>memo</code> sees at once which parts did not change. A deep copy would create new references everywhere, and every row would render again.</p><h3>Getters and prototypes in a copy</h3><p>Spread reads the values. If a property is a getter, the copy gets the current result as an ordinary value. The prototype is not copied either, so a copy of a class instance with spread loses its methods.</p><h3>Equal strings are equal, equal objects are not</h3><p><code>&quot;a&quot; === &quot;a&quot;</code> compares the content. <code>[] === []</code> compares two references and is always false. That is why an array or object literal in a dependency list of <code>useEffect</code> makes the effect run after every render.</p><h3>Order of evaluation</h3><p><code>a.x = a = { n: 2 }</code> is a known trick question. JavaScript first decides <b>where</b> to write (<code>x</code> of the old object), then evaluates the right side, and only then writes. So the old object gets the new one as <code>x</code>, and the new object has no <code>x</code>.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>A small shopping list with a hidden mistake:</p><div class="play" data-play="js" id="play-output-objects-arrays-mix">
+  <h3>All together</h3><p>Which line changes the first cart, although nobody wanted this?</p>
+  <label for="play-output-objects-arrays-mix-code">Your code</label>
+  <textarea id="play-output-objects-arrays-mix-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="8">const cart = { items: [{ id: 1, n: 1 }], total: 10 };
+const next = { ...cart, items: cart.items.map(item =&gt; {
+  if (item.id === 1) item.n = 2;
+  return item;
+}) };
+console.log(cart.items[0].n, next.items[0].n);
+console.log(cart.items === next.items, cart.items[0] === next.items[0]);</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-output-objects-arrays-mix-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-output-objects-arrays-mix-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="lines-box"><p class="lines-title">The repair</p><dl class="by-line"><div><dt><code>cart.items.<span class="f">map</span>(item =&gt;</code></dt><dd><code>map</code> makes a new array. But it contains what the callback returns.</dd></div><div><dt><code>  item.id === <span class="n">1</span> ? { ...item, n: <span class="n">2</span> } : item</code></dt><dd>The changed item is a new object. All others keep their reference.</dd></div><div><dt><code>)</code></dt><dd>Now <code>cart.items[0].n</code> stays 1, and a comparison with <code>===</code> shows which item has changed.</dd></div></dl></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> &quot;Spread makes a complete copy.&quot;</p><p><span class="right">Right</span> It copies one level.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> &quot;<code>const</code> makes an object unchangeable.&quot;</p><p><span class="right">Right</span> It only prevents a second assignment to the name.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> <code>Array(3).fill([])</code> for a grid.</p><p><span class="right">Right</span> <code>Array.from({ length: 3 }, () =&gt; [])</code>.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> <code>state.list.sort()</code> before rendering.</p><p><span class="right">Right</span> <code>state.list.toSorted()</code>, or copy first.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> An object as a key of a plain object.</p><p><span class="right">Right</span> Use a <code>Map</code>.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 35 seconds at a calm pace. Use your own words, not these.</p><p>“I separate mutation from reassignment. Assigning an object copies the reference, so two variables can point to the same object. A mutation is visible through both, a reassignment only moves one of them.”</p><p>“Spread and slice make a shallow copy. Nested objects are still shared, so for an immutable update I copy every level on the path to the change.”</p><p>“For arrays I know which methods mutate: push, pop, splice, sort and reverse. The newer toSorted, toSpliced and with return a new array.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>When do you use <code>structuredClone</code>?</summary><p>When I need a fully independent copy, for example before I hand data to code that I do not control. It fails for functions and DOM nodes, and loses the prototype of class instances. For state updates it is too much.</p></details><details class="qa"><summary>How do you compare two arrays?</summary><p>By length and element by element with <code>every</code>. For nested data I use a deep equal function. <code>===</code> only tells me whether it is the same array.</p></details><details class="qa"><summary><code>for...in</code> or <code>for...of</code> for an array?</summary><p><code>for...of</code>, because it gives the values in order. <code>for...in</code> gives the keys as strings and includes inherited enumerable properties.</p></details><details class="qa"><summary>How does <code>Object.assign</code> differ from spread?</summary><p><code>Object.assign</code> changes its first argument and runs setters on it. Spread always creates a new object. For merging into a new object I use spread.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If one is wrong, that is normal. Go back to that step and read it once more.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> <code>const b = a; b.push(1)</code>. Has <code>a</code> changed?</summary><h4>Answer</h4><p>Yes. Both names point to the same array.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What does <code>sort</code> return?</summary><h4>Answer</h4><p>The same array, sorted in place.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> How many levels does <code>{ ...x }</code> copy?</summary><h4>Answer</h4><p>One.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What does <code>new Array(3).map(() =&gt; 1)</code> give?</summary><h4>Answer</h4><p>Three holes. <code>map</code> skips them.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> In which order do number-like keys come?</summary><h4>Answer</h4><p>First of all, ascending.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What does <code>Object.freeze</code> not protect?</summary><h4>Answer</h4><p>Nested objects.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>Boxes and arrows: did the box change, or did the arrow move?</li><li>Spread copies one level.</li><li><code>sort</code>, <code>splice</code>, <code>push</code> change the array.</li><li>Holes are skipped by <code>map</code> and <code>forEach</code>.</li><li>Objects as keys: <code>Map</code>.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>29 December 2026</b>. If they have changed since, trust the pages:</p>
+    <ul><li><a href="https://developer.mozilla.org/en-US/docs/Glossary/Shallow_copy" target="_blank" rel="noopener noreferrer">MDN: Shallow copy</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Window/structuredClone" target="_blank" rel="noopener noreferrer">MDN: structuredClone()</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array" target="_blank" rel="noopener noreferrer">MDN: Array, copying and mutating methods</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/keys" target="_blank" rel="noopener noreferrer">MDN: Object.keys()</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Related guides</b></p><ul><li><a href="../js/shallow-deep-copy.html">Shallow vs deep copy: spread, Object.assign, JSON and structuredClone</a> <span class="tag Easy">Easy</span></li><li><a href="../vanilla/deep-clone-full.html">Deep Clone (circular refs, Date, RegExp, Map, Set, typed arrays)</a> <span class="tag Hard">Hard</span></li><li><a href="../js/map-filter-reduce-spec.html">Implement Array.prototype.map, filter and reduce the way the spec does</a> <span class="tag Medium">Medium</span></li><li><a href="../rapid/js-output-prediction.html">JS output prediction: 15 snippets (hoisting, this, closures, the event loop)</a> <span class="tag Medium">Medium</span></li><li><a href="../rapid/output-types-equality.html">Output questions 3: types, equality and coercion (12 snippets)</a> <span class="tag Medium">Medium</span></li></ul>
+    <p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/rapid-fire-revision-and-mock-rounds">Rapid-fire revision and mock rounds</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/output-objects-arrays">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../rapid/output-types-equality.html"><small>Previous</small>Output questions 3: types, equality and coercion (12 snippets)</a><a class="next" href="../rapid/output-promises-order.html"><small>Next</small>Output questions 5: promises, async and the event loop (12 snippets)</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>output-objects-arrays</code>. Works offline.</p></footer></article></div></main>
+<script>
+(function(){
+  var fold=document.querySelector('.toc-fold');
+  if(fold&&matchMedia('(max-width: 64em)').matches){
+    fold.open=false;
+    fold.addEventListener('click',function(e){if(e.target.closest('a'))setTimeout(function(){fold.open=false;});});
+  }
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  // Schema 1 step-through diagrams (learn.js): Previous, Next and Restart.
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.stepper button[data-step]');
+    if(!b)return;
+    var fig=b.closest('.stepper'),frames=[].slice.call(fig.querySelectorAll('.frame'));
+    var by=Number(b.dataset.step),now=frames.findIndex(function(f){return !f.hidden;});
+    var next=by?Math.min(Math.max(0,now+by),frames.length-1):0;
+    frames.forEach(function(f,i){f.hidden=i!==next;});
+    var c=fig.querySelectorAll('[data-step]');
+    c[0].disabled=c[2].disabled=next===0;c[1].disabled=next===frames.length-1;
+    fig.querySelector('[aria-live]').textContent=frames[next].querySelector('p').textContent;
+    if(b.disabled)(by>0?c[0]:c[1]).focus();
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+// Browser runtime for schema-3 lessons, on top of guide-runtime.js. It is inlined only into their pages.
+(function () {
+  // Runs inside the frame, before the reader's code: prints console.log and errors on the page.
+  function hook() {
+    var out;
+    function show(v, deep, seen) {
+      seen = seen || [];
+      if (typeof v === 'string') return deep ? "'" + v + "'" : v;
+      if (typeof v === 'bigint') return v + 'n';
+      if (typeof v === 'function') return (/^class\b/.test(String(v)) ? '[class ' : '[function ') + (v.name || 'without a name') + ']';
+      if (Object.is(v, -0)) return '-0';
+      if (v === null || typeof v !== 'object') return String(v);
+      if (v instanceof Error) return v.name + ': ' + v.message;
+      if (v instanceof Promise) return 'Promise {}';
+      if (v instanceof Date) return v.toISOString();
+      if (v instanceof RegExp) return String(v);
+      if (v.nodeType) return v.outerHTML || String(v.textContent);
+      if (seen.indexOf(v) >= 0) return '[circular]';
+      seen = seen.concat([v]);
+      var inner = function (x) { return show(x, true, seen); }, name = v.constructor && v.constructor.name;
+      if (Array.isArray(v)) return '[' + v.map(inner).join(', ') + ']';
+      if (v instanceof Map) return 'Map {' + Array.from(v, function (e) { return inner(e[0]) + ' => ' + inner(e[1]); }).join(', ') + '}';
+      if (v instanceof Set) return 'Set {' + Array.from(v, inner).join(', ') + '}';
+      var body = Object.keys(v).map(function (k) { return k + ': ' + inner(v[k]); }).join(', ');
+      return (name && name !== 'Object' ? name + ' ' : '') + (body ? '{ ' + body + ' }' : '{}');
+    }
+    function print(text, bad) {
+      if (!out) { out = document.createElement('pre'); out.style.cssText = 'font:14px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0'; }
+      if (!out.parentNode) (document.body || document.documentElement).appendChild(out);
+      var line = document.createElement('div');
+      line.textContent = text; if (bad) line.style.color = '#b91c1c';
+      out.appendChild(line);
+    }
+    ['log', 'info', 'warn', 'error'].forEach(function (k) {
+      console[k] = function () { print(Array.prototype.map.call(arguments, function (v) { return show(v); }).join(' '), k === 'error'); };
+    });
+    addEventListener('error', function (e) { print(e.message, true); });
+    addEventListener('unhandledrejection', function (e) { print('Uncaught (in promise) ' + show(e.reason), true); });
+  }
+
+  // A small editor for lessons: change the code, see the result.
+  function play(root) {
+    if (root.classList.contains('is-ready')) return;
+    var code = root.querySelector('textarea'), frame = root.querySelector('iframe'), bar = root.querySelector('.play-buttons');
+    var first = code.value, solution = root.getAttribute('data-solution'), kind = root.getAttribute('data-play'), timer;
+    var base = '<base target="_blank"><style>@layer base{body{font:16px/1.5 system-ui,sans-serif;margin:12px;color:#111;background:#fff}}</style>';
+    var start = '<script>(' + hook + ')()<\/script>';
+    function page() {
+      if (kind === 'js') return '<!doctype html>' + base + '<body>' + start + '<script>' + code.value.replace(/<\/script/gi, '<\\/script') + '<\/script>';
+      // Without a doctype the browser would switch to its old layout rules.
+      return (/^\s*<!doctype/i.test(code.value) ? '' : '<!doctype html>') + (kind === 'run' ? start : '') + code.value + base;
+    }
+    function run() { frame.setAttribute('srcdoc', page()); }
+    function wait() { frame.setAttribute('srcdoc', base + '<p style="color:#555">Press Run.</p>'); }
+    function use(text) { code.value = text; if (kind === 'live') run(); else wait(); code.focus(); }
+    if (kind === 'live') code.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
+    Guide.put(bar, kind !== 'live' && Guide.el('button', { type: 'button', class: 'play-run', onclick: run }, 'Run'),
+      Guide.el('button', { type: 'button', onclick: function () { use(first); } }, 'Start again'),
+      solution && Guide.el('button', { type: 'button', onclick: function () { use(solution); } }, 'Show one solution'));
+    root.classList.add('is-ready');
+    if (kind === 'live') run(); else wait();
+  }
+  Guide.initPlays = function (scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-play]')).forEach(play);
+  };
+})();
+Guide.initSteppers(document);
+Guide.initPlays(document);
+
+</script>
+</body>
+</html>

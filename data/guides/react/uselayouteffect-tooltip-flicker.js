@@ -136,7 +136,7 @@
     say: [
       'The tooltip must be in the page before I can measure it. So there are two renders: one with a provisional position and one with the right one.',
       'The order is render, commit, useLayoutEffect, paint, useEffect. With useEffect, the browser usually paints between the two renders, and one sees the jump. With useLayoutEffect, the second render happens before the paint.',
-      'I do not use it everywhere, because it holds up the picture. Data, listeners and timers stay in useEffect. In a project I would first check whether CSS or Floating UI does it.'
+      'I do not use it everywhere, because it blocks the paint. Data, listeners and timers stay in useEffect. In a project I would first check whether CSS or Floating UI does it.'
     ],
     follow: [
       ['How do you make the flicker visible?', 'DevTools, slow the CPU down six times, and record in the Performance panel. In the individual pictures you see the wrong position.'],

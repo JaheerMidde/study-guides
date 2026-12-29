@@ -129,7 +129,7 @@
     ],
     say: [
       'I record exactly one action, with the processor slowed down, and for times in a profiling build. First I count the commits, then I look at who rendered and at the self time.',
-      'Then I decide: too often or too slow. Too often in a list is mostly a new function or a new object that defeats memo, state that sits too high, a new context value, or an effect that sets state. Too slow means: do less.',
+      'Then I decide: too often or too slow. Too often in a list is mostly an unstable reference, a new function or object that defeats memo, state that sits too high, a new context value, or an effect that sets state. Too slow means: do less.',
       'I change one thing and record again. The other rows must be grey now. If React is fast and the page is still slow, I go to the Performance panel.'
     ],
     follow: [

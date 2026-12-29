@@ -193,7 +193,7 @@
       }
     ],
     prereqs: [['pagination-ellipsis', 'the page number in the address'], ['fix-fetch-race', 'why an old answer can win'], ['debounce', 'waiting for a pause']],
-    related: ['pagination-ellipsis', 'fix-fetch-race', 'debounce', 'custom-hooks-debounce-fetch', 'inp-5000-filter-optimization'],
+    related: ['pagination-ellipsis', 'fix-fetch-race', 'debounce', 'custom-hooks-debounce-fetch', 'inp-5000-filter-optimization', 'design-travel-booking'],
     staff: [
       'Keep old names readable, write only new ones, and test twenty real old addresses.',
       'Let the numbers beside the filters be late, rough or absent before the list is slow.',

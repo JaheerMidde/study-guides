@@ -153,9 +153,9 @@
       { wrong: 'An effect without a list that sets state.', right: 'This can become an endless loop: render, effect, set, render.' }
     ],
     say: [
-      'An effect connects my component with something outside of React. It runs after the page was changed. Without a list it runs after every render, with an empty one only at the start, and otherwise when one of the values is different.',
+      'An effect connects my component with something outside of React. It runs after the commit. Without a dependency array it runs after every render, with an empty one only at the start, and otherwise when one of the values is different.',
       'The cleanup runs before the effect runs again, with the old values, and when the component disappears. So I always write start and stop as a pair.',
-      'I do not choose the list. It contains every value from the component that the effect uses. If I do not like how often it runs, I change the code. And for calculated values, clicks and resetting state I use no effect at all.'
+      'I do not choose the dependencies. It contains every value from the component that the effect uses. If I do not like how often it runs, I change the code. And for calculated values, clicks and resetting state I use no effect at all.'
     ],
     follow: [
       ['How do you stop an old answer from overwriting a new one?', 'With an `ignore` flag that the cleanup sets, or with an `AbortController`.'],
@@ -240,7 +240,7 @@
       }
     ],
     prereqs: [['react-basics', 'components, state and events'], ['what-causes-rerender', 'why a component renders'], ['async-js', 'code that finishes later']],
-    related: ['stale-closure-countdown', 'fix-fetch-race', 'strictmode-double-effects', 'uselayouteffect-tooltip-flicker', 'custom-hooks-debounce-fetch'],
+    related: ['stale-closure-countdown', 'fix-fetch-race', 'strictmode-double-effects', 'uselayouteffect-tooltip-flicker', 'custom-hooks-debounce-fetch', 'class-lifecycle-hooks'],
     staff: [
       'Leave server data to a framework or a query library, and keep effects for connections, timers and widgets.',
       'Take option objects apart and depend on strings and numbers, so that callers can pass inline objects safely.',

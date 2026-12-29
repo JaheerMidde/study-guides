@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>The coding round with an AI assistant · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/ai-assisted-coding-round">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><details class="toc-fold" open><summary>On this page</summary>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></details></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/extras">Coding Extras</a></li><li aria-current="page">ai-assisted-coding-round</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip">Guide 233 of 360</span><span class="tag chip id-chip">ai-assisted-coding-round</span><span class="tag chip">About 13 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/interview-rounds">interview rounds</a><a class="tag chip concept-chip" href="../../index.html#/tag/ai">ai</a><a class="tag chip concept-chip" href="../../index.html#/tag/code-review">code review</a><a class="tag chip concept-chip" href="../../index.html#/tag/communication">communication</a></p>
+  <h1>The coding round with an AI assistant</h1>
+  <p class="lede">After this guide you know what is tested when AI is allowed, how to work with the assistant without losing control, and which mistakes in generated code you must find.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Is AI <b>allowed</b> in this round, and which one?</li><li>Which parts do you <b>hand over</b>, and which not?</li><li>How do you <b>check</b> generated code quickly?</li><li>How do you show that the <b>decisions</b> are yours?</li></ol></div>
+    <h3>What you should build</h3><ul><li>Clarify the task and divide it before the first prompt</li><li>Give the assistant small, clearly described parts</li><li>Read, test and correct everything it writes</li><li>Explain every line and every decision</li></ul><p>In an interview you have about 60 min for this. When you do it for the first time, take as long as you like.</p><div class="card practice"><h3>Practise against the clock</h3>
+  <p>Read the list above, start the clock, and build it in an empty project or an online editor. Talk while you work, as you would with an interviewer. Read the steps of this guide afterwards.</p>
+  <p class="static-note"><a href="../../index.html#/guide/ai-assisted-coding-round">Open the interactive view</a> for the timer and the score sheet.</p>
+  <p><b>Stuck for more than five minutes?</b> Open one hint, and go on alone.</p>
+  <details class="qa"><summary>Hint 1 of 3</summary><p>Write down inputs, states and edge cases first. They become your prompts and your tests.</p></details><details class="qa"><summary>Hint 2 of 3</summary><p>Ask for one function at a time, with its signature, rules and examples.</p></details><details class="qa"><summary>Hint 3 of 3</summary><p>Before you accept code, say what you expect, run it, and try an empty and a wrong input.</p></details></div>
+    <p>In everyday words: <em>“Some companies now let you use an AI assistant in the interview, or even expect it. The tasks are larger and less clear in return. What do they want to see, if the machine writes the code?”</em></p>
+    <div class="callout callout-tip"><h4>Before you start</h4><p>You know the machine coding round and the usual mistakes in React.</p><p>Ask the recruiter for the rules in writing. They differ a lot: some companies expect AI, many forbid it unless they say otherwise, and a few change it from round to round. Using it secretly is a reason for rejection.</p><p>It helps to read <a href="../extras/debugging-unknown-code-round.html">The debugging round: find mistakes in code you have never seen</a> and <a href="../machine/contact-form.html">Build a contact form: checks, sending and messages</a> and <a href="../react/useeffect-deps-cleanup.html">useEffect: the dependency array, cleanup, and when you do not need an effect</a> first.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Just read them once. You do not have to remember them, because each one comes back in the steps below.</p>
+    <dl class="words glossary"><div><dt>Prompt</dt><dd>The text with which you give the assistant a task.</dd></div><div><dt>Context</dt><dd>What the assistant knows about your code: the files and texts that you have given it.</dd></div><div><dt>Acceptance criteria</dt><dd>A list of checks that decide whether something is finished.</dd></div><div><dt>Hallucination</dt><dd>Something the model invents, such as a function that does not exist, and presents as a fact.</dd></div><div><dt>Diff</dt><dd>The view of what a change adds and removes.</dd></div><div><dt>Verification</dt><dd>Checking by running and testing that code does what it should.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><figure class="diagram" id="fig-ai-assisted-coding-round-who"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Who does what?"><svg class="dg dg-fit" viewBox="0 0 360 200" role="img" aria-labelledby="ai-assisted-coding-round-who-t ai-assisted-coding-round-who-d" preserveAspectRatio="xMidYMid meet">
+  <title id="ai-assisted-coding-round-who-t">Who does what?</title><desc id="ai-assisted-coding-round-who-d">You: questions, data, decisions, checking. Assistant: test tables, repetitive code, styles, explanations.</desc><text class="d-bold d-mid" x="90" y="18">you</text><text class="d-bold d-mid" x="270" y="18">the assistant</text><rect class="f-green" x="4" y="28" width="172" height="34" rx="8"/><text class="d-bold d-mid" x="90" y="50">questions and limits</text><rect class="f-green" x="4" y="70" width="172" height="34" rx="8"/><text class="d-bold d-mid" x="90" y="92">data and rules</text><rect class="f-green" x="4" y="112" width="172" height="34" rx="8"/><text class="d-bold d-mid" x="90" y="134">accept or reject</text><rect class="f-green" x="4" y="154" width="172" height="34" rx="8"/><text class="d-bold d-mid" x="90" y="176">explain</text><rect class="f-blue" x="184" y="28" width="172" height="34" rx="8"/><text class="d-bold d-mid" x="270" y="50">tables of cases</text><rect class="f-blue" x="184" y="70" width="172" height="34" rx="8"/><text class="d-bold d-mid" x="270" y="92">repeated parts</text><rect class="f-blue" x="184" y="112" width="172" height="34" rx="8"/><text class="d-bold d-mid" x="270" y="134">styles</text><rect class="f-blue" x="184" y="154" width="172" height="34" rx="8"/><text class="d-bold d-mid" x="270" y="176">look for gaps</text></svg></div>
+  <figcaption>The left side is evaluated. The right side only saves you time for it.</figcaption></figure><h4>What interviewers look for</h4><div class="scroll" tabindex="0" role="region" aria-label="What interviewers look for"><table>
+  <thead><tr><th scope="col">Ability</th><th scope="col">How you show it</th></tr></thead>
+  <tbody><tr><th scope="row">Divide an unclear task</th><td>questions and a plan before the first prompt</td></tr><tr><th scope="row">Use AI on purpose</th><td>you say why this part and not that one</td></tr><tr><th scope="row">Check results</th><td>you run it, test edge cases and find a mistake</td></tr><tr><th scope="row">Quality</th><td>names, structure and accessibility are right at the end</td></tr><tr><th scope="row">Communication</th><td>you can explain every line</td></tr></tbody></table></div>
+  <p>These points come from what companies such as Canva have published, and from reports about rounds at Meta and Google. Nobody publishes an exact scoring sheet, so treat the table as a guide and not as a rule.</p></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><h3>Step 1: Before the first prompt</h3><p>The tasks are built so that one prompt does not solve them. &quot;Build a booking tool for meeting rooms&quot; leaves out nearly everything.</p><div class="new-word"><p><b>Acceptance criteria:</b> Write them as short sentences: &quot;Two bookings must not overlap.&quot; &quot;9 to 10 and 10 to 11 is allowed.&quot;</p></div><ol class="steps"><li>Ask three questions: who uses it, what is the most important case, what may be left out?</li><li>Write the data on a piece of paper: which objects, which states?</li><li>Divide it: overlap check, list, form, saving.</li><li>Say in which order you build, and what you hand over.</li></ol><div class="think"><p><b>Stop and think.</b> Why is this part so important, although no code is written?</p><details class="qa"><summary>Show the answer</summary><p>It is the part that the assistant cannot do for you. If you give it an unclear task, it silently makes decisions. You find them only later, perhaps when the interviewer asks &quot;Why can one book in the past?&quot;.</p></details></div><h3>Step 2: Small tasks for the assistant</h3><div class="new-word"><p><b>Prompt:</b> A good one contains the signature, the rules, one or two examples, and what must not be used.</p></div><div class="new-word"><p><b>Context:</b> Give the types and the function that will call it. Without them, the assistant invents names that do not fit.</p></div><div class="lines-box"><p class="lines-title">A prompt that leaves little open</p><dl class="by-line"><div><dt><code>Write a pure function in JavaScript:</code></dt><dd>What kind of thing.</dd></div><div><dt><code>overlaps(a, b), both { start, end } in minutes.</code></dt><dd>The signature and the unit.</dd></div><div><dt><code>The end is exclusive: 9-10 and 10-11 do not overlap.</code></dt><dd>The rule that would otherwise be guessed.</dd></div><div><dt><code>No libraries. Then five test cases as a table.</code></dt><dd>The limits, and something for checking.</dd></div></dl></div><div class="think"><p><b>Stop and think.</b> Which parts do you better write yourself?</p><details class="qa"><summary>Show the answer</summary><p>The heart: the state and the rules that you have to explain. Typing them yourself shows your thinking and is often as quick as a prompt. Hand over what is clear and laborious: test data, a table of cases, CSS for a grid, a formatting function.</p></details></div><h3>Step 3: Read before you accept</h3><div class="new-word"><p><b>Diff:</b> Look at every changed line. If the assistant has changed something that you did not ask for, take it back.</p></div><div class="new-word"><p><b>Hallucination:</b> It is most dangerous where it sounds plausible: an option that does not exist, an old version of a library.</p></div><div class="play" data-play="js" id="play-ai-assisted-coding-round-review" data-solution="// Two intervals overlap if each one starts before the other one ends.
+function overlaps(a, b) {
+  return a.start &lt; b.end &amp;&amp; b.start &lt; a.end;
+}
+const nine = { start: 540, end: 600 }, ten = { start: 600, end: 660 };
+const long = { start: 480, end: 720 };
+console.log('9-10 and 10-11:', overlaps(nine, ten), 'expected false');
+console.log('8-12 and 9-10:', overlaps(long, nine), 'expected true');">
+  <h3>Try it: review generated code</h3><p>This is a typical answer. It looks fine. Find the two cases in which it is wrong, and repair it.</p>
+  <label for="play-ai-assisted-coding-round-review-code">Your code</label>
+  <textarea id="play-ai-assisted-coding-round-review-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="9">// &quot;Returns true if the two bookings overlap&quot;
+function overlaps(a, b) {
+  return (a.start &gt;= b.start &amp;&amp; a.start &lt;= b.end) || (a.end &gt;= b.start &amp;&amp; a.end &lt;= b.end);
+}
+const nine = { start: 540, end: 600 }, ten = { start: 600, end: 660 };
+const long = { start: 480, end: 720 };
+console.log('9-10 and 10-11:', overlaps(nine, ten), 'expected false');
+console.log('8-12 and 9-10:', overlaps(long, nine), 'expected true');</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-ai-assisted-coding-round-review-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-ai-assisted-coding-round-review-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> How could you find both mistakes without running the code?</p><details class="qa"><summary>Show the answer</summary><p>By going through the possible positions of two intervals: before, touching, partly over each other, one inside the other. Four sketches take one minute. The generated code forgot &quot;one contains the other&quot;, which is a classic. Whoever knows the cases needs no luck.</p></details></div><h3>Step 4: Check it by running it</h3><div class="new-word"><p><b>Verification:</b> Say what you expect <b>before</b> you press Run. Otherwise everybody believes whatever appears.</p></div><div class="play" data-play="js" id="play-ai-assisted-coding-round-verify">
+  <h3>Try it: a table of cases</h3><p>Add two cases that a tester would think of: the same booking twice, and a booking of zero length.</p>
+  <label for="play-ai-assisted-coding-round-verify-code">Your code</label>
+  <textarea id="play-ai-assisted-coding-round-verify-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="12">const overlaps = (a, b) =&gt; a[0] &lt; b[1] &amp;&amp; b[0] &lt; a[1];
+const cases = [
+  ['before',   [540, 600], [660, 720], false],
+  ['touching', [540, 600], [600, 660], false],
+  ['partly',   [540, 630], [600, 660], true],
+  ['inside',   [480, 720], [540, 600], true]
+];
+for (const [name, a, b, want] of cases) {
+  const got = overlaps(a, b), back = overlaps(b, a);
+  console.log(name.padEnd(9), got === want &amp;&amp; back === want ? 'ok' : 'WRONG');
+}</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-ai-assisted-coding-round-verify-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-ai-assisted-coding-round-verify-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="svg-stepper" data-stepper id="stepper-ai-assisted-coding-round-loop">
+  <div class="stepper-head"><b>One round of the loop</b> <span class="stepper-count">5 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: One round of the loop"><svg class="dg dg-fit" viewBox="0 0 360 120" role="img" aria-labelledby="ai-assisted-coding-round-loop-t ai-assisted-coding-round-loop-d" preserveAspectRatio="xMidYMid meet">
+  <title id="ai-assisted-coding-round-loop-t">One round of the loop</title><desc id="ai-assisted-coding-round-loop-d">Describe, receive, read, run, keep or reject.</desc><g class="step-frame" data-caption="You describe one small part, with its rules and an example."><rect class="f-yellow" x="4" y="36" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="37" y="64">describe</text><rect class="f-grey" x="75" y="36" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="108" y="64">read</text><rect class="f-grey" x="146" y="36" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="179" y="64">expect</text><rect class="f-grey" x="217" y="36" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="250" y="64">run</text><rect class="f-grey" x="288" y="36" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="321" y="64">commit</text></g><g class="step-frame" data-caption="You read the diff and compare it with your rules."><rect class="f-green" x="4" y="36" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="37" y="64">describe</text><rect class="f-yellow" x="75" y="36" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="108" y="64">read</text><rect class="f-grey" x="146" y="36" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="179" y="64">expect</text><rect class="f-grey" x="217" y="36" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="250" y="64">run</text><rect class="f-grey" x="288" y="36" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="321" y="64">commit</text></g><g class="step-frame" data-caption="You say what should come out for normal, empty and wrong input."><rect class="f-green" x="4" y="36" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="37" y="64">describe</text><rect class="f-green" x="75" y="36" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="108" y="64">read</text><rect class="f-yellow" x="146" y="36" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="179" y="64">expect</text><rect class="f-grey" x="217" y="36" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="250" y="64">run</text><rect class="f-grey" x="288" y="36" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="321" y="64">commit</text></g><g class="step-frame" data-caption="You run it. Does the result differ from what you said? Then find out why."><rect class="f-green" x="4" y="36" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="37" y="64">describe</text><rect class="f-green" x="75" y="36" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="108" y="64">read</text><rect class="f-green" x="146" y="36" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="179" y="64">expect</text><rect class="f-yellow" x="217" y="36" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="250" y="64">run</text><rect class="f-grey" x="288" y="36" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="321" y="64">commit</text></g><g class="step-frame is-last" data-caption="It is right: commit, so that you can always come back here. Then the next part."><rect class="f-green" x="4" y="36" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="37" y="64">describe</text><rect class="f-green" x="75" y="36" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="108" y="64">read</text><rect class="f-green" x="146" y="36" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="179" y="64">expect</text><rect class="f-green" x="217" y="36" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="250" y="64">run</text><rect class="f-yellow" x="288" y="36" width="66" height="46" rx="8"/><text class="d-bold d-mid" x="321" y="64">commit</text></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>You describe one small part, with its rules and an example.</li><li>You read the diff and compare it with your rules.</li><li>You say what should come out for normal, empty and wrong input.</li><li>You run it. Does the result differ from what you said? Then find out why.</li><li>It is right: commit, so that you can always come back here. Then the next part.</li></ol>
+  <div class="stepper-controls"></div></div><div class="think"><p><b>Stop and think.</b> The assistant wrote both the function and its tests. Is that enough?</p><details class="qa"><summary>Show the answer</summary><p>No. If it has misunderstood the rule, both contain the same misunderstanding, and everything is green. The expected values must come from you or from the acceptance criteria. Letting it write the frame of the test is fine.</p></details></div><h3>Step 5: What generated frontend code often gets wrong</h3><h4>Your checklist</h4><div class="scroll" tabindex="0" role="region" aria-label="Your checklist"><table>
+  <thead><tr><th scope="col">Look for</th><th scope="col">Typical sign</th></tr></thead>
+  <tbody><tr><th scope="row">Effects that are not needed</th><td><code>useEffect</code> that calculates a state from another one</td></tr><tr><th scope="row">Missing cleanup</th><td>timer, listener or request without a <code>return</code></td></tr><tr><th scope="row">Races</th><td><code>await</code> and then <code>setState</code> without checking whether it is still current</td></tr><tr><th scope="row">Accessibility</th><td><code>div</code> with <code>onClick</code>, field without a label</td></tr><tr><th scope="row">Empty, loading, error</th><td>only the good case is there</td></tr><tr><th scope="row">Old patterns</th><td><code>forwardRef</code>, <code>defaultProps</code>, old names of a library</td></tr><tr><th scope="row">Too much</th><td>a new package for ten lines, five files for one button</td></tr><tr><th scope="row">Security</th><td><code>dangerouslySetInnerHTML</code>, a key in the code</td></tr></tbody></table></div>
+  <div class="think"><p><b>Stop and think.</b> You see a <code>useEffect</code> that filters a list and stores the result in a second state. What do you say?</p><details class="qa"><summary>Show the answer</summary><p>&quot;This can be calculated while rendering. The effect causes a second render and a moment with an old list.&quot; Then change it yourself. A correction with a reason is worth more in this round than code that was right from the start.</p></details></div><h3>Step 6: Talk while it works</h3><p>While the assistant is writing, there is silence. Use it: say what you expect, or prepare the next part.</p><div class="lines-box"><p class="lines-title">Sentences that show control</p><dl class="by-line"><div><dt><code>&quot;I let it write the test table, because the rules are clear.&quot;</code></dt><dd>Why this part.</dd></div><div><dt><code>&quot;I would do this part myself, it is the core.&quot;</code></dt><dd>Why not that part.</dd></div><div><dt><code>&quot;I do not take this suggestion, because …&quot;</code></dt><dd>You decide.</dd></div><div><dt><code>&quot;I do not know this function. I look it up first.&quot;</code></dt><dd>You do not trust blindly.</dd></div></dl></div><div class="think"><p><b>Stop and think.</b> The interviewer points at a line and asks what it does. You are not sure. What now?</p><details class="qa"><summary>Show the answer</summary><p>Do not guess. &quot;I took this over and have not checked it. Let me look.&quot; Then read it, and simplify it if you still would not write it yourself. From now on, accept only what you can explain. One such moment is not bad, a second one is.</p></details></div></section><section id="s5"><h2><span class="num">5</span>Going deeper</h2><p>You can skip this part the first time. Come back when the steps above feel easy.</p>
+    <h3>Three kinds of rounds</h3><p><b>Chat beside the editor:</b> the assistant answers, but cannot change files. <b>Assistant in your own editor:</b> you work as usual and share the screen. <b>Reading code:</b> you get a program with mistakes, and AI may help to explain it. Ask beforehand which one it is, and practise in exactly this form.</p><h3>If AI is not allowed</h3><p>Then switch off everything that completes code, also in your editor. Practise for some days without it. Many people notice only in the interview that they no longer write a <code>reduce</code> from memory.</p><h3>Private code</h3><p>Do not give an assistant code from your present employer, neither when practising nor in a round. It is not your property. Use an open project or your own one.</p><h3>Large changes</h3><p>An agent that changes ten files at once is hard to check in 60 minutes. Commit after each step that works. Then a bad change costs you one command: <code>git restore .</code>. Say this too: a short way back is a sign of experience.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Sixty minutes, divided up. The numbers are a suggestion:</p><h4>A plan for the round</h4><div class="scroll" tabindex="0" role="region" aria-label="A plan for the round"><table>
+  <thead><tr><th scope="col">Minutes</th><th scope="col">You</th><th scope="col">The assistant</th></tr></thead>
+  <tbody><tr><th scope="row">0 to 10</th><td>questions, data, acceptance criteria, plan</td><td>nothing</td></tr><tr><th scope="row">10 to 25</th><td>state and core rules, by hand</td><td>test data, table of cases</td></tr><tr><th scope="row">25 to 45</th><td>read, correct, connect</td><td>form, list, styles, one part each</td></tr><tr><th scope="row">45 to 55</th><td>edge cases, keyboard, errors</td><td>look for missing cases</td></tr><tr><th scope="row">55 to 60</th><td>show it, name limits and next steps</td><td>nothing</td></tr></tbody></table></div>
+  <div class="codewalk"><div class="codebar"><span>JavaScript</span><span class="what">booking.js: the core, written by hand</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="booking.js: the core, written by hand"><code><span class="c">// Rules: whole minutes, end exclusive, same room only, start before end.</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">addBooking</span>(bookings, next) {
+  <span class="k">if</span> (!(next.start &lt; next.end)) <span class="k">return</span> { error: <span class="s">'The end must be after the start.'</span> };
+  <span class="k">const</span> clash = bookings.<span class="f">find</span>(b =&gt;
+    b.room === next.room &amp;&amp; b.start &lt; next.end &amp;&amp; next.start &lt; b.end);
+  <span class="k">if</span> (clash) <span class="k">return</span> { error: <span class="s">'The room is taken from '</span> + clash.start + <span class="s">' to '</span> + clash.end + <span class="s">'.'</span> };
+  <span class="k">return</span> { bookings: [...bookings, next].<span class="f">sort</span>((a, b) =&gt; a.start - b.start) };
+}</code></pre>
+  <div class="walk-note"><p><b>The rules stand as a comment above it.</b> They are the acceptance criteria.</p><p><b>The function returns an error</b> and does not throw, because a clash is a normal case that the form shows.</p><p><b>With this core</b>, you can safely hand over the form: whatever it looks like, the rules are right.</p></div></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Pasting the whole task as the first prompt.</p><p><span class="right">Right</span> Clarify and divide first.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Accepting code that you cannot explain.</p><p><span class="right">Right</span> Read it, simplify it, or throw it away.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Letting the assistant invent both code and expected results.</p><p><span class="right">Right</span> The expected values come from you.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Not using it at all, although it is expected.</p><p><span class="right">Right</span> Hand over clear routine parts, and say why.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Using it secretly where it is not allowed.</p><p><span class="right">Right</span> Ask for the rules, and keep to them.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 35 seconds at a calm pace. Use your own words, not these.</p><p>“Before I use the assistant, I clarify the requirements and write down the data model and acceptance criteria. Those decisions are mine.”</p><p>“I write the core state and rules by hand and delegate well-defined pieces: test tables, boilerplate, styling. Each request has a signature, the rules and an example.”</p><p>“I review every diff and state what I expect before I run it. I look especially for unnecessary effects, missing cleanups, race conditions and accessibility.”</p><p>“If I cannot explain a line, it does not stay in.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>How do you use AI in your daily work?</summary><p>Give one honest, concrete example: what you hand over, how you check it, and one case in which it was wrong and you noticed it. General praise says nothing.</p></details><details class="qa"><summary>How do you make sure that a team does not lose quality?</summary><p>The person who opens the pull request is responsible for every line, whoever wrote it. Small pull requests, tests with values from the requirements, and lint rules help more than any ban.</p></details><details class="qa"><summary>When is the assistant slower than you?</summary><p>When the task is unclear, when it needs much knowledge of the project, or when it is ten lines long. Describing it then takes longer than writing it.</p></details><details class="qa"><summary>What if the assistant is not available in the round?</summary><p>I go on as before. My plan and the core do not depend on it. That is also why I write them first.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If one is wrong, that is normal. Go back to that step and read it once more.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What do you ask the recruiter first?</summary><h4>Answer</h4><p>Whether AI is allowed, which tool, and in which round.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Where do the expected values of a test come from?</summary><h4>Answer</h4><p>From you, that is from the requirements.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which part should you write by hand?</summary><h4>Answer</h4><p>State and core rules.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> When do two intervals overlap?</summary><h4>Answer</h4><p>If each one starts before the other one ends.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What do you do with code that you cannot explain?</summary><h4>Answer</h4><p>Read and simplify it, or leave it out.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>Rules first: is it allowed?</li><li>Plan before prompt.</li><li>Small parts, clear signature.</li><li>Expect, run, read.</li><li>You are responsible for every line.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>29 December 2026</b>. If they have changed since, trust the pages:</p>
+    <ul><li><a href="https://canva.dev/blog/engineering/yes-you-can-use-ai-in-our-interviews" target="_blank" rel="noopener noreferrer">Canva Engineering: Yes, you can use AI in our interviews</a></li><li><a href="https://www.greatfrontend.com/blog/ai-assisted-coding-interviews-for-frontend-developers" target="_blank" rel="noopener noreferrer">GreatFrontEnd: AI-assisted coding interviews for frontend developers</a></li><li><a href="https://react.dev/learn/you-might-not-need-an-effect" target="_blank" rel="noopener noreferrer">React: You might not need an effect</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Related guides</b></p><ul><li><a href="../extras/debugging-unknown-code-round.html">The debugging round: find mistakes in code you have never seen</a> <span class="tag Medium">Medium</span></li><li><a href="../extras/take-home-project.html">The take-home project: plan it, build it, defend it</a> <span class="tag Medium">Medium</span></li><li><a href="../ai/ai-feature-basics-frontend.html">How an AI feature works from the frontend: prompts, tokens, context windows and why the key stays on the server</a> <span class="tag Easy">Easy</span></li><li><a href="../testing/rtl-jest-vitest-behaviour.html">React Testing Library and Jest or Vitest: test behaviour the way a user sees it</a> <span class="tag Medium">Medium</span></li><li><a href="../lld/component-api-design.html">Design a reusable component API: controlled and uncontrolled, compound and headless</a> <span class="tag Medium">Medium</span></li></ul>
+    <p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/newer-interview-rounds">Newer interview rounds</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/ai-assisted-coding-round">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../extras/debugging-unknown-code-round.html"><small>Previous</small>The debugging round: find mistakes in code you have never seen</a><a class="next" href="../extras/take-home-project.html"><small>Next</small>The take-home project: plan it, build it, defend it</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>ai-assisted-coding-round</code>. Works offline.</p></footer></article></div></main>
+<script>
+(function(){
+  var fold=document.querySelector('.toc-fold');
+  if(fold&&matchMedia('(max-width: 64em)').matches){
+    fold.open=false;
+    fold.addEventListener('click',function(e){if(e.target.closest('a'))setTimeout(function(){fold.open=false;});});
+  }
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  // Schema 1 step-through diagrams (learn.js): Previous, Next and Restart.
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.stepper button[data-step]');
+    if(!b)return;
+    var fig=b.closest('.stepper'),frames=[].slice.call(fig.querySelectorAll('.frame'));
+    var by=Number(b.dataset.step),now=frames.findIndex(function(f){return !f.hidden;});
+    var next=by?Math.min(Math.max(0,now+by),frames.length-1):0;
+    frames.forEach(function(f,i){f.hidden=i!==next;});
+    var c=fig.querySelectorAll('[data-step]');
+    c[0].disabled=c[2].disabled=next===0;c[1].disabled=next===frames.length-1;
+    fig.querySelector('[aria-live]').textContent=frames[next].querySelector('p').textContent;
+    if(b.disabled)(by>0?c[0]:c[1]).focus();
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+// Browser runtime for schema-3 lessons, on top of guide-runtime.js. It is inlined only into their pages.
+(function () {
+  // Runs inside the frame, before the reader's code: prints console.log and errors on the page.
+  function hook() {
+    var out;
+    function show(v, deep, seen) {
+      seen = seen || [];
+      if (typeof v === 'string') return deep ? "'" + v + "'" : v;
+      if (typeof v === 'bigint') return v + 'n';
+      if (typeof v === 'function') return (/^class\b/.test(String(v)) ? '[class ' : '[function ') + (v.name || 'without a name') + ']';
+      if (Object.is(v, -0)) return '-0';
+      if (v === null || typeof v !== 'object') return String(v);
+      if (v instanceof Error) return v.name + ': ' + v.message;
+      if (v instanceof Promise) return 'Promise {}';
+      if (v instanceof Date) return v.toISOString();
+      if (v instanceof RegExp) return String(v);
+      if (v.nodeType) return v.outerHTML || String(v.textContent);
+      if (seen.indexOf(v) >= 0) return '[circular]';
+      seen = seen.concat([v]);
+      var inner = function (x) { return show(x, true, seen); }, name = v.constructor && v.constructor.name;
+      if (Array.isArray(v)) return '[' + v.map(inner).join(', ') + ']';
+      if (v instanceof Map) return 'Map {' + Array.from(v, function (e) { return inner(e[0]) + ' => ' + inner(e[1]); }).join(', ') + '}';
+      if (v instanceof Set) return 'Set {' + Array.from(v, inner).join(', ') + '}';
+      var body = Object.keys(v).map(function (k) { return k + ': ' + inner(v[k]); }).join(', ');
+      return (name && name !== 'Object' ? name + ' ' : '') + (body ? '{ ' + body + ' }' : '{}');
+    }
+    function print(text, bad) {
+      if (!out) { out = document.createElement('pre'); out.style.cssText = 'font:14px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0'; }
+      if (!out.parentNode) (document.body || document.documentElement).appendChild(out);
+      var line = document.createElement('div');
+      line.textContent = text; if (bad) line.style.color = '#b91c1c';
+      out.appendChild(line);
+    }
+    ['log', 'info', 'warn', 'error'].forEach(function (k) {
+      console[k] = function () { print(Array.prototype.map.call(arguments, function (v) { return show(v); }).join(' '), k === 'error'); };
+    });
+    addEventListener('error', function (e) { print(e.message, true); });
+    addEventListener('unhandledrejection', function (e) { print('Uncaught (in promise) ' + show(e.reason), true); });
+  }
+
+  // A small editor for lessons: change the code, see the result.
+  function play(root) {
+    if (root.classList.contains('is-ready')) return;
+    var code = root.querySelector('textarea'), frame = root.querySelector('iframe'), bar = root.querySelector('.play-buttons');
+    var first = code.value, solution = root.getAttribute('data-solution'), kind = root.getAttribute('data-play'), timer;
+    var base = '<base target="_blank"><style>@layer base{body{font:16px/1.5 system-ui,sans-serif;margin:12px;color:#111;background:#fff}}</style>';
+    var start = '<script>(' + hook + ')()<\/script>';
+    function page() {
+      if (kind === 'js') return '<!doctype html>' + base + '<body>' + start + '<script>' + code.value.replace(/<\/script/gi, '<\\/script') + '<\/script>';
+      // Without a doctype the browser would switch to its old layout rules.
+      return (/^\s*<!doctype/i.test(code.value) ? '' : '<!doctype html>') + (kind === 'run' ? start : '') + code.value + base;
+    }
+    function run() { frame.setAttribute('srcdoc', page()); }
+    function wait() { frame.setAttribute('srcdoc', base + '<p style="color:#555">Press Run.</p>'); }
+    function use(text) { code.value = text; if (kind === 'live') run(); else wait(); code.focus(); }
+    if (kind === 'live') code.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
+    Guide.put(bar, kind !== 'live' && Guide.el('button', { type: 'button', class: 'play-run', onclick: run }, 'Run'),
+      Guide.el('button', { type: 'button', onclick: function () { use(first); } }, 'Start again'),
+      solution && Guide.el('button', { type: 'button', onclick: function () { use(solution); } }, 'Show one solution'));
+    root.classList.add('is-ready');
+    if (kind === 'live') run(); else wait();
+  }
+  Guide.initPlays = function (scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-play]')).forEach(play);
+  };
+})();
+Guide.initSteppers(document);
+Guide.initPlays(document);
+
+</script>
+</body>
+</html>

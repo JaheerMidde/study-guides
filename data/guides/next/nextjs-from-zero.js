@@ -167,9 +167,9 @@
       { wrong: 'A normal `<a>` for links inside the app.', right: 'It loads the whole page again. Use `<Link>`.' }
     ],
     say: [
-      'Next.js is a framework around React. It brings routing, drawing on the server, loading data, Server Actions, and help with images and fonts. The folders in app become the addresses, and page, layout, loading and error are special files.',
+      'Next.js is a framework around React. It brings routing, server rendering, data fetching, Server Actions, and help with images and fonts. The folders in app become the addresses, and page, layout, loading and error are special files.',
       'Components are server components by default. They can wait for data, and their code does not go to the browser. As soon as I need state or a click, I write use client, and I keep this part small.',
-      'What is the same for everybody can be prepared at the build. Personal or always new data comes at the request. With Suspense, one page can have both.'
+      'What is the same for everybody is prerendered at build time. Personal or always new data is rendered at request time. With Suspense, one page can have both.'
     ],
     follow: [
       ['When do you use a route handler and not a Server Action?', 'When something outside of my own pages calls: another app or a webhook. For my own forms, the action is simpler.'],

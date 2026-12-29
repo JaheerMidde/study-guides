@@ -19,7 +19,7 @@
     ask: ['How do you calculate the specificity of `#nav .item a:hover`?', 'Can ten or eleven classes beat one id?', 'What do `:where()`, `:is()`, `:not()` and `:has()` count?', 'Where do inline styles, `!important` and cascade layers fit in?'],
     plain: 'Two CSS rules want to give the same element a different colour. How do I calculate which one wins?',
     start: {
-      know: 'You know selectors with elements, classes and ids.',
+      know: 'You know selectors with elements, classes and ids. The guide before searched for the reason. This one trains only the counting.',
       need: 'It is only counting. You need three numbers and one rule for comparing. After five examples you can do it without paper.'
     },
     words: [

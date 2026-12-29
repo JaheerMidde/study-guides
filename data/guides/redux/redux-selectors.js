@@ -146,9 +146,9 @@
     ],
     say: [
       'A selector reads or calculates something from the state. So the components do not know its shape, and what can be calculated does not have to be stored.',
-      'useSelector runs after each action and compares by `===`. If my selector returns a new list, the component is drawn each time, also with actions that have nothing to do with it.',
-      'createSelector remembers the inputs and the answer. If the inputs are the same objects, it returns the same answer. The inputs only read, the last function calculates.',
-      'With arguments the size of the memory matters. Since Reselect 5 there is one place for each argument, and for typed words I set a limit.'
+      'useSelector runs after each action and compares by `===`. If my selector returns a new list, the component re-renders each time, also with actions that have nothing to do with it.',
+      'createSelector memoises the inputs and the result. If the inputs are the same objects, it returns the same answer. The inputs only read, the last function calculates.',
+      'With arguments the cache size matters. Since Reselect 5 there is one place for each argument, and for typed words I set a limit.'
     ],
     follow: [
       ['How do you find out which selector is to blame?', 'Look at the warnings of React Redux in development, and at `recomputations()`. The React Profiler shows which component is drawn.'],

@@ -148,7 +148,7 @@
     say: [
       'In a project I use `<dialog>` with showModal. It gives me the top layer, the blocked page, Escape, and the focus going in and back. I add a name and block scrolling.',
       'By hand, the window stands beside the page in body, with role dialog, aria-modal and a name. The page becomes inert, the focus moves in, and I handle Tab only at the two ends.',
-      'There is a single close function. It tidies up, removes inert, and only then returns the focus. For a click outside I check pressing and releasing, so that nobody loses text while marking it.'
+      'There is a single close function. It does the cleanup, removes inert, and only then returns the focus. For a click outside I check pressing and releasing, so that nobody loses text while marking it.'
     ],
     follow: [
       ['How do you test it?', 'With the keyboard: open with Enter, Tab once around, Escape, and check where the focus is. This also works as an automatic test in Playwright.'],

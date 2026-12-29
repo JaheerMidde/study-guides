@@ -21,7 +21,7 @@
     ask: ['How many people, and how large are the groups?', 'Must it work without network?', 'Are "delivered" and "read" needed?', 'Must the messages be encrypted from end to end?'],
     plain: 'Two people write to each other. "I take a WebSocket and send the text through it." That works on the desk. Then somebody goes into a tunnel. A message was sent, but no answer came. Did it arrive? Another one was missed, and nobody knows. And the order is different on each phone. A chat is not a question of the connection, but of **what is true**.',
     start: {
-      know: 'You know what a WebSocket is, and have seen how a chat window shows messages.',
+      know: 'You know what a WebSocket is, and have seen how a chat window shows messages. You have built the message list. New here is what must never go wrong: order, gaps and lost connections.',
       need: 'The truth is a **numbered list** on the server, one per room: message 1, 2, 3 … Each phone only wants to have this list complete. The WebSocket is merely the quick way to get news. If it breaks, the list can always be fetched.'
     },
     words: [
@@ -196,7 +196,7 @@
       }
     ],
     prereqs: [['realtime-polling-sse-ws', 'what an open connection is good for'], ['retry-backoff-jitter', 'waiting and trying again'], ['chat-ui-autoscroll-optimistic', 'the list on the screen']],
-    related: ['realtime-polling-sse-ws', 'chat-ui-autoscroll-optimistic', 'design-offline-first-app', 'retry-backoff-jitter', 'notification-bell-realtime-tabs'],
+    related: ['realtime-polling-sse-ws', 'chat-ui-autoscroll-optimistic', 'design-offline-first-app', 'retry-backoff-jitter', 'notification-bell-realtime-tabs', 'ai-chat-ui-state-scroll'],
     staff: [
       'Number events and not messages, so that edits arrive too.',
       'One tab sends from the outbox: `navigator.locks`.',

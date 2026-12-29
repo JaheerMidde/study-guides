@@ -147,7 +147,7 @@
       'A middleware stands between `dispatch` and the reducer. It has three arrows because something is handed over at three moments: when building, when linking, and with each action. The inner function remembers the outer ones.',
       'Before `next` one sees the old state, after it the new one. I always return the result, or whoever waits for `dispatch` waits for nothing.',
       '`next` goes to the next station, `store.dispatch` begins again from the front. The chain is put together from the back, so that each one knows its successor.',
-      'For data I take RTK Query, for one course of events a thunk, for reacting to actions a listener. Sagas only for long processes, or if they are already there. With a search the older one always has to be given up.'
+      'For data I take RTK Query, for one course of events a thunk, for reacting to actions a listener. Sagas only for long processes, or if they are already there. In a search the older request must always be cancelled.'
     ],
     follow: [
       ['Write a middleware that holds back actions until somebody has signed in.', 'Keep a list. As long as nobody is signed in, put them in it. When "signed in" comes: first `next` for this, then `dispatch` for each one that is waiting. And empty the list when signing out.'],

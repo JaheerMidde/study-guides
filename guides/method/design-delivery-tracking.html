@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Design a delivery tracking page with a live map · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/design-delivery-tracking">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><details class="toc-fold" open><summary>On this page</summary>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></details></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/method">System Design Method</a></li><li aria-current="page">design-delivery-tracking</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip">Guide 252 of 360</span><span class="tag chip id-chip">design-delivery-tracking</span><span class="tag chip">About 14 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/system-design">system design</a><a class="tag chip concept-chip" href="../../index.html#/tag/maps">maps</a><a class="tag chip concept-chip" href="../../index.html#/tag/realtime">realtime</a><a class="tag chip concept-chip" href="../../index.html#/tag/offline">offline</a><a class="tag chip concept-chip" href="../../index.html#/tag/battery">battery</a></p>
+  <h1>Design a delivery tracking page with a live map</h1>
+  <p class="lede">After this guide you can design the page on which a person watches their delivery: a moving point on a map, an arrival time, and honest words when the connection is gone.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>How does the <b>position</b> get from the driver to the customer?</li><li>How does the point move <b>smoothly</b> if a position comes only every five seconds?</li><li>Polling, SSE or WebSocket: which one, and why?</li><li>What does the page show if <b>no signal</b> comes?</li></ol></div>
+    <p>In everyday words: <em>“You have ordered food. The page shows a map with a small scooter, a line to your home and &quot;arrives in 12 minutes&quot;. Behind it are a phone in motion, bad reception and a person who looks at the page every thirty seconds. How do you design this?”</em></p>
+    <div class="callout callout-tip"><h4>Before you start</h4><p>You know the plan for a design interview, polling, SSE and WebSocket, and <code>requestAnimationFrame</code>.</p><p>Do not begin with the map. Most people want the answer to one question: &quot;When does it come?&quot; The map is the decoration around it. If the map does not load, the page must still answer the question.</p><p>It helps to read <a href="../method/design-method.html">How do you run a frontend design interview?</a> and <a href="../design/realtime-polling-sse-ws.html">Polling, long polling, Server-Sent Events and WebSockets compared</a> and <a href="../js/event-loop.html">What is the event loop?</a> and <a href="../design/lazy-loading-code-splitting.html">Lazy loading and code splitting: what to defer, and how</a> first.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Just read them once. You do not have to remember them, because each one comes back in the steps below.</p>
+    <dl class="words glossary"><div><dt>ETA</dt><dd>Estimated time of arrival.</dd></div><div><dt>Interpolation</dt><dd>Calculating values between two known ones, here positions between two reports.</dd></div><div><dt>Map tile</dt><dd>A square piece of a map, mostly 256 or 512 pixels wide. The map loads only the pieces that can be seen.</dd></div><div><dt>Marker</dt><dd>A sign on the map: scooter, restaurant, home.</dd></div><div><dt>Snap to road</dt><dd>Move a slightly wrong GPS position onto the nearest road.</dd></div><div><dt>Heartbeat</dt><dd>A regular sign of life on a connection, also when there is nothing new.</dd></div><div><dt>Stale</dt><dd>Older than one may still trust.</dd></div><div><dt>Geohash</dt><dd>A short text for a rectangle on the earth. Used to find things that are near.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><figure class="diagram" id="fig-design-delivery-tracking-path"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: From the driver to the customer"><svg class="dg dg-fit" viewBox="0 0 360 130" role="img" aria-labelledby="design-delivery-tracking-path-t design-delivery-tracking-path-d" preserveAspectRatio="xMidYMid meet">
+  <title id="design-delivery-tracking-path-t">From the driver to the customer</title><desc id="design-delivery-tracking-path-d">Driver phone to server every 5 s; server cleans; SSE to the page; page moves the marker.</desc><rect class="f-yellow" x="4" y="40" width="78" height="50" rx="8"/><text class="d-bold d-mid" x="43" y="61">driver</text><text class="d-dim d-small d-mid" x="43" y="79">GPS</text><path class="d-arrow" d="M84 65 H106"/><text class="d-dim d-small d-mid" x="95" y="30">every 5 s</text><rect class="f-blue" x="110" y="40" width="96" height="50" rx="8"/><text class="d-bold d-mid" x="158" y="61">server</text><text class="d-dim d-small d-mid" x="158" y="79">road, ETA</text><path class="d-arrow" d="M208 65 H240"/><text class="d-dim d-small d-mid" x="224" y="30">SSE</text><rect class="f-green" x="244" y="40" width="112" height="50" rx="8"/><text class="d-bold d-mid" x="300" y="61">page</text><text class="d-dim d-small d-mid" x="300" y="79">60 per second</text></svg></div>
+  <figcaption>The browser gets few, clean positions and fills in the way between them.</figcaption></figure><h4>States of a delivery</h4><div class="scroll" tabindex="0" role="region" aria-label="States of a delivery"><table>
+  <thead><tr><th scope="col">State</th><th scope="col">What the person wants to know</th><th scope="col">Shown</th></tr></thead>
+  <tbody><tr><th scope="row">ordered</th><td>has it arrived there?</td><td>confirmation, no map</td></tr><tr><th scope="row">being prepared</th><td>how long will it take?</td><td>time span</td></tr><tr><th scope="row">on the way</th><td>where is it, and when does it come?</td><td>map, time, name of the driver</td></tr><tr><th scope="row">near</th><td>must I go down?</td><td>large message, door code</td></tr><tr><th scope="row">delivered</th><td>is everything right?</td><td>photo, help, rating</td></tr></tbody></table></div>
+  </section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><h3>Step 1: Ask, and set the limits</h3><ol class="steps"><li>Who sees it? <b>The customer, on a phone.</b> The app of the driver is not part of it.</li><li>How many? <b>100,000 deliveries at the same time in the evening.</b></li><li>How exact? <b>About 20 metres, not older than 10 seconds.</b></li><li>How long do people look? <b>Often and briefly:</b> ten times for a few seconds.</li></ol><div class="new-word"><p><b>ETA:</b> The most important number on the page. It comes from the server, because it needs the traffic, the kitchen and other deliveries of the same driver.</p></div><div class="think"><p><b>Stop and think.</b> What follows from &quot;often and briefly&quot; for the design?</p><details class="qa"><summary>Show the answer</summary><p>The page must be useful at once each time it is opened: the last known state is stored and appears immediately, then the new one comes. A connection that is expensive to set up is worth less. And when the page is hidden, nothing should run, because the battery of the customer matters too.</p></details></div><h3>Step 2: The way of the data</h3><div class="svg-stepper" data-stepper id="stepper-design-delivery-tracking-flow">
+  <div class="stepper-head"><b>One position</b> <span class="stepper-count">4 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: One position"><svg class="dg dg-fit" viewBox="0 0 360 130" role="img" aria-labelledby="design-delivery-tracking-flow-t design-delivery-tracking-flow-d" preserveAspectRatio="xMidYMid meet">
+  <title id="design-delivery-tracking-flow-t">One position</title><desc id="design-delivery-tracking-flow-d">Measured, cleaned, distributed, drawn.</desc><g class="step-frame" data-caption="The phone measures a position, with an error of about 15 metres."><rect class="f-yellow" x="4" y="40" width="78" height="48" rx="8"/><text class="d-bold d-mid" x="43" y="69">measure</text><path class="d-arrow" d="M84 64 H91"/><rect class="f-grey" x="94" y="40" width="78" height="48" rx="8"/><text class="d-bold d-mid" x="133" y="69">clean</text><path class="d-arrow" d="M174 64 H181"/><rect class="f-grey" x="184" y="40" width="78" height="48" rx="8"/><text class="d-bold d-mid" x="223" y="69">publish</text><path class="d-arrow" d="M264 64 H271"/><rect class="f-grey" x="274" y="40" width="78" height="48" rx="8"/><text class="d-bold d-mid" x="313" y="69">draw</text></g><g class="step-frame" data-caption="The server puts it onto the road, calculates the arrival time and gives it the number 81."><rect class="f-green" x="4" y="40" width="78" height="48" rx="8"/><text class="d-bold d-mid" x="43" y="69">measure</text><path class="d-arrow" d="M84 64 H91"/><rect class="f-yellow" x="94" y="40" width="78" height="48" rx="8"/><text class="d-bold d-mid" x="133" y="69">clean</text><path class="d-arrow" d="M174 64 H181"/><rect class="f-grey" x="184" y="40" width="78" height="48" rx="8"/><text class="d-bold d-mid" x="223" y="69">publish</text><path class="d-arrow" d="M264 64 H271"/><rect class="f-grey" x="274" y="40" width="78" height="48" rx="8"/><text class="d-bold d-mid" x="313" y="69">draw</text></g><g class="step-frame" data-caption="It publishes the message in the channel of this delivery. Only servers with a customer of this delivery listen."><rect class="f-green" x="4" y="40" width="78" height="48" rx="8"/><text class="d-bold d-mid" x="43" y="69">measure</text><path class="d-arrow" d="M84 64 H91"/><rect class="f-green" x="94" y="40" width="78" height="48" rx="8"/><text class="d-bold d-mid" x="133" y="69">clean</text><path class="d-arrow" d="M174 64 H181"/><rect class="f-yellow" x="184" y="40" width="78" height="48" rx="8"/><text class="d-bold d-mid" x="223" y="69">publish</text><path class="d-arrow" d="M264 64 H271"/><rect class="f-grey" x="274" y="40" width="78" height="48" rx="8"/><text class="d-bold d-mid" x="313" y="69">draw</text></g><g class="step-frame is-last" data-caption="The browser gets it and moves the scooter in five seconds from its present place to the new one."><rect class="f-green" x="4" y="40" width="78" height="48" rx="8"/><text class="d-bold d-mid" x="43" y="69">measure</text><path class="d-arrow" d="M84 64 H91"/><rect class="f-green" x="94" y="40" width="78" height="48" rx="8"/><text class="d-bold d-mid" x="133" y="69">clean</text><path class="d-arrow" d="M174 64 H181"/><rect class="f-green" x="184" y="40" width="78" height="48" rx="8"/><text class="d-bold d-mid" x="223" y="69">publish</text><path class="d-arrow" d="M264 64 H271"/><rect class="f-yellow" x="274" y="40" width="78" height="48" rx="8"/><text class="d-bold d-mid" x="313" y="69">draw</text></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>The phone measures a position, with an error of about 15 metres.</li><li>The server puts it onto the road, calculates the arrival time and gives it the number 81.</li><li>It publishes the message in the channel of this delivery. Only servers with a customer of this delivery listen.</li><li>The browser gets it and moves the scooter in five seconds from its present place to the new one.</li></ol>
+  <div class="stepper-controls"></div></div><div class="new-word"><p><b>Snap to road:</b> GPS is wrong by 5 to 50 metres between high houses. The server moves the point onto the road, once for everybody. The browser gets a clean position.</p></div><p>What does the browser need? One message like this, about 120 bytes:</p><div class="lines-box"><p class="lines-title">One position</p><dl class="by-line"><div><dt><code>{ <span class="a">&quot;seq&quot;</span>: <span class="n">81</span>,</code></dt><dd>A running number. An older message that arrives later is thrown away.</dd></div><div><dt><code>  <span class="a">&quot;at&quot;</span>: <span class="s">&quot;2026-12-29T14:02:05Z&quot;</span>,</code></dt><dd>When it was measured, not when it was sent.</dd></div><div><dt><code>  <span class="a">&quot;lat&quot;</span>: <span class="n">17.4401</span>, <span class="a">&quot;lng&quot;</span>: <span class="n">78.3489</span>,</code></dt><dd>The position.</dd></div><div><dt><code>  <span class="a">&quot;heading&quot;</span>: <span class="n">92</span>,</code></dt><dd>The direction in degrees. The scooter turns with it.</dd></div><div><dt><code>  <span class="a">&quot;eta&quot;</span>: <span class="s">&quot;2026-12-29T14:14:00Z&quot;</span> }</code></dt><dd>A point in time and not &quot;12 minutes&quot;, or it would age on the way.</dd></div></dl></div><div class="think"><p><b>Stop and think.</b> Why is <code>eta</code> a point in time and not a number of minutes?</p><details class="qa"><summary>Show the answer</summary><p>&quot;12 minutes&quot; is right only at the moment of sending. If the message arrives late, the number is wrong. From a point in time, the browser can calculate the remaining minutes at any moment. For the clock of the phone, take the difference to the server time from the first answer.</p></details></div><h3>Step 3: Which connection?</h3><h4>Three ways</h4><div class="scroll" tabindex="0" role="region" aria-label="Three ways"><table>
+  <thead><tr><th scope="col">Way</th><th scope="col">For</th><th scope="col">Against</th></tr></thead>
+  <tbody><tr><th scope="row">Polling every 5 s</th><td>simple, any server, any network</td><td>half of the requests bring nothing new</td></tr><tr><th scope="row">SSE</th><td>messages from the server at once, comes back by itself</td><td>one open connection per person</td></tr><tr><th scope="row">WebSocket</th><td>both directions, fast</td><td>needs its own servers and an own reconnect</td></tr></tbody></table></div>
+  <p>Only the server has something to say here, so a WebSocket is too much. I take SSE, and polling as a replacement if a network blocks it. The chat with the driver would be a reason for a WebSocket.</p><div class="new-word"><p><b>Heartbeat:</b> Every 15 seconds the server sends an empty comment line. If nothing comes for 30 seconds, the browser knows: the <b>connection</b> is dead, not only the driver silent.</p></div><div class="think"><p><b>Stop and think.</b> 100,000 open connections: is that a problem for the design?</p><details class="qa"><summary>Show the answer</summary><p>A manageable one: a quiet connection needs mostly memory, and one server can hold tens of thousands. The servers subscribe to a channel per delivery, and only the one with the customer passes the message on. Polling through a CDN with 5 seconds of cache is a simpler alternative.</p></details></div><h3>Step 4: Deep dive: smooth movement</h3><div class="new-word"><p><b>Interpolation:</b> Between two reports lie five seconds. If the scooter jumped each time, it would look broken. So the page always shows the way between the last two known positions, a little in the past.</p></div><div class="play" data-play="js" id="play-design-delivery-tracking-lerp">
+  <h3>Try it: positions in between</h3><p>Set <code>t</code> to 1.5. Where would the scooter stand? Why do we limit <code>t</code> to 1?</p>
+  <label for="play-design-delivery-tracking-lerp-code">Your code</label>
+  <textarea id="play-design-delivery-tracking-lerp-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="7">const from = { at: 0, x: 0, y: 0 }, to = { at: 5000, x: 100, y: 40 };
+function positionAt(now) {
+  const t = Math.min(1, Math.max(0, (now - from.at) / (to.at - from.at)));
+  return { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t };
+}
+for (const now of [0, 1000, 2500, 5000, 7000]) console.log(now, positionAt(now));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-design-delivery-tracking-lerp-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-design-delivery-tracking-lerp-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="play" data-play="js" id="play-design-delivery-tracking-turn">
+  <h3>Try it: turn the short way</h3><p>The scooter turns from 350 to 10 degrees. Without the correction, it would spin once around. Check it.</p>
+  <label for="play-design-delivery-tracking-turn-code">Your code</label>
+  <textarea id="play-design-delivery-tracking-turn-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="7">function turn(from, to, t) {
+  const diff = ((to - from + 540) % 360) - 180;       // always between -180 and 180
+  return (from + diff * t + 360) % 360;
+}
+console.log([0, 0.5, 1].map(t =&gt; turn(350, 10, t)));
+console.log([0, 0.5, 1].map(t =&gt; turn(90, 180, t)));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-design-delivery-tracking-turn-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-design-delivery-tracking-turn-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><p>The movement runs in <code>requestAnimationFrame</code> and changes only the position of the marker. React does not take part in it: 60 renders per second for one point would be a waste. State changes only when a message arrives.</p><div class="think"><p><b>Stop and think.</b> Why does the page show the scooter five seconds in the past, instead of calculating ahead?</p><details class="qa"><summary>Show the answer</summary><p>Because the way from A to B is known and the way after B is not. If you calculate ahead and the driver turns, the scooter runs through houses and jumps back. Nobody notices five seconds of delay. A jump, everybody notices.</p></details></div><h3>Step 5: When nothing comes</h3><div class="new-word"><p><b>Stale:</b> Tunnel, empty battery, bad reception: gaps are normal. After 30 seconds without a position, the page says so.</p></div><ol class="steps"><li><b>0 to 30 seconds:</b> nothing special. The scooter waits at the last point.</li><li><b>From 30 seconds:</b> the scooter turns grey. &quot;Last seen 1 minute ago&quot;.</li><li><b>From 5 minutes:</b> the map moves into the background. &quot;We have no signal from the driver. Expected arrival still 14:14&quot;, plus help.</li><li><b>Own device offline:</b> &quot;You are offline&quot;, with the last known state and its time.</li></ol><p>Two different causes, two different sentences: does the <b>driver</b> send nothing, or is my <b>own</b> connection gone? The heartbeat tells them apart.</p><div class="think"><p><b>Stop and think.</b> What would you show if the arrival time jumps between 12 and 15 minutes?</p><details class="qa"><summary>Show the answer</summary><p>Not every change. Round to whole minutes, change only if it differs by two minutes or more, and prefer a span: &quot;14:10 to 14:20&quot;. If it becomes clearly later, say it openly with the reason if it is known. A number that jumps is trusted less than a rough one.</p></details></div><h3>Step 6: Loading the map</h3><div class="new-word"><p><b>Map tile:</b> A phone shows about 12 tiles, together about 300 kilobytes. The library for a map weighs another 200 kilobytes or more.</p></div><ol class="steps"><li>First the HTML from the server: state, arrival time, address. This is the LCP.</li><li>Then the map library, only in the state &quot;on the way&quot;, with <code>import()</code>.</li><li>Until then a picture of the place in the same size, so that nothing jumps.</li><li>If the map fails, the time and the state remain.</li></ol><div class="new-word"><p><b>Marker:</b> Set the section of the map so that scooter and home are both visible. If the person moves the map, stop following, and offer a button &quot;Show the scooter&quot;.</p></div><div class="think"><p><b>Stop and think.</b> How does somebody use this page who cannot see the map?</p><details class="qa"><summary>Show the answer</summary><p>The same content stands beside it as text: &quot;On the way, about 2 kilometres away, arrives at 14:14&quot;. A region with <code>role=&quot;status&quot;</code> announces changes of the state, not each position. The map itself is marked as decoration or gets one sentence as its name.</p></details></div><h3>Step 7: Privacy</h3><p>The position of a person at work is sensitive.</p><ol class="steps"><li>Show the driver only from the pickup to the delivery, and only on this way.</li><li>The link contains a long random id, and ends some hours after the delivery.</li><li>No phone number in the page: calls go through a number in between.</li><li>If the driver has two orders, say &quot;delivers one more order first&quot;, and do not show the other address.</li></ol><div class="new-word"><p><b>Geohash:</b> In reports and statistics, store only the rough area instead of the exact point.</p></div><div class="think"><p><b>Stop and think.</b> Somebody forwards the link to a friend. Is that a mistake?</p><details class="qa"><summary>Show the answer</summary><p>No, it is useful: the friend is at home and opens the door. So the link must work without a login, but show only what is necessary: state, time, position on this way. Address, order and payment are visible only after logging in.</p></details></div></section><section id="s5"><h2><span class="num">5</span>Going deeper</h2><p>You can skip this part the first time. Come back when the steps above feel easy.</p>
+    <h3>Saving battery</h3><p>When the page is hidden, close the connection and stop the animation. When it becomes visible, fetch the present state once and connect again. For the time in between, use a push message for the two moments that matter: &quot;on the way&quot; and &quot;near&quot;. A Live Activity on the lock screen does the same in a native app.</p><h3>Many scooters on one map</h3><p>The view of the control centre shows 5,000 drivers. Markers as DOM elements would be too slow from about 500 on. Draw them on a canvas or with WebGL, group those that are close together, and send only drivers in the visible section. This is a different product, so say it as an outlook only.</p><h3>The clock of the phone is wrong</h3><p>With each answer the server sends its own time. The difference to <code>Date.now()</code> is stored, and all calculations use it. For the movement itself, use <code>performance.now()</code>, because it never jumps back when the system corrects its clock.</p><h3>Order of messages</h3><p>After a reconnect, an old message can arrive after a newer one. The number <code>seq</code> solves this: throw away everything that is not greater than the last one. With SSE, the browser sends the id of the last message in the header <code>Last-Event-ID</code>, and the server continues there.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>The heart in plain JavaScript: receive, check, and move. The map stands behind one small function:</p><div class="codewalk"><div class="codebar"><span>JavaScript</span><span class="what">track.js</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="track.js"><code><span class="k">export</span> <span class="k">function</span> <span class="f">track</span>({ url, onState, moveMarker, now = () =&gt; performance.<span class="f">now</span>() }) {
+  <span class="k">let</span> <span class="k">from</span> = <span class="n">null</span>, to = <span class="n">null</span>, seq = -<span class="n">1</span>, arrivedAt = <span class="n">0</span>, frame = <span class="n">0</span>, watchdog = <span class="n">0</span>;
+  <span class="k">const</span> source = <span class="k">new</span> <span class="f">EventSource</span>(url);
+
+  <span class="k">function</span> <span class="f">alive</span>() {
+    <span class="f">clearTimeout</span>(watchdog);
+    watchdog = <span class="f">setTimeout</span>(() =&gt; <span class="f">onState</span>({ connection: <span class="s">'lost'</span> }), <span class="n">30000</span>);
+  }
+
+  source.<span class="f">addEventListener</span>(<span class="s">'beat'</span>, alive);
+  source.<span class="f">addEventListener</span>(<span class="s">'position'</span>, event =&gt; {
+    <span class="f">alive</span>();
+    <span class="k">const</span> next = JSON.<span class="f">parse</span>(event.data);
+    <span class="k">if</span> (next.seq &lt;= seq) <span class="k">return</span>;                          <span class="c">// late or double</span>
+    seq = next.seq;
+    <span class="k">from</span> = to ? <span class="f">current</span>() : next;                         <span class="c">// go on from where we are</span>
+    to = next;
+    arrivedAt = <span class="f">now</span>();
+    <span class="f">onState</span>({ connection: <span class="s">'ok'</span>, eta: next.eta, seenAt: next.at });
+  });
+
+  <span class="k">function</span> <span class="f">current</span>() {
+    <span class="k">const</span> t = Math.<span class="f">min</span>(<span class="n">1</span>, (<span class="f">now</span>() - arrivedAt) / <span class="n">5000</span>);
+    <span class="k">return</span> { lat: <span class="k">from</span>.lat + (to.lat - <span class="k">from</span>.lat) * t, lng: <span class="k">from</span>.lng + (to.lng - <span class="k">from</span>.lng) * t };
+  }
+  <span class="k">function</span> <span class="f">draw</span>() {
+    <span class="k">if</span> (to) <span class="f">moveMarker</span>(<span class="f">current</span>());
+    frame = <span class="f">requestAnimationFrame</span>(draw);
+  }
+  <span class="f">alive</span>();
+  <span class="f">draw</span>();
+  <span class="k">return</span> () =&gt; { source.<span class="f">close</span>(); <span class="f">cancelAnimationFrame</span>(frame); <span class="f">clearTimeout</span>(watchdog); };
+}</code></pre>
+  <div class="walk-note"><p><b><code>from = current()</code></b>: if a message comes early, the scooter goes on from its present place and does not jump.</p><p><b><code>onState</code></b> is called every five seconds, <code>moveMarker</code> sixty times per second. Only the first one touches React.</p><p><b>The watchdog</b> is reset by every sign of life, also by an empty heartbeat.</p><p><b>The returned function</b> stops everything. It fits directly as the cleanup of an effect.</p></div></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> The page is empty until the map has loaded.</p><p><span class="right">Right</span> State and arrival time come first, as HTML.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> The scooter jumps every five seconds.</p><p><span class="right">Right</span> Move it between two known points.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> React renders for every frame.</p><p><span class="right">Right</span> Move the marker directly, state only per message.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> An old position is shown as if it were new.</p><p><span class="right">Right</span> &quot;Last seen 1 minute ago&quot;, and grey.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> A WebSocket because it is live.</p><p><span class="right">Right</span> Only the server talks, so SSE or polling is enough.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 45 seconds at a calm pace. Use your own words, not these.</p><p>“The key question is when it arrives, so the status and ETA are server-rendered and work without the map. The map library is loaded lazily and only while the order is on its way.”</p><p>“Data flows one way, so I use SSE with a heartbeat, and fall back to polling. Each message has a sequence number and a timestamp, so late messages are dropped.”</p><p>“The marker interpolates between the last two positions in requestAnimationFrame, outside React. We are a few seconds behind, but it never jumps.”</p><p>“If nothing arrives, the page says so and distinguishes between a silent driver and our own lost connection. The connection closes while the tab is hidden.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>How often should the driver send?</summary><p>Every five seconds while moving, less often when standing, and more often near the destination. Each report costs battery. The app collects positions without reception and sends them together later.</p></details><details class="qa"><summary>How do you test this without a scooter?</summary><p>I record one real trip as a file and play it back, also faster, with gaps and in the wrong order. Since <code>track</code> gets its clock and its marker from outside, I can test it without a browser.</p></details><details class="qa"><summary>Which map would you use?</summary><p>I compare price per load, style and terms. Behind an own small interface (<code>moveMarker</code>, <code>fit</code>), the provider can be exchanged. Vector maps are smaller and turn smoothly, but need WebGL.</p></details><details class="qa"><summary>What if a million people watch at the same time?</summary><p>Then I would serve positions as small files through a CDN with 5 seconds of cache, one per delivery. The load on our servers then depends on the number of deliveries and not on that of the viewers.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If one is wrong, that is normal. Go back to that step and read it once more.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What is the most important content of the page?</summary><h4>Answer</h4><p>The arrival time and the state.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Why SSE and not a WebSocket?</summary><h4>Answer</h4><p>Only the server sends something.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What does the heartbeat tell the browser?</summary><h4>Answer</h4><p>That the connection is alive, even without news.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Between which points does the marker move?</summary><h4>Answer</h4><p>Between the last two known positions.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Why does each message have a number?</summary><h4>Answer</h4><p>So that late or double messages can be thrown away.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What happens when the tab is hidden?</summary><h4>Answer</h4><p>Connection and animation stop, and the state is fetched again later.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>First the time, then the map.</li><li>One direction: SSE with a heartbeat.</li><li>Smooth between two known points.</li><li>Be honest about old data.</li><li>Show only what this person may see.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>29 December 2026</b>. If they have changed since, trust the pages:</p>
+    <ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events" target="_blank" rel="noopener noreferrer">MDN: Using server-sent events</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame" target="_blank" rel="noopener noreferrer">MDN: requestAnimationFrame()</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API" target="_blank" rel="noopener noreferrer">MDN: Page Visibility API</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Related guides</b></p><ul><li><a href="../design/realtime-polling-sse-ws.html">Polling, long polling, Server-Sent Events and WebSockets compared</a> <span class="tag Easy">Easy</span></li><li><a href="../method/design-realtime-dashboard.html">Design a real-time dashboard with many live widgets</a> <span class="tag Hard">Hard</span></li><li><a href="../method/design-offline-first-app.html">Design an offline-first app with sync and conflict resolution</a> <span class="tag Hard">Hard</span></li><li><a href="../machine/analog-clock.html">Build an analogue clock</a> <span class="tag Medium">Medium</span></li><li><a href="../design/service-worker-caching-strategies.html">Add offline support with a service worker: which caching strategy for which request</a> <span class="tag Medium">Medium</span></li></ul>
+    <p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/system-design-interviews">System design interviews</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/design-delivery-tracking">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../method/design-payment-dashboard.html"><small>Previous</small>Design a payments dashboard: millions of rows, money and roles</a><a class="next" href="../method/design-travel-booking.html"><small>Next</small>Design a travel booking site: search, compare, book</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>design-delivery-tracking</code>. Works offline.</p></footer></article></div></main>
+<script>
+(function(){
+  var fold=document.querySelector('.toc-fold');
+  if(fold&&matchMedia('(max-width: 64em)').matches){
+    fold.open=false;
+    fold.addEventListener('click',function(e){if(e.target.closest('a'))setTimeout(function(){fold.open=false;});});
+  }
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  // Schema 1 step-through diagrams (learn.js): Previous, Next and Restart.
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.stepper button[data-step]');
+    if(!b)return;
+    var fig=b.closest('.stepper'),frames=[].slice.call(fig.querySelectorAll('.frame'));
+    var by=Number(b.dataset.step),now=frames.findIndex(function(f){return !f.hidden;});
+    var next=by?Math.min(Math.max(0,now+by),frames.length-1):0;
+    frames.forEach(function(f,i){f.hidden=i!==next;});
+    var c=fig.querySelectorAll('[data-step]');
+    c[0].disabled=c[2].disabled=next===0;c[1].disabled=next===frames.length-1;
+    fig.querySelector('[aria-live]').textContent=frames[next].querySelector('p').textContent;
+    if(b.disabled)(by>0?c[0]:c[1]).focus();
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+// Browser runtime for schema-3 lessons, on top of guide-runtime.js. It is inlined only into their pages.
+(function () {
+  // Runs inside the frame, before the reader's code: prints console.log and errors on the page.
+  function hook() {
+    var out;
+    function show(v, deep, seen) {
+      seen = seen || [];
+      if (typeof v === 'string') return deep ? "'" + v + "'" : v;
+      if (typeof v === 'bigint') return v + 'n';
+      if (typeof v === 'function') return (/^class\b/.test(String(v)) ? '[class ' : '[function ') + (v.name || 'without a name') + ']';
+      if (Object.is(v, -0)) return '-0';
+      if (v === null || typeof v !== 'object') return String(v);
+      if (v instanceof Error) return v.name + ': ' + v.message;
+      if (v instanceof Promise) return 'Promise {}';
+      if (v instanceof Date) return v.toISOString();
+      if (v instanceof RegExp) return String(v);
+      if (v.nodeType) return v.outerHTML || String(v.textContent);
+      if (seen.indexOf(v) >= 0) return '[circular]';
+      seen = seen.concat([v]);
+      var inner = function (x) { return show(x, true, seen); }, name = v.constructor && v.constructor.name;
+      if (Array.isArray(v)) return '[' + v.map(inner).join(', ') + ']';
+      if (v instanceof Map) return 'Map {' + Array.from(v, function (e) { return inner(e[0]) + ' => ' + inner(e[1]); }).join(', ') + '}';
+      if (v instanceof Set) return 'Set {' + Array.from(v, inner).join(', ') + '}';
+      var body = Object.keys(v).map(function (k) { return k + ': ' + inner(v[k]); }).join(', ');
+      return (name && name !== 'Object' ? name + ' ' : '') + (body ? '{ ' + body + ' }' : '{}');
+    }
+    function print(text, bad) {
+      if (!out) { out = document.createElement('pre'); out.style.cssText = 'font:14px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0'; }
+      if (!out.parentNode) (document.body || document.documentElement).appendChild(out);
+      var line = document.createElement('div');
+      line.textContent = text; if (bad) line.style.color = '#b91c1c';
+      out.appendChild(line);
+    }
+    ['log', 'info', 'warn', 'error'].forEach(function (k) {
+      console[k] = function () { print(Array.prototype.map.call(arguments, function (v) { return show(v); }).join(' '), k === 'error'); };
+    });
+    addEventListener('error', function (e) { print(e.message, true); });
+    addEventListener('unhandledrejection', function (e) { print('Uncaught (in promise) ' + show(e.reason), true); });
+  }
+
+  // A small editor for lessons: change the code, see the result.
+  function play(root) {
+    if (root.classList.contains('is-ready')) return;
+    var code = root.querySelector('textarea'), frame = root.querySelector('iframe'), bar = root.querySelector('.play-buttons');
+    var first = code.value, solution = root.getAttribute('data-solution'), kind = root.getAttribute('data-play'), timer;
+    var base = '<base target="_blank"><style>@layer base{body{font:16px/1.5 system-ui,sans-serif;margin:12px;color:#111;background:#fff}}</style>';
+    var start = '<script>(' + hook + ')()<\/script>';
+    function page() {
+      if (kind === 'js') return '<!doctype html>' + base + '<body>' + start + '<script>' + code.value.replace(/<\/script/gi, '<\\/script') + '<\/script>';
+      // Without a doctype the browser would switch to its old layout rules.
+      return (/^\s*<!doctype/i.test(code.value) ? '' : '<!doctype html>') + (kind === 'run' ? start : '') + code.value + base;
+    }
+    function run() { frame.setAttribute('srcdoc', page()); }
+    function wait() { frame.setAttribute('srcdoc', base + '<p style="color:#555">Press Run.</p>'); }
+    function use(text) { code.value = text; if (kind === 'live') run(); else wait(); code.focus(); }
+    if (kind === 'live') code.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
+    Guide.put(bar, kind !== 'live' && Guide.el('button', { type: 'button', class: 'play-run', onclick: run }, 'Run'),
+      Guide.el('button', { type: 'button', onclick: function () { use(first); } }, 'Start again'),
+      solution && Guide.el('button', { type: 'button', onclick: function () { use(solution); } }, 'Show one solution'));
+    root.classList.add('is-ready');
+    if (kind === 'live') run(); else wait();
+  }
+  Guide.initPlays = function (scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-play]')).forEach(play);
+  };
+})();
+Guide.initSteppers(document);
+Guide.initPlays(document);
+
+</script>
+</body>
+</html>

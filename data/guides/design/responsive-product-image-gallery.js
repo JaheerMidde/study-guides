@@ -198,7 +198,7 @@
       }
     ],
     prereqs: [['performance-basics', 'LCP and CLS'], ['image-carousel', 'several pictures at one place'], ['fix-fetch-race', 'why only the last choice may count']],
-    related: ['image-carousel', 'performance-basics', 'core-web-vitals-lcp-inp-cls', 'mfe-cut-lcp-pdp', 'feed'],
+    related: ['image-carousel', 'performance-basics', 'core-web-vitals-lcp-inp-cls', 'mfe-cut-lcp-pdp', 'feed', 'design-photo-sharing'],
     staff: [
       'Design the upload as well: turn, check, remove the location, store the size.',
       'Offer a cap at density 2 for the stage, and look at it on a real phone.',

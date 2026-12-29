@@ -21,7 +21,7 @@
     ask: ['The same post is on the home page, in the search and on its own page. Where is it **stored**?', 'What does the page show **before the server has answered**?', 'Somebody presses the heart **five times quickly**. What happens?', 'One like in a list of 50 posts: how many cards are **drawn again**?'],
     plain: 'You like a post on the home page. Then you open its own page, and there the heart is still empty. How do you prevent such a thing?',
     start: {
-      know: 'You know the state in React, and what an optimistic update is.',
+      know: 'You know the state in React, and what an optimistic update is. The guide before drew the feed. New here is only the data: one store, likes and comments.',
       need: 'Between your components and the server there is a layer that loads, stores and changes data: the **data layer**. We build its four most important rules in small pieces.'
     },
     words: [
@@ -126,8 +126,8 @@
       { wrong: 'A failed comment disappears.', right: 'Keep the text, with "Try again".' }
     ],
     say: [
-      'I store posts and people once by id, and lists contain only ids. So a change is visible everywhere at once.',
-      'My own changes are kept separately from the data of the server. What you see is calculated from both. If a like fails, only this change disappears.',
+      'I use a normalised store: posts and people stand once by id, and lists contain only ids. So a change is visible everywhere at once.',
+      'My own changes are kept separately from the data of the server. What you see is calculated from both. If a like fails, only this optimistic change is rolled back.',
       'Per post only one request runs, and it takes the newest wish. New comments get an id from the browser. Each card listens to its own post, so a like draws one card. In a project I begin with TanStack Query.'
     ],
     follow: [
@@ -194,7 +194,7 @@
       }
     ],
     prereqs: [['feed', 'the page around this layer'], ['react-basics', 'state and components'], ['fix-fetch-race', 'why old answers can win']],
-    related: ['feed', 'state-store-design', 'design-offline-first-app', 'nested-comments', 'concurrency-promise-pool'],
+    related: ['feed', 'state-store-design', 'design-offline-first-app', 'nested-comments', 'concurrency-promise-pool', 'design-photo-sharing'],
     staff: [
       'Say aloud that the number of comments can be one too high for a moment, and why.',
       'Share answers between tabs, never notes. Send the logout first.',

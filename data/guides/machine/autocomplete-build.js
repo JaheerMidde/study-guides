@@ -145,7 +145,7 @@
     ],
     say: [
       'I start with the states: nothing typed, loading, found, nothing found, error. Then I build the field with a fixed list, so that something works soon.',
-      'I ask after a pause of 250 milliseconds and from two letters on. The cleanup cancels timer and request, and I store the answer together with its question. So an old answer can never be shown.',
+      'I debounce by 250 milliseconds and start at two letters. The cleanup cancels timer and request, and I store the answer together with its question. So an old answer can never be shown.',
       'The focus stays in the field. The arrow keys move the active row, Enter takes it, Escape closes. For screen readers it is a combobox with a listbox, aria-activedescendant and a status line.'
     ],
     follow: [
@@ -220,7 +220,7 @@
       }
     ],
     prereqs: [['custom-hooks-debounce-fetch', 'pause and request as hooks'], ['fix-fetch-race', 'why an old answer can win'], ['keyboard-navigation-focus', 'focus and arrow keys']],
-    related: ['custom-hooks-debounce-fetch', 'fix-fetch-race', 'debounce-throttle-full', 'tabs-widget', 'keyboard-navigation-focus'],
+    related: ['custom-hooks-debounce-fetch', 'fix-fetch-race', 'debounce-throttle-full', 'tabs-widget', 'keyboard-navigation-focus', 'design-autocomplete-e2e'],
     staff: [
       'Put the answer under its question, so that a late one cannot be shown by mistake.',
       'Let a query library own the cache once a second component needs it.',

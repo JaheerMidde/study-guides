@@ -21,7 +21,7 @@
     ask: ['Does the component stand in **one** place or in several?', 'Is this about the layout of the page or about a part of it?', 'Which browsers have to be supported?', 'Would Grid or Flexbox manage it **without** any query at all?', 'Is it perhaps not about width at all, but about printing, motion or dark mode?'],
     plain: '"Media queries or container queries?" The question sounds as if one had to choose one of them. In fact both ask **different** questions. And often the best answer is: neither of the two.',
     start: {
-      know: 'You know `@media (min-width: …)`, and you have used Grid or Flexbox.',
+      know: 'You know `@media (min-width: …)`, and you have used Grid or Flexbox. You have built one card with it. New here is when to take which, in a whole design.',
       need: 'The questions above help you to sort. In the interview, ask one or two of them before you answer. That already shows that you do not simply take the newest thing.'
     },
     words: [

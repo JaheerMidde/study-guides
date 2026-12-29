@@ -25,7 +25,8 @@
       need: 'The loop is quickly written. The interesting part are three questions: **how long** do we wait, **which** errors are worth it, and may the request be sent **twice**?'
     },
     words: [
-      ['Retry', 'Try the same thing again.'], ['Backoff', 'Wait longer after each failure.'], ['Exponential', 'Doubling each time: 1, 2, 4, 8.'], ['Jitter', 'A random part in the pause.'], ['Transient error', 'An error that passes by itself.'], ['Status code', 'The number in the answer: 200, 404, 503.'], ['Retry-After', 'A header in which the server says how long to wait.'], ['Idempotent', 'Doing it twice has the same effect as once.'], ['AbortSignal', 'The sign that somebody has cancelled.']
+      ['Retry', 'Try the same thing again.'], ['Backoff', 'Wait longer after each failure.'], ['Exponential', 'Doubling each time: 1, 2, 4, 8.'], ['Jitter', 'A random part in the pause.'], ['Transient error', 'An error that passes by itself.'], ['Status code', 'The number in the answer: 200, 404, 503.'], ['Retry-After', 'A header in which the server says how long to wait.'], ['Idempotent', 'Doing it twice has the same effect as once.'], ['AbortSignal', 'The sign that somebody has cancelled.'],
+      ['Exponential backoff', 'Waiting twice as long after each failed try: 1, 2, 4, 8 seconds. This is the usual name for the growing pause.']
     ],
     big: [
       { stepper: 'tries' },
@@ -99,6 +100,10 @@
         ]
       }
     ],
+    after: [
+      'In the interview, these things have names of their own:',
+      { word: ['Exponential backoff', 'Waiting twice as long after each failed try: 1, 2, 4, 8 seconds. This is the usual name for the growing pause.'] }
+    ],
     deeper: [
       { title: 'Who does the retry?', body: [
         'Only **one** place. If the browser, the server and the library each try three times, one click becomes 27 requests.'
@@ -134,7 +139,7 @@
     ],
     say: [
       'I write a loop that counts the tries. On success it returns. On the last try, or for an error that does not pass, it throws the error on. Otherwise it waits.',
-      'The limit doubles up to a maximum, and the pause is a random value between 0 and the limit. Without this jitter all clients come back at the same moment.',
+      'This is exponential backoff: the limit doubles up to a maximum, and the pause is a random value between 0 and the limit. Without this jitter all clients come back at the same moment.',
       'I repeat only connection errors, 429 and 502 to 504, and respect Retry-After. For orders I create one key before the first try. The pause can be cancelled with an AbortSignal, and only one layer does the retry.'
     ],
     follow: [

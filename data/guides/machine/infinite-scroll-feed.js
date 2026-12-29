@@ -137,7 +137,7 @@
     ],
     say: [
       'I separate the feed from the picture. The feed has four states, idle, loading, error and end, holds the cursor, and allows only one request at a time.',
-      'I watch an empty element at the end with an IntersectionObserver and 600 pixels in advance. It reports only changes, so I create it anew after each page. Otherwise a short first page stops everything.',
+      'I watch a sentinel, an empty element at the end, with an IntersectionObserver and 600 pixels in advance. It reports only changes, so I create it anew after each page. Otherwise a short first page stops everything.',
       'I ask with a cursor, because new entries come in at the top. After an error only the button tries again.',
       'After three automatic pages I stop, so that the footer can be reached. After the button the focus goes to the first new entry. And the feed lives outside of the component, so Back works.'
     ],
@@ -208,7 +208,7 @@
       }
     ],
     prereqs: [['intersection', 'what the observer reports, and when'], ['offset-vs-cursor-pagination', 'the question to the server'], ['fix-fetch-race', 'answers in the wrong order']],
-    related: ['intersection', 'offset-vs-cursor-pagination', 'virtualisation', 'instant-back-forward', 'pagination-ellipsis'],
+    related: ['intersection', 'offset-vs-cursor-pagination', 'virtualisation', 'instant-back-forward', 'pagination-ellipsis', 'feed', 'design-photo-sharing', 'job-board'],
     staff: [
       'Try `content-visibility` before a virtual list.',
       'Never push new entries in at the top while somebody is reading.',

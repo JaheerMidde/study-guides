@@ -25,7 +25,8 @@
       need: 'INP measures the time from the key press until the page **shows** something. This time consists of three parts. First find out which one is long, and then make the work smaller. The clever hooks come last.'
     },
     words: [
-      ['INP', 'From the key press until something is drawn.'], ['Waiting', 'The main thread is still busy with something else.'], ['Working', 'Your handler and React run.'], ['Drawing', 'The browser calculates and paints.'], ['Debounce', 'Wait until nobody types any more.'], ['Search text', 'Prepared text of a product for comparing.'], ['Transition', 'An update that may be interrupted.'], ['useDeferredValue', 'A copy of a value that may lag behind.'], ['memo', 'Skips a component if its props are the same.'], ['Long task', 'Work of more than 50 ms in one piece.']
+      ['INP', 'From the key press until something is drawn.'], ['Waiting', 'The main thread is still busy with something else.'], ['Working', 'Your handler and React run.'], ['Drawing', 'The browser calculates and paints.'], ['Debounce', 'Wait until nobody types any more.'], ['Search text', 'Prepared text of a product for comparing.'], ['Transition', 'An update that may be interrupted.'], ['useDeferredValue', 'A copy of a value that may lag behind.'], ['memo', 'Skips a component if its props are the same.'], ['Long task', 'Work of more than 50 ms in one piece.'],
+      ['Input delay', 'The waiting time before the handler starts. Here 40 ms.'], ['Presentation delay', 'The time from the end of the handler until the new picture is visible. Here 200 ms.']
     ],
     big: [
       { figure: 'parts' },
@@ -109,6 +110,11 @@
         ]
       }
     ],
+    after: [
+      'In the interview, these things have names of their own:',
+      { word: ['Input delay', 'The waiting time before the handler starts. Here 40 ms.'] },
+      { word: ['Presentation delay', 'The time from the end of the handler until the new picture is visible. Here 200 ms.'] }
+    ],
     deeper: [
       { title: '`useTransition` or `useDeferredValue`?', body: [
         'Both do the same thing. `useTransition` if you call the state setter yourself. `useDeferredValue` if you only receive the value, for example as a prop.'
@@ -143,9 +149,9 @@
       { wrong: 'Looking only at your own handler.', right: 'Waiting and drawing count as well.' }
     ],
     say: [
-      'First I take the 620 ms apart: 40 waiting, 380 working, 200 drawing. A debounce only moves the block, it does not make it shorter.',
+      'First I split the 620 ms: 40 input delay, 380 processing time, 200 presentation delay. A debounce only moves the block, it does not make it shorter.',
       'Then I make the work smaller: show 40 cards and the number of hits, and prepare a finished search text for each product. This alone brings us below 200.',
-      'Only then do I let the letter go first, with `useDeferredValue` and `memo`. React can pause only between components, so this does not help against a single long loop.',
+      'Only then do I mark the list as non-urgent, with `useDeferredValue` and `memo`. React can pause only between components, so this does not help against a single long loop.',
       'At the end I look at the 75th percentile of real visits, with the three parts separately.'
     ],
     follow: [

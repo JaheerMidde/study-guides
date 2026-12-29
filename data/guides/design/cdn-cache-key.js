@@ -25,7 +25,8 @@
       need: 'A CDN is a cache too. The big difference: it belongs to **all users together**. So one question becomes important: who may get whose copy?'
     },
     words: [
-      ['CDN', 'Content delivery network: many servers all over the world that keep copies.'], ['Edge', 'One of these servers, near the user.'], ['Origin', 'Your own server, where the content is made.'], ['Hit', 'The edge has a copy.'], ['Miss', 'The edge has no copy and must ask the origin.'], ['Hit rate', 'How many of 100 requests are hits.'], ['Cache key', 'The name under which a copy is stored.'], ['Purge', 'To delete a copy in the CDN.']
+      ['CDN', 'Content delivery network: many servers all over the world that keep copies.'], ['Edge', 'One of these servers, near the user.'], ['Origin', 'Your own server, where the content is made.'], ['Hit', 'The edge has a copy.'], ['Miss', 'The edge has no copy and must ask the origin.'], ['Hit rate', 'How many of 100 requests are hits.'], ['Cache key', 'The name under which a copy is stored.'], ['Purge', 'To delete a copy in the CDN.'],
+      ['Latency', 'The time that a request needs to travel to the server and back, before any data flows. A near server lowers it.']
     ],
     big: [
       { figure: 'way' },
@@ -100,6 +101,10 @@
         ]
       }
     ],
+    after: [
+      'In the interview, these things have names of their own:',
+      { word: ['Latency', 'The time that a request needs to travel to the server and back, before any data flows. A near server lowers it.'] }
+    ],
     deeper: [
       { title: 'Purging by tag', body: [
         'A product can appear on many pages. Give them a tag when you store them, for example `product-7`. Then you delete all of them with one command and do not need a list of addresses.'
@@ -132,9 +137,9 @@
       { wrong: 'Believing that the cache works.', right: 'Check `Age` and `X-Cache`, and test with two accounts.' }
     ],
     say: [
-      'A CDN keeps copies near the user. That saves long trips, and most requests do not even reach my server. The first request is a miss, the next ones are hits.',
+      'A CDN keeps copies near the user. That lowers the latency, and most requests never reach my origin server. The first request is a miss, the next ones are hits.',
       'The cache key decides who shares a copy. Everything that changes the answer belongs in it, such as the page and the language. Tracking parameters and cookies do not.',
-      'If the key is too narrow, a user sees the page of somebody else. If it is too wide, there are hardly any hits. Personal answers are private, no-store. The CDN gets a long time because I can purge it, the browser a short one.'
+      'If the key is too narrow, a user sees the page of somebody else. If it is too wide, the hit rate is low. Personal answers are private, no-store. The CDN gets a long time because I can purge it, the browser a short one.'
     ],
     follow: [
       ['A page shows the number of articles in the cart. How do you cache it?', 'I store the page without the number. The browser fetches the number with a small private request.'],

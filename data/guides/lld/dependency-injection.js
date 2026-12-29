@@ -149,7 +149,7 @@
     ],
     say: [
       'Dependency injection means: code does not fetch what it needs, it is handed it. A parameter is already enough for this.',
-      'It pays off with time, chance, network and storage. So I can test each hour of the day and each failure, quickly and without side effects.',
+      'It pays off for side effects: time, random values, network and storage. So I can test each hour of the day and each failure, quickly and without side effects.',
       'I hand in the smallest thing, named after what my code wants. In one place at the outside the real parts are put together.',
       'In React these are props and, for tools far below, a context. I have rarely needed a container in the frontend.'
     ],

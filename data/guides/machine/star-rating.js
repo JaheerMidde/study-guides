@@ -204,7 +204,7 @@
       }
     ],
     prereqs: [['toggle-switch', 'a native input under a nice surface'], ['semantic-html-landmarks', 'the right element first'], ['keyboard-navigation-focus', 'where the focus is']],
-    related: ['toggle-switch', 'accessible-modal-dialog-element', 'nested-checkbox-tree', 'keyboard-navigation-focus', 'debounce'],
+    related: ['toggle-switch', 'accessible-modal-dialog-element', 'nested-checkbox-tree', 'keyboard-navigation-focus', 'debounce', 'poll-widget'],
     staff: [
       'Wait before saving: every arrow key is a change.',
       'Always show how many people have rated.',

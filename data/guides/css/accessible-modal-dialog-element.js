@@ -21,7 +21,7 @@
     ask: ['Must the person answer first, or may they go on using the page?', 'Which answer is the harmless one?', 'What happens to typed text if somebody presses Escape?'],
     plain: 'You press "Delete", and a window asks: "Really?" With the mouse it works. But somebody with a keyboard presses Tab and lands **behind** the window. Somebody with a screen reader does not notice at all that something has opened. What is missing?',
     start: {
-      know: 'You know that Tab moves the focus, and that a screen reader reads the page out.',
+      know: 'You know that Tab moves the focus, and that a screen reader reads the page out. The first modal guide built one by hand. New here is what the browser does for you, and where the traps are.',
       need: 'A modal window means: **first this, then the rest**. For the eyes a dark background is enough. For the keyboard and the screen reader the page behind must really be **closed**. HTML has an element that does almost all of it: `<dialog>`.'
     },
     words: [

@@ -129,7 +129,7 @@
     ],
     say: [
       'I think of two programs. Server components run only on the server, read data, and send their finished result. Client components run on the server for the first HTML and then again in the browser.',
-      'use client marks the border between files: this file and everything it imports go into the browser. Only things that can be written down may cross it, and they are public. Normal functions may not.',
+      'use client marks the border between files: this file and everything it imports go into the browser. Only serialisable props may cross it, and they are public. Normal functions may not.',
       'A client component cannot import a server component, but it can receive it as children. If something needs data and clicks, I split it, and keep the client part small.'
     ],
     follow: [

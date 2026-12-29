@@ -232,7 +232,7 @@
       }
     ],
     prereqs: [['react-basics', 'components, props and `useState`']],
-    related: ['what-causes-rerender', 'controlled-vs-uncontrolled', 'virtual-dom-reconciliation-keys', 'react-context-rerenders', 'url-driven-search-filters'],
+    related: ['what-causes-rerender', 'controlled-vs-uncontrolled', 'virtual-dom-reconciliation-keys', 'react-context-rerenders', 'url-driven-search-filters', 'state', 'usestate-vs-useref'],
     staff: [
       'Place state for speed as well as clarity: state that is too high makes unrelated components render, and moving it down needs no memoisation.',
       'Reset a form with `key={record.id}` instead of an effect that copies props, which renders the old value first.',

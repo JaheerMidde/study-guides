@@ -223,7 +223,7 @@
       }
     ],
     prereqs: [['react-basics', '`useState` and events'], ['props-vs-state', 'what counts as state']],
-    related: ['stale-closure-countdown', 'useeffect-deps-cleanup', 'uselayouteffect-tooltip-flicker', 'what-causes-rerender', 'zustand-cross-user-ssr-leak'],
+    related: ['stale-closure-countdown', 'useeffect-deps-cleanup', 'uselayouteffect-tooltip-flicker', 'what-causes-rerender', 'zustand-cross-user-ssr-leak', 'state', 'props-vs-state', 'use-imperative-handle-refs'],
     staff: [
       'In React 19 a component receives `ref` as a prop. For shared components, expose a small set of actions instead of the raw element.',
       'Use a ref callback when the element may appear late, because an effect with an empty list runs only once.',

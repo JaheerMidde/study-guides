@@ -136,7 +136,7 @@
       { wrong: 'After changing the page, the error is gone.', right: 'The boundary stays mounted. Give it a `key`.' }
     ],
     say: [
-      'If a component throws while rendering and nobody catches it, React removes the whole app, so that nothing wrong is displayed. An error boundary limits the damage to one part.',
+      'If a component throws while rendering and nobody catches it, React unmounts the whole tree, so that nothing wrong is displayed. An error boundary limits the damage to one part.',
       'It does not catch handlers, timers, the server and itself. In handlers I use try and catch.',
       'The boundary stands outside, Suspense inside: waiting and failing are two different questions. For "Try again" I first create a new request and then reset the boundary. A key resets it when the content changes.'
     ],
@@ -211,7 +211,7 @@
       }
     ],
     prereqs: [['what-causes-rerender', 'what rendering means'], ['fix-fetch-race', 'how loading can go wrong'], ['async-js', 'promises and errors']],
-    related: ['react-lazy-code-splitting', 'use-hook-suspense', 'async-errors-boundaries', 'mfe-fault-isolation-degradation', 'frontend-error-monitoring'],
+    related: ['react-lazy-code-splitting', 'use-hook-suspense', 'async-errors-boundaries', 'mfe-fault-isolation-degradation', 'frontend-error-monitoring', 'class-lifecycle-hooks'],
     staff: [
       'Before you isolate a part, ask whether the page is still true without it. Prices and totals fail together.',
       'Report from the root with `onCaughtError` and `onUncaughtError`, and add the name of the card so that the owner is alerted.',

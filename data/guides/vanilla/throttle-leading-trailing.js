@@ -21,7 +21,7 @@
     ask: ['Write `throttle(fn, wait)`, so that `fn` runs **at most once in each period** of `wait` milliseconds.', 'Add the options **`leading`** and **`trailing`**. Which value is lost without the trailing edge?', 'Add **`cancel()`**. May the next call run at once after it?', 'How would you **test** it?'],
     plain: 'The browser reports scrolling many times per second. How do you react only a few times, without missing the end?',
     start: {
-      know: 'You know debounce: it waits until it is quiet. And you know that a function remembers variables (closure).',
+      know: 'You know debounce: it waits until it is quiet. And you know that a function remembers variables (closure). The guide on debounce and throttle showed both in one. Here you write only throttle, exactly as in a coding round.',
       need: 'Throttle is different: it keeps running **while** something is happening, but at a fixed rhythm.'
     },
     words: [
@@ -209,7 +209,7 @@
       }
     ],
     prereqs: [['debounce', 'the neighbour that waits for quiet'], ['closures', 'why the function remembers the last run'], ['this-rules', 'why we pass on `this`']],
-    related: ['debounce-throttle-full', 'debounce', 'event-loop', 'closures', 'cancellation-abort-backpressure'],
+    related: ['debounce-throttle-full', 'debounce', 'event-loop', 'closures', 'cancellation-abort-backpressure', 'custom-hooks-debounce-fetch'],
     staff: [
       'Give the receiving side its own limit, and handle status 429 with `Retry-After` in the client.',
       'Run your version beside a library on random calls, and be able to explain every difference.',

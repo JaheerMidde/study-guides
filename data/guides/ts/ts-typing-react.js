@@ -220,7 +220,7 @@
       }
     ],
     prereqs: [['ts-generics-utility', 'generics and types such as Omit'], ['ts-narrowing-unions', 'discriminated unions'], ['react-context-rerenders', 'what a context is for']],
-    related: ['ts-generics-utility', 'ts-narrowing-unions', 'unknown', 'react-context-rerenders', 'ts-branded-zod'],
+    related: ['ts-generics-utility', 'ts-narrowing-unions', 'unknown', 'react-context-rerenders', 'ts-branded-zod', 'ts-rapid-fire'],
     staff: [
       'Treat a change of the props as a change of the interface.',
       'Protect generic components with a few `@ts-expect-error` lines.',

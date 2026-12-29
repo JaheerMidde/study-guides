@@ -138,7 +138,7 @@
     say: [
       'I ask four questions: does the server need it, how large is it, how long should it stay, and may a script read it?',
       'The login goes into an HttpOnly cookie, so that no script can steal it. A theme goes into localStorage, the state of one tab into sessionStorage, and many records into IndexedDB.',
-      'localStorage takes only text and stops the page while it works, so it stays small. I count on the data being gone or broken: I read with try and a default, and important things are on the server.'
+      'localStorage takes only strings and is synchronous, so it blocks the main thread, so it stays small. I count on the data being gone or broken: I read with try and a default, and important things are on the server.'
     ],
     follow: [
       ['How do you store an expiry date in `localStorage`?', 'There is none. I store the time along with it, for example `{ value, until }`, and check it when reading.'],

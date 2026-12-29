@@ -21,7 +21,7 @@
     ask: ['How many people type at the same time?', 'How quick should a suggestion be there?', 'Are the suggestions the same for everybody?', 'How up to date must they be?'],
     plain: 'Somebody types "pe" into the search of a shop, and "pen", "pencil case" and "pepper" appear below. It feels like magic, because it is there after a blink. Behind it, thousands of questions per second may arrive, and each of them has a few milliseconds. "Ask the database with each letter" does not work. What does?',
     start: {
-      know: 'You know the field itself (keys, roles, debounce), HTTP caching, and roughly how a design interview runs.',
+      know: 'You know the field itself (keys, roles, debounce), HTTP caching, and roughly how a design interview runs. You have built the field. New here is everything behind it: requests, ranking and caches.',
       need: 'Think of a row of **sieves**. Each one holds back questions that do not have to go further: the browser, the cache near the user, the server. And the server does not search at all. It only looks up what was calculated **in advance**.'
     },
     words: [
@@ -137,7 +137,7 @@
     ],
     say: [
       'I begin with numbers: 10 million searches with six letters are about 700 keys per second, and in the evening around 3,500. I want 100 ms at p95, and I ask whether the suggestions are the same for everybody.',
-      'The design is a row of sieves. The browser waits 120 ms, remembers answers and filters by itself if it knows all. Then the CDN answers most of the rest.',
+      'The design is a row of sieves. The browser debounces by 120 ms, caches answers and filters locally if it knows all. Then the CDN answers most of the rest.',
       'My own server only looks up. For each beginning, the best eight lie ready in a table that is built anew every hour and swapped in one step.',
       'The order comes from clicks, corrected by the place, and older ones count less. Nothing private is in the shared answer. If it fails, the list stays empty and the search still works.'
     ],

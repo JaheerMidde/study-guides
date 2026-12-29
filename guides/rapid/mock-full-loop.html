@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Mock loop: a complete interview day for an SDE 2 frontend role · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/mock-full-loop">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><details class="toc-fold" open><summary>On this page</summary>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></details></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/rapid">Rapid Fire &amp; Mock Rounds</a></li><li aria-current="page">mock-full-loop</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip">Guide 321 of 360</span><span class="tag chip id-chip">mock-full-loop</span><span class="tag chip">About 12 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/mock-interview">mock interview</a><a class="tag chip concept-chip" href="../../index.html#/tag/planning">planning</a><a class="tag chip concept-chip" href="../../index.html#/tag/revision">revision</a></p>
+  <h1>Mock loop: a complete interview day for an SDE 2 frontend role</h1>
+  <p class="lede">After this day you know how you work in the fourth hour, which round is your weakest, and what you train in the last week.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What does a <b>loop</b> consist of, and who decides at the end?</li><li>What do they expect at the level <b>SDE 2</b>?</li><li>How do you stay fresh over <b>four hours</b>?</li><li>How do you turn the result into a <b>plan</b>?</li></ol></div>
+    <h3>What this round asks of you</h3><ul><li>Round 1: JavaScript and React questions, 45 minutes</li><li>Round 2: machine coding, 60 minutes</li><li>Round 3: system design, 45 minutes</li><li>Round 4: behavioural, 45 minutes</li><li>Pauses of about 15 minutes, and a score for each round directly afterwards</li></ul><p>The whole round takes about 240 min.</p><div class="card practice"><h3>Practise against the clock</h3>
+  <p>Start the clock, and go to the steps below. Read each question, answer it aloud, and only then open the model answer. Fill in the score sheet at the end.</p>
+  <div data-practice="mock-full-loop" data-minutes="240" data-kind="talk"></div>
+  <p><b>Before you start, or when you are stuck:</b> Open one hint, and go on alone.</p>
+  <details class="qa"><summary>Hint 1 of 3</summary><p>Prepare everything on the evening before: empty project, paper, water, tasks in envelopes.</p></details><details class="qa"><summary>Hint 2 of 3</summary><p>Score directly after each round, but do not look up any answers before the end.</p></details><details class="qa"><summary>Hint 3 of 3</summary><p>If a round goes badly, close it: write one line, stand up, and begin the next one freshly.</p></details></div>
+    <p>In everyday words: <em>“A single round is one thing. Four in a row, with strangers, tired and hungry, are another. This page puts everything together once, before it counts.”</em></p>
+    <div class="callout callout-tip"><h4>Before you start</h4><p>You have done each of the other mock rounds at least once.</p><p>Reserve half a day. Best ask somebody to read the tasks to you. Alone it works too, if you do not read ahead. Take tasks from the lists below that you have <b>not</b> practised yet.</p><p>It helps to read <a href="../rapid/mock-javascript-round.html">Mock round: JavaScript, 45 minutes</a> and <a href="../rapid/mock-react-round.html">Mock round: React, 45 minutes</a> and <a href="../rapid/mock-machine-coding-round.html">Mock round: machine coding, build a seat picker in 60 minutes</a> and <a href="../rapid/mock-system-design-round.html">Mock round: system design, an online exam in 45 minutes</a> and <a href="../rapid/mock-behavioural-round.html">Mock round: behavioural questions, 45 minutes</a> first.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Just read them once. You do not have to remember them, because each one comes back in the steps below.</p>
+    <dl class="words glossary"><div><dt>Loop</dt><dd>All interviews with one company, often on one or two days.</dd></div><div><dt>Debrief</dt><dd>The meeting in which all interviewers compare their notes and decide.</dd></div><div><dt>Levelling</dt><dd>Deciding for which level somebody fits, for example SDE 2 or senior.</dd></div><div><dt>Hiring bar</dt><dd>The standard that a candidate must reach. It is the same for everybody.</dd></div><div><dt>Weak signal</dt><dd>The interviewer could not tell whether you can do something.</dd></div><div><dt>Bar raiser</dt><dd>An interviewer from another team who watches over the standard.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><figure class="diagram" id="fig-mock-full-loop-day"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Half a day, four rounds"><svg class="dg dg-fit" viewBox="0 0 360 120" role="img" aria-labelledby="mock-full-loop-day-t mock-full-loop-day-d" preserveAspectRatio="xMidYMid meet">
+  <title id="mock-full-loop-day-t">Half a day, four rounds</title><desc id="mock-full-loop-day-d">Questions 45, coding 60, design 45, behavioural 45, with pauses.</desc><rect class="f-blue" x="4" y="24" width="76" height="60" rx="8"/><text class="d-bold d-mid" x="42" y="50">questions</text><text class="d-dim d-small d-mid" x="42" y="68">45 min</text><rect class="f-green" x="90" y="24" width="98" height="60" rx="8"/><text class="d-bold d-mid" x="139" y="50">building</text><text class="d-dim d-small d-mid" x="139" y="68">60 min</text><rect class="f-purple" x="198" y="24" width="76" height="60" rx="8"/><text class="d-bold d-mid" x="236" y="50">design</text><text class="d-dim d-small d-mid" x="236" y="68">45 min</text><rect class="f-yellow" x="284" y="24" width="72" height="60" rx="8"/><text class="d-bold d-mid" x="320" y="50">stories</text><text class="d-dim d-small d-mid" x="320" y="68">45 min</text><text class="d-dim d-small d-mid" x="85" y="108">15</text><text class="d-dim d-small d-mid" x="193" y="108">20</text><text class="d-dim d-small d-mid" x="279" y="108">15</text></svg></div>
+  <figcaption>The order changes from company to company. The behavioural round often comes last, when you are tired.</figcaption></figure><h4>What they expect at SDE 2</h4><div class="scroll" tabindex="0" role="region" aria-label="What they expect at SDE 2"><table>
+  <thead><tr><th scope="col">Area</th><th scope="col">Expected</th><th scope="col">Not yet expected</th></tr></thead>
+  <tbody><tr><th scope="row">Coding</th><td>works, tidy, with edge cases</td><td>knowing every trick</td></tr><tr><th scope="row">Design</th><td>one feature or page completely</td><td>the architecture of several teams</td></tr><tr><th scope="row">Independence</th><td>an unclear ticket becomes a finished feature</td><td>setting the direction for a year</td></tr><tr><th scope="row">Cooperation</th><td>reviews, helps, says no with a reason</td><td>leading many people</td></tr><tr><th scope="row">Depth</th><td>explains the why of the tools used</td><td>having written the tools</td></tr></tbody></table></div>
+  </section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><h3>Step 1: Before: how a decision is made</h3><div class="new-word"><p><b>Loop:</b> Each interviewer has other topics. Nobody sees everything.</p></div><div class="new-word"><p><b>Debrief:</b> They write their notes first, alone, and compare them afterwards.</p></div><div class="new-word"><p><b>Weak signal:</b> Often worse than a small mistake. &quot;I could not find out whether they can test&quot; counts against you.</p></div><div class="think"><p><b>Stop and think.</b> What follows from this for you?</p><details class="qa"><summary>Show the answer</summary><p>Every round stands for itself: the next person knows nothing about the last one. A weak round is not the end if the others are strong. And you must <b>show</b> things: say that you would test, why you chose this state, what you left out. What nobody hears cannot be written down.</p></details></div><h3>Step 2: Round 1: questions, 45 minutes</h3><p>Choose three from the first line, two from the second, and one coding task. Two minutes for each question.</p><ol class="steps"><li><b>JavaScript:</b> closures and memory, <code>this</code>, microtasks, prototypes, cancelling a request, modules, copying.</li><li><b>React and browser:</b> what a render is, effects, keys, context, LCP, caching, CORS, XSS.</li><li><b>Coding, 20 minutes:</b> <code>throttle</code> with leading and trailing call; <code>pipe</code> for async functions; a <code>Map</code> with expiring entries; <code>groupBy</code> with several keys.</li></ol><div class="think"><p><b>Stop and think.</b> How do you score this round?</p><details class="qa"><summary>Show the answer</summary><p>One point per question for: right, own example, limit named, less than two minutes, calm. Out of six questions, take the average. For the coding task use the score sheet. Write it down at once, because after the next round you will not remember it.</p></details></div><h3>Step 3: Round 2: machine coding, 60 minutes</h3><p>Choose one that you have never built. The requirements are short on purpose:</p><ol class="steps"><li><b>Expenses:</b> people, amounts, who paid for whom, and at the end the fewest payments that settle everything.</li><li><b>Quiz:</b> ten questions from an interface, 20 seconds each, result with corrections.</li><li><b>Shopping cart:</b> quantities, a voucher, free shipping from a certain sum, survives a reload.</li><li><b>Habit tracker:</b> seven days, ticking, longest streak, adding and deleting with undo.</li></ol><div class="play" data-play="js" id="play-mock-full-loop-settle">
+  <h3>The core of the first task</h3><p>Try it only after the round. Who pays whom if Ravi has also paid 300 for all?</p>
+  <label for="play-mock-full-loop-settle-code">Your code</label>
+  <textarea id="play-mock-full-loop-settle-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="16">const paid = { Asha: 900, Ravi: 0, Meena: 300 };
+function settle(paid) {
+  const names = Object.keys(paid), share = names.reduce((s, n) =&gt; s + paid[n], 0) / names.length;
+  const minus = [], plus = [];
+  for (const n of names) (paid[n] &lt; share ? minus : plus).push([n, Math.abs(paid[n] - share)]);
+  const result = [];
+  while (minus.length &amp;&amp; plus.length) {
+    const amount = Math.min(minus[0][1], plus[0][1]);
+    if (amount &gt; 0) result.push(minus[0][0] + ' pays ' + plus[0][0] + ' ' + amount);
+    minus[0][1] -= amount; plus[0][1] -= amount;
+    if (minus[0][1] === 0) minus.shift(); else plus.shift();
+  }
+  return result;
+}
+console.log(settle(paid));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-mock-full-loop-settle-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-mock-full-loop-settle-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> After 40 minutes, only half of it works. What do you do?</p><details class="qa"><summary>Show the answer</summary><p>Say it, and choose: &quot;I have 20 minutes left. I will finish the calculation and leave out the reload. For that I would use <code>localStorage</code> in one place.&quot; Then finish one thing completely. Two halves count less than one whole and a clear plan.</p></details></div><h3>Step 4: Round 3: system design, 45 minutes</h3><ol class="steps"><li><b>A calendar for teams</b> with invitations and time zones.</li><li><b>A widget for comments</b> that other websites embed.</li><li><b>A kitchen screen</b> with new orders, for a restaurant with a bad network.</li><li><b>An editor for forms</b> with a public page to fill in.</li></ol><p>Go by the method: questions, page, data, loading, two deep dives, quality, summary.</p><div class="play" data-play="js" id="play-mock-full-loop-dice">
+  <h3>Let chance choose</h3><p>Change the number to your date, and take what comes. In the real loop, you cannot choose either.</p>
+  <label for="play-mock-full-loop-dice-code">Your code</label>
+  <textarea id="play-mock-full-loop-dice-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="9">const seed = 29;
+const tasks = {
+  coding: ['throttle', 'async pipe', 'expiring map', 'groupBy'],
+  build: ['expenses', 'quiz', 'cart', 'habits'],
+  design: ['calendar', 'comments widget', 'kitchen screen', 'form editor'],
+  story: ['conflict', 'failure', 'initiative', 'disagreement']
+};
+Object.entries(tasks).forEach(([round, list], i) =&gt; console.log(round.padEnd(7), list[(seed * (i + 3) + i) % list.length]));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-mock-full-loop-dice-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-mock-full-loop-dice-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> You do not know the field of the task at all, for example kitchens. Is that a disadvantage?</p><details class="qa"><summary>Show the answer</summary><p>No, it is a chance to ask good questions: how many orders per hour, how far away does one stand from the screen, what happens if one is overlooked? The interviewer does not expect knowledge about restaurants. They want to see how you get into a new subject.</p></details></div><h3>Step 5: Round 4: behavioural, 45 minutes</h3><p>Your introduction, four stories, two questions about the role, and your own questions. Now, after three hours, comes the round in which people see how you are to work with.</p><div class="new-word"><p><b>Bar raiser:</b> If there is one, they often lead this round. They ask more deeply than others: three or four times about the same story.</p></div><div class="think"><p><b>Stop and think.</b> You are tired, and the third round went badly. How do you begin the fourth?</p><details class="qa"><summary>Show the answer</summary><p>Stand up, drink something, walk for five minutes, do not read any notes about round three. This interviewer does not know how it went. If they ask how the day was, one honest and friendly sentence is enough: &quot;Intense, and the design task was interesting.&quot;</p></details></div><h3>Step 6: Afterwards: the evaluation</h3><div class="new-word"><p><b>Hiring bar:</b> Nobody needs 10 of 10. Solid in all rounds beats brilliant in one and empty in another.</p></div><div class="new-word"><p><b>Levelling:</b> A strong coding round with a weak design round can lead to an offer for a lower level. So for SDE 2 the design matters.</p></div><div class="svg-stepper" data-stepper id="stepper-mock-full-loop-plan">
+  <div class="stepper-head"><b>From points to a plan</b> <span class="stepper-count">3 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: From points to a plan"><svg class="dg dg-fit" viewBox="0 0 360 160" role="img" aria-labelledby="mock-full-loop-plan-t mock-full-loop-plan-d" preserveAspectRatio="xMidYMid meet">
+  <title id="mock-full-loop-plan-t">From points to a plan</title><desc id="mock-full-loop-plan-d">Scores 8, 5, 7, 6; the two lowest marked; days assigned.</desc><g class="step-frame" data-caption="The points of the day: questions 8, building 5, design 7, stories 6."><rect class="f-green" x="20" y="30" width="60" height="80" rx="4"/><text class="d-bold d-mid" x="50" y="22">8</text><text class="d-small d-mid" x="50" y="128">questions</text><rect class="f-green" x="106" y="60" width="60" height="50" rx="4"/><text class="d-bold d-mid" x="136" y="52">5</text><text class="d-small d-mid" x="136" y="128">building</text><rect class="f-green" x="192" y="40" width="60" height="70" rx="4"/><text class="d-bold d-mid" x="222" y="32">7</text><text class="d-small d-mid" x="222" y="128">design</text><rect class="f-green" x="278" y="50" width="60" height="60" rx="4"/><text class="d-bold d-mid" x="308" y="42">6</text><text class="d-small d-mid" x="308" y="128">stories</text></g><g class="step-frame" data-caption="The two lowest ones are marked: building and stories."><rect class="f-green" x="20" y="30" width="60" height="80" rx="4"/><text class="d-bold d-mid" x="50" y="22">8</text><text class="d-small d-mid" x="50" y="128">questions</text><rect class="f-red" x="106" y="60" width="60" height="50" rx="4"/><text class="d-bold d-mid" x="136" y="52">5</text><text class="d-small d-mid" x="136" y="128">building</text><rect class="f-green" x="192" y="40" width="60" height="70" rx="4"/><text class="d-bold d-mid" x="222" y="32">7</text><text class="d-small d-mid" x="222" y="128">design</text><rect class="f-red" x="278" y="50" width="60" height="60" rx="4"/><text class="d-bold d-mid" x="308" y="42">6</text><text class="d-small d-mid" x="308" y="128">stories</text></g><g class="step-frame is-last" data-caption="They get the days of the last week: three for building, one for stories, one for design."><rect class="f-green" x="20" y="30" width="60" height="80" rx="4"/><text class="d-bold d-mid" x="50" y="22">8</text><text class="d-small d-mid" x="50" y="128">questions</text><text class="d-dim d-small d-mid" x="50" y="148">mornings</text><rect class="f-red" x="106" y="60" width="60" height="50" rx="4"/><text class="d-bold d-mid" x="136" y="52">5</text><text class="d-small d-mid" x="136" y="128">building</text><text class="d-dim d-small d-mid" x="136" y="148">3 days</text><rect class="f-green" x="192" y="40" width="60" height="70" rx="4"/><text class="d-bold d-mid" x="222" y="32">7</text><text class="d-small d-mid" x="222" y="128">design</text><text class="d-dim d-small d-mid" x="222" y="148">1 day</text><rect class="f-red" x="278" y="50" width="60" height="60" rx="4"/><text class="d-bold d-mid" x="308" y="42">6</text><text class="d-small d-mid" x="308" y="128">stories</text><text class="d-dim d-small d-mid" x="308" y="148">1 day</text></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>The points of the day: questions 8, building 5, design 7, stories 6.</li><li>The two lowest ones are marked: building and stories.</li><li>They get the days of the last week: three for building, one for stories, one for design.</li></ol>
+  <div class="stepper-controls"></div></div><div class="think"><p><b>Stop and think.</b> Your scores: questions 8, building 5, design 7, stories 6. What do you do in the last week?</p><details class="qa"><summary>Show the answer</summary><p>Three days building: one unknown task per day against the clock, because that has the lowest value and the most weight. One day stories, with a recording. One day design. The questions only for ten minutes each morning, with the rapid-fire sets. The day before the interview is free.</p></details></div></section><section id="s5"><h2><span class="num">5</span>Going deeper</h2><p>You can skip this part the first time. Come back when the steps above feel easy.</p>
+    <h3>Differences between companies</h3><p>Start-ups often have a take-home task and a talk about it. Large companies have fixed loops with four to six rounds, some with algorithms. Agencies like to look at your portfolio. Ask the recruiter for each round: how long, which topic, which tool, is AI allowed, who will be there? They are glad to answer this.</p><h3>During the real day</h3><p>Test camera, microphone and editor on the evening before. Keep a second connection ready, for example your phone. Write the name of each person down at the beginning. After each round note one line: what was asked, what you want to look up. This helps for the next loop.</p><h3>If it is a no</h3><p>Ask for feedback, even if you only get one sentence. Write down the questions while you still remember them. Many companies allow a new application after 6 to 12 months. One no says little: with several interviewers, chance plays a large part.</p><h3>If it is a yes</h3><p>Say thank you, and ask for the offer in writing and for some days to think. Look at the whole: work, team, salary, shares, leave, place. Ask politely whether there is room, with a reason. Such questions are normal and hardly ever put an offer at risk.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>The plan for the day. Print it, and write your points into it:</p><div class="codewalk"><div class="codebar"><span>Text</span><span class="what">half a day</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="half a day"><code>09:00  prepare: project starts, paper, water, phone away
+09:15  round 1   questions and small coding      45 min   __ / 10
+10:00  score, pause
+10:15  round 2   machine coding                  60 min   __ / 10
+11:15  score, pause, eat something
+11:35  round 3   system design                   45 min   __ / 10
+12:20  score, pause, go outside
+12:35  round 4   behavioural                     45 min   __ / 10
+13:20  score, one line per round
+
+tomorrow: read the answers, choose the two weakest areas</code></pre>
+  <div class="walk-note"><p><b>The pauses are short on purpose.</b> In a real loop they are no longer.</p><p><b>No looking up in between.</b> The feeling of not knowing something and going on anyway is part of the training.</p><p><b>The evaluation comes on the next day.</b> Today you are too strict or too tired.</p></div></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Choosing tasks that you already know.</p><p><span class="right">Right</span> Unknown ones, best chosen by chance.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Thinking about round two during round three.</p><p><span class="right">Right</span> One line, and it is closed.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Improving five areas in the last week.</p><p><span class="right">Right</span> The two weakest ones.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Learning until the evening before.</p><p><span class="right">Right</span> A free day and enough sleep.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 35 seconds at a calm pace. Use your own words, not these.</p><p>“I would like to clarify the scope first, then show you my plan, and then start. Please stop me if you want to go somewhere else.”</p><p>“I have twenty minutes left. I will finish the core and describe how I would add the rest.”</p><p>“I do not know that one. My guess would be this, and I would check it by trying it out.”</p><p>“Which part of the role would you like to hear more about? And what does success look like after a year?”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>How many such days do I need?</summary><p>Two are enough: one about three weeks before the first real interview, and one a week before. In between you train single areas.</p></details><details class="qa"><summary>How long should I prepare in total?</summary><p>That depends on your experience and your time. Better measure than count days: when all four rounds are at 7 or more with unknown tasks, begin to apply. Do not wait for 10.</p></details><details class="qa"><summary>Should I apply to my favourite company first?</summary><p>Better not. Do two or three others before, which you would seriously consider. Each real interview teaches more than any practice.</p></details><details class="qa"><summary>What if the loop also contains algorithms?</summary><p>Ask the recruiter beforehand. If so, plan separate weeks for it. For many frontend roles it is one round, in some companies two.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If one is wrong, that is normal. Go back to that step and read it once more.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> When do you score a round?</summary><h4>Answer</h4><p>Directly afterwards.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What is a debrief?</summary><h4>Answer</h4><p>The meeting in which the interviewers compare their notes and decide.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Why is a weak signal a problem?</summary><h4>Answer</h4><p>Nobody can write down that you are able to do it.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> How many areas do you train in the last week?</summary><h4>Answer</h4><p>The two weakest.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What do you do after a bad round?</summary><h4>Answer</h4><p>Write one line, close it, begin the next one freshly.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>Each round begins at zero.</li><li>Show and say what you can do.</li><li>Solid everywhere beats brilliant once.</li><li>Unknown tasks, chosen by chance.</li><li>The two weakest areas, then a free day.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>29 December 2026</b>. If they have changed since, trust the pages:</p>
+    <ul><li><a href="https://www.greatfrontend.com/front-end-interview-playbook" target="_blank" rel="noopener noreferrer">GreatFrontEnd: Front End Interview Playbook</a></li><li><a href="https://www.techinterviewhandbook.org/" target="_blank" rel="noopener noreferrer">Tech Interview Handbook</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Related guides</b></p><ul><li><a href="../rapid/mock-javascript-round.html">Mock round: JavaScript, 45 minutes</a> <span class="tag Medium">Medium</span></li><li><a href="../rapid/mock-machine-coding-round.html">Mock round: machine coding, build a seat picker in 60 minutes</a> <span class="tag Medium">Medium</span></li><li><a href="../rapid/mock-system-design-round.html">Mock round: system design, an online exam in 45 minutes</a> <span class="tag Hard">Hard</span></li><li><a href="../rapid/mock-behavioural-round.html">Mock round: behavioural questions, 45 minutes</a> <span class="tag Medium">Medium</span></li><li><a href="../extras/take-home-project.html">The take-home project: plan it, build it, defend it</a> <span class="tag Medium">Medium</span></li></ul>
+    <p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/rapid-fire-revision-and-mock-rounds">Rapid-fire revision and mock rounds</a><a class="tag" href="../../index.html#/concepts/newer-interview-rounds">Newer interview rounds</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/mock-full-loop">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../rapid/mock-behavioural-round.html"><small>Previous</small>Mock round: behavioural questions, 45 minutes</a><a class="next" href="../styling/modern-colour.html"><small>Next</small>Colour in modern CSS: oklch, color-mix, light-dark() and dark mode</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>mock-full-loop</code>. Works offline.</p></footer></article></div></main>
+<script>
+(function(){
+  var fold=document.querySelector('.toc-fold');
+  if(fold&&matchMedia('(max-width: 64em)').matches){
+    fold.open=false;
+    fold.addEventListener('click',function(e){if(e.target.closest('a'))setTimeout(function(){fold.open=false;});});
+  }
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  // Schema 1 step-through diagrams (learn.js): Previous, Next and Restart.
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.stepper button[data-step]');
+    if(!b)return;
+    var fig=b.closest('.stepper'),frames=[].slice.call(fig.querySelectorAll('.frame'));
+    var by=Number(b.dataset.step),now=frames.findIndex(function(f){return !f.hidden;});
+    var next=by?Math.min(Math.max(0,now+by),frames.length-1):0;
+    frames.forEach(function(f,i){f.hidden=i!==next;});
+    var c=fig.querySelectorAll('[data-step]');
+    c[0].disabled=c[2].disabled=next===0;c[1].disabled=next===frames.length-1;
+    fig.querySelector('[aria-live]').textContent=frames[next].querySelector('p').textContent;
+    if(b.disabled)(by>0?c[0]:c[1]).focus();
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+// Browser runtime for schema-3 lessons, on top of guide-runtime.js. It is inlined only into their pages.
+(function () {
+  // Runs inside the frame, before the reader's code: prints console.log and errors on the page.
+  function hook() {
+    var out;
+    function show(v, deep, seen) {
+      seen = seen || [];
+      if (typeof v === 'string') return deep ? "'" + v + "'" : v;
+      if (typeof v === 'bigint') return v + 'n';
+      if (typeof v === 'function') return (/^class\b/.test(String(v)) ? '[class ' : '[function ') + (v.name || 'without a name') + ']';
+      if (Object.is(v, -0)) return '-0';
+      if (v === null || typeof v !== 'object') return String(v);
+      if (v instanceof Error) return v.name + ': ' + v.message;
+      if (v instanceof Promise) return 'Promise {}';
+      if (v instanceof Date) return v.toISOString();
+      if (v instanceof RegExp) return String(v);
+      if (v.nodeType) return v.outerHTML || String(v.textContent);
+      if (seen.indexOf(v) >= 0) return '[circular]';
+      seen = seen.concat([v]);
+      var inner = function (x) { return show(x, true, seen); }, name = v.constructor && v.constructor.name;
+      if (Array.isArray(v)) return '[' + v.map(inner).join(', ') + ']';
+      if (v instanceof Map) return 'Map {' + Array.from(v, function (e) { return inner(e[0]) + ' => ' + inner(e[1]); }).join(', ') + '}';
+      if (v instanceof Set) return 'Set {' + Array.from(v, inner).join(', ') + '}';
+      var body = Object.keys(v).map(function (k) { return k + ': ' + inner(v[k]); }).join(', ');
+      return (name && name !== 'Object' ? name + ' ' : '') + (body ? '{ ' + body + ' }' : '{}');
+    }
+    function print(text, bad) {
+      if (!out) { out = document.createElement('pre'); out.style.cssText = 'font:14px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0'; }
+      if (!out.parentNode) (document.body || document.documentElement).appendChild(out);
+      var line = document.createElement('div');
+      line.textContent = text; if (bad) line.style.color = '#b91c1c';
+      out.appendChild(line);
+    }
+    ['log', 'info', 'warn', 'error'].forEach(function (k) {
+      console[k] = function () { print(Array.prototype.map.call(arguments, function (v) { return show(v); }).join(' '), k === 'error'); };
+    });
+    addEventListener('error', function (e) { print(e.message, true); });
+    addEventListener('unhandledrejection', function (e) { print('Uncaught (in promise) ' + show(e.reason), true); });
+  }
+
+  // A small editor for lessons: change the code, see the result.
+  function play(root) {
+    if (root.classList.contains('is-ready')) return;
+    var code = root.querySelector('textarea'), frame = root.querySelector('iframe'), bar = root.querySelector('.play-buttons');
+    var first = code.value, solution = root.getAttribute('data-solution'), kind = root.getAttribute('data-play'), timer;
+    var base = '<base target="_blank"><style>@layer base{body{font:16px/1.5 system-ui,sans-serif;margin:12px;color:#111;background:#fff}}</style>';
+    var start = '<script>(' + hook + ')()<\/script>';
+    function page() {
+      if (kind === 'js') return '<!doctype html>' + base + '<body>' + start + '<script>' + code.value.replace(/<\/script/gi, '<\\/script') + '<\/script>';
+      // Without a doctype the browser would switch to its old layout rules.
+      return (/^\s*<!doctype/i.test(code.value) ? '' : '<!doctype html>') + (kind === 'run' ? start : '') + code.value + base;
+    }
+    function run() { frame.setAttribute('srcdoc', page()); }
+    function wait() { frame.setAttribute('srcdoc', base + '<p style="color:#555">Press Run.</p>'); }
+    function use(text) { code.value = text; if (kind === 'live') run(); else wait(); code.focus(); }
+    if (kind === 'live') code.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
+    Guide.put(bar, kind !== 'live' && Guide.el('button', { type: 'button', class: 'play-run', onclick: run }, 'Run'),
+      Guide.el('button', { type: 'button', onclick: function () { use(first); } }, 'Start again'),
+      solution && Guide.el('button', { type: 'button', onclick: function () { use(solution); } }, 'Show one solution'));
+    root.classList.add('is-ready');
+    if (kind === 'live') run(); else wait();
+  }
+  Guide.initPlays = function (scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-play]')).forEach(play);
+  };
+})();
+Guide.initSteppers(document);
+Guide.initPlays(document);
+
+</script>
+</body>
+</html>

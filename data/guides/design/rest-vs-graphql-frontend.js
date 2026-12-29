@@ -135,7 +135,7 @@
     ],
     say: [
       'With REST each thing has an address, and the server decides what is in the answer. With GraphQL there is one address, and the client writes which fields it wants.',
-      'REST can load too much, or too little so that more rounds are needed. GraphQL solves this with one question. In exchange, errors are in the body even at 200, and the cache of the browser does not work by itself.',
+      'REST can lead to over-fetching, or to under-fetching with more round trips. GraphQL solves this with one query. In exchange, errors are in the body even at 200, and the cache of the browser does not work by itself.',
       'For many different clients and nested screens I lean towards GraphQL. For simple, public and easily cached data, REST. Often one well-made REST endpoint for the screen is enough.'
     ],
     follow: [

@@ -25,7 +25,8 @@
       need: 'The code contains no wrong line. The mistake is in the **order in time**: an old answer comes too late and overwrites the new one.'
     },
     words: [
-      ['Race condition', 'The result depends on who is faster.'], ['Response', 'The answer of the server.'], ['Stale', 'Outdated: nobody is waiting for it any more.'], ['Cleanup', 'The function that an effect returns. It runs before the next effect.'], ['AbortController', 'An object with which you can cancel a request.'], ['Signal', 'It connects the controller with the request.'], ['AbortError', 'The error of a cancelled request.'], ['Query key', 'The name under which a library stores an answer.']
+      ['Race condition', 'The result depends on who is faster.'], ['Response', 'The answer of the server.'], ['Stale', 'Outdated: nobody is waiting for it any more.'], ['Cleanup', 'The function that an effect returns. It runs before the next effect.'], ['AbortController', 'An object with which you can cancel a request.'], ['Signal', 'It connects the controller with the request.'], ['AbortError', 'The error of a cancelled request.'], ['Query key', 'The name under which a library stores an answer.'],
+      ['In flight', 'A request that was sent and has no answer yet.']
     ],
     big: [
       { figure: 'race' },
@@ -98,6 +99,10 @@
         ]
       }
     ],
+    after: [
+      'In the interview, these things have names of their own:',
+      { word: ['In flight', 'A request that was sent and has no answer yet.'] }
+    ],
     deeper: [
       { title: 'In a click handler', body: [
         'There is no cleanup there. Keep the last controller in a ref: `ref.current?.abort(); ref.current = new AbortController();`. Or number the requests, and accept only the newest number.'
@@ -130,7 +135,7 @@
       { wrong: 'I clicked quickly and it was right.', right: 'Luck. Write a test in which the old answer arrives last.' }
     ],
     say: [
-      'Two requests are on their way, and the older one arrives last. It calls the setter, and the page shows the wrong order. Nobody asks whether the answer is still wanted.',
+      'This is a race condition: two requests are in flight, and the older one resolves last. It calls the setter, and the page shows the wrong order. Nobody asks whether the answer is still wanted.',
       'Each run of the effect gets its own flag or its own AbortController. The cleanup sets it, and before every setter I check it, also in catch and finally.',
       'In addition I store the id with the data, so that old data never appears under a new number. In a project I would take TanStack Query, which stores each answer under its key.'
     ],

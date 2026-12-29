@@ -125,7 +125,7 @@
     say: [
       'I step in at the outermost edge, the network, not at fetch or my own client. So address, method, headers and handling errors are tested as well.',
       'With MSW there is one file of handlers for the good day. A test puts its own answer on top with server.use, and after each test everything is reset.',
-      'Requests without a handler are errors. I test the bad days in particular: 500, no network, empty, slow. And I know that my examples can become different from the real API, so there is also a contract test.'
+      'Requests without a handler are errors. I test the bad days in particular: 500, no network, empty, slow. And I know that mocks can drift from the real API, so there is also a contract test.'
     ],
     follow: [
       ['Playwright can also answer requests. Why MSW?', 'In browser tests Playwright alone is enough. MSW is worth it if component tests, Storybook and local development should use the same answers.'],

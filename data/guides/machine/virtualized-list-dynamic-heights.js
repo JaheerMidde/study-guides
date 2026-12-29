@@ -22,7 +22,7 @@
     ask: ['How many rows are there, and is a virtual list really necessary?', 'Are the heights known, or do they come from the content?', 'Does something get added at the top?', 'Must one be able to jump to a certain row?'],
     plain: 'Ten thousand messages in one list. If you draw them all, the page freezes. So you only draw those in the window. With rows of equal height that is easy: row 7,000 begins at 7,000 times 40. But messages have one line or twenty. Where does row 7,000 begin, if nobody has ever drawn the ones before it?',
     start: {
-      know: 'You know the simple virtual list: a high empty box, and only the visible rows in it.',
+      know: 'You know the simple virtual list: a high empty box, and only the visible rows in it. New here compared with the 10,000 rows guide: rows with different heights that are measured while scrolling.',
       need: 'You do not know the heights, so you **guess** them first and **measure** each row as soon as it is drawn. With this, guessed values become real ones by and by. The difficulty is that nothing may jump meanwhile. For this you do not remember pixels, but an **entry**: "message 812, and 20 pixels into it".'
     },
     words: [
@@ -142,7 +142,7 @@
     say: [
       'I draw only the rows near the window. A box has the height of all together, and each row is moved to its place. I begin with guessed heights and measure each drawn row with a ResizeObserver, stored by id.',
       'From the heights I calculate where each row begins, a simple loop. The first visible one I find with binary search.',
-      'The most important decision: I do not remember `scrollTop` but a place, that is an entry and a distance. After each change I calculate the pixels from it, before painting. So nothing jumps.',
+      'The most important decision is scroll anchoring: I do not store `scrollTop` but an item and an offset. After each change I calculate the pixels from it, before painting. So nothing jumps.',
       'The row with the focus stays in the page, and `aria-setsize` tells the real number. But first I ask whether `content-visibility` is enough.'
     ],
     follow: [

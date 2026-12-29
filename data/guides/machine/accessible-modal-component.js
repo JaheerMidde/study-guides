@@ -22,7 +22,7 @@
     ask: ['May I use `<dialog>`, or should I build the trap by hand?', 'Can modals open on top of each other?', 'Should a click beside it close it?', 'Can something be running (saving) while it is open?'],
     plain: 'You want to write `<Modal open={open} onClose={…}>`. React says whether it is open. But the browser also wants a say: with Escape it closes the window **by itself**. Then React thinks "open", and the browser says "closed". The button that opens it does nothing any more. How do you keep both in step?',
     start: {
-      know: 'You know `<dialog>` with `showModal()`, and effects in React.',
+      know: 'You know `<dialog>` with `showModal()`, and effects in React. Two earlier guides covered the dialog itself. New here is the React component around it, with several windows.',
       need: 'There must be **one** boss. In React this is the state in the parent. So the component translates in both directions: if the state changes, it tells the browser. If the browser wants to close, it **asks** the parent.'
     },
     words: [

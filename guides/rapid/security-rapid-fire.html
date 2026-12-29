@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Security rapid-fire: 15 quick questions · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/security-rapid-fire">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><details class="toc-fold" open><summary>On this page</summary>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></details></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/rapid">Rapid Fire &amp; Mock Rounds</a></li><li aria-current="page">security-rapid-fire</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip">Guide 313 of 360</span><span class="tag chip id-chip">security-rapid-fire</span><span class="tag chip">About 13 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/security">security</a><a class="tag chip concept-chip" href="../../index.html#/tag/browser">browser</a><a class="tag chip concept-chip" href="../../index.html#/tag/revision">revision</a></p>
+  <h1>Security rapid-fire: 15 quick questions</h1>
+  <p class="lede">After this guide you can answer 15 short questions about frontend security: the attack, how it works, and the protection that really helps.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li><b>Attacks:</b> What are XSS, CSRF and clickjacking?</li><li><b>Browser rules:</b> What do the same-origin policy and CORS protect?</li><li><b>Login:</b> Cookie or <code>localStorage</code>? What are a JWT and PKCE?</li><li><b>Headers:</b> What does a CSP do?</li><li><b>Everyday work:</b> What must never be in the frontend?</li></ol></div>
+    <p>In everyday words: <em>“Security questions in frontend interviews are mostly the same ones. Many candidates know the abbreviations, but mix up which protection belongs to which attack. That is what this set is for.”</em></p>
+    <div class="callout callout-tip"><h4>Before you start</h4><p>You know the guides on XSS, cookies and CSRF, CORS, and storing tokens.</p><p>For each attack, answer three things: <b>who sends what, why does it work, what stops it?</b> And one sentence is always true: the browser belongs to the user, so the server decides.</p><p>It helps to read <a href="../security/xss.html">What is cross-site scripting (XSS)?</a> and <a href="../security/cookies-samesite-csrf.html">Cookies, SameSite and CSRF: how the browser decides what to send</a> and <a href="../design/same-origin-cors.html">Same-origin policy and CORS: why the request failed and how to fix it properly</a> and <a href="../security/auth-token-storage.html">Where to store auth tokens: memory, cookies or localStorage</a> and <a href="../security/security-headers-csp.html">Security headers and Content Security Policy: a safe rollout</a> first.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Just read them once. You do not have to remember them, because each one comes back in the steps below.</p>
+    <dl class="words glossary"><div><dt>XSS</dt><dd>Cross-site scripting: foreign JavaScript runs in your page.</dd></div><div><dt>CSRF</dt><dd>Cross-site request forgery: a foreign page makes the browser send a request with your cookies.</dd></div><div><dt>Origin</dt><dd>Protocol, host and port together.</dd></div><div><dt>CORS</dt><dd>Rules by which a server allows other origins to read its answers.</dd></div><div><dt>CSP</dt><dd>Content Security Policy: a header that says from where scripts and other things may come.</dd></div><div><dt>HttpOnly</dt><dd>A cookie that JavaScript cannot read.</dd></div><div><dt>SameSite</dt><dd>A cookie attribute that limits sending with requests from other sites.</dd></div><div><dt>Escaping</dt><dd>Writing characters such as <code>&lt;</code> so that they appear as text and not as HTML.</dd></div><div><dt>PKCE</dt><dd>A proof in the OAuth login that the one who fetches the token also started the login.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><figure class="diagram" id="fig-security-rapid-fire-pairs"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Attack and protection"><svg class="dg dg-fit" viewBox="0 0 360 200" role="img" aria-labelledby="security-rapid-fire-pairs-t security-rapid-fire-pairs-d" preserveAspectRatio="xMidYMid meet">
+  <title id="security-rapid-fire-pairs-t">Attack and protection</title><desc id="security-rapid-fire-pairs-d">XSS to escaping and CSP; CSRF to SameSite and token; clickjacking to frame-ancestors; supply chain to lockfile and SRI.</desc><rect class="f-red" x="4" y="6" width="140" height="40" rx="8"/><text class="d-bold d-mid" x="74" y="31">XSS</text><path class="d-arrow" d="M146 26 H196"/><rect class="f-green" x="200" y="6" width="156" height="40" rx="8"/><text class="d-bold d-mid" x="278" y="31">escape, CSP</text><rect class="f-red" x="4" y="54" width="140" height="40" rx="8"/><text class="d-bold d-mid" x="74" y="79">CSRF</text><path class="d-arrow" d="M146 74 H196"/><rect class="f-green" x="200" y="54" width="156" height="40" rx="8"/><text class="d-bold d-mid" x="278" y="79">SameSite, token</text><rect class="f-red" x="4" y="102" width="140" height="40" rx="8"/><text class="d-bold d-mid" x="74" y="127">clickjacking</text><path class="d-arrow" d="M146 122 H196"/><rect class="f-green" x="200" y="102" width="156" height="40" rx="8"/><text class="d-bold d-mid" x="278" y="127">frame-ancestors</text><rect class="f-red" x="4" y="150" width="140" height="40" rx="8"/><text class="d-bold d-mid" x="74" y="175">bad package</text><path class="d-arrow" d="M146 170 H196"/><rect class="f-green" x="200" y="150" width="156" height="40" rx="8"/><text class="d-bold d-mid" x="278" y="175">lockfile, SRI</text></svg></div>
+  <figcaption>Learn them as pairs. Mixing them up is the most frequent mistake.</figcaption></figure><h4>The 15 questions</h4><div class="scroll" tabindex="0" role="region" aria-label="The 15 questions"><table>
+  <thead><tr><th scope="col">Attacks</th><th scope="col">Browser rules</th><th scope="col">Login and everyday work</th></tr></thead>
+  <tbody><tr><th scope="row">1. XSS</th><td>6. Same-origin policy</td><td>11. Where to keep the token</td></tr><tr><th scope="row">2. Protection against XSS</th><td>7. CORS</td><td>12. What is a JWT</td></tr><tr><th scope="row">3. CSRF</th><td>8. Preflight</td><td>13. OAuth with PKCE</td></tr><tr><th scope="row">4. Protection against CSRF</th><td>9. CSP</td><td>14. Secrets in the frontend</td></tr><tr><th scope="row">5. Clickjacking</th><td>10. Cookie attributes</td><td>15. Dependencies</td></tr></tbody></table></div>
+  </section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><h3>Step 1: XSS: questions 1 and 2</h3><div class="new-word"><p><b>XSS:</b> Stored: it comes from the database. Reflected: it comes back from the request. DOM-based: only the JavaScript of the page is involved.</p></div><div class="think"><p><b>Stop and think.</b> 1. What is XSS, and what can an attacker do with it?</p><details class="qa"><summary>Show the answer</summary><p>Input of a person is inserted as code instead of text, and runs with all rights of my page. The script can read everything on the page, act as the logged-in user, and record what is typed. The place where it goes wrong is called a sink, for example <code>innerHTML</code>.</p></details></div><div class="new-word"><p><b>Escaping:</b> <code>&lt;</code> becomes <code>&amp;lt;</code>. React does this for everything in curly brackets.</p></div><div class="play" data-play="js" id="play-security-rapid-fire-escape">
+  <h3>Try it: text or HTML</h3><p>Show the comment without <code>escape</code>. In a real page, what would the browser do with it?</p>
+  <label for="play-security-rapid-fire-escape-code">Your code</label>
+  <textarea id="play-security-rapid-fire-escape-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="7">const escape = text =&gt; text.replace(/[&amp;&lt;&gt;&quot;']/g, c =&gt; '&amp;#' + c.charCodeAt(0) + ';');
+const comment = 'Nice! &lt;img src=x onerror=&quot;alert(1)&quot;&gt;';
+console.log('&lt;p&gt;' + escape(comment) + '&lt;/p&gt;');
+
+const safeLink = url =&gt; { try { return ['http:', 'https:'].includes(new URL(url, 'https://shop.example').protocol); } catch { return false; } };
+console.log(safeLink('/cart'), safeLink('https://example.com'), safeLink('javascript:alert(1)'));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-security-rapid-fire-escape-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-security-rapid-fire-escape-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> 2. Is React safe against XSS?</p><details class="qa"><summary>Show the answer</summary><p>Mostly: it escapes text. Holes remain: <code>dangerouslySetInnerHTML</code>, addresses from users in <code>href</code>, and direct work with the DOM. For HTML from users I use a sanitiser such as DOMPurify, I allow only <code>https:</code> for links, and a CSP is the second line of defence.</p></details></div><h3>Step 2: CSRF and clickjacking: questions 3 to 5</h3><div class="new-word"><p><b>CSRF:</b> The attacker never sees the answer. The effect of the request is enough.</p></div><div class="think"><p><b>Stop and think.</b> 3. How does CSRF work?</p><details class="qa"><summary>Show the answer</summary><p>I am logged in at the bank. A foreign page sends a form to the bank in the background. The browser adds my cookies, and the bank believes it was me. It works because cookies are sent automatically. A token in an <code>Authorization</code> header is not affected.</p></details></div><div class="new-word"><p><b>SameSite:</b> <code>Lax</code> sends the cookie from other sites only when somebody follows a link. <code>Strict</code> never does. <code>None</code> always does and needs <code>Secure</code>.</p></div><div class="think"><p><b>Stop and think.</b> 4. What protects against CSRF?</p><details class="qa"><summary>Show the answer</summary><p>Cookies with <code>SameSite=Lax</code> or <code>Strict</code>, no changes through GET, and on the server a check of the <code>Origin</code> header or a CSRF token that a foreign page cannot know. I use at least two of them, because <code>SameSite</code> treats subdomains as the same site.</p></details></div><div class="think"><p><b>Stop and think.</b> 5. What is clickjacking?</p><details class="qa"><summary>Show the answer</summary><p>A foreign page shows mine in an invisible iframe above its own buttons, so people click on something of mine without knowing it. The protection is the header <code>Content-Security-Policy: frame-ancestors 'self'</code>. The older <code>X-Frame-Options</code> does the same with fewer choices.</p></details></div><h3>Step 3: Browser rules: questions 6 to 8</h3><div class="new-word"><p><b>Origin:</b> <code>https://a.example</code> and <code>https://a.example:8443</code> are two origins, but one site.</p></div><div class="play" data-play="js" id="play-security-rapid-fire-origin">
+  <h3>Try it: same origin?</h3><p>Add <code>https://shop.example:443/x</code>. Why is the answer <code>true</code>?</p>
+  <label for="play-security-rapid-fire-origin-code">Your code</label>
+  <textarea id="play-security-rapid-fire-origin-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="5">const base = 'https://shop.example/cart';
+for (const url of ['https://shop.example/help', 'http://shop.example/', 'https://api.shop.example/', 'https://shop.example:8443/']) {
+  console.log(url.padEnd(30), new URL(url).origin === new URL(base).origin);
+}</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-security-rapid-fire-origin-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-security-rapid-fire-origin-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> 6. What does the same-origin policy forbid?</p><details class="qa"><summary>Show the answer</summary><p>JavaScript of one origin may not <b>read</b> the data of another: no answers, no DOM, no storage. Sending is often allowed, and pictures and scripts may be loaded. This is exactly why CSRF is possible although the policy exists.</p></details></div><div class="new-word"><p><b>CORS:</b> The server answers with <code>Access-Control-Allow-Origin</code>. The browser then decides whether the page may read.</p></div><div class="think"><p><b>Stop and think.</b> 7. Does CORS protect my API?</p><details class="qa"><summary>Show the answer</summary><p>No. It protects people in their browser and <b>loosens</b> the same-origin policy. With curl or from a server, anybody can call my API. So authentication and permissions belong on the server. An error in the console because of CORS is repaired on the server, not in the frontend.</p></details></div><div class="think"><p><b>Stop and think.</b> 8. When does the browser send a preflight?</p><details class="qa"><summary>Show the answer</summary><p>Before requests that a simple form could not send: other methods such as PUT or DELETE, own headers, or JSON as the content type. It asks with OPTIONS whether this is allowed. <code>Access-Control-Max-Age</code> stores the answer, which saves requests.</p></details></div><h3>Step 4: Headers and cookies: questions 9 and 10</h3><div class="new-word"><p><b>CSP:</b> For example <code>script-src 'self' 'nonce-r4nd0m'</code>: only my own scripts, and inline ones with this one-time value.</p></div><div class="think"><p><b>Stop and think.</b> 9. What does a CSP help against, and what not?</p><details class="qa"><summary>Show the answer</summary><p>It makes XSS much harder to use, because inserted scripts do not run. It does not repair the hole itself. <code>unsafe-inline</code> for scripts takes nearly all of the protection away. I start with <code>Content-Security-Policy-Report-Only</code>, look at the reports, and then switch it on.</p></details></div><div class="new-word"><p><b>HttpOnly:</b> Together with <code>Secure</code> and <code>SameSite</code>, it is the normal case for a session cookie.</p></div><div class="think"><p><b>Stop and think.</b> 10. Which attributes does a session cookie need?</p><details class="qa"><summary>Show the answer</summary><p><code>HttpOnly</code>, so that scripts cannot read it. <code>Secure</code>, so that it goes only over HTTPS. <code>SameSite=Lax</code>, against CSRF. The prefix <code>__Host-</code> in the name also fixes it to exactly this host. And a sensible lifetime.</p></details></div><h3>Step 5: Login and everyday work: questions 11 to 15</h3><div class="think"><p><b>Stop and think.</b> 11. Token in <code>localStorage</code> or in a cookie?</p><details class="qa"><summary>Show the answer</summary><p>In an <code>HttpOnly</code> cookie, because every script on the page can read <code>localStorage</code>. The cookie in turn needs protection against CSRF. If a token must be in the browser, then short-lived and in memory. The cleanest form is a backend for the frontend that keeps the tokens.</p></details></div><div class="think"><p><b>Stop and think.</b> 12. What is a JWT?</p><details class="qa"><summary>Show the answer</summary><p>A signed text with three parts: header, content, signature. Anybody can <b>read</b> it, nobody can change it without being noticed. So nothing secret belongs in it. The weak point: it is valid until it expires, and it is hard to revoke. So short lifetimes.</p></details></div><div class="new-word"><p><b>PKCE:</b> The app creates a secret, sends its hash at the beginning, and the secret itself when it fetches the token.</p></div><div class="think"><p><b>Stop and think.</b> 13. Why does an SPA need PKCE?</p><details class="qa"><summary>Show the answer</summary><p>It cannot keep a fixed client secret, since everybody can read its code. With PKCE, a stolen authorisation code is worthless, because the thief lacks the secret of this one login. The old implicit flow should not be used any more.</p></details></div><div class="think"><p><b>Stop and think.</b> 14. May an API key be in the frontend?</p><details class="qa"><summary>Show the answer</summary><p>A secret one never. Everything in the bundle is public, also with the prefix <code>NEXT_PUBLIC_</code> or <code>VITE_</code>. A public key, for example for maps, is fine if it is limited to my domain and to a quota. All others stay on the server, which passes the request on.</p></details></div><div class="think"><p><b>Stop and think.</b> 15. How do you deal with npm packages?</p><details class="qa"><summary>Show the answer</summary><p>Few of them, a lockfile, <code>npm ci</code> in the pipeline, automatic updates with tests, and an audit for known gaps. For scripts from a foreign CDN: Subresource Integrity, so that a changed file does not run. Before adding a package, I look at who maintains it.</p></details></div><div class="svg-stepper" data-stepper id="stepper-security-rapid-fire-csrf">
+  <div class="stepper-head"><b>CSRF, step by step</b> <span class="stepper-count">4 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: CSRF, step by step"><svg class="dg dg-fit" viewBox="0 0 360 140" role="img" aria-labelledby="security-rapid-fire-csrf-t security-rapid-fire-csrf-d" preserveAspectRatio="xMidYMid meet">
+  <title id="security-rapid-fire-csrf-t">CSRF, step by step</title><desc id="security-rapid-fire-csrf-d">Login at bank, visit evil page, hidden form, SameSite stops the cookie.</desc><g class="step-frame" data-caption="You log in at the bank. The browser stores a session cookie."><rect class="f-blue" x="4" y="46" width="90" height="50" rx="8"/><text class="d-bold d-mid" x="49" y="67">browser</text><text class="d-dim d-small d-mid" x="49" y="85">cookie</text><rect class="f-grey" x="134" y="46" width="92" height="50" rx="8"/><text class="d-bold d-mid" x="180" y="67">evil page</text><text class="d-dim d-small d-mid" x="180" y="85"></text><rect class="f-grey" x="266" y="46" width="90" height="50" rx="8"/><text class="d-bold d-mid" x="311" y="67">bank</text><text class="d-dim d-small d-mid" x="311" y="85"></text></g><g class="step-frame" data-caption="In another tab you open a page of an attacker."><rect class="f-blue" x="4" y="46" width="90" height="50" rx="8"/><text class="d-bold d-mid" x="49" y="67">browser</text><text class="d-dim d-small d-mid" x="49" y="85">cookie</text><rect class="f-red" x="134" y="46" width="92" height="50" rx="8"/><text class="d-bold d-mid" x="180" y="67">evil page</text><text class="d-dim d-small d-mid" x="180" y="85">visit</text><rect class="f-grey" x="266" y="46" width="90" height="50" rx="8"/><text class="d-bold d-mid" x="311" y="67">bank</text><text class="d-dim d-small d-mid" x="311" y="85"></text><path class="d-arrow" d="M96 71 H130"/></g><g class="step-frame" data-caption="It sends a hidden form to the bank. Without `SameSite`, the browser adds the cookie, and the bank accepts."><rect class="f-blue" x="4" y="46" width="90" height="50" rx="8"/><text class="d-bold d-mid" x="49" y="67">browser</text><text class="d-dim d-small d-mid" x="49" y="85">cookie</text><rect class="f-red" x="134" y="46" width="92" height="50" rx="8"/><text class="d-bold d-mid" x="180" y="67">evil page</text><text class="d-dim d-small d-mid" x="180" y="85">form</text><rect class="f-red" x="266" y="46" width="90" height="50" rx="8"/><text class="d-bold d-mid" x="311" y="67">bank</text><text class="d-dim d-small d-mid" x="311" y="85">transfer!</text><path class="d-arrow" d="M96 71 H130"/><path class="d-arrow" d="M228 71 H262"/></g><g class="step-frame is-last" data-caption="With `SameSite=Lax`, the same request goes out without the cookie. The bank answers 401."><rect class="f-blue" x="4" y="46" width="90" height="50" rx="8"/><text class="d-bold d-mid" x="49" y="67">browser</text><text class="d-dim d-small d-mid" x="49" y="85">cookie</text><rect class="f-red" x="134" y="46" width="92" height="50" rx="8"/><text class="d-bold d-mid" x="180" y="67">evil page</text><text class="d-dim d-small d-mid" x="180" y="85">form</text><rect class="f-green" x="266" y="46" width="90" height="50" rx="8"/><text class="d-bold d-mid" x="311" y="67">bank</text><text class="d-dim d-small d-mid" x="311" y="85">no cookie</text><path class="d-arrow" d="M96 71 H130"/><path class="d-arrow" d="M228 71 H262"/></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>You log in at the bank. The browser stores a session cookie.</li><li>In another tab you open a page of an attacker.</li><li>It sends a hidden form to the bank. Without <code>SameSite</code>, the browser adds the cookie, and the bank accepts.</li><li>With <code>SameSite=Lax</code>, the same request goes out without the cookie. The bank answers 401.</li></ol>
+  <div class="stepper-controls"></div></div></section><section id="s5"><h2><span class="num">5</span>Going deeper</h2><p>You can skip this part the first time. Come back when the steps above feel easy.</p>
+    <h3>Checks in the frontend</h3><p>Validating a form in the browser is comfort and not protection. Hidden buttons, <code>disabled</code> and roles in the state can all be changed in the DevTools. For each of them, there must be a check on the server. If you say this unasked, the interviewer knows that you have understood the model.</p><h3>Open redirects</h3><p><code>/login?next=https://evil.example</code>: after the login, the page sends people to a stranger. Accept only paths of your own origin. Check with <code>new URL(next, location.origin).origin === location.origin</code>, because <code>//evil.example</code> also begins with a slash.</p><h3>postMessage</h3><p>With <code>postMessage</code>, windows of different origins talk to each other. The receiver must compare <code>event.origin</code> with a fixed list, and the sender must name the target instead of <code>&quot;*&quot;</code>. Both are often forgotten in widgets and payment frames.</p><h3>Trusted Types</h3><p>With the CSP directive <code>require-trusted-types-for 'script'</code>, dangerous places such as <code>innerHTML</code> accept only values that a checked function has created. So one finds all these places at once, instead of searching for them one by one.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>The question that combines everything, with a good answer:</p><div class="codewalk"><div class="codebar"><span>Text</span><span class="what">&quot;How would you secure our web app?&quot;</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="&quot;How would you secure our web app?&quot;"><code>&quot;I go from the outside to the inside.
+
+ Injection: React escapes text. I look for dangerouslySetInnerHTML
+ and links from users, sanitise HTML, and add a CSP with a nonce.
+
+ Session: an HttpOnly, Secure, SameSite=Lax cookie. For requests
+ that change something, the server also checks the Origin header.
+
+ Permissions: on the server, for each request and each object.
+ The frontend only hides what is not allowed.
+
+ Supply chain: a lockfile, automatic updates, few third-party
+ scripts, and integrity hashes where they come from a CDN.
+
+ Then I would ask what is most valuable here, and begin with that.&quot;</code></pre>
+  <div class="walk-note"><p><b>An order</b> instead of a heap of abbreviations.</p><p><b>Each protection stands with its attack.</b></p><p><b>The last sentence</b> is what experienced people say: protection costs effort, so it depends on the value.</p></div></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> &quot;CORS protects our API.&quot;</p><p><span class="right">Right</span> It controls reading in the browser. The server must check rights.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> &quot;HttpOnly prevents XSS.&quot;</p><p><span class="right">Right</span> It only keeps the cookie from being read. The script can still act.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> &quot;A JWT is encrypted.&quot;</p><p><span class="right">Right</span> It is signed, and everybody can read it.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Confusing XSS and CSRF.</p><p><span class="right">Right</span> XSS: foreign code in my page. CSRF: a foreign page uses my cookies.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 35 seconds at a calm pace. Use your own words, not these.</p><p>“XSS means foreign code runs in my page. Escaping and sanitising prevent it, and a CSP limits the damage. CSRF means a foreign page uses my cookies. SameSite and an origin check or token stop it.”</p><p>“The same-origin policy blocks reading across origins, and CORS relaxes that in a controlled way. Neither replaces authorisation on the server.”</p><p>“I keep the session in an HttpOnly, Secure, SameSite cookie rather than in localStorage, because any injected script could read localStorage.”</p><p>“Everything in the bundle is public. Secrets and permission checks belong on the server.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>If XSS happens, does an HttpOnly cookie still help?</summary><p>A little. The attacker cannot take the session with them, but can act within the page as long as it is open. So the main goal remains to prevent XSS.</p></details><details class="qa"><summary>How do you embed content of strangers safely?</summary><p>In an iframe from another origin with <code>sandbox</code> and only the rights it needs, and <code>postMessage</code> with a check of the origin for talking.</p></details><details class="qa"><summary>Why not simply write your own sanitiser?</summary><p>Because browsers repair broken HTML in surprising ways, and attackers know them. DOMPurify is tested against thousands of cases.</p></details><details class="qa"><summary>What do you do when a dependency has a security gap?</summary><p>I check whether our code reaches the affected part, update or override the version, release, and look in the logs for signs of use. Then I write down how we can notice it sooner.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If one is wrong, that is normal. Go back to that step and read it once more.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Foreign code runs in your page. Which attack?</summary><h4>Answer</h4><p>XSS</p></details><details class="quiz"><summary><b class="q-num">Q2</b> A foreign page sends a request with your cookies. Which attack?</summary><h4>Answer</h4><p>CSRF</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Who repairs a CORS error?</summary><h4>Answer</h4><p>The server that is called.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which header stops clickjacking?</summary><h4>Answer</h4><p><code>Content-Security-Policy</code> with <code>frame-ancestors</code>.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Can one read the content of a JWT?</summary><h4>Answer</h4><p>Yes, everybody can.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Which cookie attribute hides it from JavaScript?</summary><h4>Answer</h4><p><code>HttpOnly</code></p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>Attack, cause, protection: always all three.</li><li>Reading is forbidden, sending is not.</li><li>Session in an HttpOnly cookie.</li><li>Nothing secret in the bundle.</li><li>The server decides.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>29 December 2026</b>. If they have changed since, trust the pages:</p>
+    <ul><li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html" target="_blank" rel="noopener noreferrer">OWASP: Cross Site Scripting Prevention</a></li><li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html" target="_blank" rel="noopener noreferrer">OWASP: CSRF Prevention</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Same-origin_policy" target="_blank" rel="noopener noreferrer">MDN: Same-origin policy</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP" target="_blank" rel="noopener noreferrer">MDN: Content Security Policy</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Related guides</b></p><ul><li><a href="../security/xss.html">What is cross-site scripting (XSS)?</a> <span class="tag Easy">Easy</span></li><li><a href="../security/cookies-samesite-csrf.html">Cookies, SameSite and CSRF: how the browser decides what to send</a> <span class="tag Medium">Medium</span></li><li><a href="../design/same-origin-cors.html">Same-origin policy and CORS: why the request failed and how to fix it properly</a> <span class="tag Easy">Easy</span></li><li><a href="../security/oauth-pkce-sso-logout.html">OAuth 2.0 with PKCE, SSO and logout in a single-page app</a> <span class="tag Hard">Hard</span></li><li><a href="../security/supply-chain-third-party-sri.html">Supply-chain and third-party script risk: SRI, lockfiles, npm audit and sandboxing</a> <span class="tag Hard">Hard</span></li><li><a href="../security/security-headers-csp.html">Security headers and Content Security Policy: a safe rollout</a> <span class="tag Medium">Medium</span></li></ul>
+    <p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/rapid-fire-revision-and-mock-rounds">Rapid-fire revision and mock rounds</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/security-rapid-fire">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../rapid/performance-rapid-fire.html"><small>Previous</small>Performance rapid-fire: 15 quick questions</a><a class="next" href="../rapid/accessibility-rapid-fire.html"><small>Next</small>Accessibility rapid-fire: 15 quick questions</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>security-rapid-fire</code>. Works offline.</p></footer></article></div></main>
+<script>
+(function(){
+  var fold=document.querySelector('.toc-fold');
+  if(fold&&matchMedia('(max-width: 64em)').matches){
+    fold.open=false;
+    fold.addEventListener('click',function(e){if(e.target.closest('a'))setTimeout(function(){fold.open=false;});});
+  }
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  // Schema 1 step-through diagrams (learn.js): Previous, Next and Restart.
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.stepper button[data-step]');
+    if(!b)return;
+    var fig=b.closest('.stepper'),frames=[].slice.call(fig.querySelectorAll('.frame'));
+    var by=Number(b.dataset.step),now=frames.findIndex(function(f){return !f.hidden;});
+    var next=by?Math.min(Math.max(0,now+by),frames.length-1):0;
+    frames.forEach(function(f,i){f.hidden=i!==next;});
+    var c=fig.querySelectorAll('[data-step]');
+    c[0].disabled=c[2].disabled=next===0;c[1].disabled=next===frames.length-1;
+    fig.querySelector('[aria-live]').textContent=frames[next].querySelector('p').textContent;
+    if(b.disabled)(by>0?c[0]:c[1]).focus();
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+// Browser runtime for schema-3 lessons, on top of guide-runtime.js. It is inlined only into their pages.
+(function () {
+  // Runs inside the frame, before the reader's code: prints console.log and errors on the page.
+  function hook() {
+    var out;
+    function show(v, deep, seen) {
+      seen = seen || [];
+      if (typeof v === 'string') return deep ? "'" + v + "'" : v;
+      if (typeof v === 'bigint') return v + 'n';
+      if (typeof v === 'function') return (/^class\b/.test(String(v)) ? '[class ' : '[function ') + (v.name || 'without a name') + ']';
+      if (Object.is(v, -0)) return '-0';
+      if (v === null || typeof v !== 'object') return String(v);
+      if (v instanceof Error) return v.name + ': ' + v.message;
+      if (v instanceof Promise) return 'Promise {}';
+      if (v instanceof Date) return v.toISOString();
+      if (v instanceof RegExp) return String(v);
+      if (v.nodeType) return v.outerHTML || String(v.textContent);
+      if (seen.indexOf(v) >= 0) return '[circular]';
+      seen = seen.concat([v]);
+      var inner = function (x) { return show(x, true, seen); }, name = v.constructor && v.constructor.name;
+      if (Array.isArray(v)) return '[' + v.map(inner).join(', ') + ']';
+      if (v instanceof Map) return 'Map {' + Array.from(v, function (e) { return inner(e[0]) + ' => ' + inner(e[1]); }).join(', ') + '}';
+      if (v instanceof Set) return 'Set {' + Array.from(v, inner).join(', ') + '}';
+      var body = Object.keys(v).map(function (k) { return k + ': ' + inner(v[k]); }).join(', ');
+      return (name && name !== 'Object' ? name + ' ' : '') + (body ? '{ ' + body + ' }' : '{}');
+    }
+    function print(text, bad) {
+      if (!out) { out = document.createElement('pre'); out.style.cssText = 'font:14px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0'; }
+      if (!out.parentNode) (document.body || document.documentElement).appendChild(out);
+      var line = document.createElement('div');
+      line.textContent = text; if (bad) line.style.color = '#b91c1c';
+      out.appendChild(line);
+    }
+    ['log', 'info', 'warn', 'error'].forEach(function (k) {
+      console[k] = function () { print(Array.prototype.map.call(arguments, function (v) { return show(v); }).join(' '), k === 'error'); };
+    });
+    addEventListener('error', function (e) { print(e.message, true); });
+    addEventListener('unhandledrejection', function (e) { print('Uncaught (in promise) ' + show(e.reason), true); });
+  }
+
+  // A small editor for lessons: change the code, see the result.
+  function play(root) {
+    if (root.classList.contains('is-ready')) return;
+    var code = root.querySelector('textarea'), frame = root.querySelector('iframe'), bar = root.querySelector('.play-buttons');
+    var first = code.value, solution = root.getAttribute('data-solution'), kind = root.getAttribute('data-play'), timer;
+    var base = '<base target="_blank"><style>@layer base{body{font:16px/1.5 system-ui,sans-serif;margin:12px;color:#111;background:#fff}}</style>';
+    var start = '<script>(' + hook + ')()<\/script>';
+    function page() {
+      if (kind === 'js') return '<!doctype html>' + base + '<body>' + start + '<script>' + code.value.replace(/<\/script/gi, '<\\/script') + '<\/script>';
+      // Without a doctype the browser would switch to its old layout rules.
+      return (/^\s*<!doctype/i.test(code.value) ? '' : '<!doctype html>') + (kind === 'run' ? start : '') + code.value + base;
+    }
+    function run() { frame.setAttribute('srcdoc', page()); }
+    function wait() { frame.setAttribute('srcdoc', base + '<p style="color:#555">Press Run.</p>'); }
+    function use(text) { code.value = text; if (kind === 'live') run(); else wait(); code.focus(); }
+    if (kind === 'live') code.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
+    Guide.put(bar, kind !== 'live' && Guide.el('button', { type: 'button', class: 'play-run', onclick: run }, 'Run'),
+      Guide.el('button', { type: 'button', onclick: function () { use(first); } }, 'Start again'),
+      solution && Guide.el('button', { type: 'button', onclick: function () { use(solution); } }, 'Show one solution'));
+    root.classList.add('is-ready');
+    if (kind === 'live') run(); else wait();
+  }
+  Guide.initPlays = function (scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-play]')).forEach(play);
+  };
+})();
+Guide.initSteppers(document);
+Guide.initPlays(document);
+
+</script>
+</body>
+</html>

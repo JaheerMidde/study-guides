@@ -137,7 +137,7 @@
     ],
     say: [
       'I would not change the form because of the number nine, but because one event changes several values, and somebody forgets a line.',
-      'First I replace the yes/no values with one status, so that impossible combinations cannot be written down. Then I write a reducer whose actions describe events. The request stays in the handler.',
+      'First I replace the boolean flags with one status, so that impossible combinations cannot be written down. Then I write a reducer whose actions describe events. The request stays in the handler.',
       'The reducer is a pure function. I test it with a list of actions, without rendering. And dispatch always stays the same function, which helps memoised children.'
     ],
     follow: [

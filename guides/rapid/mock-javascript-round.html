@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Mock round: JavaScript, 45 minutes · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/mock-javascript-round">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><details class="toc-fold" open><summary>On this page</summary>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></details></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/rapid">Rapid Fire &amp; Mock Rounds</a></li><li aria-current="page">mock-javascript-round</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip">Guide 316 of 360</span><span class="tag chip id-chip">mock-javascript-round</span><span class="tag chip">About 12 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/mock-interview">mock interview</a><a class="tag chip concept-chip" href="../../index.html#/tag/javascript">javascript</a><a class="tag chip concept-chip" href="../../index.html#/tag/revision">revision</a></p>
+  <h1>Mock round: JavaScript, 45 minutes</h1>
+  <p class="lede">After this round you know how a JavaScript interview runs, where you lose time, and which of your answers are not yet ready.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>How does an interviewer divide <b>45 minutes</b>?</li><li>What does a <b>strong</b> answer sound like, and what does a weak one?</li><li>How do you behave if you <b>do not know</b> something?</li><li>How do you <b>score</b> yourself honestly?</li></ol></div>
+    <h3>What this round asks of you</h3><ul><li>Four concept questions, aloud, about two minutes each</li><li>Two output questions with a reason</li><li>One coding task: bundle many single requests into one</li><li>Your own questions at the end</li></ul><p>The whole round takes about 45 min.</p><div class="card practice"><h3>Practise against the clock</h3>
+  <p>Start the clock, and go to the steps below. Read each question, answer it aloud, and only then open the model answer. Fill in the score sheet at the end.</p>
+  <div data-practice="mock-javascript-round" data-minutes="45" data-kind="talk"></div>
+  <p><b>Before you start, or when you are stuck:</b> Open one hint, and go on alone.</p>
+  <details class="qa"><summary>Hint 1 of 3</summary><p>Concept questions: what it is, one example, one limit. Then stop.</p></details><details class="qa"><summary>Hint 2 of 3</summary><p>Output questions: first name the rule (<code>this</code>, hoisting, microtasks), then the result.</p></details><details class="qa"><summary>Hint 3 of 3</summary><p>Coding task: collect ids in an array, and plan one flush with <code>queueMicrotask</code>.</p></details></div>
+    <p>In everyday words: <em>“You have read the guides one by one. In a real round, all topics come in any order, with a stranger who looks at the clock. This mock round trains exactly that.”</em></p>
+    <div class="callout callout-tip"><h4>Before you start</h4><p>You have finished the JavaScript stages: closures, <code>this</code>, the event loop, promises and the coding rounds.</p><p>Sit down with a clock, and speak <b>aloud</b>. Read each question, answer it completely, and only then open the model answer. If you can, record yourself. Nobody likes to listen to it, and nothing helps more.</p><p>It helps to read <a href="../rapid/js-rapid-fire.html">JS rapid-fire: 15 quick questions (WeakMap, generators, Proxy, Symbol, bind and more)</a> and <a href="../rapid/output-promises-order.html">Output questions 5: promises, async and the event loop (12 snippets)</a> and <a href="../rapid/output-this-prototypes.html">Output questions 2: this, new and prototypes (12 snippets)</a> and <a href="../vanilla/promise-all-allsettled-polyfills.html">Promise.all and Promise.allSettled polyfills</a> and <a href="../js/debounce-throttle-full.html">Implement debounce and throttle, with cancel, flush and leading/trailing options</a> first.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Just read them once. You do not have to remember them, because each one comes back in the steps below.</p>
+    <dl class="words glossary"><div><dt>Follow-up</dt><dd>The next question about your answer. It shows how deep your knowledge goes.</dd></div><div><dt>Batching</dt><dd>Collecting several requests and sending them as one.</dd></div><div><dt>Microtask</dt><dd>Work that runs directly after the present code, before a timer or a new frame.</dd></div><div><dt>Lexical scope</dt><dd>Which variables a function sees is decided by where it was written.</dd></div><div><dt>Edge case</dt><dd>Unusual input: empty, twice, failed.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><figure class="diagram" id="fig-mock-javascript-round-plan"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: The 45 minutes"><svg class="dg dg-fit" viewBox="0 0 360 110" role="img" aria-labelledby="mock-javascript-round-plan-t mock-javascript-round-plan-d" preserveAspectRatio="xMidYMid meet">
+  <title id="mock-javascript-round-plan-t">The 45 minutes</title><desc id="mock-javascript-round-plan-d">Hello, concepts 10, output 5, coding 22, questions 5.</desc><rect class="f-grey" x="4" y="26" width="24" height="46" rx="8"/><text class="d-bold d-mid" x="16" y="54"></text><rect class="f-blue" x="30" y="26" width="78" height="46" rx="8"/><text class="d-bold d-mid" x="69" y="54">concepts</text><rect class="f-purple" x="110" y="26" width="40" height="46" rx="8"/><text class="d-bold d-mid" x="130" y="54">out</text><rect class="f-green" x="152" y="26" width="162" height="46" rx="8"/><text class="d-bold d-mid" x="233" y="54">coding task</text><rect class="f-yellow" x="316" y="26" width="40" height="46" rx="8"/><text class="d-bold d-mid" x="336" y="54">you</text><text class="d-dim d-small d-mid" x="4" y="94">0</text><text class="d-dim d-small d-mid" x="30" y="94">3</text><text class="d-dim d-small d-mid" x="110" y="94">13</text><text class="d-dim d-small d-mid" x="152" y="94">18</text><text class="d-dim d-small d-mid" x="316" y="94">40</text><text class="d-dim d-small d-mid" x="352" y="94">45</text></svg></div>
+  <figcaption>Half of the time belongs to the coding task. Long concept answers take it away from there.</figcaption></figure><ol class="steps"><li><b>0 to 3:</b> say hello, one sentence about yourself.</li><li><b>3 to 13:</b> four concept questions.</li><li><b>13 to 18:</b> two output questions.</li><li><b>18 to 40:</b> the coding task.</li><li><b>40 to 45:</b> your questions.</li></ol><p>If you need longer for a part in this first try, note it down and go on. A real interviewer would do the same.</p></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><h3>Step 1: Four concept questions (10 minutes)</h3><div class="new-word"><p><b>Follow-up:</b> Behind each model answer stands one. Answer it too, before you go on.</p></div><div class="think"><p><b>Stop and think.</b> 1. What is a closure, and where have you used one?</p><details class="qa"><summary>Show the answer</summary><p>A function together with the variables from the place where it was written. I use it in <code>debounce</code>: the returned function keeps its own <code>timer</code>. <b>Follow-up: can it cause a memory leak?</b> Yes, if a long-lived function, for example a listener, keeps a large object alive.</p></details></div><div class="new-word"><p><b>Lexical scope:</b> If you use this word in the first answer, the second question becomes easier.</p></div><div class="think"><p><b>Stop and think.</b> 2. How is <code>this</code> decided?</p><details class="qa"><summary>Show the answer</summary><p>By the call: with <code>new</code> it is the new object, with <code>call</code>, <code>apply</code> or <code>bind</code> the given one, with <code>obj.f()</code> the object before the dot, otherwise <code>undefined</code> in strict mode. Arrow functions have none and take it from outside. <b>Follow-up: why does <code>setTimeout(user.greet)</code> lose it?</b> Only the function is handed over, without the object.</p></details></div><div class="think"><p><b>Stop and think.</b> 3. Explain the event loop.</p><details class="qa"><summary>Show the answer</summary><p>The call stack runs one thing at a time. When it is empty, all microtasks run, such as promise callbacks. Then the browser may render, and takes the next task, such as a timer or a click. <b>Follow-up: what does an endless chain of microtasks do?</b> The page freezes, because rendering never gets its turn.</p></details></div><div class="think"><p><b>Stop and think.</b> 4. What is the difference between <code>Promise.all</code>, <code>allSettled</code>, <code>race</code> and <code>any</code>?</p><details class="qa"><summary>Show the answer</summary><p><code>all</code> needs every one and rejects at the first failure. <code>allSettled</code> waits for all and reports each. <code>race</code> takes the first that settles, good or bad. <code>any</code> takes the first success. <b>Follow-up: does <code>all</code> cancel the others?</b> No. For that I need an <code>AbortController</code>.</p></details></div><h3>Step 2: Two output questions (5 minutes)</h3><div class="new-word"><p><b>Microtask:</b> Say the rule first, then the order.</p></div><div class="play" data-play="js" id="play-mock-javascript-round-out1">
+  <h3>Question 5: what is printed?</h3><p>Write the order down before you press Run. Say why &quot;D&quot; comes before &quot;B&quot;.</p>
+  <label for="play-mock-javascript-round-out1-code">Your code</label>
+  <textarea id="play-mock-javascript-round-out1-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="9">console.log('A');
+setTimeout(() =&gt; console.log('B'), 0);
+(async () =&gt; {
+  console.log('C');
+  await null;
+  console.log('D');
+})();
+console.log('E');</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-mock-javascript-round-out1-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-mock-javascript-round-out1-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="play" data-play="js" id="play-mock-javascript-round-out2">
+  <h3>Question 6: what is printed?</h3><p>Two different rules are at work here. Name both.</p>
+  <label for="play-mock-javascript-round-out2-code">Your code</label>
+  <textarea id="play-mock-javascript-round-out2-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="10">'use strict';
+const counter = {
+  n: 0,
+  up() { this.n++; return this; }
+};
+console.log(counter.up().up().n);
+const { up } = counter;
+try { up(); } catch (error) { console.log(error.name); }
+console.log([1, 2, 3].map(parseInt));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-mock-javascript-round-out2-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-mock-javascript-round-out2-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> How do you explain question 6 in three sentences?</p><details class="qa"><summary>Show the answer</summary><p><code>up</code> returns <code>this</code>, so the calls can be chained, and <code>n</code> is 2. Taken out of the object, <code>this</code> is <code>undefined</code> in strict mode, so <code>this.n</code> throws a TypeError. <code>map</code> hands over value and index, so <code>parseInt</code> gets the index as its number base: <code>parseInt(&quot;2&quot;, 1)</code> and <code>parseInt(&quot;3&quot;, 2)</code> are not valid.</p></details></div><h3>Step 3: The coding task (22 minutes)</h3><p>&quot;Many components on our page call <code>getUser(id)</code>. Each call is a request. Write <code>createBatcher(fetchMany)</code>, so that all calls of the same moment become <b>one</b> request. <code>fetchMany(ids)</code> returns a promise with a list of users in the same order.&quot;</p><div class="new-word"><p><b>Batching:</b> Libraries such as DataLoader do exactly this.</p></div><ol class="steps"><li><b>Ask:</b> May the same id come twice? <em>Yes, ask for it only once.</em> What if <code>fetchMany</code> fails? <em>All waiting calls reject.</em></li><li><b>Say the plan:</b> collect, flush once in a microtask, hand out the results.</li><li><b>Write the simple version,</b> and test it.</li><li><b>Then the edge cases,</b> and the complexity.</li></ol><div class="new-word"><p><b>Edge case:</b> Here: the same id twice, a failure, and calls while a request is already running.</p></div><div class="play" data-play="js" id="play-mock-javascript-round-batch" data-solution="function createBatcher(fetchMany) {
+  let waiting = new Map();                         // id -&gt; { promise, resolve, reject }
+  function flush() {
+    const batch = waiting;
+    waiting = new Map();                           // later calls begin a new batch
+    fetchMany([...batch.keys()]).then(
+      list =&gt; [...batch.values()].forEach((w, i) =&gt; w.resolve(list[i])),
+      error =&gt; batch.forEach(w =&gt; w.reject(error))
+    );
+  }
+  return function load(id) {
+    if (!waiting.has(id)) {
+      if (waiting.size === 0) queueMicrotask(flush);
+      waiting.set(id, Promise.withResolvers());
+    }
+    return waiting.get(id).promise;
+  };
+}
+
+const fetchMany = async ids =&gt; { console.log('request', ids); return ids.map(id =&gt; 'user ' + id); };
+const getUser = createBatcher(fetchMany);
+Promise.all([getUser(1), getUser(2), getUser(1)]).then(names =&gt; console.log(names));">
+  <h3>Question 7: write it here</h3><p>Finish <code>createBatcher</code>. Expected: one request with [1, 2], and then three names.</p>
+  <label for="play-mock-javascript-round-batch-code">Your code</label>
+  <textarea id="play-mock-javascript-round-batch-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="11">function createBatcher(fetchMany) {
+  return function load(id) {
+    // your code
+    return fetchMany([id]).then(list =&gt; list[0]);
+  };
+}
+
+const fetchMany = async ids =&gt; { console.log('request', ids); return ids.map(id =&gt; 'user ' + id); };
+const getUser = createBatcher(fetchMany);
+Promise.all([getUser(1), getUser(2), getUser(1)]).then(names =&gt; console.log(names));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-mock-javascript-round-batch-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-mock-javascript-round-batch-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="svg-stepper" data-stepper id="stepper-mock-javascript-round-batch">
+  <div class="stepper-head"><b>Three calls, one request</b> <span class="stepper-count">5 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: Three calls, one request"><svg class="dg dg-fit" viewBox="0 0 360 150" role="img" aria-labelledby="mock-javascript-round-batch-t mock-javascript-round-batch-d" preserveAspectRatio="xMidYMid meet">
+  <title id="mock-javascript-round-batch-t">Three calls, one request</title><desc id="mock-javascript-round-batch-d">load 1, load 2, load 1 again shares, flush, resolve.</desc><g class="step-frame" data-caption="`getUser(1)`: the map is empty, so a flush is planned. The id goes into the map with a new promise."><rect class="f-yellow" x="4" y="46" width="130" height="56" rx="8"/><text class="d-bold d-mid" x="69" y="70">map</text><text class="d-dim d-small d-mid" x="69" y="88">[1]</text></g><g class="step-frame" data-caption="`getUser(2)`: the flush is already planned. Only the id is added."><rect class="f-yellow" x="4" y="46" width="130" height="56" rx="8"/><text class="d-bold d-mid" x="69" y="70">map</text><text class="d-dim d-small d-mid" x="69" y="88">[1, 2]</text></g><g class="step-frame" data-caption="`getUser(1)` again: the id is known, so it gets the same promise."><rect class="f-yellow" x="4" y="46" width="130" height="56" rx="8"/><text class="d-bold d-mid" x="69" y="70">map</text><text class="d-dim d-small d-mid" x="69" y="88">[1, 2]</text></g><g class="step-frame" data-caption="The present code is finished. The microtask runs: one request with [1, 2], and a new empty map."><rect class="f-grey" x="4" y="46" width="130" height="56" rx="8"/><text class="d-bold d-mid" x="69" y="70">map</text><text class="d-dim d-small d-mid" x="69" y="88">empty</text><path class="d-arrow" d="M136 74 H176"/><rect class="f-blue" x="180" y="46" width="80" height="56" rx="8"/><text class="d-bold d-mid" x="220" y="70">request</text><text class="d-dim d-small d-mid" x="220" y="88">[1, 2]</text></g><g class="step-frame is-last" data-caption="The answer arrives. Both promises are resolved, and three callers have their user."><rect class="f-grey" x="4" y="46" width="130" height="56" rx="8"/><text class="d-bold d-mid" x="69" y="70">map</text><text class="d-dim d-small d-mid" x="69" y="88">empty</text><path class="d-arrow" d="M136 74 H176"/><rect class="f-green" x="180" y="46" width="80" height="56" rx="8"/><text class="d-bold d-mid" x="220" y="70">request</text><text class="d-dim d-small d-mid" x="220" y="88">[1, 2]</text><path class="d-arrow" d="M262 74 H284"/><rect class="f-green" x="288" y="46" width="68" height="56" rx="8"/><text class="d-bold d-mid" x="322" y="79">3 users</text></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li><code>getUser(1)</code>: the map is empty, so a flush is planned. The id goes into the map with a new promise.</li><li><code>getUser(2)</code>: the flush is already planned. Only the id is added.</li><li><code>getUser(1)</code> again: the id is known, so it gets the same promise.</li><li>The present code is finished. The microtask runs: one request with [1, 2], and a new empty map.</li><li>The answer arrives. Both promises are resolved, and three callers have their user.</li></ol>
+  <div class="stepper-controls"></div></div><div class="think"><p><b>Stop and think.</b> Which follow-ups come here?</p><details class="qa"><summary>Show the answer</summary><p>&quot;What if there are 500 ids?&quot; Cut the list into groups. &quot;Should results be stored?&quot; Keep the promise in a second map, and remove it after a failure. &quot;Why a microtask and not <code>setTimeout(0)</code>?&quot; It runs sooner, directly after the present code. With <code>setTimeout</code>, more calls would be collected, but everybody waits longer.</p></details></div><h3>Step 4: The end (5 minutes)</h3><p>Your questions are part of the evaluation. Prepare three that you really want answered:</p><ol class="steps"><li>What did the last incident on the frontend look like, and what did you change afterwards?</li><li>How does a feature get from an idea to a release here?</li><li>What would I have finished after three months, if all goes well?</li></ol><div class="think"><p><b>Stop and think.</b> What do you do if you cannot answer a question at all?</p><details class="qa"><summary>Show the answer</summary><p>Say it, and think aloud from what you know: &quot;I have not used WeakRef. From the name I would guess that it does not keep the object alive, so it could be useful for a cache. Is that right?&quot; This shows more than a memorised answer. Inventing something is the only really bad choice.</p></details></div><h3>Step 5: Score yourself</h3><h4>What the interviewer writes down</h4><div class="scroll" tabindex="0" role="region" aria-label="What the interviewer writes down"><table>
+  <thead><tr><th scope="col"></th><th scope="col">Weak</th><th scope="col">Strong</th></tr></thead>
+  <tbody><tr><th scope="row">concepts</th><td>definition only</td><td>definition, example, limit</td></tr><tr><th scope="row">output</th><td>guesses the order</td><td>names the rule first</td></tr><tr><th scope="row">coding</th><td>begins to write at once</td><td>asks, plans, tests</td></tr><tr><th scope="row">edge cases</th><td>after being asked</td><td>names them unasked</td></tr><tr><th scope="row">speaking</th><td>long silence</td><td>says what is being thought</td></tr></tbody></table></div>
+  <div class="think"><p><b>Stop and think.</b> You had 6 of 10. What now?</p><details class="qa"><summary>Show the answer</summary><p>Do not repeat the whole round. Take the two weakest rows, read the guides that belong to them, and answer the same questions again tomorrow. Repeat the full round in a week. Answers become stable through repeating with pauses, not through one long evening.</p></details></div></section><section id="s5"><h2><span class="num">5</span>Going deeper</h2><p>You can skip this part the first time. Come back when the steps above feel easy.</p>
+    <h3>Five spare questions</h3><ol class="steps"><li>What is the temporal dead zone?</li><li>How does the prototype chain work, and what does <code>class</code> add?</li><li>What is the difference between a shallow and a deep copy?</li><li>How do ES modules differ from CommonJS?</li><li>What is event delegation, and which events do not bubble?</li></ol><p>Use them for your second try, so that you do not simply know the answers by heart.</p><h3>Three spare coding tasks</h3><p><code>groupBy(list, fn)</code> without the built-in one. A <code>retry(fn, times)</code> with growing pauses. A <code>LRU</code> cache with <code>get</code> and <code>set</code>. Each has a guide of its own. Do not read it before the try.</p><h3>With a partner</h3><p>Give the other person this page, and let them ask in a different order. They should interrupt you once per answer with &quot;Why?&quot;. Change roles afterwards. Asking the questions teaches nearly as much as answering them.</p><h3>On the telephone</h3><p>A first screening has no shared editor. Then structure must come through your voice: &quot;There are three cases. First …&quot;. Have paper beside you. Pauses of three seconds feel long to you, and quite normal to the other person.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>The beginning of the coding task, as a good candidate speaks it. Compare it with your recording:</p><div class="codewalk"><div class="codebar"><span>Text</span><span class="what">minutes 18 to 24</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="minutes 18 to 24"><code>&quot;Let me check that I have understood: several components call getUser
+ at nearly the same time, and I should send one request for all of them.
+
+ Two questions: can the same id be asked for twice? And if the request
+ fails, should all of them fail?
+
+ Good. My plan: load() puts the id into a map and returns a promise.
+ The first call of a batch plans a flush in a microtask. The flush
+ takes the map, starts a new one, calls fetchMany once, and resolves
+ each promise with its result.
+
+ I write the version without errors first and run it with 1, 2, 1.&quot;</code></pre>
+  <div class="walk-note"><p><b>One minute of speaking</b> before the first line. It feels long, and saves ten.</p><p><b>The data structure</b> is named: a map from id to promise.</p><p><b>The test case</b> exists before the code.</p></div></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Reading the model answer before you have spoken.</p><p><span class="right">Right</span> First aloud, then compare.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Answers of five minutes.</p><p><span class="right">Right</span> At most two, then a pause for the next question.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Writing code in silence.</p><p><span class="right">Right</span> Say what the next line should do.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Giving up on the clock.</p><p><span class="right">Right</span> Let it run on, and note how much longer you needed.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 35 seconds at a calm pace. Use your own words, not these.</p><p>“Before I start, let me repeat the task in my own words and ask two questions about edge cases.”</p><p>“My plan is to collect the ids in a map, schedule one flush in a microtask, and resolve each caller from the shared result.”</p><p>“This works for the simple case. Now I would test the same id twice, a failed request, and calls that arrive while a request is running.”</p><p>“I am not sure about that one. I would guess it from what I know, and then look it up.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>How often should I repeat this round?</summary><p>Three times with about a week in between, each time with spare questions. More repetitions of the same questions only train your memory.</p></details><details class="qa"><summary>Is it bad to use the documentation in the interview?</summary><p>Mostly it is allowed. Ask first, and say what you are looking for: &quot;I am checking the order of the arguments of <code>reduce</code>.&quot; Looking up a basic idea such as closures would be a bad sign.</p></details><details class="qa"><summary>What if my solution is not finished?</summary><p>Say what is missing and how you would do it. A clear plan for the rest counts. Do not hide it.</p></details><details class="qa"><summary>Which part has the most weight?</summary><p>For a frontend role usually the coding task, together with how you talk about it. Weak concept answers can still end it early in a screening.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If one is wrong, that is normal. Go back to that step and read it once more.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> How long should a concept answer be?</summary><h4>Answer</h4><p>One to two minutes at most.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What comes first in an output question?</summary><h4>Answer</h4><p>The rule, then the result.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which data structure does the batcher use?</summary><h4>Answer</h4><p>A map from id to a promise.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Why is a new map created in <code>flush</code>?</summary><h4>Answer</h4><p>So that later calls start a new batch.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What do you do with a question you cannot answer?</summary><h4>Answer</h4><p>Say so, and think aloud from what you know.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>Speak aloud, with a clock.</li><li>What, example, limit, stop.</li><li>Ask and plan before writing.</li><li>Edge cases unasked.</li><li>Repeat the weak rows, not everything.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>29 December 2026</b>. If they have changed since, trust the pages:</p>
+    <ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Window/queueMicrotask" target="_blank" rel="noopener noreferrer">MDN: queueMicrotask()</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/withResolvers" target="_blank" rel="noopener noreferrer">MDN: Promise.withResolvers()</a></li><li><a href="https://github.com/graphql/dataloader" target="_blank" rel="noopener noreferrer">DataLoader on GitHub</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Related guides</b></p><ul><li><a href="../rapid/js-rapid-fire.html">JS rapid-fire: 15 quick questions (WeakMap, generators, Proxy, Symbol, bind and more)</a> <span class="tag Medium">Medium</span></li><li><a href="../rapid/output-scope-closures.html">Output questions 1: scope, hoisting and closures (12 snippets)</a> <span class="tag Medium">Medium</span></li><li><a href="../js/promise-combinators.html">Promise.all, allSettled, race and any: pick the right one, then implement promiseAll</a> <span class="tag Medium">Medium</span></li><li><a href="../rapid/mock-react-round.html">Mock round: React, 45 minutes</a> <span class="tag Medium">Medium</span></li><li><a href="../rapid/mock-full-loop.html">Mock loop: a complete interview day for an SDE 2 frontend role</a> <span class="tag Hard">Hard</span></li></ul>
+    <p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/rapid-fire-revision-and-mock-rounds">Rapid-fire revision and mock rounds</a><a class="tag" href="../../index.html#/concepts/newer-interview-rounds">Newer interview rounds</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/mock-javascript-round">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../rapid/system-design-rapid-fire.html"><small>Previous</small>System design rapid-fire: 15 quick decisions</a><a class="next" href="../rapid/mock-react-round.html"><small>Next</small>Mock round: React, 45 minutes</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>mock-javascript-round</code>. Works offline.</p></footer></article></div></main>
+<script>
+(function(){
+  var fold=document.querySelector('.toc-fold');
+  if(fold&&matchMedia('(max-width: 64em)').matches){
+    fold.open=false;
+    fold.addEventListener('click',function(e){if(e.target.closest('a'))setTimeout(function(){fold.open=false;});});
+  }
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  // Schema 1 step-through diagrams (learn.js): Previous, Next and Restart.
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.stepper button[data-step]');
+    if(!b)return;
+    var fig=b.closest('.stepper'),frames=[].slice.call(fig.querySelectorAll('.frame'));
+    var by=Number(b.dataset.step),now=frames.findIndex(function(f){return !f.hidden;});
+    var next=by?Math.min(Math.max(0,now+by),frames.length-1):0;
+    frames.forEach(function(f,i){f.hidden=i!==next;});
+    var c=fig.querySelectorAll('[data-step]');
+    c[0].disabled=c[2].disabled=next===0;c[1].disabled=next===frames.length-1;
+    fig.querySelector('[aria-live]').textContent=frames[next].querySelector('p').textContent;
+    if(b.disabled)(by>0?c[0]:c[1]).focus();
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+// Browser runtime for schema-3 lessons, on top of guide-runtime.js. It is inlined only into their pages.
+(function () {
+  // Runs inside the frame, before the reader's code: prints console.log and errors on the page.
+  function hook() {
+    var out;
+    function show(v, deep, seen) {
+      seen = seen || [];
+      if (typeof v === 'string') return deep ? "'" + v + "'" : v;
+      if (typeof v === 'bigint') return v + 'n';
+      if (typeof v === 'function') return (/^class\b/.test(String(v)) ? '[class ' : '[function ') + (v.name || 'without a name') + ']';
+      if (Object.is(v, -0)) return '-0';
+      if (v === null || typeof v !== 'object') return String(v);
+      if (v instanceof Error) return v.name + ': ' + v.message;
+      if (v instanceof Promise) return 'Promise {}';
+      if (v instanceof Date) return v.toISOString();
+      if (v instanceof RegExp) return String(v);
+      if (v.nodeType) return v.outerHTML || String(v.textContent);
+      if (seen.indexOf(v) >= 0) return '[circular]';
+      seen = seen.concat([v]);
+      var inner = function (x) { return show(x, true, seen); }, name = v.constructor && v.constructor.name;
+      if (Array.isArray(v)) return '[' + v.map(inner).join(', ') + ']';
+      if (v instanceof Map) return 'Map {' + Array.from(v, function (e) { return inner(e[0]) + ' => ' + inner(e[1]); }).join(', ') + '}';
+      if (v instanceof Set) return 'Set {' + Array.from(v, inner).join(', ') + '}';
+      var body = Object.keys(v).map(function (k) { return k + ': ' + inner(v[k]); }).join(', ');
+      return (name && name !== 'Object' ? name + ' ' : '') + (body ? '{ ' + body + ' }' : '{}');
+    }
+    function print(text, bad) {
+      if (!out) { out = document.createElement('pre'); out.style.cssText = 'font:14px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0'; }
+      if (!out.parentNode) (document.body || document.documentElement).appendChild(out);
+      var line = document.createElement('div');
+      line.textContent = text; if (bad) line.style.color = '#b91c1c';
+      out.appendChild(line);
+    }
+    ['log', 'info', 'warn', 'error'].forEach(function (k) {
+      console[k] = function () { print(Array.prototype.map.call(arguments, function (v) { return show(v); }).join(' '), k === 'error'); };
+    });
+    addEventListener('error', function (e) { print(e.message, true); });
+    addEventListener('unhandledrejection', function (e) { print('Uncaught (in promise) ' + show(e.reason), true); });
+  }
+
+  // A small editor for lessons: change the code, see the result.
+  function play(root) {
+    if (root.classList.contains('is-ready')) return;
+    var code = root.querySelector('textarea'), frame = root.querySelector('iframe'), bar = root.querySelector('.play-buttons');
+    var first = code.value, solution = root.getAttribute('data-solution'), kind = root.getAttribute('data-play'), timer;
+    var base = '<base target="_blank"><style>@layer base{body{font:16px/1.5 system-ui,sans-serif;margin:12px;color:#111;background:#fff}}</style>';
+    var start = '<script>(' + hook + ')()<\/script>';
+    function page() {
+      if (kind === 'js') return '<!doctype html>' + base + '<body>' + start + '<script>' + code.value.replace(/<\/script/gi, '<\\/script') + '<\/script>';
+      // Without a doctype the browser would switch to its old layout rules.
+      return (/^\s*<!doctype/i.test(code.value) ? '' : '<!doctype html>') + (kind === 'run' ? start : '') + code.value + base;
+    }
+    function run() { frame.setAttribute('srcdoc', page()); }
+    function wait() { frame.setAttribute('srcdoc', base + '<p style="color:#555">Press Run.</p>'); }
+    function use(text) { code.value = text; if (kind === 'live') run(); else wait(); code.focus(); }
+    if (kind === 'live') code.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
+    Guide.put(bar, kind !== 'live' && Guide.el('button', { type: 'button', class: 'play-run', onclick: run }, 'Run'),
+      Guide.el('button', { type: 'button', onclick: function () { use(first); } }, 'Start again'),
+      solution && Guide.el('button', { type: 'button', onclick: function () { use(solution); } }, 'Show one solution'));
+    root.classList.add('is-ready');
+    if (kind === 'live') run(); else wait();
+  }
+  Guide.initPlays = function (scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-play]')).forEach(play);
+  };
+})();
+Guide.initSteppers(document);
+Guide.initPlays(document);
+
+</script>
+</body>
+</html>

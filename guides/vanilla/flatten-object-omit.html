@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Flatten and unflatten an object, and remove keys at every depth · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/flatten-object-omit">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><details class="toc-fold" open><summary>On this page</summary>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></details></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/vanilla">Vanilla JS Coding</a></li><li aria-current="page">flatten-object-omit</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip">Guide 212 of 360</span><span class="tag chip id-chip">flatten-object-omit</span><span class="tag chip">About 13 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/javascript">javascript</a><a class="tag chip concept-chip" href="../../index.html#/tag/recursion">recursion</a><a class="tag chip concept-chip" href="../../index.html#/tag/objects">objects</a><a class="tag chip concept-chip" href="../../index.html#/tag/helper">helper</a><a class="tag chip concept-chip" href="../../index.html#/tag/coding-round">coding round</a></p>
+  <h1>Flatten and unflatten an object, and remove keys at every depth</h1>
+  <p class="lede">After this guide you can flatten a nested object, build it up again, and remove keys at every depth, without changing the original.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Which values are <b>branches</b>, and which are <b>leaves</b>?</li><li>What happens with <b>empty</b> objects, dates and <code>null</code>?</li><li>How do you know on the way back whether you need an <b>array</b> or an <b>object</b>?</li><li>Which <b>keys</b> are dangerous?</li></ol></div>
+    <h3>What you should build</h3><ul><li><code>flatten({ a: { b: 1 } })</code> gives <code>{ &quot;a.b&quot;: 1 }</code></li><li><code>unflatten</code> is the way back</li><li><code>deepOmit(data, keys)</code> removes keys at every level</li><li>The input is never changed</li></ul><p>In an interview you have about 35 min for this. When you do it for the first time, take as long as you like.</p><div class="card practice"><h3>Practise against the clock</h3>
+  <p>Read the list above, start the clock, and build it in an empty project or an online editor. Talk while you work, as you would with an interviewer. Read the steps of this guide afterwards.</p>
+  <p class="static-note"><a href="../../index.html#/guide/flatten-object-omit">Open the interactive view</a> for the timer and the score sheet.</p>
+  <p><b>Stuck for more than five minutes?</b> Open one hint, and go on alone.</p>
+  <details class="qa"><summary>Hint 1 of 3</summary><p>Hand the path down in the recursion: <code>prefix ? prefix + &quot;.&quot; + key : key</code>.</p></details><details class="qa"><summary>Hint 2 of 3</summary><p>A value is a branch only if it is a plain object with keys, or a non-empty array. Everything else is a leaf.</p></details><details class="qa"><summary>Hint 3 of 3</summary><p>For <code>unflatten</code>, split the path, walk down, and create what is missing. If the next part is a number, create an array.</p></details></div>
+    <p>In everyday words: <em>“The server sends an address deep inside an object. The form library wants keys such as &quot;user.address.city&quot;. How do I translate between these two forms? And how do I remove &quot;password&quot; everywhere before I log something?”</em></p>
+    <div class="callout callout-tip"><h4>Before you start</h4><p>You know recursion, <code>Object.entries</code> and shallow copies.</p><p>All three functions are the same walk over nested data. They differ only in what they do at a leaf and at a branch. Learn the walk once.</p><p>It helps to read <a href="../vanilla/deep-clone-full.html">Deep Clone (circular refs, Date, RegExp, Map, Set, typed arrays)</a> and <a href="../extras/get-set-by-path.html">get and set by path: lodash-style access with arrays and defaults</a> and <a href="../js/shallow-deep-copy.html">Shallow vs deep copy: spread, Object.assign, JSON and structuredClone</a> first.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Just read them once. You do not have to remember them, because each one comes back in the steps below.</p>
+    <dl class="words glossary"><div><dt>Leaf</dt><dd>A value that is not opened any further, for example a string or a date.</dd></div><div><dt>Branch</dt><dd>A value with parts in it: an object or an array.</dd></div><div><dt>Path</dt><dd>The keys from the outside to a value, for example <code>user.address.city</code>.</dd></div><div><dt>Plain object</dt><dd>An object from <code>{}</code> or from JSON, and not a <code>Date</code>, a <code>Map</code> or an instance of a class.</dd></div><div><dt>Accumulator</dt><dd>An object that is handed through all calls and collects the result.</dd></div><div><dt>Prototype pollution</dt><dd>An attack in which a key such as <code>__proto__</code> changes the prototype of all objects.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><figure class="diagram" id="fig-flatten-object-omit-forms"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Two forms of the same data"><svg class="dg dg-fit" viewBox="0 0 360 160" role="img" aria-labelledby="flatten-object-omit-forms-t flatten-object-omit-forms-d" preserveAspectRatio="xMidYMid meet">
+  <title id="flatten-object-omit-forms-t">Two forms of the same data</title><desc id="flatten-object-omit-forms-d">Nested object user with name and address city; flat object with user.name and user.address.city.</desc><rect class="f-blue" x="4" y="10" width="130" height="34" rx="8"/><text class="d-bold d-mid" x="69" y="32">user</text><path class="d-arrow" d="M40 46 V60"/><path class="d-arrow" d="M100 46 V60"/><rect class="f-green" x="4" y="62" width="60" height="34" rx="8"/><text class="d-bold d-mid" x="34" y="84">name</text><rect class="f-blue" x="74" y="62" width="66" height="34" rx="8"/><text class="d-bold d-mid" x="107" y="84">address</text><path class="d-arrow" d="M106 98 V112"/><rect class="f-green" x="74" y="114" width="66" height="34" rx="8"/><text class="d-bold d-mid" x="107" y="136">city</text><text class="d-dim d-small d-mid" x="180" y="70">flatten</text><path class="d-arrow" d="M150 80 H210"/><path class="d-arrow" d="M210 96 H150"/><text class="d-dim d-small d-mid" x="180" y="118">unflatten</text><rect class="f-green" x="216" y="42" width="140" height="34" rx="8"/><text class="d-bold d-mid" x="286" y="64">user.name</text><rect class="f-green" x="216" y="88" width="140" height="34" rx="8"/><text class="d-bold d-mid" x="286" y="110">user.address.city</text></svg></div>
+  <figcaption>Left: good for reading and for the server. Right: good for forms, tables and comparisons.</figcaption></figure><h4>Where do you need this?</h4><div class="scroll" tabindex="0" role="region" aria-label="Where do you need this?"><table>
+  <thead><tr><th scope="col">Function</th><th scope="col">Use</th></tr></thead>
+  <tbody><tr><th scope="row"><code>flatten</code></th><td>form fields, translation files, CSV tables, comparing two objects</td></tr><tr><th scope="row"><code>unflatten</code></th><td>form values back into the shape of the server</td></tr><tr><th scope="row"><code>deepOmit</code></th><td>removing passwords and tokens before logging, removing <code>__typename</code> from GraphQL data</td></tr></tbody></table></div>
+  </section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><h3>Step 1: Leaf or branch?</h3><div class="new-word"><p><b>Leaf:</b> The recursion stops here.</p></div><div class="new-word"><p><b>Branch:</b> The recursion goes on into each part.</p></div><div class="new-word"><p><b>Plain object:</b> <code>typeof</code> says &quot;object&quot; for a <code>Date</code> too. If we opened it, we would find no keys, and the date would be lost.</p></div><div class="lines-box"><p class="lines-title">A check for plain objects</p><dl class="by-line"><div><dt><code><span class="k">function</span> <span class="f">isPlain</span>(value) {</code></dt><dd>True for <code>{}</code> and for data from JSON.</dd></div><div><dt><code>  <span class="k">if</span> (value === <span class="n">null</span> || <span class="k">typeof</span> value !== <span class="s">'object'</span>) <span class="k">return</span> <span class="n">false</span>;</code></dt><dd>Primitives and <code>null</code> are out.</dd></div><div><dt><code>  <span class="k">const</span> proto = Object.<span class="f">getPrototypeOf</span>(value);</code></dt><dd>To which object is it linked?</dd></div><div><dt><code>  <span class="k">return</span> proto === Object.prototype || proto === <span class="n">null</span>;</code></dt><dd>Directly to <code>Object.prototype</code>, or to nothing. A <code>Date</code> is linked to <code>Date.prototype</code>.</dd></div></dl></div><div class="think"><p><b>Stop and think.</b> Is an empty object <code>{}</code> a leaf or a branch?</p><details class="qa"><summary>Show the answer</summary><p>Treat it as a leaf. As a branch, it would have no parts, and nothing would appear in the result. Then the way back could not restore it. The same holds for <code>[]</code>.</p></details></div><h3>Step 2: flatten</h3><div class="new-word"><p><b>Path:</b> Each call knows how it got here. It adds its own key and hands the longer path down.</p></div><div class="new-word"><p><b>Accumulator:</b> All calls write into the same <code>out</code> object. So nothing has to be merged on the way back.</p></div><div class="play" data-play="js" id="play-flatten-object-omit-flat">
+  <h3>Try it: flatten</h3><p>Add <code>when: new Date(0)</code> and <code>none: {}</code> to the user. Do they survive?</p>
+  <label for="play-flatten-object-omit-flat-code">Your code</label>
+  <textarea id="play-flatten-object-omit-flat-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="14">const isPlain = v =&gt; v !== null &amp;&amp; typeof v === 'object' &amp;&amp;
+  [Object.prototype, null].includes(Object.getPrototypeOf(v));
+
+function flatten(value, prefix = '', out = {}) {
+  for (const [key, part] of Object.entries(value)) {
+    const path = prefix ? prefix + '.' + key : key;
+    const isBranch = (isPlain(part) || Array.isArray(part)) &amp;&amp; Object.keys(part).length &gt; 0;
+    if (isBranch) flatten(part, path, out);
+    else out[path] = part;
+  }
+  return out;
+}
+console.log(flatten({ user: { name: 'Asha', tags: ['a', 'b'] }, ok: true, x: null }));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-flatten-object-omit-flat-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-flatten-object-omit-flat-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="svg-stepper" data-stepper id="stepper-flatten-object-omit-path">
+  <div class="stepper-head"><b>The path grows on the way down</b> <span class="stepper-count">3 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: The path grows on the way down"><svg class="dg dg-fit" viewBox="0 0 360 110" role="img" aria-labelledby="flatten-object-omit-path-t flatten-object-omit-path-d" preserveAspectRatio="xMidYMid meet">
+  <title id="flatten-object-omit-path-t">The path grows on the way down</title><desc id="flatten-object-omit-path-d">prefix empty, then user, then user.address, then leaf user.address.city is written.</desc><g class="step-frame" data-caption="The first call has no prefix. It finds the key user, and its value is a branch."><rect class="f-blue" x="4" y="26" width="138" height="50" rx="8"/><text class="d-bold d-mid" x="73" y="47">prefix</text><text class="d-dim d-small d-mid" x="73" y="65">""</text><rect class="f-yellow" x="154" y="26" width="92" height="50" rx="8"/><text class="d-bold d-mid" x="200" y="47">key</text><text class="d-dim d-small d-mid" x="200" y="65">user</text><rect class="f-purple" x="258" y="26" width="98" height="50" rx="8"/><text class="d-bold d-mid" x="307" y="47">branch</text><text class="d-dim d-small d-mid" x="307" y="65">call again</text></g><g class="step-frame" data-caption="The second call gets the prefix &quot;user&quot; and finds address."><rect class="f-blue" x="4" y="26" width="138" height="50" rx="8"/><text class="d-bold d-mid" x="73" y="47">prefix</text><text class="d-dim d-small d-mid" x="73" y="65">"user"</text><rect class="f-yellow" x="154" y="26" width="92" height="50" rx="8"/><text class="d-bold d-mid" x="200" y="47">key</text><text class="d-dim d-small d-mid" x="200" y="65">address</text><rect class="f-purple" x="258" y="26" width="98" height="50" rx="8"/><text class="d-bold d-mid" x="307" y="47">branch</text><text class="d-dim d-small d-mid" x="307" y="65">call again</text></g><g class="step-frame is-last" data-caption="The third call finds a string. It writes user.address.city into the shared result."><rect class="f-blue" x="4" y="26" width="138" height="50" rx="8"/><text class="d-bold d-mid" x="73" y="47">prefix</text><text class="d-dim d-small d-mid" x="73" y="65">"user.address"</text><rect class="f-yellow" x="154" y="26" width="92" height="50" rx="8"/><text class="d-bold d-mid" x="200" y="47">key</text><text class="d-dim d-small d-mid" x="200" y="65">city</text><rect class="f-green" x="258" y="26" width="98" height="50" rx="8"/><text class="d-bold d-mid" x="307" y="47">leaf</text><text class="d-dim d-small d-mid" x="307" y="65">write it</text></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>The first call has no prefix. It finds the key user, and its value is a branch.</li><li>The second call gets the prefix &quot;user&quot; and finds address.</li><li>The third call finds a string. It writes user.address.city into the shared result.</li></ol>
+  <div class="stepper-controls"></div></div><div class="think"><p><b>Stop and think.</b> Why does the same code work for arrays?</p><details class="qa"><summary>Show the answer</summary><p><code>Object.entries([&quot;a&quot;, &quot;b&quot;])</code> gives <code>[&quot;0&quot;, &quot;a&quot;]</code> and <code>[&quot;1&quot;, &quot;b&quot;]</code>. The positions are keys. So &quot;user.tags.0&quot; comes out by itself.</p></details></div><h3>Step 3: unflatten</h3><p>For each path, walk down from the root. Create every missing level, and write the value at the last key.</p><div class="lines-box"><p class="lines-title">One path</p><dl class="by-line"><div><dt><code><span class="k">const</span> keys = path.<span class="f">split</span>(<span class="s">'.'</span>);</code></dt><dd><code>&quot;user.tags.0&quot;</code> becomes <code>[&quot;user&quot;, &quot;tags&quot;, &quot;0&quot;]</code>.</dd></div><div><dt><code><span class="k">let</span> at = root;</code></dt><dd>We stand at the root.</dd></div><div><dt><code>keys.<span class="f">forEach</span>((key, i) =&gt; {</code></dt><dd>One step for each key.</dd></div><div><dt><code>  <span class="k">if</span> (i === keys.length - <span class="n">1</span>) { at[key] = value; <span class="k">return</span>; }</code></dt><dd>The last key: write the value.</dd></div><div><dt><code>  at[key] ??= <span class="s">/^\d+$/</span>.<span class="f">test</span>(keys[i + <span class="n">1</span>]) ? [] : {};</code></dt><dd>Is there no level yet? If the <b>next</b> key is a number, we need an array, otherwise an object.</dd></div><div><dt><code>  at = at[key];</code></dt><dd>Go one level down.</dd></div></dl></div><div class="play" data-play="js" id="play-flatten-object-omit-unflat">
+  <h3>Try it: there and back</h3><p>Flatten <code>{ 2025: &quot;a&quot; }</code> inside another object, and go back. What goes wrong?</p>
+  <label for="play-flatten-object-omit-unflat-code">Your code</label>
+  <textarea id="play-flatten-object-omit-unflat-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="16">function unflatten(flat) {
+  const root = {};
+  for (const [path, value] of Object.entries(flat)) {
+    const keys = path.split('.');
+    let at = root;
+    keys.forEach((key, i) =&gt; {
+      if (i === keys.length - 1) { at[key] = value; return; }
+      at[key] ??= /^\d+$/.test(keys[i + 1]) ? [] : {};
+      at = at[key];
+    });
+  }
+  return root;
+}
+console.log(unflatten({ 'user.name': 'Asha', 'user.tags.0': 'a', 'user.tags.1': 'b' }));
+console.log(unflatten({ 'rows.0.id': 1, 'rows.1.id': 2 }));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-flatten-object-omit-unflat-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-flatten-object-omit-unflat-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> When is the way back not possible?</p><details class="qa"><summary>Show the answer</summary><p>If a key itself contains a dot: <code>{ &quot;a.b&quot;: 1 }</code> and <code>{ a: { b: 1 } }</code> give the same flat object. And an object with only numbers as keys becomes an array. So agree on the format, or write arrays as <code>tags[0]</code>.</p></details></div><h3>Step 4: Dangerous keys</h3><div class="new-word"><p><b>Prototype pollution:</b> If the paths come from outside, somebody can send <code>__proto__.isAdmin</code>. Our loop would walk to <code>Object.prototype</code> and write there. Then <b>every</b> object has <code>isAdmin</code>.</p></div><div class="play" data-play="js" id="play-flatten-object-omit-pollute">
+  <h3>Try it: the attack</h3><p>Add a check that skips the three keys <code>__proto__</code>, <code>constructor</code> and <code>prototype</code>.</p>
+  <label for="play-flatten-object-omit-pollute-code">Your code</label>
+  <textarea id="play-flatten-object-omit-pollute-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="11">function set(root, path, value) {
+  const keys = path.split('.');
+  let at = root;
+  for (const key of keys.slice(0, -1)) { at[key] ??= {}; at = at[key]; }
+  at[keys.at(-1)] = value;
+}
+set({}, '__proto__.isAdmin', true);
+const visitor = { name: 'guest' };
+console.log(visitor.isAdmin);
+delete Object.prototype.isAdmin;</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-flatten-object-omit-pollute-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-flatten-object-omit-pollute-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Which two defences are there?</p><details class="qa"><summary>Show the answer</summary><p>Refuse the three keys, or build with objects that have no prototype: <code>Object.create(null)</code>. The first one is easier to explain. Several popular libraries had exactly this hole, so an interviewer likes to hear it.</p></details></div><h3>Step 5: deepOmit</h3><p>The third function returns a <b>copy</b> without certain keys. At a leaf it returns the value, at a branch it builds a new object or array.</p><div class="play" data-play="js" id="play-flatten-object-omit-omit">
+  <h3>Try it: deepOmit</h3><p>Which objects of the result are new, and which are shared with the original?</p>
+  <label for="play-flatten-object-omit-omit-code">Your code</label>
+  <textarea id="play-flatten-object-omit-omit-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="16">function deepOmit(value, keys) {
+  const drop = new Set(keys);
+  const copy = v =&gt; {
+    if (Array.isArray(v)) return v.map(copy);
+    if (v === null || typeof v !== 'object' || Object.getPrototypeOf(v) !== Object.prototype) return v;
+    return Object.fromEntries(
+      Object.entries(v).filter(([key]) =&gt; !drop.has(key)).map(([key, part]) =&gt; [key, copy(part)])
+    );
+  };
+  return copy(value);
+}
+const data = { id: 1, password: 'x', friends: [{ id: 2, password: 'y', since: new Date(0) }] };
+const safe = deepOmit(data, ['password']);
+console.log(safe);
+console.log(data.friends[0].password);</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-flatten-object-omit-omit-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-flatten-object-omit-omit-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Why a <code>Set</code> for the keys?</p><details class="qa"><summary>Show the answer</summary><p><code>set.has(key)</code> takes the same time for 3 and for 300 keys. <code>array.includes</code> looks at each entry, and this happens for every key of the data. With three keys nobody notices it. It is a cheap habit, and it shows that you think about cost.</p></details></div></section><section id="s5"><h2><span class="num">5</span>Going deeper</h2><p>You can skip this part the first time. Come back when the steps above feel easy.</p>
+    <h3>Comparing with flatten</h3><p>Two flat objects are easy to compare: go through the keys of both and note what differs. The result is a list such as &quot;user.address.city: Pune became Delhi&quot;. Audit logs and &quot;unsaved changes&quot; messages in forms are often built this way.</p><h3>Types for paths</h3><p>TypeScript can calculate the allowed paths with template literal types: <code>type Path&lt;T&gt; = { [K in keyof T &amp; string]: T[K] extends object ? K | \</code>${K}.${Path&lt;T[K]&gt;}\<code> : K }[keyof T &amp; string]</code>. Form libraries do this, so that a wrong field name is an error while you type. For very large types it makes the compiler slow.</p><h3>Structural sharing</h3><p><code>deepOmit</code> creates new objects everywhere, also where nothing was removed. For a log this is fine. For state in React it would cause superfluous renders. Then return the same object if nothing in it has changed.</p><h3>An iterative version</h3><p>As with every recursion, you can keep a stack of pairs <code>[path, value]</code> instead. It protects against very deep data. The order of the keys then needs care: push the entries in reverse.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>All three functions with the protection against dangerous keys:</p><div class="codewalk"><div class="codebar"><span>JavaScript</span><span class="what">nested.js</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="nested.js"><code><span class="k">const</span> isPlain = v =&gt; v !== <span class="n">null</span> &amp;&amp; <span class="k">typeof</span> v === <span class="s">'object'</span> &amp;&amp;
+  [Object.prototype, <span class="n">null</span>].<span class="f">includes</span>(Object.<span class="f">getPrototypeOf</span>(v));
+<span class="k">const</span> isBranch = v =&gt; (<span class="f">isPlain</span>(v) || Array.<span class="f">isArray</span>(v)) &amp;&amp; Object.<span class="f">keys</span>(v).length &gt; <span class="n">0</span>;
+<span class="k">const</span> UNSAFE = <span class="k">new</span> <span class="f">Set</span>([<span class="s">'__proto__'</span>, <span class="s">'constructor'</span>, <span class="s">'prototype'</span>]);
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">flatten</span>(value, prefix = <span class="s">''</span>, out = {}) {
+  <span class="k">for</span> (<span class="k">const</span> [key, part] <span class="k">of</span> Object.<span class="f">entries</span>(value)) {
+    <span class="k">const</span> path = prefix ? prefix + <span class="s">'.'</span> + key : key;
+    <span class="k">if</span> (<span class="f">isBranch</span>(part)) <span class="f">flatten</span>(part, path, out);
+    <span class="k">else</span> out[path] = part;
+  }
+  <span class="k">return</span> out;
+}
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">unflatten</span>(flat) {
+  <span class="k">const</span> root = {};
+  <span class="k">for</span> (<span class="k">const</span> [path, value] <span class="k">of</span> Object.<span class="f">entries</span>(flat)) {
+    <span class="k">const</span> keys = path.<span class="f">split</span>(<span class="s">'.'</span>);
+    <span class="k">if</span> (keys.<span class="f">some</span>(key =&gt; UNSAFE.<span class="f">has</span>(key))) <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">'Unsafe path: '</span> + path);
+    <span class="k">let</span> at = root;
+    keys.<span class="f">forEach</span>((key, i) =&gt; {
+      <span class="k">if</span> (i === keys.length - <span class="n">1</span>) { at[key] = value; <span class="k">return</span>; }
+      at[key] ??= <span class="s">/^\d+$/</span>.<span class="f">test</span>(keys[i + <span class="n">1</span>]) ? [] : {};
+      at = at[key];
+    });
+  }
+  <span class="k">return</span> root;
+}
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">deepOmit</span>(value, keys) {
+  <span class="k">const</span> drop = <span class="k">new</span> <span class="f">Set</span>(keys);
+  <span class="k">const</span> copy = v =&gt; Array.<span class="f">isArray</span>(v) ? v.<span class="f">map</span>(copy)
+    : <span class="f">isPlain</span>(v) ? Object.<span class="f">fromEntries</span>(Object.<span class="f">entries</span>(v).<span class="f">filter</span>(([k]) =&gt; !drop.<span class="f">has</span>(k)).<span class="f">map</span>(([k, p]) =&gt; [k, <span class="f">copy</span>(p)]))
+    : v;
+  <span class="k">return</span> <span class="f">copy</span>(value);
+}</code></pre>
+  <div class="walk-note"><p><b><code>isBranch</code></b> is the only place that decides what is opened.</p><p><b><code>throw</code></b> for an unsafe path: silently skipping it would hide an attack.</p><p><b><code>Object.fromEntries</code></b> builds an object from pairs. It is the opposite of <code>Object.entries</code>.</p></div></div><div class="play" data-play="js" id="play-flatten-object-omit-own" data-solution="function flatten(value, prefix = '', out = {}) {
+  for (const [key, part] of Object.entries(value)) {
+    const path = prefix ? prefix + '.' + key : key;
+    const plain = part !== null &amp;&amp; typeof part === 'object' &amp;&amp; Object.getPrototypeOf(part) === Object.prototype;
+    if ((plain || Array.isArray(part)) &amp;&amp; Object.keys(part).length &gt; 0) flatten(part, path, out);
+    else out[path] = part;
+  }
+  return out;
+}
+
+const date = new Date(0);
+const tests = [
+  [flatten({ a: 1 }), { a: 1 }],
+  [flatten({ a: { b: { c: 1 } } }), { 'a.b.c': 1 }],
+  [flatten({ a: [1, { b: 2 }] }), { 'a.0': 1, 'a.1.b': 2 }],
+  [flatten({ a: {}, b: [], c: null }), { a: {}, b: [], c: null }],
+  [flatten({ a: { d: date } }), { 'a.d': date }]
+];
+tests.forEach(([got, want], i) =&gt; console.log(i + 1, JSON.stringify(got) === JSON.stringify(want) ? 'ok' : 'not yet'));">
+  <h3>Write it yourself</h3><p>Write <code>flatten</code>. Test 4 checks empty objects, test 5 a date.</p>
+  <label for="play-flatten-object-omit-own-code">Your code</label>
+  <textarea id="play-flatten-object-omit-own-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="14">function flatten(value) {
+  return {};
+}
+
+const date = new Date(0);
+const tests = [
+  [flatten({ a: 1 }), { a: 1 }],
+  [flatten({ a: { b: { c: 1 } } }), { 'a.b.c': 1 }],
+  [flatten({ a: [1, { b: 2 }] }), { 'a.0': 1, 'a.1.b': 2 }],
+  [flatten({ a: {}, b: [], c: null }), { a: {}, b: [], c: null }],
+  [flatten({ a: { d: date } }), { 'a.d': date }]
+];
+tests.forEach(([got, want], i) =&gt; console.log(i + 1, JSON.stringify(got) === JSON.stringify(want) ? 'ok' : 'not yet'));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-flatten-object-omit-own-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-flatten-object-omit-own-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Opening everything with <code>typeof &quot;object&quot;</code>.</p><p><span class="right">Right</span> <code>null</code> throws, and a <code>Date</code> disappears. Open only plain objects and arrays.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Losing empty objects.</p><p><span class="right">Right</span> Treat them as leaves.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> <code>delete</code> on the original data.</p><p><span class="right">Right</span> Build a copy. Somebody else may still use the original.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Writing to a path from outside without a check.</p><p><span class="right">Right</span> Refuse <code>__proto__</code>, <code>constructor</code> and <code>prototype</code>.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 40 seconds at a calm pace. Use your own words, not these.</p><p>“All three functions are a recursive walk over nested data. I first define what a branch is: a plain object or an array that is not empty. Everything else is a leaf, including null and dates.”</p><p>“For flatten I pass the path and an accumulator down. For unflatten I split the path, create missing levels, and choose an array if the next key is a number.”</p><p>“I mention two limits: keys that contain a dot are ambiguous, and paths from outside can lead to prototype pollution, so I reject the unsafe keys.”</p><p>“Nothing is mutated, and the time is linear in the number of values.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>How would you handle a different separator?</summary><p>As an option with &quot;.&quot; as the default. In <code>unflatten</code>, the same one must be used. If keys can contain the separator, it has to be escaped.</p></details><details class="qa"><summary>How do you remove keys by a condition, for example all <code>null</code> values?</summary><p>I take a function instead of a list: <code>(key, value) =&gt; boolean</code>. <code>deepOmit(keys)</code> is then a special case of it.</p></details><details class="qa"><summary>What about circular data?</summary><p>The recursion would not end. I keep the current path of objects and throw an error, as <code>JSON.stringify</code> does. For data from a server it cannot happen, because JSON has no circles.</p></details><details class="qa"><summary>Why not use <code>JSON.stringify</code> with a replacer for <code>deepOmit</code>?</summary><p>It works for pure JSON data and is very short. But dates become strings, and <code>undefined</code>, <code>Map</code> and <code>Set</code> are lost. For a log this is fine, for data that I go on using it is not.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If one is wrong, that is normal. Go back to that step and read it once more.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> <code>flatten({ a: { b: [5] } })</code> gives?</summary><h4>Answer</h4><p><code>{ &quot;a.b.0&quot;: 5 }</code>.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Why is <code>{}</code> a leaf?</summary><h4>Answer</h4><p>Otherwise it would disappear from the result.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> How does <code>unflatten</code> recognise an array?</summary><h4>Answer</h4><p>The next part of the path is a number.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which key is dangerous in a path from outside?</summary><h4>Answer</h4><p><code>__proto__</code>, and also <code>constructor</code> and <code>prototype</code>.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What does <code>Object.fromEntries</code> do?</summary><h4>Answer</h4><p>It builds an object from pairs of key and value.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>First decide: leaf or branch.</li><li>Hand the path and the collector down.</li><li>Empty objects, <code>null</code> and dates are leaves.</li><li>Next key a number: array.</li><li>Refuse unsafe keys.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>29 December 2026</b>. If they have changed since, trust the pages:</p>
+    <ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/entries" target="_blank" rel="noopener noreferrer">MDN: Object.entries()</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/fromEntries" target="_blank" rel="noopener noreferrer">MDN: Object.fromEntries()</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/Prototype_pollution" target="_blank" rel="noopener noreferrer">MDN: Prototype pollution</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Related guides</b></p><ul><li><a href="../extras/get-set-by-path.html">get and set by path: lodash-style access with arrays and defaults</a> <span class="tag Medium">Medium</span></li><li><a href="../vanilla/deep-clone-full.html">Deep Clone (circular refs, Date, RegExp, Map, Set, typed arrays)</a> <span class="tag Hard">Hard</span></li><li><a href="../vanilla/json-stringify-polyfill.html">Write JSON.stringify yourself</a> <span class="tag Hard">Hard</span></li><li><a href="../js/deep-equal.html">Implement deepEqual: objects, arrays, Dates, Maps, Sets, NaN and cycles</a> <span class="tag Medium">Medium</span></li><li><a href="../vanilla/array-flat-polyfill.html">Array.prototype.flat polyfill</a> <span class="tag Easy">Easy</span></li></ul>
+    <p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/utility-functions-and-algorithms">Utility functions and algorithms</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/flatten-object-omit">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../extras/get-set-by-path.html"><small>Previous</small>get and set by path: lodash-style access with arrays and defaults</a><a class="next" href="../extras/lru-cache.html"><small>Next</small>LRU cache: a Map-based and a linked-list version</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>flatten-object-omit</code>. Works offline.</p></footer></article></div></main>
+<script>
+(function(){
+  var fold=document.querySelector('.toc-fold');
+  if(fold&&matchMedia('(max-width: 64em)').matches){
+    fold.open=false;
+    fold.addEventListener('click',function(e){if(e.target.closest('a'))setTimeout(function(){fold.open=false;});});
+  }
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  // Schema 1 step-through diagrams (learn.js): Previous, Next and Restart.
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.stepper button[data-step]');
+    if(!b)return;
+    var fig=b.closest('.stepper'),frames=[].slice.call(fig.querySelectorAll('.frame'));
+    var by=Number(b.dataset.step),now=frames.findIndex(function(f){return !f.hidden;});
+    var next=by?Math.min(Math.max(0,now+by),frames.length-1):0;
+    frames.forEach(function(f,i){f.hidden=i!==next;});
+    var c=fig.querySelectorAll('[data-step]');
+    c[0].disabled=c[2].disabled=next===0;c[1].disabled=next===frames.length-1;
+    fig.querySelector('[aria-live]').textContent=frames[next].querySelector('p').textContent;
+    if(b.disabled)(by>0?c[0]:c[1]).focus();
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+// Browser runtime for schema-3 lessons, on top of guide-runtime.js. It is inlined only into their pages.
+(function () {
+  // Runs inside the frame, before the reader's code: prints console.log and errors on the page.
+  function hook() {
+    var out;
+    function show(v, deep, seen) {
+      seen = seen || [];
+      if (typeof v === 'string') return deep ? "'" + v + "'" : v;
+      if (typeof v === 'bigint') return v + 'n';
+      if (typeof v === 'function') return (/^class\b/.test(String(v)) ? '[class ' : '[function ') + (v.name || 'without a name') + ']';
+      if (Object.is(v, -0)) return '-0';
+      if (v === null || typeof v !== 'object') return String(v);
+      if (v instanceof Error) return v.name + ': ' + v.message;
+      if (v instanceof Promise) return 'Promise {}';
+      if (v instanceof Date) return v.toISOString();
+      if (v instanceof RegExp) return String(v);
+      if (v.nodeType) return v.outerHTML || String(v.textContent);
+      if (seen.indexOf(v) >= 0) return '[circular]';
+      seen = seen.concat([v]);
+      var inner = function (x) { return show(x, true, seen); }, name = v.constructor && v.constructor.name;
+      if (Array.isArray(v)) return '[' + v.map(inner).join(', ') + ']';
+      if (v instanceof Map) return 'Map {' + Array.from(v, function (e) { return inner(e[0]) + ' => ' + inner(e[1]); }).join(', ') + '}';
+      if (v instanceof Set) return 'Set {' + Array.from(v, inner).join(', ') + '}';
+      var body = Object.keys(v).map(function (k) { return k + ': ' + inner(v[k]); }).join(', ');
+      return (name && name !== 'Object' ? name + ' ' : '') + (body ? '{ ' + body + ' }' : '{}');
+    }
+    function print(text, bad) {
+      if (!out) { out = document.createElement('pre'); out.style.cssText = 'font:14px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0'; }
+      if (!out.parentNode) (document.body || document.documentElement).appendChild(out);
+      var line = document.createElement('div');
+      line.textContent = text; if (bad) line.style.color = '#b91c1c';
+      out.appendChild(line);
+    }
+    ['log', 'info', 'warn', 'error'].forEach(function (k) {
+      console[k] = function () { print(Array.prototype.map.call(arguments, function (v) { return show(v); }).join(' '), k === 'error'); };
+    });
+    addEventListener('error', function (e) { print(e.message, true); });
+    addEventListener('unhandledrejection', function (e) { print('Uncaught (in promise) ' + show(e.reason), true); });
+  }
+
+  // A small editor for lessons: change the code, see the result.
+  function play(root) {
+    if (root.classList.contains('is-ready')) return;
+    var code = root.querySelector('textarea'), frame = root.querySelector('iframe'), bar = root.querySelector('.play-buttons');
+    var first = code.value, solution = root.getAttribute('data-solution'), kind = root.getAttribute('data-play'), timer;
+    var base = '<base target="_blank"><style>@layer base{body{font:16px/1.5 system-ui,sans-serif;margin:12px;color:#111;background:#fff}}</style>';
+    var start = '<script>(' + hook + ')()<\/script>';
+    function page() {
+      if (kind === 'js') return '<!doctype html>' + base + '<body>' + start + '<script>' + code.value.replace(/<\/script/gi, '<\\/script') + '<\/script>';
+      // Without a doctype the browser would switch to its old layout rules.
+      return (/^\s*<!doctype/i.test(code.value) ? '' : '<!doctype html>') + (kind === 'run' ? start : '') + code.value + base;
+    }
+    function run() { frame.setAttribute('srcdoc', page()); }
+    function wait() { frame.setAttribute('srcdoc', base + '<p style="color:#555">Press Run.</p>'); }
+    function use(text) { code.value = text; if (kind === 'live') run(); else wait(); code.focus(); }
+    if (kind === 'live') code.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
+    Guide.put(bar, kind !== 'live' && Guide.el('button', { type: 'button', class: 'play-run', onclick: run }, 'Run'),
+      Guide.el('button', { type: 'button', onclick: function () { use(first); } }, 'Start again'),
+      solution && Guide.el('button', { type: 'button', onclick: function () { use(solution); } }, 'Show one solution'));
+    root.classList.add('is-ready');
+    if (kind === 'live') run(); else wait();
+  }
+  Guide.initPlays = function (scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-play]')).forEach(play);
+  };
+})();
+Guide.initSteppers(document);
+Guide.initPlays(document);
+
+</script>
+</body>
+</html>

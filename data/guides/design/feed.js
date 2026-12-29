@@ -21,7 +21,7 @@
     ask: ['Design a **news feed** that one can scroll for a long time. Where do you begin?', 'What does **one request** look like, and what is in the answer?', 'How does the page stay **smooth** after 500 posts?', 'What happens when **new posts** arrive, or when somebody goes **back**?'],
     plain: 'A list of posts that never ends, as in every social network. How would you plan it before you write code?',
     start: {
-      know: 'You know lists in React, `fetch`, and pages with a cursor.',
+      know: 'You know lists in React, `fetch`, and pages with a cursor. You have built the scrolling itself. New here is the design around it: data, pictures, new posts and going back.',
       need: 'In a design question nobody expects finished code. They want to see that you **ask**, decide and give reasons. We follow the same order as in an interview.'
     },
     words: [
@@ -202,7 +202,7 @@
       }
     ],
     prereqs: [['offset-vs-cursor-pagination', 'why a page number is wrong here'], ['virtualisation', 'only the visible rows'], ['performance-basics', 'LCP, CLS and INP']],
-    related: ['infinite-scroll-feed', 'virtualized-list-dynamic-heights', 'offset-vs-cursor-pagination', 'news-feed-client-data-layer', 'performance-basics'],
+    related: ['infinite-scroll-feed', 'virtualized-list-dynamic-heights', 'offset-vs-cursor-pagination', 'news-feed-client-data-layer', 'performance-basics', 'design-photo-sharing'],
     staff: [
       'Give each kind of card an owner and a budget, and the feed owns the frame.',
       'Define "seen" once: half of the card, one second, once in a visit.',

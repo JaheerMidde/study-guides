@@ -21,7 +21,7 @@
     ask: ['Write `useDebouncedValue(value, delay)`.', 'Write a small, correct `useFetch(url)` with loading, error, data and `url = null`.', 'Why do `options` as an object lead to an **endless loop**?', 'When do you stop building your own `useFetch` and take TanStack Query?'],
     plain: 'How do you take logic out of a component, so that others can use it with one line?',
     start: {
-      know: 'You know `useState` and `useEffect` with cleanup, and you have seen the fetch race.',
+      know: 'You know `useState` and `useEffect` with cleanup, and you have seen the fetch race. You have written debounce as a function. New here is debounce as a hook, with a value instead of a call.',
       need: 'A **custom hook** is nothing magic: a normal function that calls other hooks. We build two and join them into a search.'
     },
     words: [
@@ -211,7 +211,7 @@
       }
     ],
     prereqs: [['useeffect-deps-cleanup', 'effect and cleanup'], ['fix-fetch-race', 'why late answers are dangerous'], ['rules-of-hooks', 'why hooks always have to run']],
-    related: ['fix-fetch-race', 'useeffect-deps-cleanup', 'rules-of-hooks', 'tanstack-query-mfe', 'debounce-throttle-full'],
+    related: ['fix-fetch-race', 'useeffect-deps-cleanup', 'rules-of-hooks', 'tanstack-query-mfe', 'debounce-throttle-full', 'throttle-leading-trailing', 'debounce'],
     staff: [
       'Hide `useFetch` behind hooks named after the product, so that a later move to a library touches a handful of files.',
       'Accept strings and numbers in shared hooks, and build objects inside the effect.',

@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Performance rapid-fire: 15 quick questions · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/performance-rapid-fire">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><details class="toc-fold" open><summary>On this page</summary>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></details></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/rapid">Rapid Fire &amp; Mock Rounds</a></li><li aria-current="page">performance-rapid-fire</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip">Guide 312 of 360</span><span class="tag chip id-chip">performance-rapid-fire</span><span class="tag chip">About 13 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/performance">performance</a><a class="tag chip concept-chip" href="../../index.html#/tag/core-web-vitals">core web vitals</a><a class="tag chip concept-chip" href="../../index.html#/tag/revision">revision</a></p>
+  <h1>Performance rapid-fire: 15 quick questions</h1>
+  <p class="lede">After this guide you can answer 15 short questions about performance with the right words, numbers and one measure each.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li><b>Values:</b> What are LCP, INP and CLS, and which numbers are good?</li><li><b>Loading:</b> What do <code>preload</code>, <code>async</code>, <code>defer</code> and code splitting do?</li><li><b>Rendering:</b> What is a long task? Reflow, repaint, composite?</li><li><b>React:</b> When does <code>memo</code> help?</li><li><b>Method:</b> How do you find a slow place?</li></ol></div>
+    <p>In everyday words: <em>&quot;The page is slow. What do you do?&quot; This question comes in nearly every interview. Behind it stand fifteen small questions, and each one has a number or a word that they want to hear.</em></p>
+    <div class="callout callout-tip"><h4>Before you start</h4><p>You know Core Web Vitals, the rendering pipeline, caching and the DevTools.</p><p>Each good answer follows one line: <b>measure, find the cause, change one thing, measure again.</b> Name a number whenever you can.</p><p>It helps to read <a href="../react/core-web-vitals-lcp-inp-cls.html">Core Web Vitals: what LCP, INP and CLS measure, and how to collect them</a> and <a href="../design/critical-rendering-path.html">Walk through the critical rendering path from URL to pixels</a> and <a href="../design/lazy-loading-code-splitting.html">Lazy loading and code splitting: what to defer, and how</a> and <a href="../design/http-caching-etag.html">HTTP caching: Cache-Control, ETag and content-hashed assets</a> and <a href="../css/reflow-repaint-composite.html">Reflow vs repaint vs composite, and fixing layout thrashing</a> and <a href="../obs/vitals.html">What are Core Web Vitals?</a> first.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Just read them once. You do not have to remember them, because each one comes back in the steps below.</p>
+    <dl class="words glossary"><div><dt>Core Web Vitals</dt><dd>Three values with which Google describes the experience of a page: LCP, INP and CLS.</dd></div><div><dt>TTFB</dt><dd>Time to First Byte: from the request until the first byte of the answer.</dd></div><div><dt>Long task</dt><dd>Work on the main thread that takes longer than 50 milliseconds.</dd></div><div><dt>Main thread</dt><dd>The one thread on which JavaScript, style, layout and most events run.</dd></div><div><dt>Reflow</dt><dd>The browser calculates sizes and positions again. Also called layout.</dd></div><div><dt>Tree shaking</dt><dd>The bundler leaves out exports that nobody uses.</dd></div><div><dt>Field data</dt><dd>Measured values of real visitors, in contrast to a test in the laboratory.</dd></div><div><dt>75th percentile</dt><dd>The value that 75 per cent of the visits reach or beat.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><figure class="diagram" id="fig-performance-rapid-fire-vitals"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Three values, three limits"><svg class="dg dg-fit" viewBox="0 0 360 160" role="img" aria-labelledby="performance-rapid-fire-vitals-t performance-rapid-fire-vitals-d" preserveAspectRatio="xMidYMid meet">
+  <title id="performance-rapid-fire-vitals-t">Three values, three limits</title><desc id="performance-rapid-fire-vitals-d">LCP 2.5 and 4 s; INP 200 and 500 ms; CLS 0.1 and 0.25.</desc><text class="d-bold d-mid" x="26" y="34">LCP</text><rect class="f-green" x="60" y="16" width="120" height="26"/><rect class="f-yellow" x="180" y="16" width="90" height="26"/><rect class="f-red" x="270" y="16" width="86" height="26"/><text class="d-dim d-small d-mid" x="180" y="58">2.5 s</text><text class="d-dim d-small d-mid" x="270" y="58">4 s</text><text class="d-bold d-mid" x="26" y="84">INP</text><rect class="f-green" x="60" y="66" width="120" height="26"/><rect class="f-yellow" x="180" y="66" width="90" height="26"/><rect class="f-red" x="270" y="66" width="86" height="26"/><text class="d-dim d-small d-mid" x="180" y="108">200 ms</text><text class="d-dim d-small d-mid" x="270" y="108">500 ms</text><text class="d-bold d-mid" x="26" y="134">CLS</text><rect class="f-green" x="60" y="116" width="120" height="26"/><rect class="f-yellow" x="180" y="116" width="90" height="26"/><rect class="f-red" x="270" y="116" width="86" height="26"/><text class="d-dim d-small d-mid" x="180" y="158">0.1</text><text class="d-dim d-small d-mid" x="270" y="158">0.25</text></svg></div>
+  <figcaption>Green is good, yellow needs improvement, red is poor.</figcaption></figure><h4>The 15 questions</h4><div class="scroll" tabindex="0" role="region" aria-label="The 15 questions"><table>
+  <thead><tr><th scope="col">Values and method</th><th scope="col">Loading</th><th scope="col">Running</th></tr></thead>
+  <tbody><tr><th scope="row">1. LCP</th><td>6. The path to the first picture</td><td>11. Long tasks</td></tr><tr><th scope="row">2. INP</th><td>7. <code>async</code>, <code>defer</code>, <code>module</code></td><td>12. Reflow, repaint, composite</td></tr><tr><th scope="row">3. CLS</th><td>8. <code>preload</code>, <code>preconnect</code>, <code>prefetch</code></td><td>13. Lists with 10,000 rows</td></tr><tr><th scope="row">4. Lab or field</th><td>9. Code splitting</td><td>14. <code>memo</code> in React</td></tr><tr><th scope="row">5. Where do you begin?</th><td>10. Caching</td><td>15. Memory leaks</td></tr></tbody></table></div>
+  </section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><h3>Step 1: Values: questions 1 to 3</h3><div class="new-word"><p><b>Core Web Vitals:</b> Measured at the 75th percentile, separately for phones and computers.</p></div><div class="think"><p><b>Stop and think.</b> 1. What is LCP?</p><details class="qa"><summary>Show the answer</summary><p>Largest Contentful Paint: when the largest picture or text block in the window is visible. Good is 2.5 seconds or less. It has four parts: TTFB, resource load delay, resource load duration and element render delay. I look at which part is the largest before I change anything.</p></details></div><div class="think"><p><b>Stop and think.</b> 2. What is INP?</p><details class="qa"><summary>Show the answer</summary><p>Interaction to Next Paint: how long it takes from a click, tap or key press to the next frame, roughly the slowest interaction of the visit. Good is 200 milliseconds or less. It replaced FID in 2024. It consists of input delay, processing time and presentation delay.</p></details></div><div class="think"><p><b>Stop and think.</b> 3. What is CLS?</p><details class="qa"><summary>Show the answer</summary><p>Cumulative Layout Shift: how much content jumps without the person having done anything. Good is 0.1 or less. It has no unit. Usual causes: pictures without width and height, adverts, fonts, content that is inserted above. The repair is nearly always to reserve space.</p></details></div><h3>Step 2: Method: questions 4 and 5</h3><div class="new-word"><p><b>Field data:</b> From real visitors, for example through the <code>web-vitals</code> library or the Chrome UX Report.</p></div><div class="new-word"><p><b>75th percentile:</b> An average hides the slow quarter. This value does not.</p></div><div class="play" data-play="js" id="play-performance-rapid-fire-p75">
+  <h3>Try it: average or 75th percentile</h3><p>Add two very slow visits. Which of the values reacts, and which one describes most people?</p>
+  <label for="play-performance-rapid-fire-p75-code">Your code</label>
+  <textarea id="play-performance-rapid-fire-p75-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="6">const lcp = [1.2, 1.4, 1.3, 1.5, 1.6, 2.0, 2.2, 4.8, 5.1, 1.4, 1.7, 3.9];
+const sorted = lcp.toSorted((a, b) =&gt; a - b);
+const percentile = p =&gt; sorted[Math.ceil(sorted.length * p) - 1];
+const mean = lcp.reduce((sum, x) =&gt; sum + x, 0) / lcp.length;
+console.log('average', mean.toFixed(1), 'median', percentile(0.5), 'p75', percentile(0.75));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-performance-rapid-fire-p75-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-performance-rapid-fire-p75-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> 4. Lighthouse shows 98, and customers complain. How can that be?</p><details class="qa"><summary>Show the answer</summary><p>Lighthouse is one test in a laboratory: one device, one network, no login, no interaction. Real visitors have older phones, other pages and full carts. Lab data help to find a cause and to test a repair. Field data decide whether there is a problem.</p></details></div><div class="think"><p><b>Stop and think.</b> 5. A page is slow. Where do you begin?</p><details class="qa"><summary>Show the answer</summary><p>With a sharper question: which page, which device, loading or reacting? Then I look at field data to find the value that is bad, record it in the Performance panel with a throttled CPU, name the largest part, change that, and measure again. I do not begin with <code>useMemo</code>.</p></details></div><h3>Step 3: Loading: questions 6 to 10</h3><div class="new-word"><p><b>TTFB:</b> Good is about 0.8 seconds or less. Everything else comes on top of it.</p></div><div class="think"><p><b>Stop and think.</b> 6. How do you make the main picture appear sooner?</p><details class="qa"><summary>Show the answer</summary><p>It must stand in the HTML, so that the browser finds it without JavaScript. Not lazy, <code>fetchpriority=&quot;high&quot;</code>, the right size through <code>srcset</code>, a modern format, from a CDN. And nothing that blocks rendering in front of it.</p></details></div><div class="think"><p><b>Stop and think.</b> 7. <code>async</code>, <code>defer</code> and <code>type=&quot;module&quot;</code>?</p><details class="qa"><summary>Show the answer</summary><p>A plain script stops the parser. <code>async</code> loads in parallel and runs as soon as it is there, in any order: for independent scripts such as analytics. <code>defer</code> runs after the HTML has been parsed, in order. Modules are deferred by default.</p></details></div><div class="think"><p><b>Stop and think.</b> 8. <code>preconnect</code>, <code>preload</code> and <code>prefetch</code>?</p><details class="qa"><summary>Show the answer</summary><p><code>preconnect</code> opens the connection to another domain in advance. <code>preload</code> loads something that <b>this</b> page surely needs soon, but that the browser would find late, such as a font. <code>prefetch</code> loads something for the <b>next</b> page with low priority. Too many preloads take bandwidth from the important things.</p></details></div><div class="new-word"><p><b>Tree shaking:</b> Works with ES modules only, and only if a module has no side effects.</p></div><div class="think"><p><b>Stop and think.</b> 9. What do you split off, and what not?</p><details class="qa"><summary>Show the answer</summary><p>By route first, then heavy parts that not everybody opens: an editor, a chart, a map. Not the content of the first screen, or it comes even later. In React with <code>lazy</code> and <code>Suspense</code>. Too many tiny files cost requests and compress worse.</p></details></div><div class="think"><p><b>Stop and think.</b> 10. How do you set cache headers?</p><details class="qa"><summary>Show the answer</summary><p>Files with a hash in their name: <code>max-age=31536000, immutable</code>, because a new content has a new name. HTML: <code>no-cache</code>, which means &quot;ask every time&quot;, so a release is visible at once. Personal answers: <code>private</code> or <code>no-store</code>.</p></details></div><h3>Step 4: Running: questions 11 and 12</h3><div class="new-word"><p><b>Main thread:</b> While a function runs there, no click is processed and no frame is drawn.</p></div><div class="new-word"><p><b>Long task:</b> Anything over 50 milliseconds. Break it up, move it away, or leave it out.</p></div><div class="play" data-play="js" id="play-performance-rapid-fire-yield">
+  <h3>Try it: let a click through</h3><p>Remove the line with <code>await</code>. When does the click come then?</p>
+  <label for="play-performance-rapid-fire-yield-code">Your code</label>
+  <textarea id="play-performance-rapid-fire-yield-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="12">const work = ms =&gt; { const end = performance.now() + ms; while (performance.now() &lt; end); };
+const pause = () =&gt; globalThis.scheduler?.yield ? scheduler.yield() : new Promise(r =&gt; setTimeout(r, 0));
+setTimeout(() =&gt; console.log('click handled'), 5);
+(async () =&gt; {
+  for (let part = 1; part &lt;= 4; part++) {
+    work(10);
+    console.log('part', part);
+    await pause();
+    if (part === 1) await new Promise(r =&gt; setTimeout(r, 5));     // so that the order is always the same here
+  }
+})();</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-performance-rapid-fire-yield-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-performance-rapid-fire-yield-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> 11. How do you shorten a long task?</p><details class="qa"><summary>Show the answer</summary><p>First I look for unnecessary work. Then I break it into chunks and yield to the browser in between, for example with <code>scheduler.yield()</code>. Pure calculation goes into a web worker. In React, <code>useTransition</code> makes a render interruptible. And feedback for the click comes first, the expensive part after the next paint.</p></details></div><div class="new-word"><p><b>Reflow:</b> Expensive, because one changed width can move many other elements.</p></div><div class="think"><p><b>Stop and think.</b> 12. Reflow, repaint and composite?</p><details class="qa"><summary>Show the answer</summary><p>Changing <code>width</code> or <code>top</code> needs layout, paint and compositing. A colour needs paint and compositing. <code>transform</code> and <code>opacity</code> can be done by the compositor alone, without the main thread. So I animate these two. Layout thrashing means writing and reading sizes in turn, which forces a layout each time.</p></details></div><h3>Step 5: React and memory: questions 13 to 15</h3><div class="think"><p><b>Stop and think.</b> 13. A list has 10,000 rows. What do you do?</p><details class="qa"><summary>Show the answer</summary><p>Virtualise: render only the visible rows plus some reserve. Before that, I ask whether pages or a search would be better for people. <code>content-visibility: auto</code> is a cheap alternative that keeps all elements in the DOM, so that searching with Ctrl+F still works.</p></details></div><div class="think"><p><b>Stop and think.</b> 14. When does <code>memo</code> help in React?</p><details class="qa"><summary>Show the answer</summary><p>If a component renders often with the same props, and the render is expensive. All props must be stable, or it compares in vain. Often it is better to move state down, or to pass <code>children</code>. The React Compiler memoises automatically. I check with the Profiler, before and after.</p></details></div><div class="think"><p><b>Stop and think.</b> 15. How do you find a memory leak?</p><details class="qa"><summary>Show the answer</summary><p>Three heap snapshots: before, after doing something ten times, and after the garbage collection. What grows by ten each time is suspicious. The usual causes: listeners, timers and subscriptions without a cleanup, and caches without a limit. &quot;Detached&quot; DOM nodes point to them.</p></details></div><div class="svg-stepper" data-stepper id="stepper-performance-rapid-fire-lcp">
+  <div class="stepper-head"><b>The four parts of LCP</b> <span class="stepper-count">4 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: The four parts of LCP"><svg class="dg dg-fit" viewBox="0 0 360 120" role="img" aria-labelledby="performance-rapid-fire-lcp-t performance-rapid-fire-lcp-d" preserveAspectRatio="xMidYMid meet">
+  <title id="performance-rapid-fire-lcp-t">The four parts of LCP</title><desc id="performance-rapid-fire-lcp-d">TTFB, load delay, load duration, render delay.</desc><g class="step-frame" data-caption="TTFB: until the HTML begins to arrive. Repair: CDN, cache, faster server."><rect class="f-yellow" x="4" y="40" width="70" height="44" rx="8"/><text class="d-bold d-mid" x="39" y="67">TTFB</text><rect class="f-grey" x="76" y="40" width="110" height="44" rx="8"/><text class="d-bold d-mid" x="131" y="67">delay</text><rect class="f-grey" x="188" y="40" width="104" height="44" rx="8"/><text class="d-bold d-mid" x="240" y="67">load</text><rect class="f-grey" x="294" y="40" width="62" height="44" rx="8"/><text class="d-bold d-mid" x="325" y="67">render</text></g><g class="step-frame" data-caption="Resource load delay: the browser does not yet know the picture, or it has a low priority. Repair: into the HTML, not lazy, high priority."><rect class="f-grey" x="4" y="40" width="70" height="44" rx="8"/><text class="d-bold d-mid" x="39" y="67">TTFB</text><rect class="f-yellow" x="76" y="40" width="110" height="44" rx="8"/><text class="d-bold d-mid" x="131" y="67">delay</text><rect class="f-grey" x="188" y="40" width="104" height="44" rx="8"/><text class="d-bold d-mid" x="240" y="67">load</text><rect class="f-grey" x="294" y="40" width="62" height="44" rx="8"/><text class="d-bold d-mid" x="325" y="67">render</text></g><g class="step-frame" data-caption="Resource load duration: the transfer. Repair: smaller file, better format, near server."><rect class="f-grey" x="4" y="40" width="70" height="44" rx="8"/><text class="d-bold d-mid" x="39" y="67">TTFB</text><rect class="f-grey" x="76" y="40" width="110" height="44" rx="8"/><text class="d-bold d-mid" x="131" y="67">delay</text><rect class="f-yellow" x="188" y="40" width="104" height="44" rx="8"/><text class="d-bold d-mid" x="240" y="67">load</text><rect class="f-grey" x="294" y="40" width="62" height="44" rx="8"/><text class="d-bold d-mid" x="325" y="67">render</text></g><g class="step-frame is-last" data-caption="Element render delay: the picture is there but not visible. Repair: less CSS and JavaScript that blocks."><rect class="f-grey" x="4" y="40" width="70" height="44" rx="8"/><text class="d-bold d-mid" x="39" y="67">TTFB</text><rect class="f-grey" x="76" y="40" width="110" height="44" rx="8"/><text class="d-bold d-mid" x="131" y="67">delay</text><rect class="f-grey" x="188" y="40" width="104" height="44" rx="8"/><text class="d-bold d-mid" x="240" y="67">load</text><rect class="f-yellow" x="294" y="40" width="62" height="44" rx="8"/><text class="d-bold d-mid" x="325" y="67">render</text></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>TTFB: until the HTML begins to arrive. Repair: CDN, cache, faster server.</li><li>Resource load delay: the browser does not yet know the picture, or it has a low priority. Repair: into the HTML, not lazy, high priority.</li><li>Resource load duration: the transfer. Repair: smaller file, better format, near server.</li><li>Element render delay: the picture is there but not visible. Repair: less CSS and JavaScript that blocks.</li></ol>
+  <div class="stepper-controls"></div></div></section><section id="s5"><h2><span class="num">5</span>Going deeper</h2><p>You can skip this part the first time. Come back when the steps above feel easy.</p>
+    <h3>Budgets</h3><p>A budget is a limit that the pipeline checks: &quot;at most 170 kilobytes of compressed JavaScript per route&quot;, &quot;LCP in the test below 2.5 seconds&quot;. Without it, a page becomes slower with each feature, and nobody is responsible. A pull request that breaks it needs a reason.</p><h3>Why the slow device decides</h3><p>A cheap phone runs JavaScript four to six times slower than your laptop. 100 milliseconds on your desk are half a second there. So test with &quot;CPU: 6x slowdown&quot; in the DevTools, and even better once on a real phone.</p><h3>Third-party scripts</h3><p>Tag managers, chats and tests often cause most of the long tasks. Load them after the page has become usable, only on pages that need them, and measure each one alone. Partytown moves some of them into a worker, but not every script works there.</p><h3>Feeling and fact</h3><p>A skeleton does not make a page faster, but it makes waiting more bearable. An optimistic update hides 300 milliseconds. Say openly that this is perceived performance, and that it does not replace the real one.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>The large question, answered in one minute. It uses nearly all small answers:</p><div class="codewalk"><div class="codebar"><span>Text</span><span class="what">&quot;Our product page is slow. What do you do?&quot;</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="&quot;Our product page is slow. What do you do?&quot;"><code>&quot;First I check the field data: which metric, which page, which devices?
+ Let us say LCP at the 75th percentile is 4.1 seconds on phones.
+
+ I split it into its four parts. If TTFB is 1.8 seconds, I look at the
+ server and the CDN. If the resource load delay is large, the browser
+ finds the picture too late: it is lazy, or JavaScript inserts it.
+
+ I change that one thing: picture into the HTML, high fetch priority,
+ correct sizes. I compare it in the lab with a throttled phone,
+ release it, and look at the field data again after some days.
+
+ At the end I add a budget, so that it stays that way.&quot;</code></pre>
+  <div class="walk-note"><p><b>It begins with a question and a number</b>, not with a tool.</p><p><b>One cause, one change.</b> Otherwise nobody knows what helped.</p><p><b>The end</b> shows that you think beyond the repair.</p></div></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> &quot;I would use <code>useMemo</code> everywhere.&quot;</p><p><span class="right">Right</span> First measure, then the largest part.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Quoting the Lighthouse score as proof.</p><p><span class="right">Right</span> Field data at the 75th percentile.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> &quot;FID must be below 100 milliseconds.&quot;</p><p><span class="right">Right</span> INP replaced FID in 2024: 200 milliseconds.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> <code>loading=&quot;lazy&quot;</code> on every picture.</p><p><span class="right">Right</span> Not on the LCP picture.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 45 seconds at a calm pace. Use your own words, not these.</p><p>“I start from field data at the 75th percentile and find out which metric is bad: LCP for loading, INP for responsiveness, CLS for stability. The limits are 2.5 seconds, 200 milliseconds and 0.1.”</p><p>“For LCP I split the time into TTFB, load delay, load duration and render delay, and fix the largest part. Usually the image is discovered too late.”</p><p>“For INP I look for long tasks, break them up, yield to the main thread and give feedback before the expensive work.”</p><p>“I change one thing at a time, verify it with a throttled profile and then in the field, and protect it with a budget in CI.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>Which single change has helped you most?</summary><p>Tell one real case with numbers before and after. If you have none, take a page of your own today, measure it, repair one thing and note the numbers.</p></details><details class="qa"><summary>Is SSR always faster than CSR?</summary><p>Content usually appears sooner. But TTFB grows, and with much hydration the page looks finished without reacting. So measure both, LCP and INP.</p></details><details class="qa"><summary>How do you load fonts without a jump?</summary><p><code>font-display: swap</code> shows text at once, and <code>size-adjust</code> on the fallback font gives it nearly the same width. Preload only the one or two files that the first screen needs, in WOFF2.</p></details><details class="qa"><summary>How do you convince a team to invest time?</summary><p>With their own data: conversion of fast and slow visits side by side. That is not a proof of a cause, so I suggest an experiment on one page.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If one is wrong, that is normal. Go back to that step and read it once more.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Which LCP is good?</summary><h4>Answer</h4><p>2.5 seconds or less.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Which INP is good?</summary><h4>Answer</h4><p>200 milliseconds or less.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which CLS is good?</summary><h4>Answer</h4><p>0.1 or less.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> From how many milliseconds is a task &quot;long&quot;?</summary><h4>Answer</h4><p>More than 50.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Which two CSS properties are cheap to animate?</summary><h4>Answer</h4><p><code>transform</code> and <code>opacity</code>.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Which header fits a file with a hash in its name?</summary><h4>Answer</h4><p><code>max-age=31536000, immutable</code></p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>Measure, cause, one change, measure.</li><li>2.5 s, 200 ms, 0.1 at the 75th percentile.</li><li>The largest part first.</li><li>Free the main thread.</li><li>A budget keeps it fast.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>29 December 2026</b>. If they have changed since, trust the pages:</p>
+    <ul><li><a href="https://web.dev/articles/vitals" target="_blank" rel="noopener noreferrer">web.dev: Web Vitals</a></li><li><a href="https://web.dev/articles/optimize-lcp" target="_blank" rel="noopener noreferrer">web.dev: Optimise LCP</a></li><li><a href="https://web.dev/articles/optimize-long-tasks" target="_blank" rel="noopener noreferrer">web.dev: Optimise long tasks</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/rel/preload" target="_blank" rel="noopener noreferrer">MDN: Resource hints and preload</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Related guides</b></p><ul><li><a href="../react/lcp-38s-nextjs-pdp.html">Break down and fix a 3.8 s LCP on a Next.js App Router product page</a> <span class="tag Hard">Hard</span></li><li><a href="../react/inp-5000-filter-optimization.html">Bring INP on a 5,000-product filter from 620 ms to under 200 ms</a> <span class="tag Hard">Hard</span></li><li><a href="../react/cls-regression-nextjs-catalog.html">Fix a CLS regression on a Next.js catalog route from 0.04 to 0.31</a> <span class="tag Hard">Hard</span></li><li><a href="../js/find-memory-leak.html">Find and fix a memory leak: listeners, detached DOM nodes and caches</a> <span class="tag Medium">Medium</span></li><li><a href="../rapid/react-rapid-fire.html">React rapid-fire: 15 quick questions (keys, batching, refs, effects, Context and more)</a> <span class="tag Medium">Medium</span></li><li><a href="../react/core-web-vitals-lcp-inp-cls.html">Core Web Vitals: what LCP, INP and CLS measure, and how to collect them</a> <span class="tag Easy">Easy</span></li><li><a href="../obs/vitals.html">What are Core Web Vitals?</a> <span class="tag Medium">Medium</span></li></ul>
+    <p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/performance-and-core-web-vitals">Performance and Core Web Vitals</a><a class="tag" href="../../index.html#/concepts/rapid-fire-revision-and-mock-rounds">Rapid-fire revision and mock rounds</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/performance-rapid-fire">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../rapid/nextjs-rapid-fire.html"><small>Previous</small>Next.js rapid-fire: 15 quick questions</a><a class="next" href="../rapid/security-rapid-fire.html"><small>Next</small>Security rapid-fire: 15 quick questions</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>performance-rapid-fire</code>. Works offline.</p></footer></article></div></main>
+<script>
+(function(){
+  var fold=document.querySelector('.toc-fold');
+  if(fold&&matchMedia('(max-width: 64em)').matches){
+    fold.open=false;
+    fold.addEventListener('click',function(e){if(e.target.closest('a'))setTimeout(function(){fold.open=false;});});
+  }
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  // Schema 1 step-through diagrams (learn.js): Previous, Next and Restart.
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.stepper button[data-step]');
+    if(!b)return;
+    var fig=b.closest('.stepper'),frames=[].slice.call(fig.querySelectorAll('.frame'));
+    var by=Number(b.dataset.step),now=frames.findIndex(function(f){return !f.hidden;});
+    var next=by?Math.min(Math.max(0,now+by),frames.length-1):0;
+    frames.forEach(function(f,i){f.hidden=i!==next;});
+    var c=fig.querySelectorAll('[data-step]');
+    c[0].disabled=c[2].disabled=next===0;c[1].disabled=next===frames.length-1;
+    fig.querySelector('[aria-live]').textContent=frames[next].querySelector('p').textContent;
+    if(b.disabled)(by>0?c[0]:c[1]).focus();
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+// Browser runtime for schema-3 lessons, on top of guide-runtime.js. It is inlined only into their pages.
+(function () {
+  // Runs inside the frame, before the reader's code: prints console.log and errors on the page.
+  function hook() {
+    var out;
+    function show(v, deep, seen) {
+      seen = seen || [];
+      if (typeof v === 'string') return deep ? "'" + v + "'" : v;
+      if (typeof v === 'bigint') return v + 'n';
+      if (typeof v === 'function') return (/^class\b/.test(String(v)) ? '[class ' : '[function ') + (v.name || 'without a name') + ']';
+      if (Object.is(v, -0)) return '-0';
+      if (v === null || typeof v !== 'object') return String(v);
+      if (v instanceof Error) return v.name + ': ' + v.message;
+      if (v instanceof Promise) return 'Promise {}';
+      if (v instanceof Date) return v.toISOString();
+      if (v instanceof RegExp) return String(v);
+      if (v.nodeType) return v.outerHTML || String(v.textContent);
+      if (seen.indexOf(v) >= 0) return '[circular]';
+      seen = seen.concat([v]);
+      var inner = function (x) { return show(x, true, seen); }, name = v.constructor && v.constructor.name;
+      if (Array.isArray(v)) return '[' + v.map(inner).join(', ') + ']';
+      if (v instanceof Map) return 'Map {' + Array.from(v, function (e) { return inner(e[0]) + ' => ' + inner(e[1]); }).join(', ') + '}';
+      if (v instanceof Set) return 'Set {' + Array.from(v, inner).join(', ') + '}';
+      var body = Object.keys(v).map(function (k) { return k + ': ' + inner(v[k]); }).join(', ');
+      return (name && name !== 'Object' ? name + ' ' : '') + (body ? '{ ' + body + ' }' : '{}');
+    }
+    function print(text, bad) {
+      if (!out) { out = document.createElement('pre'); out.style.cssText = 'font:14px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0'; }
+      if (!out.parentNode) (document.body || document.documentElement).appendChild(out);
+      var line = document.createElement('div');
+      line.textContent = text; if (bad) line.style.color = '#b91c1c';
+      out.appendChild(line);
+    }
+    ['log', 'info', 'warn', 'error'].forEach(function (k) {
+      console[k] = function () { print(Array.prototype.map.call(arguments, function (v) { return show(v); }).join(' '), k === 'error'); };
+    });
+    addEventListener('error', function (e) { print(e.message, true); });
+    addEventListener('unhandledrejection', function (e) { print('Uncaught (in promise) ' + show(e.reason), true); });
+  }
+
+  // A small editor for lessons: change the code, see the result.
+  function play(root) {
+    if (root.classList.contains('is-ready')) return;
+    var code = root.querySelector('textarea'), frame = root.querySelector('iframe'), bar = root.querySelector('.play-buttons');
+    var first = code.value, solution = root.getAttribute('data-solution'), kind = root.getAttribute('data-play'), timer;
+    var base = '<base target="_blank"><style>@layer base{body{font:16px/1.5 system-ui,sans-serif;margin:12px;color:#111;background:#fff}}</style>';
+    var start = '<script>(' + hook + ')()<\/script>';
+    function page() {
+      if (kind === 'js') return '<!doctype html>' + base + '<body>' + start + '<script>' + code.value.replace(/<\/script/gi, '<\\/script') + '<\/script>';
+      // Without a doctype the browser would switch to its old layout rules.
+      return (/^\s*<!doctype/i.test(code.value) ? '' : '<!doctype html>') + (kind === 'run' ? start : '') + code.value + base;
+    }
+    function run() { frame.setAttribute('srcdoc', page()); }
+    function wait() { frame.setAttribute('srcdoc', base + '<p style="color:#555">Press Run.</p>'); }
+    function use(text) { code.value = text; if (kind === 'live') run(); else wait(); code.focus(); }
+    if (kind === 'live') code.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
+    Guide.put(bar, kind !== 'live' && Guide.el('button', { type: 'button', class: 'play-run', onclick: run }, 'Run'),
+      Guide.el('button', { type: 'button', onclick: function () { use(first); } }, 'Start again'),
+      solution && Guide.el('button', { type: 'button', onclick: function () { use(solution); } }, 'Show one solution'));
+    root.classList.add('is-ready');
+    if (kind === 'live') run(); else wait();
+  }
+  Guide.initPlays = function (scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-play]')).forEach(play);
+  };
+})();
+Guide.initSteppers(document);
+Guide.initPlays(document);
+
+</script>
+</body>
+</html>

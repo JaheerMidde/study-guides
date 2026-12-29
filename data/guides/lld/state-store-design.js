@@ -145,9 +145,9 @@
       { wrong: 'Storing the number of articles.', right: 'Calculate it in the selector.' }
     ],
     say: [
-      'A store needs three functions: getState, setState and subscribe. It holds the state in a closure, builds a new object with each change, and tells all listeners.',
-      'In React I connect it with useSyncExternalStore and a selector. After each change all selectors run, but only those components are drawn whose result is different.',
-      'A selector must not build a new object each time, otherwise React goes round in circles.',
+      'A store needs three functions: getState, setState and subscribe. It holds the state in a closure, builds a new object with each change, and notifies all listeners.',
+      'In React I connect it with useSyncExternalStore and a selector. After each change all selectors run, but only those components re-render whose result is different.',
+      'A selector must not build a new object each time, otherwise React ends in an infinite render loop.',
       'I export a factory. A finished store would be shared by all requests on the server and by all tests.'
     ],
     follow: [

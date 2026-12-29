@@ -25,7 +25,8 @@
       need: 'State is not **one** thing. A list from the server, an open menu, a filter and a cart have quite different needs. First **sort** them, then most of them have already found their place, without any library.'
     },
     words: [
-      ['Local state', 'Only one component needs it.'], ['Lifting up', 'Move state to the common parent.'], ['Server state', 'A copy of data whose original is on the server.'], ['URL state', 'Stands in the address.'], ['Client state', 'Belongs to the browser and is shared by several.'], ['Derived value', 'Can be calculated, so it is not stored.'], ['Context', 'Hands a value down to all below it.'], ['Store', 'An object outside of React that holds state.'], ['Selector', 'Picks a small part out of the store.'], ['State machine', 'A list of states and of the steps that are allowed.'], ['Signal', 'A value that itself knows who reads it.']
+      ['Local state', 'Only one component needs it.'], ['Lifting up', 'Move state to the common parent.'], ['Server state', 'A copy of data whose original is on the server.'], ['URL state', 'Stands in the address.'], ['Client state', 'Belongs to the browser and is shared by several.'], ['Derived value', 'Can be calculated, so it is not stored.'], ['Context', 'Hands a value down to all below it.'], ['Store', 'An object outside of React that holds state.'], ['Selector', 'Picks a small part out of the store.'], ['State machine', 'A list of states and of the steps that are allowed.'], ['Signal', 'A value that itself knows who reads it.'],
+      ['Derived state', 'A value that can be calculated from other state, such as a sum. It is not stored.'], ['Stale', 'A copy that may be out of date. A query cache marks data as stale and fetches them again.']
     ],
     big: [
       { figure: 'sort' },
@@ -105,6 +106,11 @@
         ]
       }
     ],
+    after: [
+      'In the interview, these things have names of their own:',
+      { word: ['Derived state', 'A value that can be calculated from other state, such as a sum. It is not stored.'] },
+      { word: ['Stale', 'A copy that may be out of date. A query cache marks data as stale and fetches them again.'] }
+    ],
     deeper: [
       { title: 'The team already has everything in Redux', body: [
         'Then do not rewrite. New things according to the sorting, and at the next change take the server data out piece by piece, for example with RTK Query, which is already on board.'
@@ -138,10 +144,10 @@
       { wrong: '`isLoading`, `isError` and `isDone` side by side.', right: 'One field with a name.' }
     ],
     say: [
-      'I do not begin with a library but with a list of what the app remembers, and I sort: calculable, server, address, form, local. Only the rest is shared client state.',
-      'The most important group is server data. They are copies that grow old, so they need a cache that knows this.',
+      'I do not begin with a library but with a list of what the app remembers, and I sort: derived state, server state, URL state, form state, local state. Only the rest is shared client state.',
+      'The most important group is server data. They are copies that become stale, so they need a cache that revalidates them.',
       'For the rest I ask how often it changes. Seldom: Context. Often: a store with selectors. Zustand or Redux Toolkit is decided by the team and the wish for structure.',
-      'For processes with steps I use one named state and a table of allowed steps.'
+      'For processes with steps I use a state machine: one named state and a table of allowed transitions.'
     ],
     follow: [
       ['Is Context slow?', 'No. But each change concerns all readers. With ten that does not matter, with two hundred cards it does. Splitting into several contexts helps up to a point.'],

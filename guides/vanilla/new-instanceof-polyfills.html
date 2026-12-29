@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Write new, instanceof and Object.create yourself · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/new-instanceof-polyfills">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><details class="toc-fold" open><summary>On this page</summary>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></details></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/vanilla">Vanilla JS Coding</a></li><li aria-current="page">new-instanceof-polyfills</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip">Guide 62 of 360</span><span class="tag chip id-chip">new-instanceof-polyfills</span><span class="tag chip">About 12 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/javascript">javascript</a><a class="tag chip concept-chip" href="../../index.html#/tag/prototypes">prototypes</a><a class="tag chip concept-chip" href="../../index.html#/tag/new">new</a><a class="tag chip concept-chip" href="../../index.html#/tag/polyfill">polyfill</a><a class="tag chip concept-chip" href="../../index.html#/tag/coding-round">coding round</a></p>
+  <h1>Write new, instanceof and Object.create yourself</h1>
+  <p class="lede">After this guide you can rebuild <code>new</code>, <code>instanceof</code> and <code>Object.create</code>, and explain how objects are linked in JavaScript.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What are the <b>four steps</b> of <code>new</code>?</li><li>What if the constructor <b>returns</b> something?</li><li>How does <code>instanceof</code> find its answer?</li><li>What about <b>primitives</b>, and objects without a prototype?</li></ol></div>
+    <h3>What you should build</h3><ul><li><code>create(Constructor, ...args)</code> does what <code>new</code> does</li><li>A constructor that returns an object is handled</li><li><code>isInstance(value, Constructor)</code> walks the prototype chain</li><li><code>objectCreate(proto)</code> without <code>Object.create</code></li></ul><p>In an interview you have about 25 min for this. When you do it for the first time, take as long as you like.</p><div class="card practice"><h3>Practise against the clock</h3>
+  <p>Read the list above, start the clock, and build it in an empty project or an online editor. Talk while you work, as you would with an interviewer. Read the steps of this guide afterwards.</p>
+  <p class="static-note"><a href="../../index.html#/guide/new-instanceof-polyfills">Open the interactive view</a> for the timer and the score sheet.</p>
+  <p><b>Stuck for more than five minutes?</b> Open one hint, and go on alone.</p>
+  <details class="qa"><summary>Hint 1 of 3</summary><p><code>new</code> does four things: create an object, link its prototype, run the function with this object as <code>this</code>, return the object.</p></details><details class="qa"><summary>Hint 2 of 3</summary><p>If the constructor returns an object or a function, this one is the result.</p></details><details class="qa"><summary>Hint 3 of 3</summary><p>For <code>instanceof</code>, follow <code>Object.getPrototypeOf</code> until you find <code>Constructor.prototype</code> or reach <code>null</code>.</p></details></div>
+    <p>In everyday words: <em>“What really happens when you write <code>new User(&quot;Asha&quot;)</code>? And how does JavaScript know that the result is a <code>User</code>? The best proof that you understand it is to write both yourself.”</em></p>
+    <div class="callout callout-tip"><h4>Before you start</h4><p>You know constructor functions, classes and prototypes.</p><p>Keep two things apart. <code>User.prototype</code> is an ordinary object that belongs to the <b>function</b>. The hidden link of an <b>object</b> points to it. <code>new</code> creates this link, and <code>instanceof</code> follows it.</p><p>It helps to read <a href="../js/prototypes-classes.html">Prototypal inheritance and what the class keyword really creates</a> and <a href="../vanilla/call-apply-bind-polyfills.html">Write call, apply and bind yourself</a> first.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Just read them once. You do not have to remember them, because each one comes back in the steps below.</p>
+    <dl class="words glossary"><div><dt>Constructor</dt><dd>A function that sets up a new object, and is called with <code>new</code>.</dd></div><div><dt>Prototype</dt><dd>The object to which another object is linked. Missing properties are searched there.</dd></div><div><dt>Prototype chain</dt><dd>The links from object to object, up to <code>null</code>.</dd></div><div><dt>Object.create</dt><dd>Creates an empty object with a prototype of your choice.</dd></div><div><dt>instanceof</dt><dd>Asks whether <code>Constructor.prototype</code> occurs in the prototype chain of a value.</dd></div><div><dt>Reflect.construct</dt><dd>The built-in function that does what <code>new</code> does.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="svg-stepper" data-stepper id="stepper-new-instanceof-polyfills-four">
+  <div class="stepper-head"><b>new User(&quot;Asha&quot;) in four steps</b> <span class="stepper-count">4 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: new User(&quot;Asha&quot;) in four steps"><svg class="dg dg-fit" viewBox="0 0 360 140" role="img" aria-labelledby="new-instanceof-polyfills-four-t new-instanceof-polyfills-four-d" preserveAspectRatio="xMidYMid meet">
+  <title id="new-instanceof-polyfills-four-t">new User(&quot;Asha&quot;) in four steps</title><desc id="new-instanceof-polyfills-four-d">Create an empty object, link it, run the constructor, return the object.</desc><g class="step-frame" data-caption="Step 1: a new empty object."><rect class="f-blue" x="100" y="20" width="120" height="52" rx="8"/><text class="d-bold d-mid" x="160" y="42">object</text><text class="d-dim d-small d-mid" x="160" y="60">{ }</text></g><g class="step-frame" data-caption="Step 2: it is linked to User.prototype. Now it can use the method hi."><rect class="f-blue" x="100" y="20" width="120" height="52" rx="8"/><text class="d-bold d-mid" x="160" y="42">object</text><text class="d-dim d-small d-mid" x="160" y="60">{ }</text><path class="d-arrow" d="M222 46 H246"/><rect class="f-green" x="250" y="20" width="106" height="52" rx="8"/><text class="d-bold d-mid" x="303" y="42">prototype</text><text class="d-dim d-small d-mid" x="303" y="60">hi()</text></g><g class="step-frame" data-caption="Step 3: User runs with this as the new object, and fills it."><rect class="f-blue" x="100" y="20" width="120" height="52" rx="8"/><text class="d-bold d-mid" x="160" y="42">object</text><text class="d-dim d-small d-mid" x="160" y="60">name: Asha</text><path class="d-arrow" d="M222 46 H246"/><rect class="f-green" x="250" y="20" width="106" height="52" rx="8"/><text class="d-bold d-mid" x="303" y="42">prototype</text><text class="d-dim d-small d-mid" x="303" y="60">hi()</text></g><g class="step-frame is-last" data-caption="Step 4: the object is returned, and asha points to it."><rect class="f-blue" x="100" y="20" width="120" height="52" rx="8"/><text class="d-bold d-mid" x="160" y="42">object</text><text class="d-dim d-small d-mid" x="160" y="60">name: Asha</text><path class="d-arrow" d="M222 46 H246"/><rect class="f-green" x="250" y="20" width="106" height="52" rx="8"/><text class="d-bold d-mid" x="303" y="42">prototype</text><text class="d-dim d-small d-mid" x="303" y="60">hi()</text><rect class="f-yellow" x="4" y="20" width="64" height="52" rx="8"/><text class="d-bold d-mid" x="36" y="51">asha</text><path class="d-arrow" d="M70 46 H96"/></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>Step 1: a new empty object.</li><li>Step 2: it is linked to User.prototype. Now it can use the method hi.</li><li>Step 3: User runs with this as the new object, and fills it.</li><li>Step 4: the object is returned, and asha points to it.</li></ol>
+  <div class="stepper-controls"></div></div><h4>Two properties that are often mixed up</h4><div class="scroll" tabindex="0" role="region" aria-label="Two properties that are often mixed up"><table>
+  <thead><tr><th scope="col">What you write</th><th scope="col">What it is</th></tr></thead>
+  <tbody><tr><th scope="row"><code>User.prototype</code></th><td>the object that all users will be linked to</td></tr><tr><th scope="row"><code>Object.getPrototypeOf(asha)</code></th><td>the object that <code>asha</code> <b>is</b> linked to</td></tr><tr><th scope="row"><code>User.prototype.constructor</code></th><td>points back to <code>User</code></td></tr><tr><th scope="row"><code>Object.getPrototypeOf(User)</code></th><td><code>Function.prototype</code>, because <code>User</code> itself is a function</td></tr></tbody></table></div>
+  </section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><h3>Step 1: The four steps of new</h3><div class="new-word"><p><b>Constructor:</b> It returns nothing itself. It only fills <code>this</code>.</p></div><div class="new-word"><p><b>Object.create:</b> <code>Object.create(proto)</code> does the first two steps at once: a new object, linked to <code>proto</code>.</p></div><div class="lines-box"><p class="lines-title">new as a function</p><dl class="by-line"><div><dt><code><span class="k">function</span> <span class="f">create</span>(Constructor, ...args) {</code></dt><dd>The function and its arguments. We write <code>create(User, &quot;Asha&quot;)</code>.</dd></div><div><dt><code>  <span class="k">const</span> obj = Object.<span class="f">create</span>(Constructor.prototype);</code></dt><dd><b>Steps 1 and 2:</b> a new object, linked to <code>User.prototype</code>.</dd></div><div><dt><code>  Constructor.<span class="f">apply</span>(obj, args);</code></dt><dd><b>Step 3:</b> run the function. <code>this</code> is the new object.</dd></div><div><dt><code>  <span class="k">return</span> obj;</code></dt><dd><b>Step 4:</b> return it.</dd></div></dl></div><div class="play" data-play="js" id="play-new-instanceof-polyfills-first">
+  <h3>Try it: create instead of new</h3><p>Add a method <code>bye</code> to <code>User.prototype</code> <b>after</b> <code>asha</code> was created. Does <code>asha</code> have it?</p>
+  <label for="play-new-instanceof-polyfills-first-code">Your code</label>
+  <textarea id="play-new-instanceof-polyfills-first-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="12">function create(Constructor, ...args) {
+  const obj = Object.create(Constructor.prototype);
+  Constructor.apply(obj, args);
+  return obj;
+}
+function User(name) { this.name = name; }
+User.prototype.hi = function () { return 'Hi, ' + this.name; };
+
+const asha = create(User, 'Asha');
+console.log(asha.hi());
+console.log(Object.keys(asha), asha.constructor === User);</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-new-instanceof-polyfills-first-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-new-instanceof-polyfills-first-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Where does <code>asha.constructor</code> come from? It is not in the keys.</p><details class="qa"><summary>Show the answer</summary><p>From the prototype. Every function gets a <code>prototype</code> object with a property <code>constructor</code> that points back to the function. <code>asha</code> has no own <code>constructor</code>, so the search goes on along the chain.</p></details></div><h3>Step 2: A constructor that returns something</h3><p>There is a special rule. If the constructor returns an <b>object</b>, <code>new</code> gives you this object, and the new one is dropped. Any other return value is ignored.</p><div class="lines-box"><p class="lines-title">The missing check</p><dl class="by-line"><div><dt><code><span class="k">const</span> result = Constructor.<span class="f">apply</span>(obj, args);</code></dt><dd>Keep what the function returns.</dd></div><div><dt><code><span class="k">const</span> isObject = result !== <span class="n">null</span> &amp;&amp; <span class="k">typeof</span> result === <span class="s">'object'</span>;</code></dt><dd><code>typeof null</code> is also &quot;object&quot;, so exclude it.</dd></div><div><dt><code><span class="k">return</span> isObject || <span class="k">typeof</span> result === <span class="s">'function'</span> ? result : obj;</code></dt><dd>Functions are objects too. Otherwise return the new object.</dd></div></dl></div><div class="think"><p><b>Stop and think.</b> Where is this rule useful?</p><details class="qa"><summary>Show the answer</summary><p>For a singleton or a cache: the constructor returns an object that exists already. It is rare, and it surprises readers. A normal function with a clear name is better. But interviewers like to ask about it, because many solutions forget it.</p></details></div><h3>Step 3: instanceof walks the chain</h3><div class="new-word"><p><b>Prototype:</b> <code>Object.getPrototypeOf(value)</code> gives the next object of the chain.</p></div><div class="new-word"><p><b>Prototype chain:</b> It always ends with <code>null</code>, so the loop ends for sure.</p></div><div class="new-word"><p><b>instanceof:</b> It does not ask who created the object. It only compares objects in the chain with <code>Constructor.prototype</code>.</p></div><div class="play" data-play="js" id="play-new-instanceof-polyfills-inst">
+  <h3>Try it: isInstance</h3><p>Which objects are compared for <code>isInstance([], Object)</code>? Print <code>proto</code> in the loop.</p>
+  <label for="play-new-instanceof-polyfills-inst-code">Your code</label>
+  <textarea id="play-new-instanceof-polyfills-inst-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="17">function isInstance(value, Constructor) {
+  const isObject = value !== null &amp;&amp; (typeof value === 'object' || typeof value === 'function');
+  if (!isObject) return false;
+  let proto = Object.getPrototypeOf(value);
+  while (proto !== null) {
+    if (proto === Constructor.prototype) return true;
+    proto = Object.getPrototypeOf(proto);
+  }
+  return false;
+}
+class Animal {}
+class Dog extends Animal {}
+const rex = new Dog();
+console.log(isInstance(rex, Dog), isInstance(rex, Animal), isInstance(rex, Object));
+console.log(isInstance([], Array), isInstance({}, Array));
+console.log(isInstance('text', String), isInstance(Object.create(null), Object));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-new-instanceof-polyfills-inst-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-new-instanceof-polyfills-inst-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Why is <code>&quot;text&quot; instanceof String</code> false?</p><details class="qa"><summary>Show the answer</summary><p>A string value is a primitive. It has no prototype chain of its own. JavaScript wraps it in an object only for a moment when you read a property such as <code>length</code>. Use <code>typeof x === &quot;string&quot;</code> for primitives.</p></details></div><h3>Step 4: Object.create without Object.create</h3><p>The interviewer may forbid <code>Object.create</code> as well. There are two ways:</p><div class="lines-box"><p class="lines-title">Two ways to link an object</p><dl class="by-line"><div><dt><code><span class="k">function</span> <span class="f">objectCreate</span>(proto) {</code></dt><dd>The old way, from before 2009.</dd></div><div><dt><code>  <span class="k">function</span> <span class="f">Empty</span>() {}</code></dt><dd>A constructor that does nothing.</dd></div><div><dt><code>  Empty.prototype = proto;</code></dt><dd>Its objects shall be linked to <code>proto</code>.</dd></div><div><dt><code>  <span class="k">return</span> <span class="k">new</span> <span class="f">Empty</span>();</code></dt><dd>An empty object with the right link. It cannot create an object without a prototype.</dd></div><div><dt><code>Object.<span class="f">setPrototypeOf</span>({}, proto)</code></dt><dd>The short way. It also accepts <code>null</code>. It changes an object that exists already, and engines optimise such objects less well.</dd></div></dl></div><div class="think"><p><b>Stop and think.</b> What happens with <code>Object.create(null)</code> and <code>instanceof Object</code>?</p><details class="qa"><summary>Show the answer</summary><p>The object has no prototype, so its chain is empty, and the result is false. It also has no <code>toString</code>. People used it as a safe dictionary. Today a <code>Map</code> is usually better.</p></details></div><h3>Step 5: What a class does differently</h3><p><code>create(Dog)</code> fails if <code>Dog</code> is a class: &quot;Class constructor Dog cannot be invoked without 'new'&quot;. A class refuses a normal call, and <code>apply</code> is one.</p><div class="new-word"><p><b>Reflect.construct:</b> <code>Reflect.construct(Dog, args)</code> is the way out. It runs the real construction, as <code>new</code> does, and also works for classes.</p></div><div class="play" data-play="js" id="play-new-instanceof-polyfills-cls">
+  <h3>Try it: classes</h3><p>Replace <code>Reflect.construct</code> by our <code>create</code> from step 1. Which message do you get?</p>
+  <label for="play-new-instanceof-polyfills-cls-code">Your code</label>
+  <textarea id="play-new-instanceof-polyfills-cls-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="7">class Dog {
+  constructor(name) { this.name = name; }
+}
+try { Dog.apply({}, ['Rex']); } catch (error) { console.log(error.name); }
+const rex = Reflect.construct(Dog, ['Rex']);
+console.log(rex.name, rex instanceof Dog);</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-new-instanceof-polyfills-cls-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-new-instanceof-polyfills-cls-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Why does a class refuse a normal call?</p><details class="qa"><summary>Show the answer</summary><p>A forgotten <code>new</code> was a common mistake with constructor functions: <code>this</code> became the global object, and properties landed on <code>window</code>. The language prevents it for classes. For functions you can check it yourself with <code>if (!new.target) throw …</code>.</p></details></div><figure class="diagram" id="fig-new-instanceof-polyfills-links"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Who is linked to whom"><svg class="dg dg-fit" viewBox="0 0 360 190" role="img" aria-labelledby="new-instanceof-polyfills-links-t new-instanceof-polyfills-links-d" preserveAspectRatio="xMidYMid meet">
+  <title id="new-instanceof-polyfills-links-t">Who is linked to whom</title><desc id="new-instanceof-polyfills-links-d">rex links to Dog.prototype, which links to Animal.prototype, then Object.prototype, then null. Dog has a property prototype pointing to Dog.prototype.</desc><rect class="f-blue" x="130" y="4" width="140" height="34" rx="8"/><text class="d-bold d-mid" x="200" y="26">rex</text><path class="d-arrow" d="M200 40 V52"/><rect class="f-green" x="130" y="54" width="140" height="34" rx="8"/><text class="d-bold d-mid" x="200" y="76">Dog.prototype</text><path class="d-arrow" d="M200 90 V102"/><rect class="f-green" x="130" y="104" width="140" height="34" rx="8"/><text class="d-bold d-mid" x="200" y="126">Animal.prototype</text><path class="d-arrow" d="M200 140 V152"/><rect class="f-grey" x="130" y="154" width="140" height="34" rx="8"/><text class="d-bold d-mid" x="200" y="176">Object.prototype</text><rect class="f-yellow" x="4" y="54" width="84" height="34" rx="8"/><text class="d-bold d-mid" x="46" y="76">Dog</text><path class="d-arrow" d="M90 71 H126"/><rect class="f-yellow" x="4" y="104" width="84" height="34" rx="8"/><text class="d-bold d-mid" x="46" y="126">Animal</text><path class="d-arrow" d="M90 121 H126"/><path class="d-arrow" d="M272 171 H300"/><text class="d-text d-mid" x="328" y="176">null</text></svg></div>
+  <figcaption><code>rex instanceof Animal</code> follows the arrows downwards until it finds <code>Animal.prototype</code>.</figcaption></figure></section><section id="s5"><h2><span class="num">5</span>Going deeper</h2><p>You can skip this part the first time. Come back when the steps above feel easy.</p>
+    <h3>Symbol.hasInstance</h3><p>The real <code>instanceof</code> first looks for a method <code>Constructor[Symbol.hasInstance]</code>. A class can define it and answer in its own way: <code>static [Symbol.hasInstance](x) { return x % 2 === 0; }</code>. If there is none, the walk along the chain happens. The built-in one also looks through bound functions.</p><h3>instanceof and iframes</h3><p>Each iframe has its own <code>Array</code> with its own prototype. So an array from an iframe is not an <code>instanceof Array</code> in your page. <code>Array.isArray</code> works across windows, because it checks an internal mark and not the chain.</p><h3>What extends really links</h3><p><code>class Dog extends Animal</code> creates two links. <code>Dog.prototype</code> is linked to <code>Animal.prototype</code>, so that objects inherit methods. <code>Dog</code> itself is linked to <code>Animal</code>, so that static methods are inherited too. With functions you had to write the first link yourself: <code>Dog.prototype = Object.create(Animal.prototype)</code>.</p><h3>Who creates the object in a subclass</h3><p>With constructor functions, the object is created first and then passed up. With classes it is the other way round: the base class creates the object, and <code>super()</code> returns it. That is why <code>this</code> cannot be used before <code>super()</code>. It also lets you extend <code>Array</code> and <code>Error</code> properly.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>All three together, with every special case:</p><div class="codewalk"><div class="codebar"><span>JavaScript</span><span class="what">objects.js</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="objects.js"><code><span class="k">const</span> isObject = v =&gt; v !== <span class="n">null</span> &amp;&amp; (<span class="k">typeof</span> v === <span class="s">'object'</span> || <span class="k">typeof</span> v === <span class="s">'function'</span>);
+
+<span class="k">function</span> <span class="f">create</span>(Constructor, ...args) {
+  <span class="k">if</span> (<span class="k">typeof</span> Constructor !== <span class="s">'function'</span>) <span class="k">throw</span> <span class="k">new</span> <span class="f">TypeError</span>(<span class="s">'not a constructor'</span>);
+  <span class="k">const</span> proto = <span class="f">isObject</span>(Constructor.prototype) ? Constructor.prototype : Object.prototype;
+  <span class="k">const</span> obj = Object.<span class="f">create</span>(proto);
+  <span class="k">const</span> result = Constructor.<span class="f">apply</span>(obj, args);
+  <span class="k">return</span> <span class="f">isObject</span>(result) ? result : obj;
+}
+
+<span class="k">function</span> <span class="f">isInstance</span>(value, Constructor) {
+  <span class="k">if</span> (<span class="k">typeof</span> Constructor !== <span class="s">'function'</span>) <span class="k">throw</span> <span class="k">new</span> <span class="f">TypeError</span>(<span class="s">'right side is not callable'</span>);
+  <span class="k">if</span> (!<span class="f">isObject</span>(value)) <span class="k">return</span> <span class="n">false</span>;
+  <span class="k">for</span> (<span class="k">let</span> p = Object.<span class="f">getPrototypeOf</span>(value); p !== <span class="n">null</span>; p = Object.<span class="f">getPrototypeOf</span>(p)) {
+    <span class="k">if</span> (p === Constructor.prototype) <span class="k">return</span> <span class="n">true</span>;
+  }
+  <span class="k">return</span> <span class="n">false</span>;
+}</code></pre>
+  <div class="walk-note"><p><b><code>isObject</code></b> is used twice: for the return value and for the left side of <code>instanceof</code>.</p><p><b><code>Object.prototype</code></b> is the fallback if somebody has set <code>Constructor.prototype</code> to a primitive. The real <code>new</code> does the same.</p><p><b>The <code>for</code> loop</b> starts at the first link and goes on until <code>null</code>. The value itself is not compared.</p></div></div><div class="play" data-play="js" id="play-new-instanceof-polyfills-own" data-solution="function create(Constructor, ...args) {
+  const obj = Object.create(Constructor.prototype);
+  const result = Constructor.apply(obj, args);
+  return result !== null &amp;&amp; (typeof result === 'object' || typeof result === 'function') ? result : obj;
+}
+
+function Point(x) { this.x = x; }
+Point.prototype.double = function () { return this.x * 2; };
+function Odd() { this.a = 1; return { a: 2 }; }
+function Num() { this.a = 1; return 5; }
+
+const tests = [
+  () =&gt; create(Point, 4).x === 4,
+  () =&gt; create(Point, 4).double() === 8,
+  () =&gt; create(Point, 4) instanceof Point,
+  () =&gt; create(Num).a === 1,
+  () =&gt; create(Odd).a === 2
+];
+tests.forEach((t, i) =&gt; { let ok; try { ok = t(); } catch { ok = false; } console.log(i + 1, ok ? 'ok' : 'not yet'); });">
+  <h3>Write it yourself</h3><p>Write <code>create</code>. The last test checks a constructor that returns an object.</p>
+  <label for="play-new-instanceof-polyfills-own-code">Your code</label>
+  <textarea id="play-new-instanceof-polyfills-own-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="18">function create(Constructor, ...args) {
+
+}
+
+function Point(x) { this.x = x; }
+Point.prototype.double = function () { return this.x * 2; };
+function Odd() { this.a = 1; return { a: 2 }; }
+function Num() { this.a = 1; return 5; }
+
+const tests = [
+  () =&gt; create(Point, 4).x === 4,
+  () =&gt; create(Point, 4).double() === 8,
+  () =&gt; create(Point, 4) instanceof Point,
+  () =&gt; create(Num).a === 1,
+  () =&gt; create(Odd).a === 2
+];
+tests.forEach((t, i) =&gt; { let ok; try { ok = t(); } catch { ok = false; } console.log(i + 1, ok ? 'ok' : 'not yet'); });</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-new-instanceof-polyfills-own-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-new-instanceof-polyfills-own-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Copying the methods from the prototype to the new object.</p><p><span class="right">Right</span> Link the object to the prototype. The methods exist only once.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Ignoring the return value of the constructor.</p><p><span class="right">Right</span> If it is an object, it is the result.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Forgetting that <code>typeof null</code> is &quot;object&quot;.</p><p><span class="right">Right</span> Check <code>value !== null</code> first.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Comparing <code>value.constructor === Constructor</code> for <code>instanceof</code>.</p><p><span class="right">Right</span> Walk the chain. <code>constructor</code> finds no parent classes and can be overwritten.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 35 seconds at a calm pace. Use your own words, not these.</p><p>“New does four things: it creates an object, links it to the constructor’s prototype, runs the constructor with this set to that object, and returns it. If the constructor returns an object itself, that one wins.”</p><p>“Instanceof walks the prototype chain of the left side and compares each link with the prototype property of the constructor. Primitives are always false.”</p><p>“I would mention two limits: a class cannot be invoked with apply, so there I use Reflect.construct, and instanceof fails across iframes, where Array.isArray still works.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>What happens if somebody forgets <code>new</code> with a constructor function?</summary><p>It is a normal call. In strict mode <code>this</code> is <code>undefined</code>, and the first assignment throws. Without strict mode the properties land on <code>window</code>. A class always throws, so I prefer classes.</p></details><details class="qa"><summary>Can <code>instanceof</code> give a different answer later?</summary><p>Yes. If somebody assigns a new object to <code>Constructor.prototype</code>, old objects still point to the previous one and are no longer instances.</p></details><details class="qa"><summary>How do you check a type without <code>instanceof</code>?</summary><p><code>typeof</code> for primitives, <code>Array.isArray</code> for arrays. For my own data I check the shape or a <code>type</code> field, because objects from a server have no class anyway.</p></details><details class="qa"><summary>What is the difference between <code>Object.create(proto)</code> and <code>{ __proto__: proto }</code>?</summary><p>Both create a linked object. <code>Object.create</code> also accepts property descriptors as a second argument. <code>__proto__</code> in a literal is standard, but fewer people know it.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If one is wrong, that is normal. Go back to that step and read it once more.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> To what is a new object linked?</summary><h4>Answer</h4><p>To <code>Constructor.prototype</code>.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> <code>function F() { return 7; }</code>. What is <code>new F()</code>?</summary><h4>Answer</h4><p>The new empty object. The 7 is ignored.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Where does the prototype chain end?</summary><h4>Answer</h4><p>At <code>null</code>, usually after <code>Object.prototype</code>.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Why does <code>Dog.apply(obj)</code> fail for a class?</summary><h4>Answer</h4><p>A class can only be called with <code>new</code>.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Which check for arrays works across iframes?</summary><h4>Answer</h4><p><code>Array.isArray</code>.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>Create, link, run, return.</li><li>A returned object replaces the new one.</li><li><code>instanceof</code> compares links, not creators.</li><li>Primitives are never instances.</li><li>Classes need <code>new</code> or <code>Reflect.construct</code>.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>29 December 2026</b>. If they have changed since, trust the pages:</p>
+    <ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/new" target="_blank" rel="noopener noreferrer">MDN: new operator</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/instanceof" target="_blank" rel="noopener noreferrer">MDN: instanceof</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/create" target="_blank" rel="noopener noreferrer">MDN: Object.create()</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Reflect/construct" target="_blank" rel="noopener noreferrer">MDN: Reflect.construct()</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Related guides</b></p><ul><li><a href="../js/prototypes-classes.html">Prototypal inheritance and what the class keyword really creates</a> <span class="tag Easy">Easy</span></li><li><a href="../rapid/output-this-prototypes.html">Output questions 2: this, new and prototypes (12 snippets)</a> <span class="tag Medium">Medium</span></li><li><a href="../vanilla/call-apply-bind-polyfills.html">Write call, apply and bind yourself</a> <span class="tag Medium">Medium</span></li><li><a href="../vanilla/deep-clone-full.html">Deep Clone (circular refs, Date, RegExp, Map, Set, typed arrays)</a> <span class="tag Hard">Hard</span></li></ul>
+    <p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/javascript-in-depth">JavaScript in depth</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/new-instanceof-polyfills">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../vanilla/call-apply-bind-polyfills.html"><small>Previous</small>Write call, apply and bind yourself</a><a class="next" href="../vanilla/custom-event-emitter.html"><small>Next</small>Custom EventEmitter</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>new-instanceof-polyfills</code>. Works offline.</p></footer></article></div></main>
+<script>
+(function(){
+  var fold=document.querySelector('.toc-fold');
+  if(fold&&matchMedia('(max-width: 64em)').matches){
+    fold.open=false;
+    fold.addEventListener('click',function(e){if(e.target.closest('a'))setTimeout(function(){fold.open=false;});});
+  }
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  // Schema 1 step-through diagrams (learn.js): Previous, Next and Restart.
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.stepper button[data-step]');
+    if(!b)return;
+    var fig=b.closest('.stepper'),frames=[].slice.call(fig.querySelectorAll('.frame'));
+    var by=Number(b.dataset.step),now=frames.findIndex(function(f){return !f.hidden;});
+    var next=by?Math.min(Math.max(0,now+by),frames.length-1):0;
+    frames.forEach(function(f,i){f.hidden=i!==next;});
+    var c=fig.querySelectorAll('[data-step]');
+    c[0].disabled=c[2].disabled=next===0;c[1].disabled=next===frames.length-1;
+    fig.querySelector('[aria-live]').textContent=frames[next].querySelector('p').textContent;
+    if(b.disabled)(by>0?c[0]:c[1]).focus();
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+// Browser runtime for schema-3 lessons, on top of guide-runtime.js. It is inlined only into their pages.
+(function () {
+  // Runs inside the frame, before the reader's code: prints console.log and errors on the page.
+  function hook() {
+    var out;
+    function show(v, deep, seen) {
+      seen = seen || [];
+      if (typeof v === 'string') return deep ? "'" + v + "'" : v;
+      if (typeof v === 'bigint') return v + 'n';
+      if (typeof v === 'function') return (/^class\b/.test(String(v)) ? '[class ' : '[function ') + (v.name || 'without a name') + ']';
+      if (Object.is(v, -0)) return '-0';
+      if (v === null || typeof v !== 'object') return String(v);
+      if (v instanceof Error) return v.name + ': ' + v.message;
+      if (v instanceof Promise) return 'Promise {}';
+      if (v instanceof Date) return v.toISOString();
+      if (v instanceof RegExp) return String(v);
+      if (v.nodeType) return v.outerHTML || String(v.textContent);
+      if (seen.indexOf(v) >= 0) return '[circular]';
+      seen = seen.concat([v]);
+      var inner = function (x) { return show(x, true, seen); }, name = v.constructor && v.constructor.name;
+      if (Array.isArray(v)) return '[' + v.map(inner).join(', ') + ']';
+      if (v instanceof Map) return 'Map {' + Array.from(v, function (e) { return inner(e[0]) + ' => ' + inner(e[1]); }).join(', ') + '}';
+      if (v instanceof Set) return 'Set {' + Array.from(v, inner).join(', ') + '}';
+      var body = Object.keys(v).map(function (k) { return k + ': ' + inner(v[k]); }).join(', ');
+      return (name && name !== 'Object' ? name + ' ' : '') + (body ? '{ ' + body + ' }' : '{}');
+    }
+    function print(text, bad) {
+      if (!out) { out = document.createElement('pre'); out.style.cssText = 'font:14px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0'; }
+      if (!out.parentNode) (document.body || document.documentElement).appendChild(out);
+      var line = document.createElement('div');
+      line.textContent = text; if (bad) line.style.color = '#b91c1c';
+      out.appendChild(line);
+    }
+    ['log', 'info', 'warn', 'error'].forEach(function (k) {
+      console[k] = function () { print(Array.prototype.map.call(arguments, function (v) { return show(v); }).join(' '), k === 'error'); };
+    });
+    addEventListener('error', function (e) { print(e.message, true); });
+    addEventListener('unhandledrejection', function (e) { print('Uncaught (in promise) ' + show(e.reason), true); });
+  }
+
+  // A small editor for lessons: change the code, see the result.
+  function play(root) {
+    if (root.classList.contains('is-ready')) return;
+    var code = root.querySelector('textarea'), frame = root.querySelector('iframe'), bar = root.querySelector('.play-buttons');
+    var first = code.value, solution = root.getAttribute('data-solution'), kind = root.getAttribute('data-play'), timer;
+    var base = '<base target="_blank"><style>@layer base{body{font:16px/1.5 system-ui,sans-serif;margin:12px;color:#111;background:#fff}}</style>';
+    var start = '<script>(' + hook + ')()<\/script>';
+    function page() {
+      if (kind === 'js') return '<!doctype html>' + base + '<body>' + start + '<script>' + code.value.replace(/<\/script/gi, '<\\/script') + '<\/script>';
+      // Without a doctype the browser would switch to its old layout rules.
+      return (/^\s*<!doctype/i.test(code.value) ? '' : '<!doctype html>') + (kind === 'run' ? start : '') + code.value + base;
+    }
+    function run() { frame.setAttribute('srcdoc', page()); }
+    function wait() { frame.setAttribute('srcdoc', base + '<p style="color:#555">Press Run.</p>'); }
+    function use(text) { code.value = text; if (kind === 'live') run(); else wait(); code.focus(); }
+    if (kind === 'live') code.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
+    Guide.put(bar, kind !== 'live' && Guide.el('button', { type: 'button', class: 'play-run', onclick: run }, 'Run'),
+      Guide.el('button', { type: 'button', onclick: function () { use(first); } }, 'Start again'),
+      solution && Guide.el('button', { type: 'button', onclick: function () { use(solution); } }, 'Show one solution'));
+    root.classList.add('is-ready');
+    if (kind === 'live') run(); else wait();
+  }
+  Guide.initPlays = function (scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-play]')).forEach(play);
+  };
+})();
+Guide.initSteppers(document);
+Guide.initPlays(document);
+
+</script>
+</body>
+</html>

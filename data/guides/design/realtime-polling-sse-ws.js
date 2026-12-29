@@ -136,7 +136,7 @@
     ],
     say: [
       'With polling the page asks regularly. That is simple, but it is late and causes many empty requests. With long polling the server holds the question open until there is something.',
-      'With SSE the server writes into one long answer. It connects again by itself and names the last number. WebSockets let both sides send, but I have to build connecting again and catching up myself.',
+      'With SSE the server writes into one long answer. It reconnects by itself and sends the last event id. WebSockets let both sides send, but I have to build connecting again and catching up myself.',
       'I first ask who sends and how quickly it must arrive. For a live price I take SSE and a normal POST for actions, for a chat WebSockets, and for something that may be a minute late, polling.'
     ],
     follow: [
@@ -209,7 +209,7 @@
       }
     ],
     prereqs: [['async-js', '`fetch`, promises and timers'], ['http-caching-etag', 'requests and `304`'], ['useeffect-deps-cleanup', 'effects and cleaning up']],
-    related: ['notification-bell-realtime-tabs', 'offset-vs-cursor-pagination', 'news-feed-client-data-layer', 'rest-vs-graphql-frontend', 'instant-back-forward'],
+    related: ['notification-bell-realtime-tabs', 'offset-vs-cursor-pagination', 'news-feed-client-data-layer', 'rest-vs-graphql-frontend', 'instant-back-forward', 'design-delivery-tracking'],
     staff: [
       'Turn "real time" into a number of seconds.',
       'Let the server order bids and show late ones honestly.',

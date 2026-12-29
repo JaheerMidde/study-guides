@@ -133,7 +133,7 @@
       { wrong: 'Reading `props.key` in the component.', right: 'The key is only for React. If you need the id, pass it as another prop too.' }
     ],
     say: [
-      'A render creates a description of the page out of React elements. This is called the virtual DOM. React compares it with the last one and changes only the differences on the real page.',
+      'A render creates a description of the page out of React elements. This is called the virtual DOM. React compares it with the last one, which is called reconciliation, and commits only the differences to the DOM.',
       'For the comparison there are two rules. A different type at the same place means: remove the old one and build a new one. In lists, React recognises the items by their key.',
       'The key must belong to the data. With the index, the state ends up in the wrong row when I sort or delete. With a random key, everything is built again. I change a key on purpose to reset a component, for example a form for another user.'
     ],
@@ -211,7 +211,7 @@
       }
     ],
     prereqs: [['react-basics', 'components, state and lists'], ['props-vs-state', 'who owns a value']],
-    related: ['what-causes-rerender', 'controlled-vs-uncontrolled', 'react-context-rerenders', 'uselayouteffect-tooltip-flicker', 'react-profiler-slow-device-list'],
+    related: ['what-causes-rerender', 'controlled-vs-uncontrolled', 'react-context-rerenders', 'uselayouteffect-tooltip-flicker', 'react-profiler-slow-device-list', 'fiber-concurrent-rendering', 'output-react'],
     staff: [
       'Lead with identity, not speed: a wrong key attaches state and typed text to the wrong item.',
       'Never define a component inside another. Its type is new on every render, so React mounts it again each time.',

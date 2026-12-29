@@ -142,7 +142,7 @@
       'I begin with the data: columns are lists of ids, and a move has three facts, card, column, and the card behind which it goes. A neighbour and not a number, because numbers get out of date. One pure function calculates the new board.',
       'There are three ways in, and all give the same move: keyboard, pointer, and a list for everybody who cannot drag. For each step I announce column and place.',
       'With the pointer I measure once, move the card with `transform`, and draw only when the marker jumps.',
-      'I show moves at once and send them one after the other. What one sees is the confirmed board plus the open moves. If one fails, only that one goes.'
+      'The moves are optimistic, and I send them one after the other. What one sees is the confirmed board plus the open moves. If one fails, only that one goes.'
     ],
     follow: [
       ['How do you test it?', '`move` and the store without a page, with invented saving that fails on purpose. The keyboard with Testing Library. The dragging in a real browser with Playwright, with mouse and touch.'],
@@ -209,7 +209,7 @@
       }
     ],
     prereqs: [['js-dom-events', 'pointer events and how they travel'], ['choosing-state-management', 'a store outside of React'], ['keyboard-navigation-focus', 'where the focus goes and why']],
-    related: ['js-dom-events', 'keyboard-navigation-focus', 'choosing-state-management', 'optimistic-add-to-cart-server-actions', 'nested-comments'],
+    related: ['js-dom-events', 'keyboard-navigation-focus', 'choosing-state-management', 'optimistic-add-to-cart-server-actions', 'nested-comments', 'form-builder'],
     staff: [
       'Order as text values between two neighbours, set by the server.',
       'Moves by others go into the confirmed state.',

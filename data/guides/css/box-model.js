@@ -208,7 +208,7 @@
       }
     ],
     prereqs: [['css-basics', 'rules, selectors and properties'], ['css-layout', 'normal flow and flex'], ['html-basics', 'block and inline elements']],
-    related: ['css-basics', 'css-layout', 'flex-sizing-intrinsic-subgrid', 'specificity', 'reflow-repaint-composite'],
+    related: ['css-basics', 'css-layout', 'flex-sizing-intrinsic-subgrid', 'specificity', 'reflow-repaint-composite', 'block-formatting-context', 'display-types'],
     staff: [
       'One reset in one place; no second convention in the same code base.',
       'Let containers own spacing with `gap`, and give components no outer margin.',

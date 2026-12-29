@@ -215,7 +215,7 @@
       }
     ],
     prereqs: [['controlled-vs-uncontrolled', 'who owns the text: React or the field'], ['js-dom-events', 'events and how to stop them'], ['choosing-state-management', 'a store outside of React']],
-    related: ['design-collaborative-editor', 'controlled-vs-uncontrolled', 'choosing-state-management', 'js-dom-events', 'kanban-board'],
+    related: ['design-collaborative-editor', 'controlled-vs-uncontrolled', 'choosing-state-management', 'js-dom-events', 'kanban-board', 'design-spreadsheet'],
     staff: [
       'With several people: own piles, positions that move along.',
       'Undo what is in the document, not what is on the screen.',

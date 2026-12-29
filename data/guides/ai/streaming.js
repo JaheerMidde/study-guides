@@ -198,7 +198,7 @@
       }
     ],
     prereqs: [['ai-feature-basics-frontend', 'what a token is, and why the key stays on the server'], ['async-js', '`await` and loops'], ['frontend-api-client', 'status codes, errors and stopping']],
-    related: ['ai-chat-ui-state-scroll', 'ai-feature-basics-frontend', 'rendering-model-output-safely', 'notification-bell-realtime-tabs', 'frontend-api-client'],
+    related: ['ai-chat-ui-state-scroll', 'ai-feature-basics-frontend', 'rendering-model-output-safely', 'notification-bell-realtime-tabs', 'frontend-api-client', 'streams-api-streaming-fetch'],
     staff: [
       'Measure the first word at the page, and the replies without an end.',
       'Try the real host with a slow, pretended model first.',

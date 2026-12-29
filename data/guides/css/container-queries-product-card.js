@@ -201,7 +201,7 @@
       }
     ],
     prereqs: [['mobile-first-media-queries', 'media queries and `clamp`'], ['flexbox-grid-centering', 'Flexbox and Grid'], ['flex-grid-overflow-debugging', 'how items get their width']],
-    related: ['mobile-first-media-queries', 'flex-grid-overflow-debugging', 'fluid-typography-clamp', 'responsive-product-image-gallery', 'z-index-stacking-contexts'],
+    related: ['mobile-first-media-queries', 'flex-grid-overflow-debugging', 'fluid-typography-clamp', 'responsive-product-image-gallery', 'z-index-stacking-contexts', 'container-queries'],
     staff: [
       'Let the layout provide slots with a guaranteed width, and the component own its numbers.',
       'Measure before you worry: 2,000 cards switched as fast as with media queries.',

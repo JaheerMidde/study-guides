@@ -21,7 +21,7 @@
     ask: ['Which data are the same for all, and which belong to one person?', 'How old may each of them be?', 'Who changes them: our own page, or another system?', 'How many servers are running?'],
     plain: 'Asha changes the price of a pen from 20 to 25 in the admin page. She goes to the shop and sees: 20. She reloads: 20. Ravi, on another computer, sees 25. Where does the old price come from, and how do you throw it away at the right moment?',
     start: {
-      know: 'You know that Next.js draws pages on the server, and that a server action changes data.',
+      know: 'You know that Next.js draws pages on the server, and that a server action changes data. You know the caches of the browser and the CDN. New here are those inside Next.js.',
       need: 'A cache **remembers** results, so that the work is not done anew each time. There is more than one of them, and each has its own rules. With each change you must say **which** entry has become wrong.'
     },
     words: [
@@ -142,9 +142,9 @@
       { wrong: '"It works on my computer."', right: 'You have one server. Test with two.' }
     ],
     say: [
-      'I name four places: during one drawing, the server cache, the static shell, and the router in the browser. The two in the middle are shared by all, so nothing personal goes in there.',
+      'I name four caches: request memoisation during one render, the server cache, the static shell, and the router cache in the browser. The two in the middle are shared by all, so nothing personal goes in there.',
       'In Next.js 16 I say it at the function: `use cache`, a time with `cacheLife`, labels with `cacheTag`. The personal part lies in `Suspense`.',
-      'After a change I ask who made it. In a server action `updateTag`, so that the person sees their own change. From a webhook `revalidateTag` with `max`.',
+      'After a mutation I invalidate, and I ask who made the change. In a server action `updateTag`, so that the person sees their own change. From a webhook `revalidateTag` with `max`.',
       'With several servers I need a common store, otherwise the price jumps. And when buying, the database always decides.'
     ],
     follow: [

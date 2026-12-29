@@ -21,7 +21,7 @@
     ask: ['How many visits a day? That decides about **sampling**.', 'Is there already a tool, or shall we build it?', 'Which **groups** do we want to compare: page, device, country, release?', 'What do the lawyers say about consent and storing?', 'Who looks at the numbers, and what do they do then?'],
     plain: 'On your computer the page is fast. But how is it for the visitors? To know this, the page itself has to report. How do you collect these numbers, and how do you read them without fooling yourself?',
     start: {
-      know: 'You know LCP, INP and CLS, and you have sent something to a server with `fetch`.',
+      know: 'You know LCP, INP and CLS, and you have sent something to a server with `fetch`. New here is how the values of real visitors are collected, sent and read.',
       need: 'Collecting is the easy part: about twenty lines. Most mistakes happen afterwards, **when calculating**. So half of this guide is about percentiles.'
     },
     words: [

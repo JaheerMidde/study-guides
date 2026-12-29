@@ -138,7 +138,7 @@
       { wrong: 'Deleting old files immediately at a release.', right: 'Open pages still need them. Keep them for some weeks.' }
     ],
     say: [
-      'Cache-Control says how long a copy is fresh. During this time there is no request at all. After it, the browser asks with the ETag, and the server answers 304 without a body if nothing has changed.',
+      'Cache-Control says how long a copy is fresh. During this time there is no request at all. After it, the copy is stale, and the browser revalidates it with the ETag, and the server answers 304 without a body if nothing has changed.',
       'No-cache means store, but ask every time. No-store means do not keep it. Personal answers get private, no-store, so that no CDN stores them.',
       'Files with a hash in the name may stay for a year, because new content gets a new name. The HTML names these files, so it is checked every time. I keep the old files for a while, for pages that are still open.'
     ],
@@ -230,7 +230,7 @@
       }
     ],
     prereqs: [['page-load', 'request and answer'], ['design-csr-ssr-ssg-isr', 'stored pages and CDNs'], ['npm-bundlers', 'what a build makes']],
-    related: ['cdn-cache-key', 'design-csr-ssr-ssg-isr', 'service-worker-caching-strategies', 'react-lazy-code-splitting', 'page-load'],
+    related: ['cdn-cache-key', 'design-csr-ssr-ssg-isr', 'service-worker-caching-strategies', 'react-lazy-code-splitting', 'page-load', 'caching-revalidation-next16'],
     staff: [
       'Set caching headers in one place and test them in the pipeline.',
       'A wrong long lifetime cannot be recalled: change the address.',

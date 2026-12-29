@@ -199,7 +199,7 @@
       }
     ],
     prereqs: [['shallow-deep-copy', 'what a spread copies'], ['js-objects-arrays', 'objects and arrays'], ['prototypes-classes', 'what is inherited']],
-    related: ['lodash-style-helpers', 'shallow-deep-copy', 'optional-chaining-edge-cases', 'deep-clone-full', 'security-basics'],
+    related: ['lodash-style-helpers', 'shallow-deep-copy', 'optional-chaining-edge-cases', 'deep-clone-full', 'security-basics', 'flatten-object-omit'],
     staff: [
       'Ask where a path comes from. If it was typed in the code, the helper is not needed.',
       'Prefer lists of keys between programs, and read a text only once.',

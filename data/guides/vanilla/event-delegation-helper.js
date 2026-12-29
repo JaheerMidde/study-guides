@@ -198,7 +198,7 @@
       }
     ],
     prereqs: [['dom-events', 'listeners and a first delegation'], ['js-dom-events', '`target`, `closest` and the phases'], ['closures', 'why the returned function remembers everything']],
-    related: ['dom-events', 'js-dom-events', 'debounce', 'custom-modal-overlay', 'shadow-dom-slots-a11y'],
+    related: ['dom-events', 'js-dom-events', 'debounce', 'custom-modal-overlay', 'shadow-dom-slots-a11y', 'get-elements-by-class-name'],
     staff: [
       'Delegate at the nearest common parent, not at the document.',
       'Define `this`, the arguments and the behaviour on errors, and write it down.',

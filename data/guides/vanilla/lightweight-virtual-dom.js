@@ -140,7 +140,7 @@
       'A vnode is a plain object with type, properties, children and key. After mounting it also remembers its element.',
       '`patch` compares two of them. The same type and the same key: the element stays, and I change only the differences. Otherwise I replace it.',
       'I match children by their key. Then I remove, build, and put them in order from the back to the front.',
-      'It is not faster than changing the page directly. What one gains is that one only has to describe.'
+      'It is not faster than changing the DOM directly. The gain is declarative code: I describe the result, and patch finds the steps.'
     ],
     follow: [
       ['Why from the back to the front?', '`insertBefore` needs the right-hand neighbour. From the back it is already in its place.'],

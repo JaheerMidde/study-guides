@@ -21,11 +21,12 @@
     ask: ['Do the numbers come from **real visits** or from a test?', 'Which **page**, and which devices?', 'Is it the 75th percentile or an average?', 'Is it an app that changes pages without loading?', 'What has changed since the number was still good?'],
     plain: '"Our LCP is 4.1 seconds. What do you do?" Many people begin at once with smaller pictures. A good answer begins with a question: **where** do these 4.1 seconds go?',
     start: {
-      know: 'You have heard the three letters LCP, INP and CLS, and you know that JavaScript can do only one thing at a time.',
+      know: 'You have heard the three letters LCP, INP and CLS, and you know that JavaScript can do only one thing at a time. The React stage explained what the three values are. New here is how to take a bad value apart.',
       need: 'Each of the three numbers consists of **pieces**. Whoever knows the pieces does not have to guess what to repair.'
     },
     words: [
-      ['LCP', 'When the largest thing in the window is visible.'], ['INP', 'How long the page needs to react to a click.'], ['CLS', 'How much the page jumps.'], ['75th percentile', 'Three out of four visits are at least this good.'], ['Field data', 'Measured with real visitors.'], ['Lab data', 'Measured in a test, for example with Lighthouse.'], ['TTFB', 'Time until the first byte from the server.'], ['Long task', 'Work that blocks the page for more than 50 milliseconds.'], ['Preload scanner', 'The part of the browser that searches the HTML for files in advance.'], ['Session window', 'A group of jumps shortly after one another.']
+      ['LCP', 'When the largest thing in the window is visible.'], ['INP', 'How long the page needs to react to a click.'], ['CLS', 'How much the page jumps.'], ['75th percentile', 'Three out of four visits are at least this good.'], ['Field data', 'Measured with real visitors.'], ['Lab data', 'Measured in a test, for example with Lighthouse.'], ['TTFB', 'Time until the first byte from the server.'], ['Long task', 'Work that blocks the page for more than 50 milliseconds.'], ['Preload scanner', 'The part of the browser that searches the HTML for files in advance.'], ['Session window', 'A group of jumps shortly after one another.'],
+      ['Input delay', 'The waiting time between the click and the start of the handler.'], ['Presentation delay', 'The time between the end of the handler and the next frame.']
     ],
     big: [
       { figure: 'three' },
@@ -101,6 +102,11 @@
         ]
       }
     ],
+    after: [
+      'In the interview, these things have names of their own:',
+      { word: ['Input delay', 'The waiting time between the click and the start of the handler.'] },
+      { word: ['Presentation delay', 'The time between the end of the handler and the next frame.'] }
+    ],
     deeper: [
       { title: 'Which browsers measure?', body: [
         'LCP and INP are measured by Chrome, Edge, Firefox and newer versions of Safari. CLS only by browsers with Chromium. The report from Google contains only Chrome.'
@@ -136,7 +142,7 @@
     ],
     say: [
       'Three questions: is it there, does it answer, does it stay still? LCP 2.5 seconds, INP 200 milliseconds, CLS 0.1. All at the 75th percentile of real visits.',
-      'If a number is red, I take it apart first. LCP has four pieces, INP three, and each piece has its own remedy.',
+      'If a number is red, I take it apart first. LCP has four parts: TTFB, load delay, load duration and render delay. INP has three: input delay, processing and presentation delay.',
       'The lab tells me why. Real visits tell me whether.',
       'And I know what they do not see: a slow result after a quick loading wheel, for example.'
     ],
@@ -203,7 +209,7 @@
       }
     ],
     prereqs: [['core-web-vitals-lcp-inp-cls', 'the three numbers for the first time'], ['performance-basics', 'loading and drawing'], ['event-loop', 'why the main thread is busy']],
-    related: ['core-web-vitals-lcp-inp-cls', 'real-user-monitoring', 'performance-basics', 'tame-third-party-scripts', 'frontend-observability'],
+    related: ['core-web-vitals-lcp-inp-cls', 'real-user-monitoring', 'performance-basics', 'tame-third-party-scripts', 'frontend-observability', 'performance-rapid-fire', 'lcp-38s-nextjs-pdp'],
     staff: [
       'Sort by visits × pain.',
       'Would somebody notice it?',

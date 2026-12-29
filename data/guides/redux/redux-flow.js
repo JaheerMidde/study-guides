@@ -23,7 +23,8 @@
       need: 'Redux is only **one place for state** and **one rule for how it may change**. All the words describe parts of this one circle.'
     },
     words: [
-      ['Store', 'The one object that holds the common state.'], ['State', 'The data in the store.'], ['Action', 'An object that says what happened.'], ['Payload', 'The additional data in an action.'], ['Dispatch', 'To send an action to the store.'], ['Reducer', 'The function that calculates the new state.'], ['Pure function', 'Same input, same result, and it changes nothing outside.'], ['Selector', 'A function that reads something out of the state.'], ['Slice', 'One area of the state with its rules, in Redux Toolkit.'], ['Thunk', 'A function in which you can wait for a server.']
+      ['Store', 'The one object that holds the common state.'], ['State', 'The data in the store.'], ['Action', 'An object that says what happened.'], ['Payload', 'The additional data in an action.'], ['Dispatch', 'To send an action to the store.'], ['Reducer', 'The function that calculates the new state.'], ['Pure function', 'Same input, same result, and it changes nothing outside.'], ['Selector', 'A function that reads something out of the state.'], ['Slice', 'One area of the state with its rules, in Redux Toolkit.'], ['Thunk', 'A function in which you can wait for a server.'],
+      ['Unidirectional data flow', 'Data run in one direction only: action, reducer, store, component. A component never changes the store directly.'], ['Mutate', 'Change an existing object or array in place, instead of creating a new one.']
     ],
     big: [
       { figure: 'circle' },
@@ -103,6 +104,11 @@
         ]
       }
     ],
+    after: [
+      'In the interview, these things have names of their own:',
+      { word: ['Unidirectional data flow', 'Data run in one direction only: action, reducer, store, component. A component never changes the store directly.'] },
+      { word: ['Mutate', 'Change an existing object or array in place, instead of creating a new one.'] }
+    ],
     deeper: [
       { title: 'Two slices, one action', body: [
         'When a user logs out, the cart and the profile must both be emptied. Both slices can react to `user/loggedOut`, with `extraReducers`. That is why actions are named after events.'
@@ -131,8 +137,8 @@
       { wrong: '`dispatch(added)` without brackets.', right: '`dispatch(added(…))`, because `added` only makes the action.' }
     ],
     say: [
-      'Redux keeps common state in one store, and the data runs in one direction. A click sends an action that says what happened. The reducer calculates the new state from the old one and the action.',
-      'The store keeps it and tells all components. They read with a selector and are drawn again only if their value has changed. Because this is compared with ===, I must not change the old state but have to return a new object.',
+      'Redux keeps common state in one store, and the data flow is unidirectional. A click dispatches an action that says what happened. The reducer calculates the new state from the old one and the action.',
+      'The store keeps it and tells all components. They read with a selector and re-render only if their value has changed. Because this is compared with ===, I must not mutate the old state but have to return a new object.',
       'Today I write this with Redux Toolkit. For local things I take useState, for server data a query library, and Redux only if many parts change the same state.'
     ],
     follow: [

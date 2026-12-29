@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Write call, apply and bind yourself · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/call-apply-bind-polyfills">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><details class="toc-fold" open><summary>On this page</summary>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></details></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/vanilla">Vanilla JS Coding</a></li><li aria-current="page">call-apply-bind-polyfills</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip">Guide 61 of 360</span><span class="tag chip id-chip">call-apply-bind-polyfills</span><span class="tag chip">About 14 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/javascript">javascript</a><a class="tag chip concept-chip" href="../../index.html#/tag/this">this</a><a class="tag chip concept-chip" href="../../index.html#/tag/bind">bind</a><a class="tag chip concept-chip" href="../../index.html#/tag/polyfill">polyfill</a><a class="tag chip concept-chip" href="../../index.html#/tag/coding-round">coding round</a></p>
+  <h1>Write call, apply and bind yourself</h1>
+  <p class="lede">After this guide you can write <code>call</code>, <code>apply</code> and <code>bind</code> without using them, and explain how a function gets its <code>this</code>.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>How can you set <code>this</code> <b>without</b> <code>call</code> or <code>apply</code>?</li><li>What if <code>thisArg</code> is <code>null</code>, or a <b>number</b>?</li><li>How does <code>bind</code> remember arguments, and where do later arguments go?</li><li>What happens when a bound function is called with <b><code>new</code></b>?</li></ol></div>
+    <h3>What you should build</h3><ul><li><code>myCall</code> and <code>myApply</code> run a function with a given <code>this</code></li><li><code>myBind</code> returns a new function with fixed <code>this</code> and first arguments</li><li>A bound function also works with <code>new</code></li><li>No property is left behind on the object</li></ul><p>In an interview you have about 30 min for this. When you do it for the first time, take as long as you like.</p><div class="card practice"><h3>Practise against the clock</h3>
+  <p>Read the list above, start the clock, and build it in an empty project or an online editor. Talk while you work, as you would with an interviewer. Read the steps of this guide afterwards.</p>
+  <p class="static-note"><a href="../../index.html#/guide/call-apply-bind-polyfills">Open the interactive view</a> for the timer and the score sheet.</p>
+  <p><b>Stuck for more than five minutes?</b> Open one hint, and go on alone.</p>
+  <details class="qa"><summary>Hint 1 of 3</summary><p>A function gets an object as <code>this</code> if it is called as a method of this object. So make it a method for a moment.</p></details><details class="qa"><summary>Hint 2 of 3</summary><p>Use a <code>Symbol</code> as the key, so that no existing property is overwritten. Delete it in <code>finally</code>.</p></details><details class="qa"><summary>Hint 3 of 3</summary><p><code>bind</code> returns a function that remembers <code>fn</code>, <code>thisArg</code> and the first arguments in a closure. <code>new.target</code> tells you whether it was called with <code>new</code>.</p></details></div>
+    <p>In everyday words: <em>“JavaScript has three built-in methods that run a function with a <code>this</code> of your choice. The interviewer asks you to build them yourself. The task shows whether you know where <code>this</code> comes from.”</em></p>
+    <div class="callout callout-tip"><h4>Before you start</h4><p>You know the rules for <code>this</code>, closures, and the rest parameter <code>...args</code>.</p><p>There is one idea behind all three: in <code>obj.fn()</code>, the object before the dot becomes <code>this</code>. So put the function on the object, call it with a dot, and remove it again.</p><p>It helps to read <a href="../js/this-rules.html">How this is determined: call site rules, call/apply/bind and arrow functions</a> and <a href="../js/closures.html">What a closure is, with three practical uses</a> and <a href="../js/prototypes-classes.html">Prototypal inheritance and what the class keyword really creates</a> first.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Just read them once. You do not have to remember them, because each one comes back in the steps below.</p>
+    <dl class="words glossary"><div><dt>Polyfill</dt><dd>Code that rebuilds a built-in feature of the language or the browser.</dd></div><div><dt>thisArg</dt><dd>The value that should become <code>this</code> in the call.</dd></div><div><dt>Boxing</dt><dd>Wrapping a primitive value in an object, for example the number 5 in a <code>Number</code> object.</dd></div><div><dt>Symbol</dt><dd>A value that is guaranteed to be unique. As a property key, it can never clash with another key.</dd></div><div><dt>Partial application</dt><dd>Fixing the first arguments of a function now, and giving the rest later.</dd></div><div><dt>new.target</dt><dd>Inside a function: the constructor that was called with <code>new</code>, or <code>undefined</code> for a normal call.</dd></div><div><dt>Function.prototype</dt><dd>The object from which every function inherits its methods, such as <code>call</code> and <code>bind</code>.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><h4>The three methods</h4><div class="scroll" tabindex="0" role="region" aria-label="The three methods"><table>
+  <thead><tr><th scope="col">Method</th><th scope="col">Runs the function?</th><th scope="col">Arguments</th></tr></thead>
+  <tbody><tr><th scope="row"><code>fn.call(obj, 1, 2)</code></th><td>at once</td><td>one by one</td></tr><tr><th scope="row"><code>fn.apply(obj, [1, 2])</code></th><td>at once</td><td>as one array</td></tr><tr><th scope="row"><code>fn.bind(obj, 1)</code></th><td>later: returns a new function</td><td>the first ones now, the rest later</td></tr></tbody></table></div>
+  <div class="svg-stepper" data-stepper id="stepper-call-apply-bind-polyfills-borrow">
+  <div class="stepper-head"><b>myCall in four steps</b> <span class="stepper-count">4 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: myCall in four steps"><svg class="dg dg-fit" viewBox="0 0 360 130" role="img" aria-labelledby="call-apply-bind-polyfills-borrow-t call-apply-bind-polyfills-borrow-d" preserveAspectRatio="xMidYMid meet">
+  <title id="call-apply-bind-polyfills-borrow-t">myCall in four steps</title><desc id="call-apply-bind-polyfills-borrow-d">The object gets the function under a symbol key, it is called with a dot, and the key is removed.</desc><g class="step-frame" data-caption="The object asha has a name. The function hi stands alone."><rect class="f-blue" x="20" y="24" width="190" height="60" rx="8"/><text class="d-bold d-mid" x="115" y="50">asha</text><text class="d-dim d-small d-mid" x="115" y="68">name: Asha</text><rect class="f-grey" x="230" y="24" width="116" height="60" rx="8"/><text class="d-bold d-mid" x="288" y="50">hi</text><text class="d-dim d-small d-mid" x="288" y="68">function</text></g><g class="step-frame" data-caption="hi is stored on the object under a unique key."><rect class="f-blue" x="20" y="24" width="190" height="60" rx="8"/><text class="d-bold d-mid" x="115" y="50">asha</text><text class="d-dim d-small d-mid" x="115" y="68">name, [key]: hi</text><rect class="f-grey" x="230" y="24" width="116" height="60" rx="8"/><text class="d-bold d-mid" x="288" y="50">hi</text><text class="d-dim d-small d-mid" x="288" y="68">function</text></g><g class="step-frame" data-caption="asha[key](&quot;Hello&quot;) is a method call, so this is asha."><rect class="f-blue" x="20" y="24" width="190" height="60" rx="8"/><text class="d-bold d-mid" x="115" y="50">asha</text><text class="d-dim d-small d-mid" x="115" y="68">name, [key]: hi</text><rect class="f-green" x="230" y="24" width="116" height="60" rx="8"/><text class="d-bold d-mid" x="288" y="50">result</text><text class="d-dim d-small d-mid" x="288" y="68">Hello, Asha</text></g><g class="step-frame is-last" data-caption="The key is deleted. The object looks as before, and the result is returned."><rect class="f-blue" x="20" y="24" width="190" height="60" rx="8"/><text class="d-bold d-mid" x="115" y="50">asha</text><text class="d-dim d-small d-mid" x="115" y="68">name: Asha</text><rect class="f-green" x="230" y="24" width="116" height="60" rx="8"/><text class="d-bold d-mid" x="288" y="50">result</text><text class="d-dim d-small d-mid" x="288" y="68">Hello, Asha</text></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>The object asha has a name. The function hi stands alone.</li><li>hi is stored on the object under a unique key.</li><li>asha[key](&quot;Hello&quot;) is a method call, so this is asha.</li><li>The key is deleted. The object looks as before, and the result is returned.</li></ol>
+  <div class="stepper-controls"></div></div><div class="new-word"><p><b>Polyfill:</b> Browsers without a feature get it from such code. In an interview, it is a test: can you rebuild the feature, so do you know how it works?</p></div><p>All functions inherit from one object. If you add a method there, every function has it. That is how the built-in ones work, and it is what we do in this exercise.</p></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><h3>Step 1: The idea: a method for a moment</h3><div class="new-word"><p><b>Function.prototype:</b> We write <code>Function.prototype.myCall = …</code>. Inside <code>myCall</code>, <code>this</code> is the function on which it was called, because of the dot in <code>hi.myCall(…)</code>.</p></div><div class="new-word"><p><b>thisArg:</b> It is the first parameter. We put the function on it as a property, and call it with a dot.</p></div><div class="play" data-play="js" id="play-call-apply-bind-polyfills-first">
+  <h3>Try it: the first version</h3><p>What goes wrong if the object already has a property <code>fn</code>? Add one and look at it afterwards.</p>
+  <label for="play-call-apply-bind-polyfills-first-code">Your code</label>
+  <textarea id="play-call-apply-bind-polyfills-first-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="12">Function.prototype.myCall = function (thisArg, ...args) {
+  thisArg.fn = this;               // this is the function hi
+  const result = thisArg.fn(...args);
+  delete thisArg.fn;
+  return result;
+};
+
+function hi(greeting) { return greeting + ', ' + this.name; }
+const asha = { name: 'Asha' };
+console.log(hi.myCall(asha, 'Hello'));
+console.log(Object.keys(asha));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-call-apply-bind-polyfills-first-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-call-apply-bind-polyfills-first-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Why does <code>thisArg.fn(...args)</code> set <code>this</code> to <code>thisArg</code>?</p><details class="qa"><summary>Show the answer</summary><p>Because the call has the form <code>object.method()</code>. For a normal function, the object before the dot becomes <code>this</code>. We did not find a new rule. We only created a situation in which the known rule gives the result that we want.</p></details></div><h3>Step 2: No clash and no trace</h3><p>The first version has two mistakes. It overwrites an existing <code>fn</code>, and if the function throws an error, the property stays on the object.</p><div class="new-word"><p><b>Symbol:</b> <code>Symbol()</code> creates a new unique key each time. So it cannot be the same as any key that the object already has.</p></div><div class="lines-box"><p class="lines-title">The safe core</p><dl class="by-line"><div><dt><code><span class="k">const</span> key = <span class="f">Symbol</span>();</code></dt><dd>A key that nobody else has.</dd></div><div><dt><code>target[key] = <span class="k">this</span>;</code></dt><dd>The function becomes a method for a moment.</dd></div><div><dt><code><span class="k">try</span> {</code></dt><dd>The function may throw an error.</dd></div><div><dt><code>  <span class="k">return</span> target[key](...args);</code></dt><dd>Call it with the object before the brackets. <code>obj[key]()</code> sets <code>this</code> like <code>obj.key()</code>.</dd></div><div><dt><code>} <span class="k">finally</span> {</code></dt><dd>This block runs after a <code>return</code> and also after an error.</dd></div><div><dt><code>  <span class="k">delete</span> target[key];</code></dt><dd>Remove the property again, so that the object is unchanged.</dd></div></dl></div><div class="think"><p><b>Stop and think.</b> Why <code>finally</code>, and not simply a line after the call?</p><details class="qa"><summary>Show the answer</summary><p>If the function throws, the lines after the call are skipped, and the object keeps the extra property. <code>finally</code> runs in both cases. The error then goes on to the caller, as it should.</p></details></div><h3>Step 3: null and primitives</h3><div class="new-word"><p><b>Boxing:</b> <code>Object(5)</code> creates a <code>Number</code> object. We need it because a primitive cannot hold a property.</p></div><ol class="steps"><li><code>null</code> or <code>undefined</code>: without strict mode, <code>this</code> becomes the global object. We use <code>globalThis</code>, which is <code>window</code> in a browser.</li><li>A primitive such as 5 or &quot;text&quot;: wrap it with <code>Object(value)</code>.</li><li>An object: <code>Object(obj)</code> returns the same object, so we can use one line for both.</li></ol><div class="play" data-play="js" id="play-call-apply-bind-polyfills-edge">
+  <h3>Try it: the finished call</h3><p>Call it with the string &quot;pen&quot; as <code>thisArg</code>, and print <code>typeof this</code> in the function.</p>
+  <label for="play-call-apply-bind-polyfills-edge-code">Your code</label>
+  <textarea id="play-call-apply-bind-polyfills-edge-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="17">Function.prototype.myCall = function (thisArg, ...args) {
+  const target = thisArg == null ? globalThis : Object(thisArg);
+  const key = Symbol();
+  target[key] = this;
+  try {
+    return target[key](...args);
+  } finally {
+    delete target[key];
+  }
+};
+
+function type() { return typeof this; }
+function sum(a, b) { return this.base + a + b; }
+console.log(sum.myCall({ base: 10, fn: 'mine' }, 1, 2));
+console.log(type.myCall(5), type.call(5));
+console.log(type.myCall(null), type.call(null));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-call-apply-bind-polyfills-edge-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-call-apply-bind-polyfills-edge-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><p>There is one difference that a polyfill cannot copy. In strict mode, the built-in <code>call</code> hands over 5 or <code>null</code> unchanged. We cannot, because we need an object to hang the function on. Say this in the interview, because it shows that you know the limits.</p><div class="think"><p><b>Stop and think.</b> What happens with a frozen object?</p><details class="qa"><summary>Show the answer</summary><p>A frozen object accepts no new property, so our trick fails, while the built-in <code>call</code> works. A repair would be a new object with <code>Object.create(thisArg)</code> as the target. But then <code>this</code> is not the same object any more, and writing to it has no effect outside.</p></details></div><h3>Step 4: apply is call with an array</h3><p><code>apply</code> takes the arguments as one array. The array may be missing. That is the only difference.</p><div class="lines-box"><p class="lines-title">apply in one step</p><dl class="by-line"><div><dt><code>Function.prototype.myApply = <span class="k">function</span> (thisArg, args) {</code></dt><dd>Two parameters, no rest parameter.</dd></div><div><dt><code>  <span class="k">return</span> <span class="k">this</span>.<span class="f">myCall</span>(thisArg, ...(args ?? []));</code></dt><dd>Spread the array into single arguments. <code>?? []</code> covers a missing array.</dd></div><div><dt><code>};</code></dt><dd>Everything else is done by <code>myCall</code>.</dd></div></dl></div><div class="think"><p><b>Stop and think.</b> Do you still need <code>apply</code> in modern code?</p><details class="qa"><summary>Show the answer</summary><p>Rarely. <code>Math.max.apply(null, numbers)</code> is now <code>Math.max(...numbers)</code>. You still meet it in wrappers such as <code>debounce</code>: <code>fn.apply(this, args)</code> passes on <code>this</code> and all arguments without looking at them.</p></details></div><h3>Step 5: bind returns a function</h3><p><code>bind</code> does not run anything. It returns a new function that remembers three things in a closure: the original function, <code>thisArg</code> and the first arguments.</p><div class="new-word"><p><b>Partial application:</b> The fixed arguments come first, and the arguments of the later call are added behind them.</p></div><div class="play" data-play="js" id="play-call-apply-bind-polyfills-bind">
+  <h3>Try it: bind with first arguments</h3><p>Bind <code>price</code> to the shop and to the amount 100. Then call it with a tax rate.</p>
+  <label for="play-call-apply-bind-polyfills-bind-code">Your code</label>
+  <textarea id="play-call-apply-bind-polyfills-bind-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="13">Function.prototype.myBind = function (thisArg, ...first) {
+  const fn = this;
+  return function (...rest) {
+    return fn.apply(thisArg, [...first, ...rest]);
+  };
+};
+
+const shop = { currency: 'INR' };
+function price(amount, tax) { return this.currency + ' ' + amount * (1 + tax); }
+const bound = price.myBind(shop, 200);
+console.log(bound(0.5));
+console.log(bound.call({ currency: 'EUR' }, 0));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-call-apply-bind-polyfills-bind-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-call-apply-bind-polyfills-bind-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Why does <code>bound.call({ currency: &quot;EUR&quot; })</code> change nothing?</p><details class="qa"><summary>Show the answer</summary><p><code>call</code> sets the <code>this</code> of the <b>outer</b> function. But the outer function never uses its <code>this</code>. It passes <code>thisArg</code> from the closure on to <code>fn</code>. That is why a bound function cannot be bound again.</p></details></div><h3>Step 6: bind and new</h3><div class="new-word"><p><b>new.target:</b> It tells us how our returned function was called. With <code>new</code>, it is the function itself.</p></div><p>The specification says: if a bound function is called with <code>new</code>, the fixed <code>this</code> is ignored, and the new object is used. The fixed arguments still count.</p><div class="lines-box"><p class="lines-title">The missing case</p><dl class="by-line"><div><dt><code><span class="k">return</span> <span class="k">function</span> <span class="f">bound</span>(...rest) {</code></dt><dd>A normal function, because an arrow function cannot be called with <code>new</code>.</dd></div><div><dt><code>  <span class="k">const</span> args = [...first, ...rest];</code></dt><dd>The fixed arguments first.</dd></div><div><dt><code>  <span class="k">if</span> (<span class="k">new</span>.target) <span class="k">return</span> <span class="k">new</span> <span class="f">fn</span>(...args);</code></dt><dd>Called with <code>new</code>: create an object with the original function.</dd></div><div><dt><code>  <span class="k">return</span> fn.<span class="f">apply</span>(thisArg, args);</code></dt><dd>A normal call: use the fixed <code>this</code>.</dd></div></dl></div><div class="think"><p><b>Stop and think.</b> Is <code>new Bound() instanceof Original</code> true?</p><details class="qa"><summary>Show the answer</summary><p>Yes. <code>new fn(...args)</code> creates an object with the prototype of the original function. With the built-in <code>bind</code>, <code>new Bound() instanceof Bound</code> is true as well, because <code>instanceof</code> looks through a bound function to its original. In our version it is false.</p></details></div><figure class="diagram" id="fig-call-apply-bind-polyfills-closure"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: What a bound function remembers"><svg class="dg dg-fit" viewBox="0 0 360 150" role="img" aria-labelledby="call-apply-bind-polyfills-closure-t call-apply-bind-polyfills-closure-d" preserveAspectRatio="xMidYMid meet">
+  <title id="call-apply-bind-polyfills-closure-t">What a bound function remembers</title><desc id="call-apply-bind-polyfills-closure-d">bound keeps fn, thisArg and first arguments. A call adds the rest and runs fn.</desc><rect class="f-green" x="4" y="8" width="110" height="36" rx="8"/><text class="d-bold d-mid" x="59" y="31">fn</text><rect class="f-green" x="4" y="54" width="110" height="36" rx="8"/><text class="d-bold d-mid" x="59" y="77">thisArg</text><rect class="f-green" x="4" y="100" width="110" height="36" rx="8"/><text class="d-bold d-mid" x="59" y="123">first: 200</text><path class="d-arrow" d="M116 26 L150 58"/><path class="d-arrow" d="M116 72 H150"/><path class="d-arrow" d="M116 118 L150 86"/><rect class="f-blue" x="154" y="46" width="88" height="52" rx="8"/><text class="d-bold d-mid" x="198" y="68">bound</text><text class="d-dim d-small d-mid" x="198" y="86">(0.5)</text><path class="d-arrow" d="M244 72 H262"/><rect class="f-yellow" x="264" y="46" width="92" height="52" rx="8"/><text class="d-bold d-mid" x="310" y="68">fn runs</text><text class="d-dim d-small d-mid" x="310" y="86">200, 0.5</text></svg></div>
+  <figcaption>The three values on the left are fixed when <code>bind</code> is called.</figcaption></figure></section><section id="s5"><h2><span class="num">5</span>Going deeper</h2><p>You can skip this part the first time. Come back when the steps above feel easy.</p>
+    <h3>Without spread</h3><p>Some interviewers ask for a version for old browsers, without <code>...</code>. Then the arguments come from the object <code>arguments</code>: <code>Array.prototype.slice.call(arguments, 1)</code>. It is not a real array, so <code>slice</code> has to be borrowed. For the call itself, people used <code>new Function</code> or a <code>switch</code> over the number of arguments.</p><h3>name and length</h3><p>The built-in <code>bind</code> sets two more things. <code>name</code> becomes &quot;bound price&quot;, which helps in error messages. <code>length</code>, the number of expected parameters, is reduced by the number of fixed arguments. You can add both with <code>Object.defineProperty(bound, &quot;name&quot;, { value: … })</code>.</p><h3>Why you should not do this in a real project</h3><p>Changing <code>Function.prototype</code> changes it for all code on the page, also for libraries. If the language later gets a method with the same name but another behaviour, the page breaks. A real polyfill first checks whether the method is missing. For your own helpers, write an ordinary function: <code>call(fn, thisArg, ...args)</code>.</p><h3>Arrow functions</h3><p><code>arrow.myCall(obj)</code> runs the arrow function, but its <code>this</code> does not change. An arrow function reads <code>this</code> from the scope around it, so the dot has no influence. The built-in <code>call</code> behaves in the same way.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>The complete solution. It is short, so you can write it on a whiteboard:</p><div class="codewalk"><div class="codebar"><span>JavaScript</span><span class="what">function-methods.js</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="function-methods.js"><code>Function.prototype.myCall = <span class="k">function</span> (thisArg, ...args) {
+  <span class="k">if</span> (<span class="k">typeof</span> <span class="k">this</span> !== <span class="s">'function'</span>) <span class="k">throw</span> <span class="k">new</span> <span class="f">TypeError</span>(<span class="s">'not a function'</span>);
+  <span class="k">const</span> target = thisArg == <span class="n">null</span> ? globalThis : <span class="f">Object</span>(thisArg);
+  <span class="k">const</span> key = <span class="f">Symbol</span>();
+  target[key] = <span class="k">this</span>;
+  <span class="k">try</span> {
+    <span class="k">return</span> target[key](...args);
+  } <span class="k">finally</span> {
+    <span class="k">delete</span> target[key];
+  }
+};
+
+Function.prototype.myApply = <span class="k">function</span> (thisArg, args) {
+  <span class="k">return</span> <span class="k">this</span>.<span class="f">myCall</span>(thisArg, ...(args ?? []));
+};
+
+Function.prototype.myBind = <span class="k">function</span> (thisArg, ...first) {
+  <span class="k">if</span> (<span class="k">typeof</span> <span class="k">this</span> !== <span class="s">'function'</span>) <span class="k">throw</span> <span class="k">new</span> <span class="f">TypeError</span>(<span class="s">'not a function'</span>);
+  <span class="k">const</span> fn = <span class="k">this</span>;
+  <span class="k">return</span> <span class="k">function</span> <span class="f">bound</span>(...rest) {
+    <span class="k">const</span> args = [...first, ...rest];
+    <span class="k">if</span> (<span class="k">new</span>.target) <span class="k">return</span> <span class="k">new</span> <span class="f">fn</span>(...args);
+    <span class="k">return</span> fn.<span class="f">myApply</span>(thisArg, args);
+  };
+};</code></pre>
+  <div class="walk-note"><p><b><code>this</code> in <code>myCall</code></b> is the function itself, because it is called as <code>fn.myCall(…)</code>.</p><p><b><code>thisArg == null</code></b> is true for <code>null</code> and <code>undefined</code>, and for nothing else.</p><p><b><code>const fn = this</code></b> is needed because the inner function has a <code>this</code> of its own.</p><p><b><code>new.target</code></b> separates <code>new bound()</code> from <code>bound()</code>.</p></div></div><div class="play" data-play="js" id="play-call-apply-bind-polyfills-own" data-solution="Function.prototype.myBind = function (thisArg, ...first) {
+  const fn = this;
+  return function (...rest) {
+    const args = [...first, ...rest];
+    return new.target ? new fn(...args) : fn.apply(thisArg, args);
+  };
+};
+
+function Point(x, y) { this.x = x; this.y = y; }
+function name() { return this.name; }
+
+const tests = [
+  () =&gt; name.myBind({ name: 'Asha' })() === 'Asha',
+  () =&gt; name.myBind({ name: 'Asha' }).call({ name: 'Ravi' }) === 'Asha',
+  () =&gt; Math.max.myBind(null, 5)(3, 9) === 9,
+  () =&gt; { const p = new (Point.myBind({}, 1))(2); return p.x === 1 &amp;&amp; p.y === 2; }
+];
+tests.forEach((t, i) =&gt; { let ok; try { ok = t(); } catch { ok = false; } console.log(i + 1, ok ? 'ok' : 'not yet'); });">
+  <h3>Write it yourself</h3><p>Write <code>myBind</code> so that all four lines are right. Use the built-in <code>apply</code> if you like.</p>
+  <label for="play-call-apply-bind-polyfills-own-code">Your code</label>
+  <textarea id="play-call-apply-bind-polyfills-own-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="15">Function.prototype.myBind = function (thisArg, ...first) {
+
+};
+
+function Point(x, y) { this.x = x; this.y = y; }
+function name() { return this.name; }
+
+const tests = [
+  () =&gt; name.myBind({ name: 'Asha' })() === 'Asha',
+  () =&gt; name.myBind({ name: 'Asha' }).call({ name: 'Ravi' }) === 'Asha',
+  () =&gt; Math.max.myBind(null, 5)(3, 9) === 9,
+  () =&gt; { const p = new (Point.myBind({}, 1))(2); return p.x === 1 &amp;&amp; p.y === 2; }
+];
+tests.forEach((t, i) =&gt; { let ok; try { ok = t(); } catch { ok = false; } console.log(i + 1, ok ? 'ok' : 'not yet'); });</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-call-apply-bind-polyfills-own-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-call-apply-bind-polyfills-own-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Writing the polyfill as an arrow function.</p><p><span class="right">Right</span> Use <code>function</code>. An arrow function would not get the called function as <code>this</code>.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> A fixed key such as <code>thisArg.fn</code>.</p><p><span class="right">Right</span> <code>Symbol()</code>, so that no property is overwritten.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Forgetting to remove the property after an error.</p><p><span class="right">Right</span> <code>delete</code> in <code>finally</code>.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> <code>bind</code> that calls the function.</p><p><span class="right">Right</span> It returns a new function and calls nothing.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Forgetting the return value.</p><p><span class="right">Right</span> <code>return</code> in both the outer and the inner function.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 45 seconds at a calm pace. Use your own words, not these.</p><p>“A normal function gets this from its call site. So for call I attach the function to the target object under a unique symbol key, invoke it as a method, and delete the key in a finally block.”</p><p>“Null and undefined become globalThis, and primitives are boxed with Object. In strict mode the native version passes them through unchanged, and that is something a polyfill cannot reproduce.”</p><p>“Apply is the same with an array of arguments. Bind returns a closure over the function, this and the first arguments. If new.target is set, it was called with new, so I construct the original function and ignore the bound this.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>Why can a bound function not be bound again?</summary><p>The second <code>bind</code> fixes the <code>this</code> of the wrapper, and the wrapper ignores it. It always uses the value from its closure. The additional arguments of the second <code>bind</code> do count.</p></details><details class="qa"><summary>What is the difference between <code>bind</code> and an arrow function wrapper?</summary><p><code>() =&gt; user.hi()</code> looks up <code>user.hi</code> at each call, so it sees a method that was replaced later. <code>user.hi.bind(user)</code> keeps the function that it had at the time of binding.</p></details><details class="qa"><summary>Why do React class components bind methods in the constructor?</summary><p>React calls the handler as a bare function, so the method would lose its <code>this</code>. Binding once in the constructor also keeps the same reference in every render.</p></details><details class="qa"><summary>How would you test this?</summary><p>With pairs: the same call with the built-in method and with mine, for objects, <code>null</code>, numbers, functions that throw, and <code>new</code>. The results must be equal, and the object must have the same keys as before.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If one is wrong, that is normal. Go back to that step and read it once more.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What does <code>this</code> mean inside <code>myCall</code>?</summary><h4>Answer</h4><p>The function on which <code>myCall</code> was called.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Why is the key a <code>Symbol</code>?</summary><h4>Answer</h4><p>It is unique, so it cannot overwrite a property.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What does <code>apply</code> do differently from <code>call</code>?</summary><h4>Answer</h4><p>It takes the arguments as one array.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Where does <code>bind</code> keep its values?</summary><h4>Answer</h4><p>In the closure of the returned function.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> When is <code>new.target</code> not <code>undefined</code>?</summary><h4>Answer</h4><p>When the function was called with <code>new</code>.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Does <code>call</code> change the <code>this</code> of an arrow function?</summary><h4>Answer</h4><p>No.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>Make the function a method, call it, remove it.</li><li><code>Symbol</code> as the key, <code>finally</code> for the removal.</li><li><code>null</code> becomes <code>globalThis</code>, primitives are boxed.</li><li><code>bind</code> is a closure.</li><li><code>new</code> wins over a bound <code>this</code>.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>29 December 2026</b>. If they have changed since, trust the pages:</p>
+    <ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Function/call" target="_blank" rel="noopener noreferrer">MDN: Function.prototype.call()</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Function/bind" target="_blank" rel="noopener noreferrer">MDN: Function.prototype.bind()</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/new.target" target="_blank" rel="noopener noreferrer">MDN: new.target</a></li><li><a href="https://tc39.es/ecma262/#sec-function.prototype.bind" target="_blank" rel="noopener noreferrer">ECMAScript: Function.prototype.bind</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Related guides</b></p><ul><li><a href="../js/this-rules.html">How this is determined: call site rules, call/apply/bind and arrow functions</a> <span class="tag Easy">Easy</span></li><li><a href="../rapid/output-this-prototypes.html">Output questions 2: this, new and prototypes (12 snippets)</a> <span class="tag Medium">Medium</span></li><li><a href="../vanilla/new-instanceof-polyfills.html">Write new, instanceof and Object.create yourself</a> <span class="tag Medium">Medium</span></li><li><a href="../js/curry-compose-pipe.html">Implement curry, compose and pipe, and know when they help</a> <span class="tag Medium">Medium</span></li><li><a href="../vanilla/debounce.html">Implement debounce</a> <span class="tag Easy">Easy</span></li></ul>
+    <p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/javascript-in-depth">JavaScript in depth</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/call-apply-bind-polyfills">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../vanilla/get-elements-by-class-name.html"><small>Previous</small>Walk the DOM: write getElementsByClassName and a small text search</a><a class="next" href="../vanilla/new-instanceof-polyfills.html"><small>Next</small>Write new, instanceof and Object.create yourself</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>call-apply-bind-polyfills</code>. Works offline.</p></footer></article></div></main>
+<script>
+(function(){
+  var fold=document.querySelector('.toc-fold');
+  if(fold&&matchMedia('(max-width: 64em)').matches){
+    fold.open=false;
+    fold.addEventListener('click',function(e){if(e.target.closest('a'))setTimeout(function(){fold.open=false;});});
+  }
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  // Schema 1 step-through diagrams (learn.js): Previous, Next and Restart.
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.stepper button[data-step]');
+    if(!b)return;
+    var fig=b.closest('.stepper'),frames=[].slice.call(fig.querySelectorAll('.frame'));
+    var by=Number(b.dataset.step),now=frames.findIndex(function(f){return !f.hidden;});
+    var next=by?Math.min(Math.max(0,now+by),frames.length-1):0;
+    frames.forEach(function(f,i){f.hidden=i!==next;});
+    var c=fig.querySelectorAll('[data-step]');
+    c[0].disabled=c[2].disabled=next===0;c[1].disabled=next===frames.length-1;
+    fig.querySelector('[aria-live]').textContent=frames[next].querySelector('p').textContent;
+    if(b.disabled)(by>0?c[0]:c[1]).focus();
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+// Browser runtime for schema-3 lessons, on top of guide-runtime.js. It is inlined only into their pages.
+(function () {
+  // Runs inside the frame, before the reader's code: prints console.log and errors on the page.
+  function hook() {
+    var out;
+    function show(v, deep, seen) {
+      seen = seen || [];
+      if (typeof v === 'string') return deep ? "'" + v + "'" : v;
+      if (typeof v === 'bigint') return v + 'n';
+      if (typeof v === 'function') return (/^class\b/.test(String(v)) ? '[class ' : '[function ') + (v.name || 'without a name') + ']';
+      if (Object.is(v, -0)) return '-0';
+      if (v === null || typeof v !== 'object') return String(v);
+      if (v instanceof Error) return v.name + ': ' + v.message;
+      if (v instanceof Promise) return 'Promise {}';
+      if (v instanceof Date) return v.toISOString();
+      if (v instanceof RegExp) return String(v);
+      if (v.nodeType) return v.outerHTML || String(v.textContent);
+      if (seen.indexOf(v) >= 0) return '[circular]';
+      seen = seen.concat([v]);
+      var inner = function (x) { return show(x, true, seen); }, name = v.constructor && v.constructor.name;
+      if (Array.isArray(v)) return '[' + v.map(inner).join(', ') + ']';
+      if (v instanceof Map) return 'Map {' + Array.from(v, function (e) { return inner(e[0]) + ' => ' + inner(e[1]); }).join(', ') + '}';
+      if (v instanceof Set) return 'Set {' + Array.from(v, inner).join(', ') + '}';
+      var body = Object.keys(v).map(function (k) { return k + ': ' + inner(v[k]); }).join(', ');
+      return (name && name !== 'Object' ? name + ' ' : '') + (body ? '{ ' + body + ' }' : '{}');
+    }
+    function print(text, bad) {
+      if (!out) { out = document.createElement('pre'); out.style.cssText = 'font:14px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0'; }
+      if (!out.parentNode) (document.body || document.documentElement).appendChild(out);
+      var line = document.createElement('div');
+      line.textContent = text; if (bad) line.style.color = '#b91c1c';
+      out.appendChild(line);
+    }
+    ['log', 'info', 'warn', 'error'].forEach(function (k) {
+      console[k] = function () { print(Array.prototype.map.call(arguments, function (v) { return show(v); }).join(' '), k === 'error'); };
+    });
+    addEventListener('error', function (e) { print(e.message, true); });
+    addEventListener('unhandledrejection', function (e) { print('Uncaught (in promise) ' + show(e.reason), true); });
+  }
+
+  // A small editor for lessons: change the code, see the result.
+  function play(root) {
+    if (root.classList.contains('is-ready')) return;
+    var code = root.querySelector('textarea'), frame = root.querySelector('iframe'), bar = root.querySelector('.play-buttons');
+    var first = code.value, solution = root.getAttribute('data-solution'), kind = root.getAttribute('data-play'), timer;
+    var base = '<base target="_blank"><style>@layer base{body{font:16px/1.5 system-ui,sans-serif;margin:12px;color:#111;background:#fff}}</style>';
+    var start = '<script>(' + hook + ')()<\/script>';
+    function page() {
+      if (kind === 'js') return '<!doctype html>' + base + '<body>' + start + '<script>' + code.value.replace(/<\/script/gi, '<\\/script') + '<\/script>';
+      // Without a doctype the browser would switch to its old layout rules.
+      return (/^\s*<!doctype/i.test(code.value) ? '' : '<!doctype html>') + (kind === 'run' ? start : '') + code.value + base;
+    }
+    function run() { frame.setAttribute('srcdoc', page()); }
+    function wait() { frame.setAttribute('srcdoc', base + '<p style="color:#555">Press Run.</p>'); }
+    function use(text) { code.value = text; if (kind === 'live') run(); else wait(); code.focus(); }
+    if (kind === 'live') code.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
+    Guide.put(bar, kind !== 'live' && Guide.el('button', { type: 'button', class: 'play-run', onclick: run }, 'Run'),
+      Guide.el('button', { type: 'button', onclick: function () { use(first); } }, 'Start again'),
+      solution && Guide.el('button', { type: 'button', onclick: function () { use(solution); } }, 'Show one solution'));
+    root.classList.add('is-ready');
+    if (kind === 'live') run(); else wait();
+  }
+  Guide.initPlays = function (scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-play]')).forEach(play);
+  };
+})();
+Guide.initSteppers(document);
+Guide.initPlays(document);
+
+</script>
+</body>
+</html>

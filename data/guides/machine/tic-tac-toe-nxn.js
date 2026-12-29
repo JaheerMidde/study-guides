@@ -192,7 +192,7 @@
       }
     ],
     prereqs: [['js-objects-arrays', 'arrays and copies'], ['keyboard-navigation-focus', 'keyboard and focus'], ['big-o-basics', 'how work grows']],
-    related: ['refactor-form-usereducer', 'keyboard-navigation-focus', 'big-o-basics', 'accessibility-basics', 'todo-list'],
+    related: ['refactor-form-usereducer', 'keyboard-navigation-focus', 'big-o-basics', 'accessibility-basics', 'todo-list', 'memory-game'],
     staff: [
       'A computer player is only another sender of the same action.',
       'For two phones, the server owns the list and runs the same reducer.',

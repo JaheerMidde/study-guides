@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Mock round: machine coding, build a seat picker in 60 minutes · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/mock-machine-coding-round">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><details class="toc-fold" open><summary>On this page</summary>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></details></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/rapid">Rapid Fire &amp; Mock Rounds</a></li><li aria-current="page">mock-machine-coding-round</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip">Guide 318 of 360</span><span class="tag chip id-chip">mock-machine-coding-round</span><span class="tag chip">About 12 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/mock-interview">mock interview</a><a class="tag chip concept-chip" href="../../index.html#/tag/machine-coding">machine coding</a><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/state">state</a></p>
+  <h1>Mock round: machine coding, build a seat picker in 60 minutes</h1>
+  <p class="lede">After this round you have built a small product under time pressure, and you know in which minutes you lose the most.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What do you <b>ask</b> before the first line?</li><li>Which <b>state</b> does a seat plan need?</li><li>What must work after <b>20</b>, 40 and 55 minutes?</li><li>What do you <b>show</b> at the end?</li></ol></div>
+    <h3>What you should build</h3><ul><li>A hall with 6 rows of 8 seats, some already taken</li><li>Choose up to 4 seats, and take a choice back</li><li>Two price groups, and the total</li><li>Reserve: the server may say that a seat has just been taken</li><li>Usable with the keyboard</li></ul><p>In an interview you have about 60 min for this. When you do it for the first time, take as long as you like.</p><div class="card practice"><h3>Practise against the clock</h3>
+  <p>Read the list above, start the clock, and build it in an empty project or an online editor. Talk while you work, as you would with an interviewer. Read the steps of this guide afterwards.</p>
+  <p class="static-note"><a href="../../index.html#/guide/mock-machine-coding-round">Open the interactive view</a> for the timer and the score sheet.</p>
+  <p><b>Stuck for more than five minutes?</b> Open one hint, and go on alone.</p>
+  <details class="qa"><summary>Hint 1 of 3</summary><p>A seat is only its id, for example &quot;C4&quot;. Store the chosen ids and the taken ids, nothing else.</p></details><details class="qa"><summary>Hint 2 of 3</summary><p>Everything else is derived: is it free, what does it cost, is the limit reached?</p></details><details class="qa"><summary>Hint 3 of 3</summary><p>If the server refuses, it says which seats are taken. Move these from chosen to taken, and tell the person.</p></details></div>
+    <p>In everyday words: <em>&quot;Build a seat plan for a cinema. You have an hour, please share your screen.&quot; No library, an empty project, and somebody watching. This is the round in which most frontend decisions are made.</em></p>
+    <div class="callout callout-tip"><h4>Before you start</h4><p>You have built several of the machine coding guides without looking.</p><p>Prepare an empty React project before you start the clock. Do not read the steps below until the time is over. The list of requirements above is all you would get in the interview.</p><p>It helps to read <a href="../machine/poll-widget.html">Build a poll widget: vote and see the results</a> and <a href="../machine/transfer-list.html">Build a transfer list: move items between two lists</a> and <a href="../machine/data-table.html">Data Table (sort, filter, paginate, select with indeterminate)</a> and <a href="../machine/contact-form.html">Build a contact form: checks, sending and messages</a> and <a href="../machine/nested-checkbox-tree.html">Nested Checkbox Tree (indeterminate parents)</a> first.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Just read them once. You do not have to remember them, because each one comes back in the steps below.</p>
+    <dl class="words glossary"><div><dt>Requirement</dt><dd>Something that must be there at the end.</dd></div><div><dt>Milestone</dt><dd>A state of the program that works and could be shown.</dd></div><div><dt>Derived value</dt><dd>Calculated from state, not stored.</dd></div><div><dt>Conflict</dt><dd>Two people want the same thing. The server decides who gets it.</dd></div><div><dt>aria-pressed</dt><dd>Says whether a switch button is on.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><figure class="diagram" id="fig-mock-machine-coding-round-clock"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Sixty minutes"><svg class="dg dg-fit" viewBox="0 0 360 110" role="img" aria-labelledby="mock-machine-coding-round-clock-t mock-machine-coding-round-clock-d" preserveAspectRatio="xMidYMid meet">
+  <title id="mock-machine-coding-round-clock-t">Sixty minutes</title><desc id="mock-machine-coding-round-clock-d">Plan 8, choose 12, limit and total 15, reserve 15, finish 10.</desc><rect class="f-yellow" x="4" y="26" width="48" height="46" rx="8"/><text class="d-bold d-mid" x="28" y="54">plan</text><rect class="f-green" x="54" y="26" width="70" height="46" rx="8"/><text class="d-bold d-mid" x="89" y="54">choose</text><rect class="f-green" x="126" y="26" width="86" height="46" rx="8"/><text class="d-bold d-mid" x="169" y="54">total</text><rect class="f-blue" x="214" y="26" width="86" height="46" rx="8"/><text class="d-bold d-mid" x="257" y="54">reserve</text><rect class="f-purple" x="302" y="26" width="54" height="46" rx="8"/><text class="d-bold d-mid" x="329" y="54">show</text><text class="d-dim d-small d-mid" x="6" y="94">0</text><text class="d-dim d-small d-mid" x="54" y="94">8</text><text class="d-dim d-small d-mid" x="126" y="94">20</text><text class="d-dim d-small d-mid" x="214" y="94">35</text><text class="d-dim d-small d-mid" x="302" y="94">50</text><text class="d-dim d-small d-mid" x="350" y="94">60</text></svg></div>
+  <figcaption>The first and the last block are the shortest, and are most often left out.</figcaption></figure><h4>Milestones</h4><div class="scroll" tabindex="0" role="region" aria-label="Milestones"><table>
+  <thead><tr><th scope="col">After</th><th scope="col">This must work</th><th scope="col">If not</th></tr></thead>
+  <tbody><tr><th scope="row">8 min</th><td>questions, state, list of components</td><td>start with fixed data</td></tr><tr><th scope="row">20 min</th><td>seats are shown and can be chosen</td><td>leave the styling alone</td></tr><tr><th scope="row">35 min</th><td>limit, prices, total</td><td>one price group is enough</td></tr><tr><th scope="row">50 min</th><td>reserving with loading and conflict</td><td>say how you would do it</td></tr><tr><th scope="row">60 min</th><td>keyboard, tidy up, show it</td><td>show it anyway</td></tr></tbody></table></div>
+  </section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><h3>Step 1: Minutes 0 to 8: ask and plan</h3><div class="new-word"><p><b>Requirement:</b> Repeat them in your own words, and write them as a comment into the file.</p></div><ol class="steps"><li>May I assume that the plan is always a rectangle? <em>Yes.</em></li><li>What happens at the fifth seat? <em>It is not chosen, and a message says why.</em></li><li>What does the server answer if a seat has gone? <em>Status 409 with the ids of the seats.</em></li><li>Is a timer for the reservation needed? <em>No.</em></li></ol><div class="think"><p><b>Stop and think.</b> Which question would have changed the most?</p><details class="qa"><summary>Show the answer</summary><p>The third one. If the server said only &quot;failed&quot;, you could not say which seat is gone, and you would have to load the whole plan again. Asking for the shape of an answer nearly always pays off.</p></details></div><h3>Step 2: Minutes 8 to 20: state and seats</h3><div class="new-word"><p><b>Derived value:</b> <code>free = !taken.has(id)</code>, <code>total = sum of prices</code>, <code>full = chosen.length === 4</code>.</p></div><div class="lines-box"><p class="lines-title">All state there is</p><dl class="by-line"><div><dt><code><span class="k">const</span> [taken, setTaken] = <span class="f">useState</span>(() =&gt; <span class="k">new</span> <span class="f">Set</span>([<span class="s">'A3'</span>, <span class="s">'C4'</span>]));</code></dt><dd>Comes from the server.</dd></div><div><dt><code><span class="k">const</span> [chosen, setChosen] = <span class="f">useState</span>([]);</code></dt><dd>Ids, in the order in which they were chosen.</dd></div><div><dt><code><span class="k">const</span> [status, setStatus] = <span class="f">useState</span>(<span class="s">'idle'</span>);</code></dt><dd>idle, sending or done.</dd></div><div><dt><code><span class="k">const</span> [message, setMessage] = <span class="f">useState</span>(<span class="s">''</span>);</code></dt><dd>One place for all messages.</dd></div></dl></div><div class="play" data-play="js" id="play-mock-machine-coding-round-plan">
+  <h3>The rules without a page</h3><p>Choose a fifth seat. Then change the price groups: rows E and F cost 300.</p>
+  <label for="play-mock-machine-coding-round-plan-code">Your code</label>
+  <textarea id="play-mock-machine-coding-round-plan-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="14">const priceOf = id =&gt; id[0] &lt; 'D' ? 200 : 350;
+function toggle(chosen, taken, id, max = 4) {
+  if (taken.has(id)) return { chosen, message: id + ' is taken.' };
+  if (chosen.includes(id)) return { chosen: chosen.filter(x =&gt; x !== id), message: '' };
+  if (chosen.length === max) return { chosen, message: 'You can choose up to ' + max + ' seats.' };
+  return { chosen: [...chosen, id], message: '' };
+}
+const taken = new Set(['A3']);
+let s = { chosen: [] };
+for (const id of ['A1', 'E2', 'A3', 'A1', 'B5']) {
+  s = toggle(s.chosen, taken, id);
+  console.log(id, s.chosen, s.chosen.reduce((sum, x) =&gt; sum + priceOf(x), 0), s.message || '-');
+}</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-mock-machine-coding-round-plan-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-mock-machine-coding-round-plan-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Why not an array of 48 objects <code>{ id, taken, chosen, price }</code>?</p><details class="qa"><summary>Show the answer</summary><p>Then each question goes through all 48, and &quot;chosen&quot; and &quot;taken&quot; can contradict each other. With two collections of ids, the plan is only a loop over rows and numbers. For real halls with gaps, the shape would come from the server as a third, unchanging part.</p></details></div><h3>Step 3: Minutes 20 to 35: limit and total</h3><div class="new-word"><p><b>Milestone:</b> Say aloud when you reach one: &quot;Choosing works. Now the limit and the total.&quot;</p></div><div class="svg-stepper" data-stepper id="stepper-mock-machine-coding-round-build">
+  <div class="stepper-head"><b>What stands on the screen</b> <span class="stepper-count">4 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: What stands on the screen"><svg class="dg dg-fit" viewBox="0 0 360 160" role="img" aria-labelledby="mock-machine-coding-round-build-t mock-machine-coding-round-build-d" preserveAspectRatio="xMidYMid meet">
+  <title id="mock-machine-coding-round-build-t">What stands on the screen</title><desc id="mock-machine-coding-round-build-d">Seats, selection, total, message, conflict.</desc><g class="step-frame" data-caption="Minute 14: the seats are there. Taken ones are red."><rect class="f-grey" x="40" y="14" width="50" height="40" rx="8"/><rect class="f-grey" x="98" y="14" width="50" height="40" rx="8"/><rect class="f-grey" x="156" y="14" width="50" height="40" rx="8"/><rect class="f-red" x="214" y="14" width="50" height="40" rx="8"/><rect class="f-grey" x="272" y="14" width="50" height="40" rx="8"/><rect class="f-grey" x="40" y="62" width="50" height="40" rx="8"/><rect class="f-grey" x="98" y="62" width="50" height="40" rx="8"/><rect class="f-grey" x="156" y="62" width="50" height="40" rx="8"/><rect class="f-grey" x="214" y="62" width="50" height="40" rx="8"/><rect class="f-grey" x="272" y="62" width="50" height="40" rx="8"/></g><g class="step-frame" data-caption="Minute 20: choosing and taking back works."><rect class="f-grey" x="40" y="14" width="50" height="40" rx="8"/><rect class="f-green" x="98" y="14" width="50" height="40" rx="8"/><rect class="f-grey" x="156" y="14" width="50" height="40" rx="8"/><rect class="f-red" x="214" y="14" width="50" height="40" rx="8"/><rect class="f-grey" x="272" y="14" width="50" height="40" rx="8"/><rect class="f-grey" x="40" y="62" width="50" height="40" rx="8"/><rect class="f-green" x="98" y="62" width="50" height="40" rx="8"/><rect class="f-grey" x="156" y="62" width="50" height="40" rx="8"/><rect class="f-grey" x="214" y="62" width="50" height="40" rx="8"/><rect class="f-grey" x="272" y="62" width="50" height="40" rx="8"/></g><g class="step-frame" data-caption="Minute 35: the total and the limit are there."><rect class="f-grey" x="40" y="14" width="50" height="40" rx="8"/><rect class="f-green" x="98" y="14" width="50" height="40" rx="8"/><rect class="f-grey" x="156" y="14" width="50" height="40" rx="8"/><rect class="f-red" x="214" y="14" width="50" height="40" rx="8"/><rect class="f-grey" x="272" y="14" width="50" height="40" rx="8"/><rect class="f-grey" x="40" y="62" width="50" height="40" rx="8"/><rect class="f-green" x="98" y="62" width="50" height="40" rx="8"/><rect class="f-grey" x="156" y="62" width="50" height="40" rx="8"/><rect class="f-grey" x="214" y="62" width="50" height="40" rx="8"/><rect class="f-grey" x="272" y="62" width="50" height="40" rx="8"/><text class="d-text d-mid" x="180" y="140">B2, E1: ₹550</text></g><g class="step-frame is-last" data-caption="Minute 50: the server refuses one seat. It turns red, and the other one stays chosen."><rect class="f-grey" x="40" y="14" width="50" height="40" rx="8"/><rect class="f-green" x="98" y="14" width="50" height="40" rx="8"/><rect class="f-grey" x="156" y="14" width="50" height="40" rx="8"/><rect class="f-red" x="214" y="14" width="50" height="40" rx="8"/><rect class="f-grey" x="272" y="14" width="50" height="40" rx="8"/><rect class="f-grey" x="40" y="62" width="50" height="40" rx="8"/><rect class="f-red" x="98" y="62" width="50" height="40" rx="8"/><rect class="f-grey" x="156" y="62" width="50" height="40" rx="8"/><rect class="f-grey" x="214" y="62" width="50" height="40" rx="8"/><rect class="f-grey" x="272" y="62" width="50" height="40" rx="8"/><text class="d-text d-mid" x="180" y="140">E1 is taken, choose again</text></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>Minute 14: the seats are there. Taken ones are red.</li><li>Minute 20: choosing and taking back works.</li><li>Minute 35: the total and the limit are there.</li><li>Minute 50: the server refuses one seat. It turns red, and the other one stays chosen.</li></ol>
+  <div class="stepper-controls"></div></div><div class="think"><p><b>Stop and think.</b> At the fifth seat: <code>disabled</code> for all other seats, or a message?</p><details class="qa"><summary>Show the answer</summary><p>A message. With <code>disabled</code>, forty seats turn grey, and nobody knows why. Also, somebody with a keyboard could lose the focus. The seat stays a button, the click changes nothing, and a line with <code>role=&quot;status&quot;</code> explains it.</p></details></div><h3>Step 4: Minutes 35 to 50: reserving</h3><div class="new-word"><p><b>Conflict:</b> Between loading the plan and pressing the button, minutes pass. Seats go away in the meantime.</p></div><div class="play" data-play="js" id="play-mock-machine-coding-round-conflict">
+  <h3>The answer of the server</h3><p>Let the server also refuse B5. What should the person see then?</p>
+  <label for="play-mock-machine-coding-round-conflict-code">Your code</label>
+  <textarea id="play-mock-machine-coding-round-conflict-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="16">const server = async ids =&gt; {
+  const gone = ids.filter(id =&gt; ['E2'].includes(id));
+  return gone.length ? { ok: false, status: 409, gone } : { ok: true };
+};
+async function reserve(state) {
+  const answer = await server(state.chosen);
+  if (answer.ok) return { ...state, status: 'done' };
+  return {
+    status: 'idle',
+    taken: [...state.taken, ...answer.gone],
+    chosen: state.chosen.filter(id =&gt; !answer.gone.includes(id)),
+    message: answer.gone.join(', ') + ' has just been taken. Please choose again.'
+  };
+}
+reserve({ chosen: ['E2', 'B5'], taken: ['A3'], status: 'sending' }).then(console.log);</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-mock-machine-coding-round-conflict-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-mock-machine-coding-round-conflict-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> The request fails without an answer. What do you do?</p><details class="qa"><summary>Show the answer</summary><p>Nobody knows whether the seats are reserved. Keep the choice, say &quot;We could not reach the server&quot;, and let the person try again with the same idempotency key. In the interview, one sentence about it is enough if time is short.</p></details></div><h3>Step 5: Minutes 50 to 60: keyboard, tidy up, show</h3><div class="new-word"><p><b>aria-pressed:</b> Together with a name such as &quot;Row C, seat 4, 200 rupees&quot;, each seat can be understood without seeing it.</p></div><ol class="steps"><li>Go through it once with Tab and Space.</li><li>Remove <code>console.log</code> and unused code.</li><li>Show the main path, then the limit, then the conflict.</li><li>Say what is missing: moving with arrow keys, loading the plan, tests.</li></ol><div class="think"><p><b>Stop and think.</b> 48 seats mean 48 presses of Tab. How would you improve this?</p><details class="qa"><summary>Show the answer</summary><p>With roving tabindex: only one seat can be reached with Tab, and the arrow keys move in both directions. With <code>role=&quot;grid&quot;</code> a screen reader also announces row and column. If there is no time for it, name it as the next step.</p></details></div><h3>Step 6: After the clock</h3><h4>Where did the time go?</h4><div class="scroll" tabindex="0" role="region" aria-label="Where did the time go?"><table>
+  <thead><tr><th scope="col">You lost time with</th><th scope="col">Train this</th></tr></thead>
+  <tbody><tr><th scope="row">setting up</th><td>an empty project that starts in 30 seconds</td></tr><tr><th scope="row">CSS</th><td>the six lines for a grid by heart</td></tr><tr><th scope="row">searching for a mistake</th><td>smaller steps, look at the page after each one</td></tr><tr><th scope="row">a change of plan</th><td>more questions at the beginning</td></tr><tr><th scope="row">the last ten minutes</th><td>stop building at minute 50</td></tr></tbody></table></div>
+  <div class="think"><p><b>Stop and think.</b> How do you score yourself fairly?</p><details class="qa"><summary>Show the answer</summary><p>Use the score sheet above, right after the end, before you read the solution. Then read it, and correct your points. Write down only one thing for next time. Whoever wants to improve five things at once improves none.</p></details></div></section><section id="s5"><h2><span class="num">5</span>Going deeper</h2><p>You can skip this part the first time. Come back when the steps above feel easy.</p>
+    <h3>Five other tasks for this round</h3><ol class="steps"><li>A cart with quantities, a voucher and shipping from a certain sum.</li><li>A list of expenses among friends: who owes whom how much?</li><li>A habit tracker with the last seven days.</li><li>A quiz with one question at a time, a clock and a result.</li><li>A small file list with sorting, selecting and deleting with undo.</li></ol><p>Choose one, write three requirements yourself, and start the clock. Nobody has a solution for these here, just like in a real round.</p><h3>Vanilla JavaScript</h3><p>Some companies forbid frameworks. Then the same structure helps: one state object, one <code>render()</code> function that draws everything, and event delegation on the plan. Practise this seat plan once without React. It takes about 80 lines.</p><h3>Holding seats</h3><p>Real shops hold a seat as soon as it is chosen, for example for eight minutes. That needs a request for each click, a clock and releasing when leaving. It prevents most conflicts, but costs effort on the server and can be abused. Mention it as a decision with a price.</p><h3>If you are watched while typing</h3><p>Everybody makes more typing mistakes then. Read the error message aloud and repair it calmly. It is expected that things go wrong. What counts is whether you find them with a method.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>A solution that fits into 60 minutes. Yours may look different:</p><div class="codewalk"><div class="codebar"><span>JSX</span><span class="what">SeatPicker.jsx</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="SeatPicker.jsx"><code><span class="k">const</span> ROWS = [<span class="s">'A'</span>, <span class="s">'B'</span>, <span class="s">'C'</span>, <span class="s">'D'</span>, <span class="s">'E'</span>, <span class="s">'F'</span>], NUMBERS = [<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>, <span class="n">4</span>, <span class="n">5</span>, <span class="n">6</span>, <span class="n">7</span>, <span class="n">8</span>], MAX = <span class="n">4</span>;
+<span class="k">const</span> priceOf = id =&gt; id[<span class="n">0</span>] &lt; <span class="s">'D'</span> ? <span class="n">200</span> : <span class="n">350</span>;
+
+<span class="k">function</span> <span class="f">SeatPicker</span>({ initialTaken, reserve }) {
+  <span class="k">const</span> [taken, setTaken] = <span class="f">useState</span>(() =&gt; <span class="k">new</span> <span class="f">Set</span>(initialTaken));
+  <span class="k">const</span> [chosen, setChosen] = <span class="f">useState</span>([]);
+  <span class="k">const</span> [status, setStatus] = <span class="f">useState</span>(<span class="s">'idle'</span>);
+  <span class="k">const</span> [message, setMessage] = <span class="f">useState</span>(<span class="s">''</span>);
+  <span class="k">const</span> total = chosen.<span class="f">reduce</span>((sum, id) =&gt; sum + <span class="f">priceOf</span>(id), <span class="n">0</span>);
+
+  <span class="k">function</span> <span class="f">toggle</span>(id) {
+    <span class="k">if</span> (status !== <span class="s">'idle'</span> || taken.<span class="f">has</span>(id)) <span class="k">return</span>;
+    <span class="k">if</span> (chosen.<span class="f">includes</span>(id)) { <span class="f">setChosen</span>(chosen.<span class="f">filter</span>(x =&gt; x !== id)); <span class="f">setMessage</span>(<span class="s">''</span>); }
+    <span class="k">else</span> <span class="k">if</span> (chosen.length === MAX) <span class="f">setMessage</span>(<span class="s">'You can choose up to '</span> + MAX + <span class="s">' seats.'</span>);
+    <span class="k">else</span> { <span class="f">setChosen</span>([...chosen, id]); <span class="f">setMessage</span>(<span class="s">''</span>); }
+  }
+
+  <span class="k">async</span> <span class="k">function</span> <span class="f">send</span>() {
+    <span class="k">if</span> (status !== <span class="s">'idle'</span> || chosen.length === <span class="n">0</span>) <span class="k">return</span>;
+    <span class="f">setStatus</span>(<span class="s">'sending'</span>);
+    <span class="f">setMessage</span>(<span class="s">'Reserving…'</span>);
+    <span class="k">try</span> {
+      <span class="k">const</span> answer = <span class="k">await</span> <span class="f">reserve</span>(chosen);
+      <span class="k">if</span> (answer.ok) { <span class="f">setStatus</span>(<span class="s">'done'</span>); <span class="f">setMessage</span>(<span class="s">'Reserved: '</span> + chosen.<span class="f">join</span>(<span class="s">', '</span>)); <span class="k">return</span>; }
+      <span class="f">setTaken</span>(<span class="k">new</span> <span class="f">Set</span>([...taken, ...answer.gone]));
+      <span class="f">setChosen</span>(chosen.<span class="f">filter</span>(id =&gt; !answer.gone.<span class="f">includes</span>(id)));
+      <span class="f">setMessage</span>(answer.gone.<span class="f">join</span>(<span class="s">', '</span>) + <span class="s">' has just been taken. Please choose again.'</span>);
+    } <span class="k">catch</span> {
+      <span class="f">setMessage</span>(<span class="s">'We could not reach the server. Your choice is still here.'</span>);
+    }
+    <span class="f">setStatus</span>(<span class="s">'idle'</span>);
+  }
+
+  <span class="k">return</span> (
+    <span class="t">&lt;section</span> <span class="a">aria-label</span>=<span class="s">&quot;Seats&quot;</span>&gt;
+      <span class="t">&lt;p</span>&gt;Screen&lt;/p&gt;
+      {ROWS.<span class="f">map</span>(row =&gt; (
+        <span class="t">&lt;div</span> <span class="a">key</span>={row} <span class="a">role</span>=<span class="s">&quot;group&quot;</span> <span class="a">aria-label</span>={<span class="s">'Row '</span> + row} <span class="a">style</span>={{ display: <span class="s">'grid'</span>, gridTemplateColumns: <span class="s">'repeat(8, 2.5rem)'</span>, gap: <span class="s">'.25rem'</span> }}&gt;
+          {NUMBERS.<span class="f">map</span>(n =&gt; {
+            <span class="k">const</span> id = row + n, isTaken = taken.<span class="f">has</span>(id);
+            <span class="k">return</span> (
+              <span class="t">&lt;button</span> <span class="a">key</span>={id} <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">aria-pressed</span>={chosen.<span class="f">includes</span>(id)} <span class="a">aria-disabled</span>={isTaken}
+                <span class="a">aria-label</span>={<span class="s">'Seat '</span> + id + <span class="s">', '</span> + (isTaken ? <span class="s">'taken'</span> : <span class="s">'₹'</span> + <span class="f">priceOf</span>(id))}
+                <span class="a">onClick</span>={() =&gt; <span class="f">toggle</span>(id)}&gt;{id}<span class="t">&lt;/button</span>&gt;
+            );
+          })}
+        <span class="t">&lt;/div</span>&gt;
+      ))}
+      <span class="t">&lt;p</span>&gt;{chosen.length ? chosen.<span class="f">join</span>(<span class="s">', '</span>) + <span class="s">': ₹'</span> + total : <span class="s">'Choose up to '</span> + MAX + <span class="s">' seats.'</span>}<span class="t">&lt;/p</span>&gt;
+      <span class="t">&lt;p</span> <span class="a">role</span>=<span class="s">&quot;status&quot;</span>&gt;{message}<span class="t">&lt;/p</span>&gt;
+      {status !== <span class="s">'done'</span> &amp;&amp; <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">aria-disabled</span>={status === <span class="s">'sending'</span> || chosen.length === <span class="n">0</span>} <span class="a">onClick</span>={send}&gt;Reserve&lt;/button&gt;}
+    <span class="t">&lt;/section</span>&gt;
+  );
+}</code></pre>
+  <div class="walk-note"><p><b>Four states</b>, and everything else is calculated.</p><p><b><code>reserve</code> comes from outside.</b> So the component can be shown and tested without a server.</p><p><b><code>aria-disabled</code></b> instead of <code>disabled</code>: the focus stays where it was.</p><p><b>The conflict</b> changes <code>taken</code> and <code>chosen</code> together, and says which seat it was.</p></div></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Starting with colours and round corners.</p><p><span class="right">Right</span> First everything that works, then ten minutes of CSS.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Forty-eight objects with four fields each.</p><p><span class="right">Right</span> Two collections of ids.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Building until minute 60.</p><p><span class="right">Right</span> Stop at 50, test, and show.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Hiding what is missing.</p><p><span class="right">Right</span> Say it, with the way you would do it.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 40 seconds at a calm pace. Use your own words, not these.</p><p>“Before I start, I would like to confirm the limit, what the server returns on a conflict, and whether the plan is always a rectangle.”</p><p>“I only store the taken ids, the chosen ids, the request status and a message. Price, total and availability are derived.”</p><p>“Selecting works. Next I add the limit and the total, then the reservation with the conflict case, and I keep the last ten minutes for keyboard and cleanup.”</p><p>“What is missing is arrow-key navigation and tests. I would start with a test for the conflict, because that is where money and trust are at stake.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>How would you test the conflict?</summary><p>With a pretended <code>reserve</code> that returns <code>{ ok: false, gone: [&quot;E2&quot;] }</code>. Then I check that E2 is taken, that the other seat is still chosen, and that the message names E2.</p></details><details class="qa"><summary>What if the plan had 20,000 seats, like a stadium?</summary><p>First show blocks, then the seats of one block. If all must be visible, draw on a canvas and keep a list for keyboard and screen readers.</p></details><details class="qa"><summary>How would you show live changes of other people?</summary><p>The server sends changed ids over SSE, and I add them to <code>taken</code>. If one of my chosen seats is among them, it is the same case as the conflict, with the same message.</p></details><details class="qa"><summary>Why did you not use <code>useReducer</code>?</summary><p>With four states and two functions it is a close call. If the timer and live changes came, I would switch, because then more things change together.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If one is wrong, that is normal. Go back to that step and read it once more.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Which state does the seat plan need?</summary><h4>Answer</h4><p>Taken ids, chosen ids, status, message.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What must work after 20 minutes?</summary><h4>Answer</h4><p>Seats are shown and can be chosen.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which status code fits a taken seat?</summary><h4>Answer</h4><p>409, Conflict.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What happens to the other chosen seats after a conflict?</summary><h4>Answer</h4><p>They stay chosen.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> When do you stop building?</summary><h4>Answer</h4><p>About ten minutes before the end.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>Ask, then state, then page.</li><li>Milestones: always something to show.</li><li>Store ids, derive the rest.</li><li>The server can say no.</li><li>The last ten minutes are not for building.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>29 December 2026</b>. If they have changed since, trust the pages:</p>
+    <ul><li><a href="https://react.dev/learn/thinking-in-react" target="_blank" rel="noopener noreferrer">React: Thinking in React</a></li><li><a href="https://www.w3.org/WAI/ARIA/apg/patterns/button/" target="_blank" rel="noopener noreferrer">W3C ARIA APG: Button pattern</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/409" target="_blank" rel="noopener noreferrer">MDN: 409 Conflict</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Related guides</b></p><ul><li><a href="../machine/transfer-list.html">Build a transfer list: move items between two lists</a> <span class="tag Medium">Medium</span></li><li><a href="../machine/poll-widget.html">Build a poll widget: vote and see the results</a> <span class="tag Medium">Medium</span></li><li><a href="../extras/debugging-unknown-code-round.html">The debugging round: find mistakes in code you have never seen</a> <span class="tag Medium">Medium</span></li><li><a href="../rapid/mock-react-round.html">Mock round: React, 45 minutes</a> <span class="tag Medium">Medium</span></li><li><a href="../rapid/mock-full-loop.html">Mock loop: a complete interview day for an SDE 2 frontend role</a> <span class="tag Hard">Hard</span></li></ul>
+    <p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/rapid-fire-revision-and-mock-rounds">Rapid-fire revision and mock rounds</a><a class="tag" href="../../index.html#/concepts/newer-interview-rounds">Newer interview rounds</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/mock-machine-coding-round">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../rapid/mock-react-round.html"><small>Previous</small>Mock round: React, 45 minutes</a><a class="next" href="../rapid/mock-system-design-round.html"><small>Next</small>Mock round: system design, an online exam in 45 minutes</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>mock-machine-coding-round</code>. Works offline.</p></footer></article></div></main>
+<script>
+(function(){
+  var fold=document.querySelector('.toc-fold');
+  if(fold&&matchMedia('(max-width: 64em)').matches){
+    fold.open=false;
+    fold.addEventListener('click',function(e){if(e.target.closest('a'))setTimeout(function(){fold.open=false;});});
+  }
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  // Schema 1 step-through diagrams (learn.js): Previous, Next and Restart.
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.stepper button[data-step]');
+    if(!b)return;
+    var fig=b.closest('.stepper'),frames=[].slice.call(fig.querySelectorAll('.frame'));
+    var by=Number(b.dataset.step),now=frames.findIndex(function(f){return !f.hidden;});
+    var next=by?Math.min(Math.max(0,now+by),frames.length-1):0;
+    frames.forEach(function(f,i){f.hidden=i!==next;});
+    var c=fig.querySelectorAll('[data-step]');
+    c[0].disabled=c[2].disabled=next===0;c[1].disabled=next===frames.length-1;
+    fig.querySelector('[aria-live]').textContent=frames[next].querySelector('p').textContent;
+    if(b.disabled)(by>0?c[0]:c[1]).focus();
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+// Browser runtime for schema-3 lessons, on top of guide-runtime.js. It is inlined only into their pages.
+(function () {
+  // Runs inside the frame, before the reader's code: prints console.log and errors on the page.
+  function hook() {
+    var out;
+    function show(v, deep, seen) {
+      seen = seen || [];
+      if (typeof v === 'string') return deep ? "'" + v + "'" : v;
+      if (typeof v === 'bigint') return v + 'n';
+      if (typeof v === 'function') return (/^class\b/.test(String(v)) ? '[class ' : '[function ') + (v.name || 'without a name') + ']';
+      if (Object.is(v, -0)) return '-0';
+      if (v === null || typeof v !== 'object') return String(v);
+      if (v instanceof Error) return v.name + ': ' + v.message;
+      if (v instanceof Promise) return 'Promise {}';
+      if (v instanceof Date) return v.toISOString();
+      if (v instanceof RegExp) return String(v);
+      if (v.nodeType) return v.outerHTML || String(v.textContent);
+      if (seen.indexOf(v) >= 0) return '[circular]';
+      seen = seen.concat([v]);
+      var inner = function (x) { return show(x, true, seen); }, name = v.constructor && v.constructor.name;
+      if (Array.isArray(v)) return '[' + v.map(inner).join(', ') + ']';
+      if (v instanceof Map) return 'Map {' + Array.from(v, function (e) { return inner(e[0]) + ' => ' + inner(e[1]); }).join(', ') + '}';
+      if (v instanceof Set) return 'Set {' + Array.from(v, inner).join(', ') + '}';
+      var body = Object.keys(v).map(function (k) { return k + ': ' + inner(v[k]); }).join(', ');
+      return (name && name !== 'Object' ? name + ' ' : '') + (body ? '{ ' + body + ' }' : '{}');
+    }
+    function print(text, bad) {
+      if (!out) { out = document.createElement('pre'); out.style.cssText = 'font:14px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0'; }
+      if (!out.parentNode) (document.body || document.documentElement).appendChild(out);
+      var line = document.createElement('div');
+      line.textContent = text; if (bad) line.style.color = '#b91c1c';
+      out.appendChild(line);
+    }
+    ['log', 'info', 'warn', 'error'].forEach(function (k) {
+      console[k] = function () { print(Array.prototype.map.call(arguments, function (v) { return show(v); }).join(' '), k === 'error'); };
+    });
+    addEventListener('error', function (e) { print(e.message, true); });
+    addEventListener('unhandledrejection', function (e) { print('Uncaught (in promise) ' + show(e.reason), true); });
+  }
+
+  // A small editor for lessons: change the code, see the result.
+  function play(root) {
+    if (root.classList.contains('is-ready')) return;
+    var code = root.querySelector('textarea'), frame = root.querySelector('iframe'), bar = root.querySelector('.play-buttons');
+    var first = code.value, solution = root.getAttribute('data-solution'), kind = root.getAttribute('data-play'), timer;
+    var base = '<base target="_blank"><style>@layer base{body{font:16px/1.5 system-ui,sans-serif;margin:12px;color:#111;background:#fff}}</style>';
+    var start = '<script>(' + hook + ')()<\/script>';
+    function page() {
+      if (kind === 'js') return '<!doctype html>' + base + '<body>' + start + '<script>' + code.value.replace(/<\/script/gi, '<\\/script') + '<\/script>';
+      // Without a doctype the browser would switch to its old layout rules.
+      return (/^\s*<!doctype/i.test(code.value) ? '' : '<!doctype html>') + (kind === 'run' ? start : '') + code.value + base;
+    }
+    function run() { frame.setAttribute('srcdoc', page()); }
+    function wait() { frame.setAttribute('srcdoc', base + '<p style="color:#555">Press Run.</p>'); }
+    function use(text) { code.value = text; if (kind === 'live') run(); else wait(); code.focus(); }
+    if (kind === 'live') code.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
+    Guide.put(bar, kind !== 'live' && Guide.el('button', { type: 'button', class: 'play-run', onclick: run }, 'Run'),
+      Guide.el('button', { type: 'button', onclick: function () { use(first); } }, 'Start again'),
+      solution && Guide.el('button', { type: 'button', onclick: function () { use(solution); } }, 'Show one solution'));
+    root.classList.add('is-ready');
+    if (kind === 'live') run(); else wait();
+  }
+  Guide.initPlays = function (scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-play]')).forEach(play);
+  };
+})();
+Guide.initSteppers(document);
+Guide.initPlays(document);
+
+</script>
+</body>
+</html>

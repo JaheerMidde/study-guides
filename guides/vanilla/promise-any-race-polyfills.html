@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Write Promise.any, Promise.race and a timeout yourself · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/promise-any-race-polyfills">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><details class="toc-fold" open><summary>On this page</summary>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></details></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/vanilla">Vanilla JS Coding</a></li><li aria-current="page">promise-any-race-polyfills</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip">Guide 65 of 360</span><span class="tag chip id-chip">promise-any-race-polyfills</span><span class="tag chip">About 13 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/javascript">javascript</a><a class="tag chip concept-chip" href="../../index.html#/tag/promises">promises</a><a class="tag chip concept-chip" href="../../index.html#/tag/polyfill">polyfill</a><a class="tag chip concept-chip" href="../../index.html#/tag/timeout">timeout</a><a class="tag chip concept-chip" href="../../index.html#/tag/coding-round">coding round</a></p>
+  <h1>Write Promise.any, Promise.race and a timeout yourself</h1>
+  <p class="lede">After this guide you can write <code>Promise.race</code>, <code>Promise.any</code> and a request with a timeout, and choose the right one of the four combinators.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What is the difference between the first promise that <b>settles</b> and the first that <b>succeeds</b>?</li><li>What does each one do with an <b>empty</b> list?</li><li>How do you collect the <b>reasons</b> if all fail?</li><li>What happens to the promises that <b>lost</b>?</li></ol></div>
+    <h3>What you should build</h3><ul><li><code>race</code> settles like the first promise that settles</li><li><code>any</code> fulfils with the first success</li><li><code>any</code> rejects with an <code>AggregateError</code> if all fail, in the right order</li><li><code>withTimeout</code> rejects after a time and clears its timer</li></ul><p>In an interview you have about 30 min for this. When you do it for the first time, take as long as you like.</p><div class="card practice"><h3>Practise against the clock</h3>
+  <p>Read the list above, start the clock, and build it in an empty project or an online editor. Talk while you work, as you would with an interviewer. Read the steps of this guide afterwards.</p>
+  <p class="static-note"><a href="../../index.html#/guide/promise-any-race-polyfills">Open the interactive view</a> for the timer and the score sheet.</p>
+  <p><b>Stuck for more than five minutes?</b> Open one hint, and go on alone.</p>
+  <details class="qa"><summary>Hint 1 of 3</summary><p>A promise can be settled only once. So several callbacks may call <code>resolve</code>, and only the first call counts.</p></details><details class="qa"><summary>Hint 2 of 3</summary><p>For <code>any</code>, count the failures and store each reason at its own index.</p></details><details class="qa"><summary>Hint 3 of 3</summary><p>For the timeout, race the work against a promise that rejects in a <code>setTimeout</code>. Clear the timer in <code>finally</code>.</p></details></div>
+    <p>In everyday words: <em>“Several requests run at the same time, and I need only one of them. Either the first answer of any kind, or the first good one. How are these two functions built?”</em></p>
+    <div class="callout callout-tip"><h4>Before you start</h4><p>You know promises, <code>then</code>, and how <code>Promise.all</code> works.</p><p>Everything rests on one property: a promise is settled <b>once</b>. All later calls of <code>resolve</code> or <code>reject</code> are ignored. So nobody has to check who was first.</p><p>It helps to read <a href="../js/promise-combinators.html">Promise.all, allSettled, race and any: pick the right one, then implement promiseAll</a> and <a href="../vanilla/promise-all-allsettled-polyfills.html">Promise.all and Promise.allSettled polyfills</a> and <a href="../js/promise-internals.html">Promise internals: thenable adoption ticks, settle-once, finally, combinators and unhandled rejections</a> and <a href="../js/cancellation-abort-backpressure.html">Cancellation that actually cancels: AbortSignal, async generators, return() and backpressure</a> first.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Just read them once. You do not have to remember them, because each one comes back in the steps below.</p>
+    <dl class="words glossary"><div><dt>Combinator</dt><dd>A function that makes one promise out of several.</dd></div><div><dt>Settled</dt><dd>Fulfilled or rejected. It is final.</dd></div><div><dt>Iterable</dt><dd>Something that <code>for...of</code> can walk through: an array, a <code>Set</code>, a generator.</dd></div><div><dt>Promise.resolve</dt><dd>Turns any value into a promise. A promise is returned as it is.</dd></div><div><dt>AggregateError</dt><dd>An error that holds a list of errors in its property <code>errors</code>.</dd></div><div><dt>Timeout</dt><dd>A limit in time, after which we stop waiting.</dd></div><div><dt>AbortController</dt><dd>An object with which you can cancel a request that is running.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><h4>The four combinators</h4><div class="scroll" tabindex="0" role="region" aria-label="The four combinators"><table>
+  <thead><tr><th scope="col">Function</th><th scope="col">Fulfils when</th><th scope="col">Rejects when</th><th scope="col">Empty list</th></tr></thead>
+  <tbody><tr><th scope="row"><code>all</code></th><td>all are fulfilled</td><td>the first one rejects</td><td><code>[]</code>, at once</td></tr><tr><th scope="row"><code>allSettled</code></th><td>all are settled</td><td>never</td><td><code>[]</code>, at once</td></tr><tr><th scope="row"><code>race</code></th><td>the first settled one is fulfilled</td><td>the first settled one is rejected</td><td>waits for ever</td></tr><tr><th scope="row"><code>any</code></th><td>the first one is fulfilled</td><td>all are rejected</td><td>rejects at once</td></tr></tbody></table></div>
+  <div class="svg-stepper" data-stepper id="stepper-promise-any-race-polyfills-three">
+  <div class="stepper-head"><b>The same three requests</b> <span class="stepper-count">4 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: The same three requests"><svg class="dg dg-fit" viewBox="0 0 360 170" role="img" aria-labelledby="promise-any-race-polyfills-three-t promise-any-race-polyfills-three-d" preserveAspectRatio="xMidYMid meet">
+  <title id="promise-any-race-polyfills-three-t">The same three requests</title><desc id="promise-any-race-polyfills-three-d">A fails after 10 ms, B succeeds after 40, C after 80. race rejects at 10, any fulfils at 40, all rejects at 10.</desc><g class="step-frame" data-caption="Three requests start at the same time."><rect class="f-grey" x="30" y="6" width="60" height="28" rx="8"/><text class="d-bold d-mid" x="60" y="25">A</text><rect class="f-grey" x="30" y="40" width="140" height="28" rx="8"/><text class="d-bold d-mid" x="100" y="59">B</text><rect class="f-grey" x="30" y="74" width="230" height="28" rx="8"/><text class="d-bold d-mid" x="145" y="93">C</text><rect class="f-yellow" x="4" y="116" width="172" height="46" rx="8"/><text class="d-bold d-mid" x="90" y="135">race</text><text class="d-dim d-small d-mid" x="90" y="153">waits</text><rect class="f-yellow" x="184" y="116" width="172" height="46" rx="8"/><text class="d-bold d-mid" x="270" y="135">any</text><text class="d-dim d-small d-mid" x="270" y="153">waits</text></g><g class="step-frame" data-caption="After 10 ms, A fails. race is over. any still has hope."><rect class="f-red" x="30" y="6" width="60" height="28" rx="8"/><text class="d-bold d-mid" x="60" y="25">A</text><rect class="f-grey" x="30" y="40" width="140" height="28" rx="8"/><text class="d-bold d-mid" x="100" y="59">B</text><rect class="f-grey" x="30" y="74" width="230" height="28" rx="8"/><text class="d-bold d-mid" x="145" y="93">C</text><rect class="f-yellow" x="4" y="116" width="172" height="46" rx="8"/><text class="d-bold d-mid" x="90" y="135">race</text><text class="d-dim d-small d-mid" x="90" y="153">rejects with A</text><rect class="f-yellow" x="184" y="116" width="172" height="46" rx="8"/><text class="d-bold d-mid" x="270" y="135">any</text><text class="d-dim d-small d-mid" x="270" y="153">waits</text></g><g class="step-frame" data-caption="After 40 ms, B succeeds. any is over."><rect class="f-red" x="30" y="6" width="60" height="28" rx="8"/><text class="d-bold d-mid" x="60" y="25">A</text><rect class="f-green" x="30" y="40" width="140" height="28" rx="8"/><text class="d-bold d-mid" x="100" y="59">B</text><rect class="f-grey" x="30" y="74" width="230" height="28" rx="8"/><text class="d-bold d-mid" x="145" y="93">C</text><rect class="f-yellow" x="4" y="116" width="172" height="46" rx="8"/><text class="d-bold d-mid" x="90" y="135">race</text><text class="d-dim d-small d-mid" x="90" y="153">rejects with A</text><rect class="f-yellow" x="184" y="116" width="172" height="46" rx="8"/><text class="d-bold d-mid" x="270" y="135">any</text><text class="d-dim d-small d-mid" x="270" y="153">fulfils with B</text></g><g class="step-frame is-last" data-caption="After 80 ms, C arrives. Nobody listens any more, but the request did run."><rect class="f-red" x="30" y="6" width="60" height="28" rx="8"/><text class="d-bold d-mid" x="60" y="25">A</text><rect class="f-green" x="30" y="40" width="140" height="28" rx="8"/><text class="d-bold d-mid" x="100" y="59">B</text><rect class="f-green" x="30" y="74" width="230" height="28" rx="8"/><text class="d-bold d-mid" x="145" y="93">C</text><rect class="f-yellow" x="4" y="116" width="172" height="46" rx="8"/><text class="d-bold d-mid" x="90" y="135">race</text><text class="d-dim d-small d-mid" x="90" y="153">rejects with A</text><rect class="f-yellow" x="184" y="116" width="172" height="46" rx="8"/><text class="d-bold d-mid" x="270" y="135">any</text><text class="d-dim d-small d-mid" x="270" y="153">fulfils with B</text></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>Three requests start at the same time.</li><li>After 10 ms, A fails. race is over. any still has hope.</li><li>After 40 ms, B succeeds. any is over.</li><li>After 80 ms, C arrives. Nobody listens any more, but the request did run.</li></ol>
+  <div class="stepper-controls"></div></div></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><h3>Step 1: race: the first one decides</h3><div class="new-word"><p><b>Combinator:</b> It creates a new promise and passes the results of the others on to it.</p></div><div class="new-word"><p><b>Settled:</b> If ten promises call <code>resolve</code> of the same new promise, only the first call has an effect.</p></div><div class="new-word"><p><b>Promise.resolve:</b> The list may also contain normal values such as 5. <code>Promise.resolve(5)</code> makes a fulfilled promise out of it, so that <code>then</code> exists.</p></div><div class="lines-box"><p class="lines-title">race</p><dl class="by-line"><div><dt><code><span class="k">function</span> <span class="f">race</span>(iterable) {</code></dt><dd>One argument: the list.</dd></div><div><dt><code>  <span class="k">return</span> <span class="k">new</span> <span class="f">Promise</span>((resolve, reject) =&gt; {</code></dt><dd>The new promise. Its two functions are given to everybody.</dd></div><div><dt><code>    <span class="k">for</span> (<span class="k">const</span> item <span class="k">of</span> iterable) {</code></dt><dd>Go through the list. Nothing is awaited here.</dd></div><div><dt><code>      Promise.<span class="f">resolve</span>(item).<span class="f">then</span>(resolve, reject);</code></dt><dd>Whoever is settled first calls one of the two functions. The others come too late.</dd></div></dl></div><div class="play" data-play="js" id="play-promise-any-race-polyfills-race">
+  <h3>Try it: race</h3><p>Give the second one 10 ms. What is printed? And what if the list is empty?</p>
+  <label for="play-promise-any-race-polyfills-race-code">Your code</label>
+  <textarea id="play-promise-any-race-polyfills-race-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="10">const race = iterable =&gt; new Promise((resolve, reject) =&gt; {
+  for (const item of iterable) Promise.resolve(item).then(resolve, reject);
+});
+const wait = (ms, value) =&gt; new Promise(r =&gt; setTimeout(r, ms, value));
+const fail = (ms, text) =&gt; wait(ms).then(() =&gt; { throw new Error(text); });
+
+race([wait(60, 'slow'), wait(20, 'fast')]).then(v =&gt; console.log(v));
+race([wait(60, 'slow'), fail(20, 'broken')]).catch(e =&gt; console.log(e.message));
+race([wait(20, 'later'), 5]).then(v =&gt; console.log(v));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-promise-any-race-polyfills-race-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-promise-any-race-polyfills-race-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Why <code>then(resolve, reject)</code> and not <code>then(resolve).catch(reject)</code>?</p><details class="qa"><summary>Show the answer</summary><p>Both work here. The first form registers both callbacks on the same promise, so a rejection arrives one microtask earlier. In a race of promises that are already settled, this can decide the winner. The built-in version uses the first form.</p></details></div><h3>Step 2: race for a timeout</h3><div class="new-word"><p><b>Timeout:</b> A <code>fetch</code> has no limit of its own. If the server never answers, the page waits for minutes.</p></div><div class="play" data-play="js" id="play-promise-any-race-polyfills-time">
+  <h3>Try it: withTimeout</h3><p>Raise the limit to 200 ms. Which line changes?</p>
+  <label for="play-promise-any-race-polyfills-time-code">Your code</label>
+  <textarea id="play-promise-any-race-polyfills-time-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="13">const wait = (ms, value) =&gt; new Promise(r =&gt; setTimeout(r, ms, value));
+
+function withTimeout(promise, ms) {
+  let timer;
+  const limit = new Promise((_, reject) =&gt; {
+    timer = setTimeout(() =&gt; reject(new Error('timeout after ' + ms + ' ms')), ms);
+  });
+  return Promise.race([promise, limit]).finally(() =&gt; clearTimeout(timer));
+}
+
+withTimeout(wait(20, 'data'), 50).then(v =&gt; console.log(v));
+withTimeout(wait(100, 'data'), 50).catch(e =&gt; console.log(e.message));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-promise-any-race-polyfills-time-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-promise-any-race-polyfills-time-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="new-word"><p><b>AbortController:</b> The loser of a race is <b>not</b> stopped. The request goes on, and its answer is thrown away. To really cancel it, give <code>fetch</code> a signal.</p></div><div class="lines-box"><p class="lines-title">With cancelling</p><dl class="by-line"><div><dt><code><span class="k">const</span> response = <span class="k">await</span> <span class="f">fetch</span>(url, {</code></dt><dd>A normal request,</dd></div><div><dt><code>  signal: AbortSignal.<span class="f">timeout</span>(<span class="n">5000</span>)</code></dt><dd>which the browser cancels after 5 seconds. It rejects with a <code>TimeoutError</code>.</dd></div><div><dt><code>});</code></dt><dd>No race and no timer of your own are needed.</dd></div></dl></div><div class="think"><p><b>Stop and think.</b> Why clear the timer, if its rejection has no effect any more?</p><details class="qa"><summary>Show the answer</summary><p>It would go on running and keep its closure in memory until it fires. In a test or in a Node script, an open timer also keeps the process alive. Cleaning up what you have started is a good habit.</p></details></div><h3>Step 3: any: the first success</h3><p><code>any</code> ignores failures as long as there is hope. Only when <b>all</b> have failed does it reject. So we have to count.</p><div class="new-word"><p><b>AggregateError:</b> It carries all reasons: <code>error.errors</code> is an array in the order of the <b>list</b>, not in the order in which they failed.</p></div><div class="play" data-play="js" id="play-promise-any-race-polyfills-any">
+  <h3>Try it: any</h3><p>Why does the third call reject at once?</p>
+  <label for="play-promise-any-race-polyfills-any-code">Your code</label>
+  <textarea id="play-promise-any-race-polyfills-any-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="22">function any(iterable) {
+  return new Promise((resolve, reject) =&gt; {
+    const items = [...iterable];
+    const errors = new Array(items.length);
+    let left = items.length;
+    const giveUp = () =&gt; reject(new AggregateError(errors, 'All promises were rejected'));
+    if (left === 0) return giveUp();
+    items.forEach((item, i) =&gt; {
+      Promise.resolve(item).then(resolve, error =&gt; {
+        errors[i] = error;
+        if (--left === 0) giveUp();
+      });
+    });
+  });
+}
+const wait = (ms, value) =&gt; new Promise(r =&gt; setTimeout(r, ms, value));
+const fail = (ms, text) =&gt; wait(ms).then(() =&gt; { throw text; });
+
+any([fail(10, 'x'), wait(40, 'good'), wait(80, 'late')]).then(v =&gt; console.log(v));
+any([fail(60, 'first'), fail(20, 'second')]).catch(e =&gt; console.log(e.name, e.errors));
+any([]).catch(e =&gt; console.log(e.errors.length));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-promise-any-race-polyfills-any-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-promise-any-race-polyfills-any-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Why store with <code>errors[i]</code> and not with <code>errors.push</code>?</p><details class="qa"><summary>Show the answer</summary><p><code>push</code> would sort the reasons by time. With the index, each reason stands at the place of its promise. So the caller can say which server gave which error. <code>Promise.all</code> does the same with its values.</p></details></div><h3>Step 4: Which one do I take?</h3><figure class="diagram" id="fig-promise-any-race-polyfills-choose"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Four questions, four functions"><svg class="dg dg-fit" viewBox="0 0 360 210" role="img" aria-labelledby="promise-any-race-polyfills-choose-t promise-any-race-polyfills-choose-d" preserveAspectRatio="xMidYMid meet">
+  <title id="promise-any-race-polyfills-choose-t">Four questions, four functions</title><desc id="promise-any-race-polyfills-choose-d">Need all and one error stops: all. Need every result: allSettled. One success is enough: any. First of any kind: race.</desc><rect class="f-blue" x="4" y="6" width="226" height="40" rx="8"/><text class="d-bold d-mid" x="117" y="31">I need all of them</text><path class="d-arrow" d="M232 26 H248"/><rect class="f-green" x="252" y="6" width="104" height="40" rx="8"/><text class="d-bold d-mid" x="304" y="31">all</text><rect class="f-blue" x="4" y="56" width="226" height="40" rx="8"/><text class="d-bold d-mid" x="117" y="81">I want to know each result</text><path class="d-arrow" d="M232 76 H248"/><rect class="f-green" x="252" y="56" width="104" height="40" rx="8"/><text class="d-bold d-mid" x="304" y="81">allSettled</text><rect class="f-blue" x="4" y="106" width="226" height="40" rx="8"/><text class="d-bold d-mid" x="117" y="131">One success is enough</text><path class="d-arrow" d="M232 126 H248"/><rect class="f-green" x="252" y="106" width="104" height="40" rx="8"/><text class="d-bold d-mid" x="304" y="131">any</text><rect class="f-blue" x="4" y="156" width="226" height="40" rx="8"/><text class="d-bold d-mid" x="117" y="181">The first result, good or bad</text><path class="d-arrow" d="M232 176 H248"/><rect class="f-green" x="252" y="156" width="104" height="40" rx="8"/><text class="d-bold d-mid" x="304" y="181">race</text></svg></div>
+  <figcaption>Ask what you need, not what you know best.</figcaption></figure><h4>Typical cases</h4><div class="scroll" tabindex="0" role="region" aria-label="Typical cases"><table>
+  <thead><tr><th scope="col">Case</th><th scope="col">Choice</th></tr></thead>
+  <tbody><tr><th scope="row">Load user, orders and settings, and show the page when all are there</th><td><code>all</code></td></tr><tr><th scope="row">Load six independent widgets, and show an error in the ones that failed</th><td><code>allSettled</code></td></tr><tr><th scope="row">The same file lies on three servers</th><td><code>any</code></td></tr><tr><th scope="row">Stop waiting after five seconds</th><td><code>race</code>, or better <code>AbortSignal.timeout</code></td></tr></tbody></table></div>
+  <div class="think"><p><b>Stop and think.</b> Somebody uses <code>race</code> to ask three servers for the same file. What is wrong?</p><details class="qa"><summary>Show the answer</summary><p>If the fastest answer is an error, <code>race</code> rejects, although two good servers are still working. A broken server often fails very quickly, so this is not a rare case. <code>any</code> is right here.</p></details></div><h3>Step 5: Every list, and no list</h3><div class="new-word"><p><b>Iterable:</b> The built-in functions accept any iterable, not only arrays. So <code>iterable.length</code> is a mistake: a <code>Set</code> or a generator has none.</p></div><p>For <code>any</code> we therefore first copy with <code>[...iterable]</code>. For <code>race</code>, <code>for...of</code> is enough.</p><div class="think"><p><b>Stop and think.</b> Why does <code>race([])</code> never settle? Is that a mistake?</p><details class="qa"><summary>Show the answer</summary><p>No, the specification says so. Nobody is there who could be first. The practical result is an <code>await</code> that never ends. So check for an empty list before you call it, if the list comes from outside.</p></details></div></section><section id="s5"><h2><span class="num">5</span>Going deeper</h2><p>You can skip this part the first time. Come back when the steps above feel easy.</p>
+    <h3>What happens to late rejections?</h3><p>If one promise wins a race and another one rejects later, no &quot;unhandled rejection&quot; is reported. The combinator has registered a handler on every promise. The rejection is handled, although nobody sees it. So log failures on purpose if you need to know about them.</p><h3>A memory trap in race</h3><p>If you race against a promise that lives for a very long time, for example one &quot;stop&quot; promise for the whole app, each call adds new callbacks to it. They are never removed until it settles. In a loop, this grows without a limit. Use an <code>AbortSignal</code> with <code>removeEventListener</code> instead.</p><h3>Asking a second server only if needed</h3><p><code>any</code> starts all requests at once and so triples the load. A gentler way is called hedging: ask the first server, and only if it has not answered after, for example, 200 ms, ask the second one too. The first success wins, and the other request is aborted.</p><h3>How the built-in version differs</h3><p>The real functions are static methods and use <code>this</code> as the constructor, so that they also work for subclasses of <code>Promise</code>. They also close the iterator if something throws. In an interview, it is enough to mention this.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>The three functions as you would write them in an interview:</p><div class="codewalk"><div class="codebar"><span>JavaScript</span><span class="what">combinators.js</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="combinators.js"><code><span class="k">export</span> <span class="k">function</span> <span class="f">race</span>(iterable) {
+  <span class="k">return</span> <span class="k">new</span> <span class="f">Promise</span>((resolve, reject) =&gt; {
+    <span class="k">for</span> (<span class="k">const</span> item <span class="k">of</span> iterable) Promise.<span class="f">resolve</span>(item).<span class="f">then</span>(resolve, reject);
+  });
+}
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">any</span>(iterable) {
+  <span class="k">return</span> <span class="k">new</span> <span class="f">Promise</span>((resolve, reject) =&gt; {
+    <span class="k">const</span> items = [...iterable];
+    <span class="k">const</span> errors = <span class="k">new</span> <span class="f">Array</span>(items.length);
+    <span class="k">let</span> left = items.length;
+    <span class="k">const</span> giveUp = () =&gt; <span class="f">reject</span>(<span class="k">new</span> <span class="f">AggregateError</span>(errors, <span class="s">'All promises were rejected'</span>));
+    <span class="k">if</span> (left === <span class="n">0</span>) <span class="k">return</span> <span class="f">giveUp</span>();
+    items.<span class="f">forEach</span>((item, i) =&gt; {
+      Promise.<span class="f">resolve</span>(item).<span class="f">then</span>(resolve, error =&gt; {
+        errors[i] = error;
+        <span class="k">if</span> (--left === <span class="n">0</span>) <span class="f">giveUp</span>();
+      });
+    });
+  });
+}
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">withTimeout</span>(run, ms) {
+  <span class="k">const</span> controller = <span class="k">new</span> <span class="f">AbortController</span>();
+  <span class="k">let</span> timer;
+  <span class="k">const</span> limit = <span class="k">new</span> <span class="f">Promise</span>((_, reject) =&gt; {
+    timer = <span class="f">setTimeout</span>(() =&gt; {
+      <span class="k">const</span> error = <span class="k">new</span> <span class="f">Error</span>(<span class="s">'Timeout after '</span> + ms + <span class="s">' ms'</span>);
+      controller.<span class="f">abort</span>(error);
+      <span class="f">reject</span>(error);
+    }, ms);
+  });
+  <span class="k">return</span> <span class="f">race</span>([<span class="f">run</span>(controller.signal), limit]).<span class="k">finally</span>(() =&gt; <span class="f">clearTimeout</span>(timer));
+}</code></pre>
+  <div class="walk-note"><p><b><code>left</code></b> counts down. It is the only reliable sign that all have failed.</p><p><b><code>return giveUp()</code></b> for an empty list, because otherwise no callback would ever run.</p><p><b><code>run(controller.signal)</code></b>: the caller passes a function, so that the work can listen for the cancellation: <code>withTimeout(signal =&gt; fetch(url, { signal }), 5000)</code>.</p><p><b><code>finally</code></b> passes the result on unchanged and only cleans up.</p></div></div><div class="play" data-play="js" id="play-promise-any-race-polyfills-own" data-solution="function any(iterable) {
+  return new Promise((resolve, reject) =&gt; {
+    const items = [...iterable], errors = [];
+    let left = items.length;
+    const giveUp = () =&gt; reject(new AggregateError(errors, 'All promises were rejected'));
+    if (left === 0) return giveUp();
+    items.forEach((item, i) =&gt; Promise.resolve(item).then(resolve, e =&gt; {
+      errors[i] = e;
+      if (--left === 0) giveUp();
+    }));
+  });
+}
+
+const wait = (ms, v) =&gt; new Promise(r =&gt; setTimeout(r, ms, v));
+const fail = (ms, v) =&gt; wait(ms).then(() =&gt; { throw v; });
+const tests = [
+  async () =&gt; (await any([fail(5, 'x'), wait(30, 'a'), wait(60, 'b')])) === 'a',
+  async () =&gt; (await any(new Set([wait(20, 'a'), 7]))) === 7,
+  async () =&gt; { try { await any([fail(30, 1), fail(5, 2)]); } catch (e) { return e.errors.join() === '1,2'; } },
+  async () =&gt; { try { await any([]); } catch (e) { return e instanceof AggregateError; } }
+];
+(async () =&gt; {
+  for (const [i, t] of tests.entries()) console.log(i + 1, (await t().catch(() =&gt; false)) ? 'ok' : 'not yet');
+})();">
+  <h3>Write it yourself</h3><p>Write <code>any</code>. All four tests should say ok.</p>
+  <label for="play-promise-any-race-polyfills-own-code">Your code</label>
+  <textarea id="play-promise-any-race-polyfills-own-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="16">function any(iterable) {
+  return Promise.reject(new Error('not written yet'));
+}
+
+const wait = (ms, v) =&gt; new Promise(r =&gt; setTimeout(r, ms, v));
+const fail = (ms, v) =&gt; wait(ms).then(() =&gt; { throw v; });
+const tests = [
+  async () =&gt; (await any([fail(5, 'x'), wait(30, 'a'), wait(60, 'b')])) === 'a',
+  async () =&gt; (await any(new Set([wait(20, 'a'), 7]))) === 7,
+  async () =&gt; { try { await any([fail(30, 1), fail(5, 2)]); } catch (e) { return e.errors.join() === '1,2'; } },
+  async () =&gt; { try { await any([]); } catch (e) { return e instanceof AggregateError; } }
+];
+(async () =&gt; {
+  for (const [i, t] of tests.entries()) console.log(i + 1, (await t().catch(() =&gt; false)) ? 'ok' : 'not yet');
+})();</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-promise-any-race-polyfills-own-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-promise-any-race-polyfills-own-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> A variable <code>done</code> to remember the winner.</p><p><span class="right">Right</span> Not needed. A promise ignores every call after the first one.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> <code>await</code> in the loop over the list.</p><p><span class="right">Right</span> Register all handlers at once. With <code>await</code>, you would wait for them one after another.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> <code>race</code> for several servers with the same file.</p><p><span class="right">Right</span> <code>any</code>, because a quick error must not win.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Thinking that the losers are cancelled.</p><p><span class="right">Right</span> They go on. Cancel them with an <code>AbortController</code>.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 40 seconds at a calm pace. Use your own words, not these.</p><p>“Both rely on the fact that a promise settles only once. For race I pass resolve and reject to every item, and the first call wins.”</p><p>“For any, the first fulfilled promise resolves the result. I count the rejections, store each reason at its index, and if all have failed I reject with an AggregateError.”</p><p>“The edge cases are plain values, which I wrap with Promise.resolve, other iterables than arrays, and the empty list: race stays pending for ever, any rejects at once.”</p><p>“Neither of them cancels the losers. For a request with a timeout, I would abort it with an AbortSignal.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>How would you write <code>Promise.all</code> with the same pattern?</summary><p>I store each value at its index and count down the fulfilled ones. At zero I resolve with the array. Any rejection calls <code>reject</code> directly. For an empty list I resolve at once.</p></details><details class="qa"><summary>Which HTTP errors reject a <code>fetch</code>?</summary><p>None. A status of 404 or 500 fulfils the promise. Only network errors and an abort reject it. So before I use <code>any</code> with servers, I must throw for <code>!response.ok</code>.</p></details><details class="qa"><summary>How do you limit the number of requests at the same time?</summary><p>With a promise pool: a fixed number of workers takes the next task as soon as one is finished. The combinators start nothing, they only wait for what is already running.</p></details><details class="qa"><summary>What would you do in the interface after a timeout?</summary><p>Show that it takes longer than expected and offer a way to try again. For a safe request such as a GET, one automatic retry is fine. For a payment I would never retry without an idempotency key.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If one is wrong, that is normal. Go back to that step and read it once more.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> <code>race([fail(10), ok(20)])</code>. What is the result?</summary><h4>Answer</h4><p>It rejects, because the failure settles first.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> <code>any([fail(10), ok(20)])</code>. What is the result?</summary><h4>Answer</h4><p>It fulfils with the value of the second one.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> In which order are the errors in an <code>AggregateError</code>?</summary><h4>Answer</h4><p>In the order of the list.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What does <code>race([])</code> do?</summary><h4>Answer</h4><p>It stays pending for ever.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Does the loser of a race stop?</summary><h4>Answer</h4><p>No. It needs an abort signal.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Why <code>[...iterable]</code> in <code>any</code>?</summary><h4>Answer</h4><p>We need the number of items, and not every iterable has a <code>length</code>.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>A promise settles once. That is the whole trick.</li><li><code>race</code>: first result. <code>any</code>: first success.</li><li>Count failures, store them by index.</li><li>Think of the empty list.</li><li>Losers go on running, unless you abort them.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>29 December 2026</b>. If they have changed since, trust the pages:</p>
+    <ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/any" target="_blank" rel="noopener noreferrer">MDN: Promise.any()</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/race" target="_blank" rel="noopener noreferrer">MDN: Promise.race()</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal/timeout_static" target="_blank" rel="noopener noreferrer">MDN: AbortSignal.timeout()</a></li><li><a href="https://tc39.es/ecma262/#sec-promise.any" target="_blank" rel="noopener noreferrer">ECMAScript: Promise.any</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Related guides</b></p><ul><li><a href="../js/promise-combinators.html">Promise.all, allSettled, race and any: pick the right one, then implement promiseAll</a> <span class="tag Medium">Medium</span></li><li><a href="../vanilla/promise-all-allsettled-polyfills.html">Promise.all and Promise.allSettled polyfills</a> <span class="tag Medium">Medium</span></li><li><a href="../extras/retry-backoff-jitter.html">retry with exponential backoff, jitter and abort</a> <span class="tag Medium">Medium</span></li><li><a href="../extras/concurrency-promise-pool.html">A concurrency-limited promise pool (mapLimit)</a> <span class="tag Medium">Medium</span></li><li><a href="../vanilla/promisify-callbacks.html">Write promisify: from callbacks to promises</a> <span class="tag Medium">Medium</span></li></ul>
+    <p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/async-javascript-and-promises">Async JavaScript and promises</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/promise-any-race-polyfills">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../vanilla/promise-all-allsettled-polyfills.html"><small>Previous</small>Promise.all and Promise.allSettled polyfills</a><a class="next" href="../vanilla/promisify-callbacks.html"><small>Next</small>Write promisify: from callbacks to promises</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>promise-any-race-polyfills</code>. Works offline.</p></footer></article></div></main>
+<script>
+(function(){
+  var fold=document.querySelector('.toc-fold');
+  if(fold&&matchMedia('(max-width: 64em)').matches){
+    fold.open=false;
+    fold.addEventListener('click',function(e){if(e.target.closest('a'))setTimeout(function(){fold.open=false;});});
+  }
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  // Schema 1 step-through diagrams (learn.js): Previous, Next and Restart.
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.stepper button[data-step]');
+    if(!b)return;
+    var fig=b.closest('.stepper'),frames=[].slice.call(fig.querySelectorAll('.frame'));
+    var by=Number(b.dataset.step),now=frames.findIndex(function(f){return !f.hidden;});
+    var next=by?Math.min(Math.max(0,now+by),frames.length-1):0;
+    frames.forEach(function(f,i){f.hidden=i!==next;});
+    var c=fig.querySelectorAll('[data-step]');
+    c[0].disabled=c[2].disabled=next===0;c[1].disabled=next===frames.length-1;
+    fig.querySelector('[aria-live]').textContent=frames[next].querySelector('p').textContent;
+    if(b.disabled)(by>0?c[0]:c[1]).focus();
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+// Browser runtime for schema-3 lessons, on top of guide-runtime.js. It is inlined only into their pages.
+(function () {
+  // Runs inside the frame, before the reader's code: prints console.log and errors on the page.
+  function hook() {
+    var out;
+    function show(v, deep, seen) {
+      seen = seen || [];
+      if (typeof v === 'string') return deep ? "'" + v + "'" : v;
+      if (typeof v === 'bigint') return v + 'n';
+      if (typeof v === 'function') return (/^class\b/.test(String(v)) ? '[class ' : '[function ') + (v.name || 'without a name') + ']';
+      if (Object.is(v, -0)) return '-0';
+      if (v === null || typeof v !== 'object') return String(v);
+      if (v instanceof Error) return v.name + ': ' + v.message;
+      if (v instanceof Promise) return 'Promise {}';
+      if (v instanceof Date) return v.toISOString();
+      if (v instanceof RegExp) return String(v);
+      if (v.nodeType) return v.outerHTML || String(v.textContent);
+      if (seen.indexOf(v) >= 0) return '[circular]';
+      seen = seen.concat([v]);
+      var inner = function (x) { return show(x, true, seen); }, name = v.constructor && v.constructor.name;
+      if (Array.isArray(v)) return '[' + v.map(inner).join(', ') + ']';
+      if (v instanceof Map) return 'Map {' + Array.from(v, function (e) { return inner(e[0]) + ' => ' + inner(e[1]); }).join(', ') + '}';
+      if (v instanceof Set) return 'Set {' + Array.from(v, inner).join(', ') + '}';
+      var body = Object.keys(v).map(function (k) { return k + ': ' + inner(v[k]); }).join(', ');
+      return (name && name !== 'Object' ? name + ' ' : '') + (body ? '{ ' + body + ' }' : '{}');
+    }
+    function print(text, bad) {
+      if (!out) { out = document.createElement('pre'); out.style.cssText = 'font:14px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0'; }
+      if (!out.parentNode) (document.body || document.documentElement).appendChild(out);
+      var line = document.createElement('div');
+      line.textContent = text; if (bad) line.style.color = '#b91c1c';
+      out.appendChild(line);
+    }
+    ['log', 'info', 'warn', 'error'].forEach(function (k) {
+      console[k] = function () { print(Array.prototype.map.call(arguments, function (v) { return show(v); }).join(' '), k === 'error'); };
+    });
+    addEventListener('error', function (e) { print(e.message, true); });
+    addEventListener('unhandledrejection', function (e) { print('Uncaught (in promise) ' + show(e.reason), true); });
+  }
+
+  // A small editor for lessons: change the code, see the result.
+  function play(root) {
+    if (root.classList.contains('is-ready')) return;
+    var code = root.querySelector('textarea'), frame = root.querySelector('iframe'), bar = root.querySelector('.play-buttons');
+    var first = code.value, solution = root.getAttribute('data-solution'), kind = root.getAttribute('data-play'), timer;
+    var base = '<base target="_blank"><style>@layer base{body{font:16px/1.5 system-ui,sans-serif;margin:12px;color:#111;background:#fff}}</style>';
+    var start = '<script>(' + hook + ')()<\/script>';
+    function page() {
+      if (kind === 'js') return '<!doctype html>' + base + '<body>' + start + '<script>' + code.value.replace(/<\/script/gi, '<\\/script') + '<\/script>';
+      // Without a doctype the browser would switch to its old layout rules.
+      return (/^\s*<!doctype/i.test(code.value) ? '' : '<!doctype html>') + (kind === 'run' ? start : '') + code.value + base;
+    }
+    function run() { frame.setAttribute('srcdoc', page()); }
+    function wait() { frame.setAttribute('srcdoc', base + '<p style="color:#555">Press Run.</p>'); }
+    function use(text) { code.value = text; if (kind === 'live') run(); else wait(); code.focus(); }
+    if (kind === 'live') code.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
+    Guide.put(bar, kind !== 'live' && Guide.el('button', { type: 'button', class: 'play-run', onclick: run }, 'Run'),
+      Guide.el('button', { type: 'button', onclick: function () { use(first); } }, 'Start again'),
+      solution && Guide.el('button', { type: 'button', onclick: function () { use(solution); } }, 'Show one solution'));
+    root.classList.add('is-ready');
+    if (kind === 'live') run(); else wait();
+  }
+  Guide.initPlays = function (scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-play]')).forEach(play);
+  };
+})();
+Guide.initSteppers(document);
+Guide.initPlays(document);
+
+</script>
+</body>
+</html>

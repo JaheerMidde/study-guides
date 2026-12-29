@@ -21,7 +21,7 @@
     ask: ['Does the crash depend on the **time**, or on the **number** of sales?', 'On which device, and with which browser?', 'Since which version?', 'Is a sale lost when it crashes?'],
     plain: 'An app runs on a tablet at the till, from morning to evening. After about eight hours: "Out of Memory", white screen. In a test of two minutes everything is fine. How do you find a mistake that needs eight hours?',
     start: {
-      know: 'You know `useEffect` with its cleaning up, and you have opened the developer tools.',
+      know: 'You know `useEffect` with its cleaning up, and you have opened the developer tools. An earlier guide showed the usual leaks. New here is the hunt in a large app, with snapshots and retainers.',
       need: 'JavaScript clears its memory by itself, but only what **nobody holds any more**. A leak is something forgotten that still holds on. So the question is never "What is large?" but "**Who** is still holding this?"'
     },
     words: [
@@ -147,7 +147,7 @@
       'First I ask whether the crash depends on the time or on the number of sales, and give the shop a safe reload as a bandage.',
       'Then I let a script repeat one sale twenty times and take three snapshots. I look at what came into being in the first round and still exists after the second.',
       'I sort by retained size, look for exactly twenty of something, and read the retainers up to the first name from our code.',
-      'Mostly it is an effect without cleaning up, a library without `destroy`, or a store without a limit. After the repair a soak test runs every night.'
+      'Mostly it is an effect without a cleanup, a library without `destroy`, or a store without a limit. After the repair a soak test runs every night.'
     ],
     follow: [
       ['How do you find a leak that only occurs in live operation?', 'The devices report memory, number of elements and number of sales every ten minutes. Then I see on which action it depends, and repeat that one.'],
@@ -213,7 +213,7 @@
       }
     ],
     prereqs: [['useeffect-deps-cleanup', 'when an effect cleans up after itself'], ['stale-closure-countdown', 'why a function remembers old variables'], ['devtools', 'the panels of the browser tools']],
-    related: ['useeffect-deps-cleanup', 'stale-closure-countdown', 'strictmode-double-effects', 'catalog-5000-dom-gpu-heap', 'react-profiler-slow-device-list'],
+    related: ['useeffect-deps-cleanup', 'stale-closure-countdown', 'strictmode-double-effects', 'catalog-5000-dom-gpu-heap', 'react-profiler-slow-device-list', 'find-memory-leak'],
     staff: [
       'Compare the heap with the memory of the whole tab, because pictures and object URLs are not in the snapshot.',
       'For each store, write down the maximum, the order of throwing out, and what happens then.',
