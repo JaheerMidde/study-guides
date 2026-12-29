@@ -18,7 +18,7 @@
     concepts: ['staff', 'communication', 'architecture'],
     verified: '2026-12-29',
     goal: 'After this guide you can write a short design doc that leads to a decision, and get people to agree or to object in time.',
-    ask: ['**When** do you write one, and when not?', 'Which parts does it need, and which one do people **forget**?', 'How do you compare **options** in a fair way?', 'What do you do **before** the meeting?', 'What happens when somebody **disagrees** to the end?'],
+    ask: ['**When** do you write one, and when not?', 'Which parts does it need, and which one do people **forget**?', 'How do you compare **options** in a fair way?', 'What do you do **before** the meeting?', 'What happens when someone **disagrees** to the end?'],
     plain: 'You want to change something large in the code, and other teams are affected. Before you start, you write down what you plan and why. What does such a text look like, and how do you get a yes?',
     start: {
       know: 'You have worked in a team on a shared codebase.',
@@ -52,24 +52,24 @@
             ['Why now', '"In March the app for two more countries starts, with slower networks."'],
             ['If we do nothing', '"Then we expect the same complaints as last summer."']
           ] } },
-          { word: ['Goal', 'Say what will be true afterwards, so that one can check it: "The page is usable in 3 seconds on an average phone." Not: "The page gets faster."'] },
+          { word: ['Goal', 'Say what will be true afterwards, so that you can check it: "The page is usable in 3 seconds on an average phone." Not: "The page gets faster."'] },
           { think: { q: 'You have no number. What do you do?', a: 'Measure for half a day. If the problem cannot be measured or shown at all, perhaps it is not large enough for a document.' } }
         ]
       },
       {
         title: 'What you do not do',
         body: [
-          { word: ['Non-goal', 'This is the part that most people forget. It says what somebody could reasonably expect, but what is **not** included.'] },
+          { word: ['Non-goal', 'This is the part that most people forget. It says what someone could reasonably expect, but what is **not** included.'] },
           { table: { title: 'Non-goals', head: ['Useless', 'Useful'], rows: [['"We do not rebuild the whole company."', '"The search page stays as it is. We look at it in summer."'], ['"We do not make mistakes."', '"Old apps keep using the old address until December."']] } },
-          'It saves you half of the discussion. Otherwise somebody asks in the meeting: "And what about the search?", and twenty minutes are gone.',
-          { think: { q: 'Somebody wants a non-goal to be included after all. Is that bad?', a: 'No, that is exactly what the list is for. Now it is discussed before the work and not after it.' } }
+          'It saves you half of the discussion. Otherwise someone asks in the meeting: "And what about the search?", and twenty minutes are gone.',
+          { think: { q: 'Someone wants a non-goal to be included after all. Is that bad?', a: 'No, that is exactly what the list is for. Now it is discussed before the work and not after it.' } }
         ]
       },
       {
         title: 'Real options, with your own flaw',
         body: [
-          { word: ['Option', 'Two or three, and always also: **do nothing**. Describe each as somebody would who is in favour of it.'] },
-          { word: ['Trade-off', 'Each option costs something. Your favourite as well. Name its greatest weakness yourself, before somebody else does.'] },
+          { word: ['Option', 'Two or three, and always also: **do nothing**. Describe each as someone would who is in favour of it.'] },
+          { word: ['Trade-off', 'Each option costs something. Your favourite as well. Name its greatest weakness yourself, before someone else does.'] },
           { table: { title: 'Options (invented example)', head: ['Option', 'Best argument', 'Price'], rows: [['0. Do nothing', 'no work', 'complaints in March'], ['1. One new address for the page', 'small, two weeks', 'each page needs its own'], ['2. GraphQL for everything', 'solves it for all pages', 'three months, new knowledge needed']] } },
           '"I propose option 1. Its weakness: with the tenth page we will have ten addresses. If we get to five, we look at option 2 again."',
           { demo: 1 },
@@ -84,16 +84,16 @@
             ['decider', 'what do I have to decide, what does it cost?', 'in the first five lines'],
             ['affected team', 'what do **we** have to do, and by when?', 'an own section with the name of the team'],
             ['expert (security, data)', 'is my subject thought of?', 'a heading that names it'],
-            ['somebody in two years', 'why did they do it like this?', 'the options you did **not** take']
+            ['someone in two years', 'why did they do it like this?', 'the options you did **not** take']
           ] } },
-          'The last reader is the most important one, and nearly everybody forgets them. The code shows what was built. No code shows what was **rejected** and why. Without the document somebody proposes exactly the same thing again in two years.',
+          'The last reader is the most important one, and nearly everybody forgets them. The code shows what was built. No code shows what was **rejected** and why. Without the document someone proposes exactly the same thing again in two years.',
           'How detailed should it be? A test: could a colleague from the team build it without asking you every hour? Then it is enough. If you are already writing function names and file names, you have gone too far. Those change on the first day of building.',
           { lines: { title: 'Too fine, right, too coarse', lang: 'text', rows: [
             ['"class PriceFetcher with the method getPriceById(id, opts)"', 'Too fine. It will be different tomorrow, and nobody can say anything about it.'],
-            ['"The page asks one address. It returns price, stock and pictures together, at most 200 ms."', 'Right. One can disagree: "200 ms will not be enough with stock."'],
+            ['"The page asks one address. It returns price, stock and pictures together, at most 200 ms."', 'Right. You can disagree: "200 ms will not be enough with stock."'],
             ['"We make the communication more efficient."', 'Too coarse. Nobody can be against it, so nobody helps.']
           ] } },
-          'The middle sentence has the decisive property: somebody can **contradict** it. That is what the document is for. A sentence to which everybody nods has not helped you.',
+          'The middle sentence has the decisive property: someone can **contradict** it. That is what the document is for. A sentence to which everybody nods has not helped you.',
           { think: { q: 'Your document has twelve pages. Which test do you make before you send it?', a: 'Give the first page to a colleague for two minutes. Then take it away and ask: what do I want, and what does it cost? If the answer is wrong, the beginning is wrong and not the reader.' } }
         ]
       },
@@ -112,7 +112,7 @@
           'Do not send the document to forty people with "comments welcome". Then nobody feels responsible.',
           { ordered: ['Show the draft **individually** to the two or three people who will probably be against it.', 'Listen, and change something.', 'Ask three people **by name**, each for one part, until a certain day.', 'Answer every comment: changed, not changed because …, or open.', 'In the meeting only what is still open.'] },
           { word: ['Decider', 'At the top of the document stands **one** name. Not everybody has to agree, but everybody should have been heard.'] },
-          { word: ['ADR', 'Afterwards write one page: what was decided, what was not chosen, and why. In two years somebody will ask exactly this.'] },
+          { word: ['ADR', 'Afterwards write one page: what was decided, what was not chosen, and why. In two years someone will ask exactly this.'] },
           { think: { q: 'A colleague is still against it at the end. What do you do?', a: 'Write down their best argument, so that the decider sees it. Then a decision is made. And afterwards everybody works in the same direction, including the one who was against it.' } }
         ]
       },
@@ -128,7 +128,7 @@
           ] } },
           'The last kind is the one on which documents fail. Behind it there is no question about your plan, but another wish. In a comment this becomes endless. In a conversation of fifteen minutes it often turns out: they are afraid that their own project comes later because of yours.',
           'And what if two deciders want different things? Then you do not need a better argument. You need **one** decider. Ask openly: "Who of you decides this?" Put the name at the top of the document.',
-          { think: { q: 'A comment is right and makes your plan look silly. What do you write?', a: '"You are right, I had overlooked this. I have changed option 1, the price goes up by a week." Whoever corrects themselves openly is believed with the next number.' } }
+          { think: { q: 'A comment is right and makes your plan look silly. What do you write?', a: '"You are right, I had overlooked this. I have changed option 1, the price goes up by a week." Anyone who corrects themselves openly is believed with the next number.' } }
         ]
       }
     ],
@@ -151,7 +151,7 @@
       { code: { label: 'design doc', lang: 'text', src: "ONE ADDRESS FOR THE PRODUCT PAGE\nAuthor: Asha            Decides: Meena, on 20 January\nAsked:  Ravi (server), Tom (app)      Comments until: 16 January, noon\n\nIN SHORT\n  The product page makes 14 requests and takes 6 seconds on a phone.\n  I propose one new address that delivers everything. Two weeks of work.\n\nWHY NOW\n  In March the app starts in two countries with slower networks.\n\nGOALS\n  Usable in 3 seconds on an average phone, measured with real visitors.\n\nNOT GOALS\n  The search page stays as it is.\n  Old apps keep the old addresses until December.\n\nOPTIONS\n  0  Do nothing        no work            complaints in March\n  1  One new address   small, two weeks   each page needs its own\n  2  GraphQL for all   helps every page   three months, new knowledge\n\nPROPOSAL\n  Option 1. Weakness: with many pages there will be many addresses.\n  If we get to five, we look at option 2 again.\n\nIN, AND BACK\n  Behind a flag: we ourselves, 5 %, 50 %, all.\n  If more than 1 % of the requests fail: flag off. Nothing is lost.\n\nOPEN\n  How long may the answer be cached?   Ravi, 14 January" } },
       { lines: { title: 'What a reader finds at once', lang: 'text', rows: [
         ['Decides: Meena, on 20 January', 'There will be an end.'],
-        ['IN SHORT', 'Whoever has only one minute reads this.'],
+        ['IN SHORT', 'Anyone who has only one minute reads this.'],
         ['Weakness: …', 'The author is honest, so one believes the rest too.'],
         ['OPEN … Ravi, 14 January', 'Each open question has a name and a day.']
       ] } },
@@ -175,13 +175,13 @@
       ['A very senior person is against it and gives no reason. What do you do?', 'Ask alone: "What would have to be true for you to be able to live with it?" There is often an old experience behind it, and it belongs in the document.'],
       ['How do you prevent everybody adding something?', 'With the non-goals. And one person writes the text. Suggestions are welcome, but not all of them are taken.'],
       ['Does a small team need this too?', 'Rarely. But the one-page record is also worth it for three people, because everybody forgets the reasons.'],
-      ['How detailed do you write?', 'So that a colleague could build it without asking me every hour, but without names of functions. Each sentence has to be one that somebody could contradict.'],
-      ['What do you do if the comments go round in circles?', 'Usually somebody has another goal. I talk to them directly, write the result into the document, and if needed ask who decides.']
+      ['How detailed do you write?', 'So that a colleague could build it without asking me every hour, but without names of functions. Each sentence has to be one that someone could contradict.'],
+      ['What do you do if the comments go round in circles?', 'Usually someone has another goal. I talk to them directly, write the result into the document, and if needed ask who decides.']
     ],
     quiz: [
       ['What is the purpose of a design doc?', 'A decision.'],
       ['Name one reason to write one.', 'Hard to undo, several teams, or unclear.'],
-      ['What does one begin with?', 'With the problem and a number.'],
+      ['What do you begin with?', 'With the problem and a number.'],
       ['Which option always belongs to it?', 'Do nothing.'],
       ['Which part is forgotten the most?', 'The non-goals.'],
       ['How many people decide?', 'One.'],
@@ -205,7 +205,7 @@
     steppers: [
       {
         id: 'steps', viewBox: '0 0 360 140', title: 'In small steps',
-        desc: 'First the own team, then 5 percent, 50 percent, all. After each step one can go back.',
+        desc: 'First the own team, then 5 percent, 50 percent, all. After each step you can go back.',
         svg: frames([[0, 'Only you yourselves. If something is broken, no customer notices it.'], [1, '5 percent. Now you see real phones and real networks.'], [2, '50 percent. Compare both halves.'], [3, 'All. Only now is the old way deleted.']].map(([k, t]) => [t, `${['we', '5 %', '50 %', 'all'].map((n, i) => B(6 + i * 90, 24, 78, 46, i === k ? 'f-yellow' : i < k ? 'f-green' : 'f-grey', n)).join('')}${k ? A('M' + (45 + k * 90) + ' 76 C ' + (30 + k * 90) + ' 104, ' + (-20 + k * 90) + ' 104, ' + (-41 + k * 90) + ' 78') + T(k * 90, 118, 'back: possible', 'd-dim d-small d-mid') : ''}`]))
       }
     ],
@@ -228,7 +228,7 @@
         markup: `<div class="demo-stage"><b class="bw-q"></b></div><div class="demo-controls"><button type="button" data-a="1">Good</button><button type="button" data-a="0">Better not like this</button><button type="button" class="bw-n">Next</button></div><p class="demo-readout bw-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s); const Q = [['"We should finally use a modern framework."', 0, 'Which problem does it solve? "Modern" is no reason.'], ['"The page takes 6 seconds on a phone. The goal is 3."', 1, 'Problem and goal, both can be checked.'], ['"The weakness of my proposal is that it needs one more server."', 1, 'Whoever names it themselves is believed.'], ['"Option 2 is nonsense."', 0, 'Describe it as a supporter would, then its price.'], ['"The payment page is not part of this. We look at it in May."', 1, 'A useful non-goal.'], ['"All 40 colleagues are invited to comment."', 0, 'Then nobody feels responsible. Ask three by name.']]; let at = 0;
+          const $ = s => root.querySelector(s); const Q = [['"We should finally use a modern framework."', 0, 'Which problem does it solve? "Modern" is no reason.'], ['"The page takes 6 seconds on a phone. The goal is 3."', 1, 'Problem and goal, both can be checked.'], ['"The weakness of my proposal is that it needs one more server."', 1, 'Anyone who names it themselves is believed.'], ['"Option 2 is nonsense."', 0, 'Describe it as a supporter would, then its price.'], ['"The payment page is not part of this. We look at it in May."', 1, 'A useful non-goal.'], ['"All 40 colleagues are invited to comment."', 0, 'Then nobody feels responsible. Ask three by name.']]; let at = 0;
           function draw() { G.put($('.bw-q'), Q[at][0]); G.put($('.bw-r'), 'Sentence ' + (at + 1) + ' of ' + Q.length); }
           for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => { const [, a, w] = Q[at]; G.put($('.bw-r'), (+b.dataset.a === a ? 'Right. ' : 'I see it differently. ') + w); });
           $('.bw-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();

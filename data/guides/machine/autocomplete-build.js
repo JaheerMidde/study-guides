@@ -19,7 +19,7 @@
     verified: '2026-12-29',
     build: { time: '50 min', needs: ['Debounced requests, old answers ignored', 'Arrow keys, Enter and Escape', 'Loading, empty and error states', 'Combobox roles and highlighted matches'], hints: ['Write down the states first: idle, loading, found, nothing found, failed.', 'Wait 250 ms after the last key before you send a request. In the cleanup of the effect, clear the timer and abort the request.', 'Keep the focus in the input. The arrow keys change an index, and `aria-activedescendant` names the active option.'] },
     goal: 'After this guide you can build a search box that shows suggestions while typing, with the right answers, all keys and good messages.',
-    ask: ['Build a search box that suggests products **while you type**.', 'What happens if an **old answer** arrives after a new one?', 'How does somebody choose with the **keyboard only**?', 'Which **ARIA attributes** does it need?'],
+    ask: ['Build a search box that suggests products **while you type**.', 'What happens if an **old answer** arrives after a new one?', 'How does someone choose with the **keyboard only**?', 'Which **ARIA attributes** does it need?'],
     plain: 'You type "pe", and below it "Pen" and "Pencil" appear. What sounds small needs five things at the same time.',
     start: {
       know: 'You know controlled inputs, `useEffect` with cleanup, and debounce.',
@@ -45,7 +45,7 @@
       {
         title: 'Ask after a pause',
         body: [
-          { word: ['Debounce', 'Somebody types "pencil". Without a pause these are six requests, and five of them are useless. So we wait until 250 milliseconds have passed without a key.'] },
+          { word: ['Debounce', 'Someone types "pencil". Without a pause these are six requests, and five of them are useless. So we wait until 250 milliseconds have passed without a key.'] },
           { lines: { title: 'In the effect', lang: 'jsx', rows: [
             ['const timer = setTimeout(ask, 250);', 'Ask in 250 milliseconds.'],
             ['return () => clearTimeout(timer);', 'If the text changes before that, cancel.']
@@ -77,17 +77,17 @@
             ['Enter was pressed', 'yes'],
             ['the request found nothing', 'better not. Nobody wants to repeat it.']
           ] } },
-          'Reading and writing `localStorage` can fail: in a private window, if it is full, or if somebody has put something else there. So wrap both in `try` and `catch`, and go on without the list.',
+          'Reading and writing `localStorage` can fail: in a private window, if it is full, or if someone has put something else there. So wrap both in `try` and `catch`, and go on without the list.',
           { lines: { title: 'reading carefully', lang: 'js', rows: [
             ['function load() {', 'Called once, at the first drawing.'],
             ['  try {', 'It may fail.'],
             ["    const list = JSON.parse(localStorage.getItem('recent') ?? '[]');", '`null` if nothing is stored. Then take an empty list.'],
-            ["    return Array.isArray(list) ? list.filter(t => typeof t === 'string') : [];", 'Somebody may have stored something else. Trust nothing.'],
+            ["    return Array.isArray(list) ? list.filter(t => typeof t === 'string') : [];", 'Someone may have stored something else. Trust nothing.'],
             ['  } catch { return []; }', 'Then there are simply no recent searches.'],
             ['}', 'The end.']
           ] } },
           'On the page it is the **same list** with the same arrow keys and roles. Only the rows come from another place: if the field is empty, show `recent`, otherwise the answer of the server. Write a heading above it: "Recent searches".',
-          'And give people control: a button "Clear". Searches are private, and a computer is sometimes shared. When somebody logs out, delete the list.',
+          'And give people control: a button "Clear". Searches are private, and a computer is sometimes shared. When someone logs out, delete the list.',
           { think: { q: 'Where do the little crosses for deleting a single entry go? A row has the role `option`.', a: 'A row of this kind may not contain a button, because the keyboard cannot reach it. Take one button "Clear" below the list, or let the Delete key remove the active row and say so in a hint.' } }
         ]
       },
@@ -126,7 +126,7 @@
       {
         title: 'Roles for screen readers',
         body: [
-          { word: ['Combobox', 'Somebody who cannot see the list must hear that there is one. Attributes on the text field say this:'] },
+          { word: ['Combobox', 'Someone who cannot see the list must hear that there is one. Attributes on the text field say this:'] },
           { word: ['Listbox', 'The list gets `role="listbox"`, each row `role="option"`.'] },
           { word: ['aria-activedescendant', 'Contains the `id` of the active row. The screen reader reads it out, although the focus is in the field.'] },
           { lines: { title: 'On the text field', lang: 'jsx', rows: [
@@ -148,13 +148,13 @@
           '`preventDefault` on `mousedown` keeps the focus in the field. So `blur` does not happen, and the click arrives.',
           'And after choosing: the text becomes "Pencil", and this would start a new request. So we only ask while the list is **open**.',
           { demo: 1 },
-          { think: { q: 'Some people solve it with `setTimeout(close, 100)` on blur. What is bad about it?', a: 'It is a guess. If somebody presses for longer, the click is lost. And in tests you have to wait.' } }
+          { think: { q: 'Some people solve it with `setTimeout(close, 100)` on blur. What is bad about it?', a: 'It is a guess. If someone presses for longer, the click is lost. And in tests you have to wait.' } }
         ]
       }
     ],
     deeper: [
       { title: 'Remember answers', body: [
-        'If somebody deletes a letter, you have already asked for this text. Keep answers in a `Map`, or use TanStack Query, which does it for you.'
+        'If someone deletes a letter, you have already asked for this text. Keep answers in a `Map`, or use TanStack Query, which does it for you.'
       ] },
       { title: 'Languages with several key presses', body: [
         'In Japanese or Chinese one character is made of several keys, and Enter confirms the character. So ignore Enter as long as `event.nativeEvent.isComposing` is `true`.'
@@ -193,7 +193,7 @@
       'The focus stays in the field. The arrow keys move the active row, Enter takes it, Escape closes. For screen readers it is a combobox with a listbox, aria-activedescendant and a status line.'
     ],
     follow: [
-      ['Should the first row be marked automatically?', 'Only if Enter should always take a suggestion. If free text is allowed, better not: somebody presses Enter and gets something else.'],
+      ['Should the first row be marked automatically?', 'Only if Enter should always take a suggestion. If free text is allowed, better not: someone presses Enter and gets something else.'],
       ['How do you show thousands of suggestions?', 'Not at all. The server returns the best 10. Nobody reads more.'],
       ['What would you test?', 'Type and choose with the keyboard, an old answer that arrives late, an error, and "No results".'],
       ['How would TanStack Query change the code?', 'The effect disappears. It takes care of cancelling, storing and errors. Pause, keyboard and roles remain.'],

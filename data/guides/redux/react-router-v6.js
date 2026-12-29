@@ -19,7 +19,7 @@
     verified: '2026-12-29',
     goal: 'After this guide you can build an app with several pages: nested routes, data that loads at the click, forms that save, protected pages, and code that is fetched only when needed.',
     ask: ['What does **Outlet** do, and why does the list keep its place?', 'Why load in a **loader** and not in `useEffect`?', 'What happens after an **action**?', 'How do you **protect** a route, and against whom does it help?', 'How do you load the code of a page only **when it is needed**?'],
-    plain: 'React itself knows no pages. Somebody has to decide: at `/products` show this, at `/products/7` show that. This is done by a router. The current one can do more: it also loads the data and takes care of forms.',
+    plain: 'React itself knows no pages. Someone has to decide: at `/products` show this, at `/products/7` show that. This is done by a router. The current one can do more: it also loads the data and takes care of forms.',
     start: {
       know: 'You know components, props and `fetch`, and you have seen that a link leads to another address.',
       need: 'With a normal link the browser loads a whole new page. A router catches the click, changes only the address, and shows other components. The app stays as it is.'
@@ -32,7 +32,7 @@
     ],
     big: [
       { figure: 'boxes' },
-      { ordered: ['Somebody clicks on a link.', 'The router finds the matching routes, from the outside to the inside.', 'It starts all their **loaders** at the same time.', 'When the data is there, it changes the address and draws the new part. The rest stays.'] }
+      { ordered: ['Someone clicks on a link.', 'The router finds the matching routes, from the outside to the inside.', 'It starts all their **loaders** at the same time.', 'When the data is there, it changes the address and draws the new part. The rest stays.'] }
     ],
     lesson: [
       {
@@ -52,7 +52,18 @@
           ] } },
           { word: ['Nested route', '`products` is inside `/`, and `:id` is inside `products`. At `/products/7` all three are shown, one in the other.'] },
           { word: ['Outlet', 'The parent says **where** the child belongs:'] },
-          { code: { label: 'Layout.jsx', lang: 'jsx', src: "function Layout() {\n  return (\n    <>\n      <nav>\n        <NavLink to=\"/\">Home</NavLink> <NavLink to=\"/products\">Products</NavLink>\n      </nav>\n      <main><Outlet /></main>\n    </>\n  );\n}" } },
+          { lines: { title: 'Layout.jsx', lang: 'jsx', rows: [
+            ['function Layout() {', 'The frame around all pages.'],
+            ['  return (', ''],
+            ['    <>', ''],
+            ['      <nav>', ''],
+            ['        <NavLink to="/">Home</NavLink> <NavLink to="/products">Products</NavLink>', '`NavLink` is a link that knows whether its page is open. So the current one can look different.'],
+            ['      </nav>', ''],
+            ['      <main><Outlet /></main>', '`Outlet` is the gap. The page that belongs to the address appears here.'],
+            ['    </>', ''],
+            ['  );', ''],
+            ['}', '']
+          ] } },
           { word: ['Index route', 'It fills the outlet when no child has been chosen, for example "Please choose a product".'] },
           { demo: 0 },
           { think: { q: 'You switch from `/products/7` to `/products/8`. Why does the list not lose its scroll position?', a: 'Only the innermost part changes. `Products` and `Layout` stay on the page with all their state.' } }
@@ -61,11 +72,11 @@
       {
         title: 'Links and parameters',
         body: [
-          'Inside the app always use `<Link to="…">` and not `<a href="…">`. Otherwise the browser loads everything anew, and all state is gone.',
+          'Inside the app always use `<Link to="…">` and not `<a href="…">`. Otherwise the browser loads everything again, and all state is gone.',
           '`<NavLink>` is a link that knows whether it is active. It then gets the class `active` and `aria-current="page"`.',
           { word: ['Parameter', '`useParams()` gives you the variable part: at `/products/7` it is `{ id: \'7\' }`. It is always **text**, never a number.'] },
           { play: { id: 'match', title: 'Try it: how a router compares', js: "function match(pattern, address) {\n  const a = pattern.split('/').filter(Boolean);\n  const b = address.split('/').filter(Boolean);\n  if (a.length !== b.length) return null;\n  const params = {};\n  for (let i = 0; i < a.length; i++) {\n    if (a[i].startsWith(':')) params[a[i].slice(1)] = decodeURIComponent(b[i]);\n    else if (a[i] !== b[i]) return null;\n  }\n  return params;\n}\n\nconsole.log(match('/products/:id', '/products/7'));\nconsole.log(match('/products/:id', '/products'));\nconsole.log(match('/products/:id/reviews/:nr', '/products/7/reviews/2'));", task: 'Try `/products/new` with the first pattern. Which id comes out? (The real router prefers a fixed route `products/new` if there is one.)' } },
-          { think: { q: 'What do you use when you want to change the page after something, and not through a click on a link?', a: '`const navigate = useNavigate()` and then `navigate(\'/products\')`. For everything one can click on, take a link: it can be opened in a new tab.' } }
+          { think: { q: 'What do you use when you want to change the page after something, and not through a click on a link?', a: '`const navigate = useNavigate()` and then `navigate(\'/products\')`. For everything you can click on, take a link: it can be opened in a new tab.' } }
         ]
       },
       {
@@ -76,7 +87,7 @@
           { lines: { title: 'a filter in the address', lang: 'jsx', rows: [
             ['const [params, setParams] = useSearchParams();', 'Read and change.'],
             ["const q = params.get('q') ?? '';", 'A text, or `null` if it is missing. Therefore a default value.'],
-            ["const page = Math.max(1, Number(params.get('page')) || 1);", '**Everything is text.** Somebody can type `page=abc`. Then 1 comes out here.'],
+            ["const page = Math.max(1, Number(params.get('page')) || 1);", '**Everything is text.** Someone can type `page=abc`. Then 1 comes out here.'],
             ['function changeSearch(text) {', 'At a change of the search field.'],
             ['  setParams(old => {', 'Gets the present ones, like `setState` with a function.'],
             ["    old.set('q', text);", 'Change only this one. All others stay.'],
@@ -117,7 +128,7 @@
           { word: ['Error element', 'If a loader or a component throws, the router looks for the nearest `errorElement`, from the inside to the outside.'] },
           { code: { label: 'close to where it happens', lang: 'jsx', src: "{ path: ':id', element: <Product />, loader: loadProduct, errorElement: <Problem /> }\n\nfunction Problem() {\n  const error = useRouteError();\n  return <p role=\"alert\">{error.status === 404 ? 'This product does not exist.' : 'Something went wrong.'}</p>;\n}" } },
           'Then only the product is replaced by the message. The menu and the list stay usable.',
-          { think: { q: 'You have only one error element, right at the outside. What does somebody see at a wrong product number?', a: 'Only the error message. Menu and list are gone, although nothing is wrong with them.' } }
+          { think: { q: 'You have only one error element, right at the outside. What does someone see at a wrong product number?', a: 'Only the error message. Menu and list are gone, although nothing is wrong with them.' } }
         ]
       },
       {
@@ -141,13 +152,24 @@
       {
         title: 'Protecting pages',
         body: [
-          { word: ['Protected route', 'Check in the loader whether somebody is signed in. If not, send them to sign in, and remember where they wanted to go:'] },
-          { code: { label: 'the check', lang: 'js', src: "function requireUser(request) {\n  if (getUser()) return;\n  const { pathname, search } = new URL(request.url);\n  throw redirect('/login?from=' + encodeURIComponent(pathname + search));\n}\n\n// in EVERY protected loader and every action\nloader: async ({ request }) => {\n  requireUser(request);\n  return loadOrders();\n}" } },
+          { word: ['Protected route', 'Check in the loader whether someone is signed in. If not, send them to sign in, and remember where they wanted to go:'] },
+          { lines: { title: 'the check', lang: 'js', rows: [
+            ['function requireUser(request) {', 'Checks whether someone is signed in.'],
+            ['  if (getUser()) return;', 'Yes: go on.'],
+            ['  const { pathname, search } = new URL(request.url);', 'Where did the visitor want to go? Take the path and the part after the question mark.'],
+            ['  throw redirect(\'/login?from=\' + encodeURIComponent(pathname + search));', '`throw` stops the loader at once. The login gets the wanted address and can lead back to it.'],
+            ['}', ''],
+            ['// in EVERY protected loader and every action', 'This belongs in every loader and every action that needs protection.'],
+            ['loader: async ({ request }) => {', 'The loader of a protected page.'],
+            ['  requireUser(request);', 'First the check.'],
+            ['  return loadOrders();', 'Then the data.'],
+            ['}', '']
+          ] } },
           'Why in every one? All loaders start **at the same time**. A check in the parent does not stop the loader of the child.',
           { word: ['Open redirect', 'After signing in you continue to `from`. But this comes from the address bar, and anybody can write something in it:'] },
           { play: { id: 'safe', title: 'Try it: only my own addresses', js: "const safe = to => (/^\\/(?![\\/\\\\])/.test(to ?? '') ? to : '/');\n\nfor (const from of ['/orders?page=2', 'https://evil.example', '//evil.example', '/\\\\evil.example', null]) {\n  console.log(String(from).padEnd(22), '->', safe(from));\n}", task: 'Why is `//evil.example` dangerous, although it begins with a slash?' } },
           'And the most important sentence for the interview: this check only **shows the way**. All the code is in the browser, and everybody can change it. Real protection is on the server, which refuses the data.',
-          { think: { q: 'Somebody opens the developer tools and jumps over your check. What do they see?', a: 'An empty page, if the server checks. All orders, if it does not.' } }
+          { think: { q: 'Someone opens the developer tools and jumps over your check. What do they see?', a: 'An empty page, if the server checks. All orders, if it does not.' } }
         ]
       },
       {
@@ -211,7 +233,7 @@
     mistakes: [
       { wrong: 'Forgetting `<Outlet />` in the parent.', right: 'Without it the child matches, but nobody sees it.' },
       { wrong: '`useEffect` in each page for its data.', right: 'A loader begins at the click, and all of them together.' },
-      { wrong: '`<a href="/products">` inside the app.', right: '`<Link>` or `<NavLink>`, otherwise everything loads anew.' },
+      { wrong: '`<a href="/products">` inside the app.', right: '`<Link>` or `<NavLink>`, otherwise everything loads again.' },
       { wrong: '"The page is protected, there is a check in the router."', right: 'The server protects. The router only shows the way.' },
       { wrong: '`redirect(from)` without looking at it.', right: 'Only your own paths, with exactly one slash at the beginning.' },
       { wrong: '`setParams({ q })` when there are other values in the address.', right: 'It deletes them. Take the form with a function and change only one.' }
@@ -224,7 +246,7 @@
     ],
     follow: [
       ['What is the difference between Link, navigate and redirect?', '`Link` for everything one clicks on. `navigate` in the component after an event. `redirect` in loaders and actions, before anything is drawn.'],
-      ['How do you warn somebody who leaves a half-filled form?', 'With `useBlocker` for changes within the app, and with the event `beforeunload` for closing the tab.'],
+      ['How do you warn someone who leaves a half-filled form?', 'With `useBlocker` for changes within the app, and with the event `beforeunload` for closing the tab.'],
       ['Do you still need TanStack Query with loaders?', 'Loaders keep no copies: if you go back, they load again. If this bothers you, let the loader ask the query cache. Both work well together.'],
       ['How do you test a page with loaders?', 'With `createMemoryRouter(routes, { initialEntries: [\'/orders\'] })` in a test. And check that nothing secret is asked for when nobody is signed in.'],
       ['What is the difference between path parameters and search parameters?', 'The path says which thing it is, `/products/7`. The part after the question mark says how it is shown: search, sorting, page. All of it is text and must be checked.'],

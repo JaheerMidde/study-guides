@@ -22,12 +22,12 @@
     plain: 'Your company has five apps and does not want five passwords. So one **service** does the signing in: Google, Okta, or one of your own. Your app sends people there, they sign in, and come back. The app learns "this is Asha", but it never sees the password. It sounds simple. But everything goes through the **address bar**, and anybody can write addresses. That is why there are three random values, and each prevents a different trick.',
     start: {
       know: 'You know what a cookie with `HttpOnly` is, and that a server can store something for a visitor.',
-      need: 'Follow the path once: away, back with a **code**, exchange the code on the server. The app never gets the result through the address bar, only a voucher for it. And for each random value ask one question: what could somebody do **without** it?'
+      need: 'Follow the path once: away, back with a **code**, exchange the code on the server. The app never gets the result through the address bar, only a voucher for it. And for each random value ask one question: what could someone do **without** it?'
     },
     words: [
-      ['OAuth 2.0', 'Rules by which one app gets limited access through another service.'], ['OpenID Connect', 'An addition to it that says **who** somebody is.'], ['Sign-in service', 'Knows the passwords and confirms who somebody is.'], ['Code', 'A voucher in the address, valid once and briefly.'], ['PKCE', 'A secret that proves: the same one who began is redeeming the code.'], ['state', 'Connects the return with this browser.'], ['nonce', 'Connects the id token with this sign-in.'], ['Id token', 'A signed note: who, for which app, until when.'], ['SSO', 'Signed in once, valid in all apps.'], ['Back channel', 'Server speaks to server, without a browser.'],
+      ['OAuth 2.0', 'Rules by which one app gets limited access through another service.'], ['OpenID Connect', 'An addition to it that says **who** someone is.'], ['Sign-in service', 'Knows the passwords and confirms who someone is.'], ['Code', 'A voucher in the address, valid once and briefly.'], ['PKCE', 'A secret that proves: the same one who began is redeeming the code.'], ['state', 'Connects the return with this browser.'], ['nonce', 'Connects the id token with this sign-in.'], ['Id token', 'A signed note: who, for which app, until when.'], ['SSO', 'Signed in once, valid in all apps.'], ['Back channel', 'Server speaks to server, without a browser.'],
       ['Implicit flow', 'The old way: the token came back directly in the address. No longer allowed.'],
-      ['Refresh token', 'A long-lived key with which one gets new access tokens.'],
+      ['Refresh token', 'A long-lived key with which you get new access tokens.'],
       ['Rotation', 'Each refresh token is valid only once. With each use comes a new one.'],
       ['SAML', 'An older standard for signing in to companies, with XML.']
     ],
@@ -51,7 +51,7 @@
       {
         title: 'A stolen code is worthless',
         body: [
-          'And if somebody steals the code before it is redeemed? For example an app on the phone that catches the address.',
+          'And if someone steals the code before it is redeemed? For example an app on the phone that catches the address.',
           { word: ['PKCE', 'Pronounced "pixy". Before sending away, the server thinks up a secret (the verifier). Only its **hash** goes along. When redeeming, the server shows the secret itself. The service calculates: does it fit the hash?'] },
           { play: { id: 'pkce', title: 'Try it: without the secret, nothing', js: "// a toy hash for looking at. The real one is SHA-256\nconst hash = t => { let h = 7; for (const c of t) h = Math.imul(h ^ c.charCodeAt(0), 16777619) ^ (h >>> 13); return (h >>> 0).toString(16); };\nconst service = { codes: new Map() };\nfunction authorize(challenge) { service.codes.set('abc', challenge); return 'abc'; }\nfunction redeem(code, verifier) {\n  const challenge = service.codes.get(code);\n  service.codes.delete(code);\n  return challenge && hash(verifier) === challenge ? 'token for Asha' : 'refused';\n}\nconst verifier = 'long-random-text-81723';\nlet code = authorize(hash(verifier));\nconsole.log('in the address stand:', { code, challenge: hash(verifier) });\nconsole.log('thief: ', redeem(code, 'guessed'));\ncode = authorize(hash(verifier));\nconsole.log('server:', redeem(code, verifier));", task: 'The thief also sees the hash. Why does this not help?' } },
           { think: { q: 'Your server already has a secret of its own with the service. Is PKCE still needed?', a: 'Yes. The secret says "I am the shop". PKCE says "I am the one who began **this** sign-in". Today it is recommended for all apps.' } }
@@ -70,7 +70,7 @@
             ['there may be no refresh token, so a hidden iframe had to fetch new ones', 'normal renewing']
           ] } },
           'Today browsers can do CORS, and the reason has gone. The current rules, **OAuth 2.1** and RFC 9700, no longer contain the implicit flow. So if you find it in a project: change it to `response_type=code` with PKCE. Usually this is one setting in the library.',
-          { think: { q: 'Somebody says: "What stands after the `#` is not sent to the server, so it is safe." Is this right?', a: 'The first half is. But it is still in the history, and each script on the page can read `location.hash`.' } }
+          { think: { q: 'Someone says: "What stands after the `#` is not sent to the server, so it is safe." Is this right?', a: 'The first half is. But it is still in the history, and each script on the page can read `location.hash`.' } }
         ]
       },
       {
@@ -81,9 +81,9 @@
           { play: { id: 'state', title: 'Try it: a foreign link', js: "const cookies = {};                                                      // of your browser\nfunction begin() { cookies.attempt = 's-' + Math.random().toString(36).slice(2, 8); return cookies.attempt; }\nfunction callback(address) {\n  const state = new URL(address).searchParams.get('state'), mine = cookies.attempt;\n  delete cookies.attempt;                                               // once\n  return mine && state === mine ? 'on we go' : 'stop: you did not begin this';\n}\nconst mine = begin();\nconsole.log('own return:  ', callback('https://shop.example/callback?code=abc&state=' + mine));\nconsole.log('foreign link:', callback('https://shop.example/callback?code=evil&state=s-other'));", task: 'What if the comparison did not check `mine` and both were empty?' } },
           { word: ['nonce', 'The third value goes along as well and comes back **inside** the signed id token. So nobody can slip in a genuine note from another sign-in.'] },
           { table: { title: 'Three values, three tricks', head: ['Value', 'Without it'], rows: [
-            ['`state`', 'somebody signs you in as themselves'],
-            ['PKCE', 'somebody redeems your stolen code'],
-            ['`nonce`', 'somebody slips in an old note']
+            ['`state`', 'someone signs you in as themselves'],
+            ['PKCE', 'someone redeems your stolen code'],
+            ['`nonce`', 'someone slips in an old note']
           ] } },
           { think: { q: 'Where do the three values lie between going away and coming back?', a: 'In a cookie: `HttpOnly`, `Secure`, `SameSite=Lax`, for ten minutes. `Strict` would not work here, since the return comes from another site.' } }
         ]
@@ -93,23 +93,23 @@
         body: [
           { word: ['Id token', 'When exchanging, the server gets a signed note (a JWT). Everybody can **read** it. That does not mean that it is genuine. So check five things:'] },
           { play: { id: 'five', title: 'Try it: five questions', js: "function check(t, { nonce, now }) {\n  if (!t.signatureOk) return 'signature is wrong';\n  if (t.iss !== 'https://login.example') return 'from another service';\n  if (t.aud !== 'shop') return 'meant for another app: ' + t.aud;\n  if (t.exp <= now) return 'expired';\n  if (t.nonce !== nonce) return 'from another sign-in';\n  return 'signed in: ' + t.sub;\n}\nconst good = { signatureOk: true, iss: 'https://login.example', aud: 'shop', exp: 900, nonce: 'n1', sub: 'asha' };\nfor (const wrong of [{}, { aud: 'game' }, { exp: 100 }, { nonce: 'old' }, { signatureOk: false }]) console.log(check({ ...good, ...wrong }, { nonce: 'n1', now: 500 }));", task: 'A small game also uses this service. What could its maker do if you did not check `aud`?' } },
-          'For the signature: **you** determine the method. The note itself names one in `alg`, but one does not ask the suspect. Otherwise somebody writes `none`. So take a well-known library for this, such as `jose`.',
+          'For the signature: **you** determine the method. The note itself names one in `alg`, but you do not ask the suspect. Otherwise someone writes `none`. So take a well-known library for this, such as `jose`.',
           'Then: the tokens stay on the server. The browser only gets a session cookie. And finally the server sends it on to a clean address, so that no `?code=…` remains.',
-          { think: { q: 'After signing in, one should get back to where one was: `?returnTo=/basket`. Which trap lies here?', a: '`returnTo=//evil.example` also begins with a slash, but leads to another site. So build the full address with `new URL(…)` and compare the origin.' } }
+          { think: { q: 'After signing in, you should get back to where one was: `?returnTo=/basket`. Which trap lies here?', a: '`returnTo=//evil.example` also begins with a slash, but leads to another site. So build the full address with `new URL(…)` and compare the origin.' } }
         ]
       },
       {
         title: 'Staying signed in: refresh tokens',
         body: [
-          'The access token is only valid for a short time, often 5 to 60 minutes. If it is stolen, the damage is limited. But nobody wants to sign in anew every hour.',
-          { word: ['Refresh token', 'A second, long-lived key. It opens no door at the API. One can only do one thing with it: get a new access token from the service.'] },
-          'So it is the most valuable thing of all. Whoever has it stays signed in for weeks. Therefore it belongs on **your server** and never in `localStorage`.',
-          'What if it is stolen nevertheless? For this there is a clever trick:',
-          { word: ['Rotation', 'Each refresh token is valid **once**. Using it, one gets a new access token **and** a new refresh token. If the old one appears again, somebody has copied it.'] },
+          'The access token is only valid for a short time, often 5 to 60 minutes. If it is stolen, the damage is limited. But nobody wants to sign in again every hour.',
+          { word: ['Refresh token', 'A second, long-lived key. It opens no door at the API. You can only do one thing with it: get a new access token from the service.'] },
+          'So it is the most valuable thing of all. Anyone who has it stays signed in for weeks. Therefore it belongs on **your server** and never in `localStorage`.',
+          'What if it is stolen anyway? For this there is a clever trick:',
+          { word: ['Rotation', 'Each refresh token is valid **once**. Using it, one gets a new access token **and** a new refresh token. If the old one appears again, someone has copied it.'] },
           { play: { id: 'rotate', title: 'Try it: the thief is noticed', task: 'Let the thief be quicker than Asha. Who notices it then, and what happens?', js: "let family = { valid: 'r1', used: new Set(), alive: true }, n = 1;\nfunction refresh(token) {\n  if (!family.alive) return 'refused: please sign in again';\n  if (family.used.has(token)) {                               // an old one comes a second time\n    family.alive = false;\n    return 'ALARM: used twice. All tokens of this sign-in are now invalid.';\n  }\n  if (token !== family.valid) return 'refused: unknown';\n  family.used.add(token);\n  family.valid = 'r' + ++n;\n  return 'new access token, new refresh token ' + family.valid;\n}\nconsole.log('Asha,  r1:', refresh('r1'));\nconsole.log('Asha,  r2:', refresh('r2'));\nconsole.log('thief, r1:', refresh('r1'));                     // had copied it earlier\nconsole.log('Asha,  r3:', refresh('r3'));" } },
           'Asha has to sign in once more. That is annoying, but the thief is out. Nobody knows which of the two is the real one, so both lose.',
           'A trap in practice: two requests of your server notice at the same time that the token has expired. Both use `r1`. The second one triggers the alarm. So renew only **once** per session at a time, with a lock, and let the others wait for the result.',
-          { think: { q: 'Where is the refresh token when somebody signs out?', a: 'Tell the service that it is invalid (`revocation_endpoint`), and delete it with the session. Otherwise it goes on being valid somewhere.' } }
+          { think: { q: 'Where is the refresh token when someone signs out?', a: 'Tell the service that it is invalid (`revocation_endpoint`), and delete it with the session. Otherwise it goes on being valid somewhere.' } }
         ]
       },
       {
@@ -119,7 +119,7 @@
           'The **service** has set its own cookie in your browser. The second app sends you there just as the first did. The service recognises you, does not ask, and sends you straight back. It takes less than a second.',
           { demo: 0 },
           'So there are now **several** sessions: one at the service, and one in each app. This is exactly why signing out becomes difficult.',
-          { think: { q: 'Could the app do this trip in a hidden iframe, so that one sees nothing?', a: 'This used to be usual. But many browsers block the cookie of the service there, as it counts as a third party. So do it with the whole page.' } }
+          { think: { q: 'Could the app do this trip in a hidden iframe, so that you see nothing?', a: 'This used to be usual. But many browsers block the cookie of the service there, as it counts as a third party. So do it with the whole page.' } }
         ]
       },
       {
@@ -135,7 +135,7 @@
             ['names', 'client, provider', 'service provider (**SP**, that is you), identity provider (**IdP**)']
           ] } },
           'What does this mean for you as a frontend developer? Less than one fears. All of it happens on the server. You only have to know three things:',
-          { ordered: ['The way back is a **POST** from another website. A session cookie with `SameSite=Lax` is not sent along with it. So everything that you need for checking must lie in a cookie with `SameSite=None; Secure`, or on the server.', 'One can begin at the **other** side: the person clicks on your app in the portal of the company. The note then arrives without you having asked for it. So there is no `state` of yours. Many products forbid this or answer it by starting a sign-in of their own.', 'Never check the signature yourself. XML signatures have many traps. Take a service that stands in between.'] },
+          { ordered: ['The way back is a **POST** from another website. A session cookie with `SameSite=Lax` is not sent along with it. So everything that you need for checking must lie in a cookie with `SameSite=None; Secure`, or on the server.', 'You can begin at the **other** side: the person clicks on your app in the portal of the company. The note then arrives without you having asked for it. So there is no `state` of yours. Many products forbid this or answer it by starting a sign-in of their own.', 'Never check the signature yourself. XML signatures have many traps. Take a service that stands in between.'] },
           'Most products do it like this: your app only speaks OpenID Connect with a service such as Keycloak, Auth0 or WorkOS. This one translates to SAML for the customers who need it.',
           { think: { q: 'A new customer wants to sign in with SAML. Do you rebuild your sign-in?', a: 'No. I connect their service to the one in between. My app continues to speak OpenID Connect.' } }
         ]
@@ -149,7 +149,7 @@
           { play: { id: 'out', title: 'Try it: who still thinks you are there?', js: "const service = new Set(['sid1']);\nconst apps = { shop: new Map([['sess-a', 'sid1']]), mail: new Map([['sess-b', 'sid1']]) };\nconst who = () => 'service ' + (service.size ? 'yes' : 'no') + ', shop ' + (apps.shop.size ? 'yes' : 'no') + ', mail ' + (apps.mail.size ? 'yes' : 'no');\nconsole.log('before:               ', who());\napps.shop.delete('sess-a');\nconsole.log('only this app:        ', who());\nservice.delete('sid1');\nconsole.log('also the service:     ', who());\nfor (const app of Object.values(apps)) for (const [s, sid] of app) if (sid === 'sid1') app.delete(s);   // back channel\nconsole.log('the others were told: ', who());", task: 'Why must the session in each app remember the `sid` for this?' } },
           'And if the call does not arrive? Then the session must also expire by itself, for example after 30 minutes without activity.',
           { demo: 1 },
-          { think: { q: 'Should "Sign out" always sign one out everywhere?', a: 'On shared computers yes. On one\'s own laptop it would be annoying to be thrown out of the mail as well. Ask: "Only here, or everywhere?"' } }
+          { think: { q: 'Should "Sign out" always sign one out everywhere?', a: 'On shared computers yes. On your own laptop it would be annoying to be thrown out of the mail as well. Ask: "Only here, or everywhere?"' } }
         ]
       }
     ],
@@ -199,13 +199,13 @@
       ['How do you test it?', 'With a small fake service in the test that signs with its own key. Then try each trick: wrong state, wrong nonce, another app, expired, no signature.'],
       ['How long is a session valid?', 'Two limits: 30 minutes without activity, and for example 12 hours in total. For a bank less, for a news page more.'],
       ['What was the implicit flow, and why is it gone?', 'The token came back directly in the address. It was in the history and readable for scripts. Today browsers can exchange a code themselves, with PKCE.'],
-      ['What is refresh token rotation?', 'Each refresh token is valid once. If an old one comes again, somebody has copied it, and the whole sign-in becomes invalid.'],
+      ['What is refresh token rotation?', 'Each refresh token is valid once. If an old one comes again, someone has copied it, and the whole sign-in becomes invalid.'],
       ['What do you know about SAML?', 'An older standard with XML, common in companies. The note comes back as a form POST. I let a service in between translate it to OpenID Connect.']
     ],
     quiz: [
       ['What comes back in the address?', 'A code, a voucher valid once.'],
-      ['What does PKCE protect against?', 'Somebody redeems a stolen code.'],
-      ['What does `state` protect against?', 'Somebody signs you in to their account by a link.'],
+      ['What does PKCE protect against?', 'Someone redeems a stolen code.'],
+      ['What does `state` protect against?', 'Someone signs you in to their account by a link.'],
       ['Which five things do you check in the id token?', 'Signature, issuer, app, expiry, nonce.'],
       ['Why does the second app not ask for a password?', 'The service recognises you by its own cookie.'],
       ['What are the three levels of signing out?', 'This app, the service, the other apps.'],
@@ -248,7 +248,7 @@
       },
       {
         title: 'In the library',
-        intro: 'Asha has signed out and left. Now somebody else clicks "Sign in".',
+        intro: 'Asha has signed out and left. Now someone else clicks "Sign in".',
         markup: `<div class="demo-controls"><label>"Sign out" has done <select class="lb-s"><option value="0">only deleted the cookie in the browser</option><option value="1">also the session on our server</option><option value="2">also the one at the service</option><option value="3">also told the other apps</option></select></label></div><div class="demo-stage"><ul class="lb-l"></ul></div><p class="demo-readout lb-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {

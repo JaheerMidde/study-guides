@@ -67,7 +67,22 @@
           'Together 1,000 ms. Two changes:',
           { word: ['Streaming', 'Next.js can send the finished part of the page first and the rest afterwards.'] },
           { word: ['Suspense', 'It says where the border is. The reviews are far below, nobody needs them for the photo:'] },
-          { code: { label: 'after', lang: 'jsx', src: "export default async function Page({ params }) {\n  const { id } = await params;\n  const [product, price] = await Promise.all([getProduct(id), getPrice(id)]);     // 300 ms\n\n  return (\n    <>\n      <MainPhoto photo={product.photo} />\n      <h1>{product.name}</h1>\n      <p>₹{price}</p>\n      <Suspense fallback={<ReviewsSkeleton />}>\n        <Reviews id={id} />                    {/* loads its own data, comes later */}\n      </Suspense>\n    </>\n  );\n}" } },
+          { lines: { title: 'after', lang: 'jsx', rows: [
+            ['export default async function Page({ params }) {', 'The product page.'],
+            ['  const { id } = await params;', 'The number from the address.'],
+            ['  const [product, price] = await Promise.all([getProduct(id), getPrice(id)]);', 'Both requests start at the same time. So we wait only for the slower one, about 300 milliseconds.'],
+            ['  return (', ''],
+            ['    <>', ''],
+            ['      <MainPhoto photo={product.photo} />', 'The large photo is in the first HTML.'],
+            ['      <h1>{product.name}</h1>', 'The name as well.'],
+            ['      <p>₹{price}</p>', 'And the price.'],
+            ['      <Suspense fallback={<ReviewsSkeleton />}>', 'The reviews are allowed to come later. Until then there is a placeholder.'],
+            ['        <Reviews id={id} />', 'This component loads its data itself, so it does not hold up the rest.'],
+            ['      </Suspense>', ''],
+            ['    </>', ''],
+            ['  );', ''],
+            ['}', '']
+          ] } },
           { think: { q: 'With a `loading.tsx` the first byte comes after 80 ms. Is LCP solved with it?', a: 'No. The grey placeholder comes quickly, the photo as late as before. LCP waits for the photo. TTFB looks good and hides the problem.' } }
         ]
       },
@@ -89,15 +104,26 @@
           { ordered: ['The photo is in a client component that is drawn only in the browser.', 'It is a CSS background.', 'It has `loading="lazy"`. With `next/image` this is the **default**!'] },
           { stepper: 'find' },
           { word: ['fetchPriority', 'So into the HTML, load immediately, and with high priority:'] },
-          { code: { label: 'MainPhoto.jsx', lang: 'jsx', src: "import Image from 'next/image';\n\nexport function MainPhoto({ photo }) {\n  return (\n    <div style={{ position: 'relative', aspectRatio: '1' }}>\n      <Image src={photo.url} alt={photo.text} fill\n        sizes=\"(max-width: 768px) 100vw, 50vw\"\n        loading=\"eager\" fetchPriority=\"high\" />\n    </div>\n  );\n}" } },
+          { lines: { title: 'MainPhoto.jsx', lang: 'jsx', rows: [
+            ['import Image from \'next/image\';', 'The image component of Next.js. It offers the photo in several sizes.'],
+            ['export function MainPhoto({ photo }) {', 'The large photo of the product.'],
+            ['  return (', ''],
+            ['    <div style={{ position: \'relative\', aspectRatio: \'1\' }}>', 'The box has a fixed shape: as high as it is wide. So the space is reserved before the photo arrives.'],
+            ['      <Image src={photo.url} alt={photo.text} fill', '`fill` makes the picture fill its box. `alt` describes it for people who cannot see it.'],
+            ['        sizes="(max-width: 768px) 100vw, 50vw"', 'On small screens the photo is as wide as the window, otherwise half as wide. From this, the browser chooses the right file.'],
+            ['        loading="eager" fetchPriority="high" />', 'Load it at once and before other pictures.'],
+            ['    </div>', ''],
+            ['  );', ''],
+            ['}', '']
+          ] } },
           'Only **this one** picture. If ten pictures are urgent, they take the line away from each other.',
-          { think: { q: 'In old code it says `priority`. Is this wrong?', a: 'It was the way until Next.js 15. Since version 16 it is out of date, and one writes what one means: `loading="eager"` and `fetchPriority="high"`, or `preload`.' } }
+          { think: { q: 'In old code it says `priority`. Is this wrong?', a: 'It was the way until Next.js 15. Since version 16 it is out of date, and you write what one means: `loading="eager"` and `fetchPriority="high"`, or `preload`.' } }
         ]
       },
       {
         title: 'Piece 4: do not hold it back',
         body: [
-          'The photo is loaded, and nevertheless it is not visible. What is holding it up?',
+          'The photo is loaded, and still it is not visible. What is holding it up?',
           { list: ['A **fade-in** that begins only when React is running: `opacity: 0` in the HTML.', 'A **gallery** that waits for all photos before it shows the first one.', 'A large **script or CSS** in the head that blocks drawing.', 'A **variant test** that hides the page until it has decided.'] },
           'Here is a trap that many overlook: if you improve only piece 2, the time often **moves** into piece 4. The photo is there sooner, but waits longer until it may be shown.',
           { demo: 0 },
@@ -151,7 +177,7 @@
       }
     ],
     after: [
-      'At the end one checks two things. **Real visits**, 75th percentile, after some days. And that it stays good: a limit for each of the four pieces, not only for the sum. Then you see at once **where** something has become worse.',
+      'At the end you check two things. **Real visits**, 75th percentile, after some days. And that it stays good: a limit for each of the four pieces, not only for the sum. Then you see at once **where** something has become worse.',
       'In the interview, these things have names of their own:',
       { word: ['Resource load delay', 'From the first byte until the browser starts to load the picture. It is long if the picture is found late.'] },
       { word: ['Resource load duration', 'The transfer of the picture itself.'] },
@@ -165,7 +191,7 @@
         'If product pages are built in advance and kept in the store, TTFB falls to under 100 ms. The simplest way to make piece 1 disappear, where it fits.'
       ] },
       { title: 'Change of page inside the app', body: [
-        'After a click on a link the page does not reload, and LCP is not measured again. For visitors it is nevertheless noticeable. Measure it with a mark of your own.'
+        'After a click on a link the page does not reload, and LCP is not measured again. For visitors it is still noticeable. Measure it with a mark of your own.'
       ] },
       { title: 'When do you stop?', body: [
         'If real visits lie clearly below 2.5 seconds and the next step would cost a week. Then something else is more important.'

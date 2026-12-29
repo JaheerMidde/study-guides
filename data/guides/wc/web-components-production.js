@@ -65,7 +65,7 @@
             ['}));', "The end of `this.dispatchEvent(new CustomEvent('pick',`."]
           ] } },
           { play: { id: 'doors', title: 'Try it: in and out', height: 170, html: "<shop-list heading=\"Products\"></shop-list>\n<p id=\"out\">Nothing chosen yet.</p>\n<script>\n  customElements.define('shop-list', class extends HTMLElement {\n    #items = [];\n    constructor() { super(); this.attachShadow({ mode: 'open' }); }\n    set items(v) { this.#items = v; this.draw(); }\n    get items() { return this.#items; }\n    connectedCallback() { this.draw(); }\n    draw() {\n      const title = document.createElement('b');\n      title.textContent = this.getAttribute('heading') + ' ';\n      const buttons = this.#items.map(item => {\n        const b = document.createElement('button');\n        b.textContent = item.name;\n        b.onclick = () => this.dispatchEvent(new CustomEvent('pick', { detail: item, bubbles: true, composed: true }));\n        return b;\n      });\n      this.shadowRoot.replaceChildren(title, ...buttons);\n    }\n  });\n  const list = document.querySelector('shop-list');\n  list.items = [{ id: 1, name: 'Pen' }, { id: 2, name: 'Bag' }];                 // property\n  document.addEventListener('pick', e => { document.querySelector('#out').textContent = 'Chosen: ' + e.detail.name; });\n</script>", task: 'Set `composed: false`. Does the text at the bottom still change? Why not?' } },
-          { think: { q: 'Somebody writes a list as an attribute: `<shop-list items="[object Object]">`. What went wrong?', a: 'An attribute is text, so the list was turned into a text, and its content is lost. Lists belong in a property.' } }
+          { think: { q: 'Someone writes a list as an attribute: `<shop-list items="[object Object]">`. What went wrong?', a: 'An attribute is text, so the list was turned into a text, and its content is lost. Lists belong in a property.' } }
         ]
       },
       {
@@ -82,7 +82,7 @@
             ['  render() { return html`<b>${this.amount}</b><button @click=${this.pick}>+</button>`; }', '`@click` registers a listener. Only `${…}` that have changed are touched.'],
             ['}', 'The end.']
           ] } },
-          'After a change the page is **not** ready at once. Whoever wants to measure or test afterwards waits: `await el.updateComplete`.',
+          'After a change the page is **not** ready at once. Anyone who wants to measure or test afterwards waits: `await el.updateComplete`.',
           { think: { q: 'Changing a list with `el.items.push(x)`: does Lit draw again?', a: 'No. It is the same list, as in React. Write `el.items = [...el.items, x]`.' } }
         ]
       },
@@ -102,8 +102,8 @@
             ['  }', "The end of `if (Object.hasOwn(this, 'items'))`."],
             ['}', 'The end of `connectedCallback()`.']
           ] } },
-          { play: { id: 'early', title: 'Try it: hidden setter', js: "class Shape { set items(v) { this.stored = v; } get items() { return this.stored; } }\n\n// before the class arrives: an ordinary object with an ordinary property\nconst el = {};\nel.items = ['Pen', 'Bag'];\nObject.setPrototypeOf(el, Shape.prototype);        // this is what the upgrade does\n\nconsole.log('stored:', el.stored);                 // the setter has never run\nconst early = el.items; delete el.items; el.items = early;\nconsole.log('stored:', el.stored);", task: 'What does `el.items` show before the rescue? Why does one overlook the fault so easily?' } },
-          { word: ['Lit', 'This small library does it for you. It also draws anew by itself when a property changes. For a real library of components it is worth its few kilobytes.'] },
+          { play: { id: 'early', title: 'Try it: hidden setter', js: "class Shape { set items(v) { this.stored = v; } get items() { return this.stored; } }\n\n// before the class arrives: an ordinary object with an ordinary property\nconst el = {};\nel.items = ['Pen', 'Bag'];\nObject.setPrototypeOf(el, Shape.prototype);        // this is what the upgrade does\n\nconsole.log('stored:', el.stored);                 // the setter has never run\nconst early = el.items; delete el.items; el.items = early;\nconsole.log('stored:', el.stored);", task: 'What does `el.items` show before the rescue? Why do you overlook the fault so easily?' } },
+          { word: ['Lit', 'This small library does it for you. It also draws again by itself when a property changes. For a real library of components it is worth its few kilobytes.'] },
           { think: { q: 'Could one simply load the script first, so that this never happens?', a: 'Then the page waits for it, and on a slow line people see nothing for longer. An element that copes with both is the better answer.' } }
         ]
       },
@@ -139,7 +139,7 @@
           "On a real page this is done with `document.querySelectorAll(':not(:defined)')` and a `MutationObserver` for what is added later.",
           'Share common things: Lit itself should be on the page only **once**, as a file of its own, and not packed into each element. Otherwise forty elements bring along forty copies.',
           'And think of the space: until the script is there, `shop-chart:not(:defined) { display: block; min-height: 300px; }` keeps the place free, so that nothing jumps.',
-          { think: { q: 'Why do web components often load later than a framework page built on the server?', a: 'The browser must first load and run the script of the element. Whoever wants the first picture quickly uses readable content between the tags or declarative shadow DOM.' } }
+          { think: { q: 'Why do web components often load later than a framework page built on the server?', a: 'The browser must first load and run the script of the element. Anyone who wants the first picture quickly uses readable content between the tags or declarative shadow DOM.' } }
         ]
       },
       {
@@ -164,10 +164,10 @@
           { word: ['Registry', 'Names belong to the **whole page**. Each name can be registered only once. A second `define` with the same name throws an error.'] },
           'Now two parts of the page bring along the same library, one in version 1.4, the other in 2.0. What happens? The one that **loads first** wins. And that can be a different one each time, depending on the network.',
           { demo: 0 },
-          'Often one sees `if (!customElements.get(name)) define(…)`. This removes the error message, but not the problem: the wrong version is now used silently. Better:',
-          { ordered: ['**One** place loads the elements for the whole page.', 'When registering, compare the versions, and report a difference.', 'Change the interface only by adding. Whoever has to break something takes a new name, such as `shop-list-2`.'] },
+          'Often you see `if (!customElements.get(name)) define(…)`. This removes the error message, but not the problem: the wrong version is now used silently. Better:',
+          { ordered: ['**One** place loads the elements for the whole page.', 'When registering, compare the versions, and report a difference.', 'Change the interface only by adding. Anyone who has to break something takes a new name, such as `shop-list-2`.'] },
           { demo: 1 },
-          { think: { q: 'What does such a library need besides good code?', a: 'People. Somebody has to answer questions, write down changes and help other teams with updates. Without that, each team soon builds its own button again.' } }
+          { think: { q: 'What does such a library need besides good code?', a: 'People. Someone has to answer questions, write down changes and help other teams with updates. Without that, each team soon builds its own button again.' } }
         ]
       }
     ],
@@ -212,10 +212,10 @@
       'In operation the main trap is that names belong to the whole page. So one place loads the elements, and registering compares versions and warns.'
     ],
     follow: [
-      ['Can one use React inside a web component?', 'Yes, but then each element brings React along. For one large foreign widget that is acceptable, for buttons it is not.'],
+      ['Can you use React inside a web component?', 'Yes, but then each element brings React along. For one large foreign widget that is acceptable, for buttons it is not.'],
       ['How do forms work with such elements?', 'With `static formAssociated = true` and `attachInternals()`, the element can take part in a form: it hands over its value and reports errors. Often a normal input in the light DOM is simpler.'],
       ['How do you change the interface later?', 'Add, do not take away. Mark old things as outdated, warn in the console, and count who still uses them. Only then remove them, in a new major version.'],
-      ['What is the difference between Lit and React?', 'Lit only helps to write one element and to draw it anew. It has no idea of a whole app, no router and no shared state. The element works everywhere afterwards.'],
+      ['What is the difference between Lit and React?', 'Lit only helps to write one element and to draw it again. It has no idea of a whole app, no router and no shared state. The element works everywhere afterwards.'],
       ['What does Lit take off your hands?', 'Getters and setters for properties, attributes into values, collecting changes, and changing only the places that are new. The result is still an ordinary custom element.'],
       ['How do you deliver forty elements?', 'One file each, and only those that occur on the page are loaded. Shared code such as Lit once. The space is kept free with `:not(:defined)`.']
     ],
@@ -263,7 +263,7 @@
         css: '',
         js(root, G) {
           const $ = s => root.querySelector(s); let n = 0;
-          const run = () => { const w = +$('.wp-w').value, first = w === 2 ? '2.0' : n++ % 2 ? '2.0' : '1.4', other = first === '2.0' ? '1.4' : '2.0'; const out = w === 2 ? ['the page registers 2.0', 'both parts use it'] : ['a part registers ' + first, 'the other part comes with ' + other + ': the name is taken']; if (w === 1) out.push('warning: ' + first + ' is already here, ' + other + ' is not used'); G.put($('.wp-v'), 'On the page: version ' + first); $('.wp-l').replaceChildren(...out.map(x => { const li = document.createElement('li'); li.textContent = x; return li; })); G.put($('.wp-r'), ['Nobody notices that one part got the wrong version.', 'Still the wrong version for one part, but now somebody knows.', 'The same each time.'][w]); };
+          const run = () => { const w = +$('.wp-w').value, first = w === 2 ? '2.0' : n++ % 2 ? '2.0' : '1.4', other = first === '2.0' ? '1.4' : '2.0'; const out = w === 2 ? ['the page registers 2.0', 'both parts use it'] : ['a part registers ' + first, 'the other part comes with ' + other + ': the name is taken']; if (w === 1) out.push('warning: ' + first + ' is already here, ' + other + ' is not used'); G.put($('.wp-v'), 'On the page: version ' + first); $('.wp-l').replaceChildren(...out.map(x => { const li = document.createElement('li'); li.textContent = x; return li; })); G.put($('.wp-r'), ['Nobody notices that one part got the wrong version.', 'Still the wrong version for one part, but now someone knows.', 'The same each time.'][w]); };
           $('.wp-g').addEventListener('click', run); $('.wp-w').addEventListener('change', run); run();
         },
         read: 'A missing error message is not a solution. One place that loads is.'
@@ -274,7 +274,7 @@
         markup: `<div class="demo-stage"><b class="wq-q"></b></div><div class="demo-controls"><button type="button" data-a="0">Attribute</button><button type="button" data-a="1">Property</button><button type="button" data-a="2">Event</button><button type="button" data-a="3">Between the tags</button><button type="button" class="wq-n">Next</button></div><p class="demo-readout wq-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s), N = ['an attribute', 'a property', 'an event', 'between the tags']; const Q = [['The currency, "INR".', 0, 'A short text, which one can write in the HTML.'], ['A list of 20 products.', 1, 'An attribute would turn it into text.'], ['Somebody has chosen a product.', 2, 'The way out. The element does not know who is listening.'], ['A text that should be readable before the script arrives.', 3, 'It is ordinary HTML and appears through a slot.'], ['A function that sorts the list.', 1, 'Functions cannot be written as text.']]; let at = 0;
+          const $ = s => root.querySelector(s), N = ['an attribute', 'a property', 'an event', 'between the tags']; const Q = [['The currency, "INR".', 0, 'A short text, which one can write in the HTML.'], ['A list of 20 products.', 1, 'An attribute would turn it into text.'], ['Someone has chosen a product.', 2, 'The way out. The element does not know who is listening.'], ['A text that should be readable before the script arrives.', 3, 'It is ordinary HTML and appears through a slot.'], ['A function that sorts the list.', 1, 'Functions cannot be written as text.']]; let at = 0;
           const draw = () => { G.put($('.wq-q'), Q[at][0]); G.put($('.wq-r'), 'Case ' + (at + 1) + ' of ' + Q.length); };
           for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => { const [, a, w] = Q[at]; G.put($('.wq-r'), (+b.dataset.a === a ? 'Right. ' : 'Better: ' + N[a] + '. ') + w); });
           $('.wq-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();
@@ -282,7 +282,7 @@
         read: 'Text in, objects in, news out, content between the tags.'
       }
     ],
-    prereqs: [['custom-element-lifecycle', 'when an element is set up and cleaned up'], ['shadow-dom-slots-a11y', 'what the wall lets through'], ['component-api-design', 'how one builds an interface that others like to use']],
+    prereqs: [['custom-element-lifecycle', 'when an element is set up and cleaned up'], ['shadow-dom-slots-a11y', 'what the wall lets through'], ['component-api-design', 'how you build an interface that others like to use']],
     related: ['custom-element-lifecycle', 'shadow-dom-slots-a11y', 'component-api-design', 'custom-properties-tokens', 'migrate-monolith-to-mfe'],
     staff: [
       'Clarify first who answers questions and who pays.',

@@ -22,10 +22,10 @@
     plain: 'SonarQube shows 48 open security findings. The boss says: "From tomorrow on, nothing red goes live any more." If you simply switch this on, nobody can release anything tomorrow. How do you do it better?',
     start: {
       know: 'You know that a pipeline runs checks before a merge, and what a security hole such as XSS is.',
-      need: 'There are two separate tasks: **let nothing new in** (that is a rule) and **clear away the old** (that is a plan). Whoever mixes them fails at both.'
+      need: 'There are two separate tasks: **let nothing new in** (that is a rule) and **clear away the old** (that is a plan). Anyone who mixes them fails at both.'
     },
     words: [
-      ['SonarQube', 'Reads code and looks for known mistakes, without running it.'], ['Finding', 'A place that it reports.'], ['Quality gate', 'The rule: passed or not passed.'], ['New code', 'Only what this change has touched.'], ['Reach', 'Can somebody from outside get there at all?'], ['Accepted', 'The finding is real, but we live with it.'], ['False positive', 'The tool is wrong.'], ['NOSONAR', 'A comment that switches the tool off for one line.'], ['Code owners', 'A list of who is responsible for which folder.'], ['Secret', 'A password or key in the code.'],
+      ['SonarQube', 'Reads code and looks for known mistakes, without running it.'], ['Finding', 'A place that it reports.'], ['Quality gate', 'The rule: passed or not passed.'], ['New code', 'Only what this change has touched.'], ['Reach', 'Can someone from outside get there at all?'], ['Accepted', 'The finding is real, but we live with it.'], ['False positive', 'The tool is wrong.'], ['NOSONAR', 'A comment that switches the tool off for one line.'], ['Code owners', 'A list of who is responsible for which folder.'], ['Secret', 'A password or key in the code.'],
       ['OWASP Top 10', 'A list of the ten most important kinds of security holes in web apps.'],
       ['Duplication', 'The same code in several places.'],
       ['Cognitive complexity', 'A number for how hard a function is to understand.']
@@ -47,9 +47,9 @@
             ['copied code', 'at most 3 percent'],
             ['security places looked at', 'all']
           ] } },
-          { word: ['New code', 'This is the trick. Somebody who changes two lines in an old file has to make only these two lines right, and not twenty years of history.'] },
+          { word: ['New code', 'This is the trick. Someone who changes two lines in an old file has to make only these two lines right, and not twenty years of history.'] },
           { demo: 0 },
-          { think: { q: 'What happens to a rule for the whole code with 48 old findings?', a: 'Every change is red, no matter how good it is. After a few days somebody switches the rule off, and everything is as before.' } }
+          { think: { q: 'What happens to a rule for the whole code with 48 old findings?', a: 'Every change is red, no matter how good it is. After a few days someone switches the rule off, and everything is as before.' } }
         ]
       },
       {
@@ -58,7 +58,7 @@
           'A gate in SonarQube alone stops nothing. It is a coloured field on a website. For it to prevent a merge, three things have to come together:',
           { lines: { title: 'The chain', lang: 'text', rows: [
             ['sonar.qualitygate.wait=true', 'The job waits for the result and becomes red itself.'],
-            ['no allow_failure', 'Otherwise the pipeline goes on nevertheless.'],
+            ['no allow_failure', 'Otherwise the pipeline goes on anyway.'],
             ['"Pipelines must succeed"', 'The setting in GitLab: no merge with a red pipeline.']
           ] } },
           { stepper: 'chain' },
@@ -71,8 +71,8 @@
         title: 'Judge a finding',
         body: [
           'The tool gives a severity. But it does not know your program. More important than the colour is a question:',
-          { word: ['Reach', '**Can somebody from outside bring data to this place, and what can they do with it?**'] },
-          { play: { id: 'reach', title: 'Try it: which one first?', js: "const findings = [\n  { what: 'innerHTML with the search word', severity: 2, outside: true,  damage: 3 },\n  { what: 'weak hash in a build script',    severity: 3, outside: false, damage: 1 },\n  { what: 'key in the code of the page',    severity: 3, outside: true,  damage: 3 },\n  { what: 'Math.random for a list colour',  severity: 2, outside: false, damage: 0 },\n];\n\nconst list = (title, order) => {\n  console.log(title);\n  findings.toSorted(order).forEach((f, i) => console.log('  ' + (i + 1) + '.', f.what));\n};\nlist('by severity:', (a, b) => b.severity - a.severity);\nlist('by reach and damage:', (a, b) => b.outside * b.damage - a.outside * a.damage);", task: 'The first in the second list is only "medium" for the tool. Why does it nevertheless stand at the top?' } },
+          { word: ['Reach', '**Can someone from outside bring data to this place, and what can they do with it?**'] },
+          { play: { id: 'reach', title: 'Try it: which one first?', js: "const findings = [\n  { what: 'innerHTML with the search word', severity: 2, outside: true,  damage: 3 },\n  { what: 'weak hash in a build script',    severity: 3, outside: false, damage: 1 },\n  { what: 'key in the code of the page',    severity: 3, outside: true,  damage: 3 },\n  { what: 'Math.random for a list colour',  severity: 2, outside: false, damage: 0 },\n];\n\nconst list = (title, order) => {\n  console.log(title);\n  findings.toSorted(order).forEach((f, i) => console.log('  ' + (i + 1) + '.', f.what));\n};\nlist('by severity:', (a, b) => b.severity - a.severity);\nlist('by reach and damage:', (a, b) => b.outside * b.damage - a.outside * a.damage);", task: 'The first in the second list is only "medium" for the tool. Why does it still stand at the top?' } },
           'Afterwards each finding has one of three outcomes:',
           { word: ['Accepted', 'Real, but we live with it, for example because the page is switched off in two months.'] },
           { word: ['False positive', 'The tool is wrong: the text never comes from outside.'] },
@@ -130,7 +130,7 @@
         title: 'Repair one kind: an example',
         body: [
           'Of the 48 old ones, 19 are the same: `<a target="_blank">` with foreign addresses, and links that take their address from data. Go through this kind once, completely:',
-          { ordered: ['**Understand**: `href={user.website}` is dangerous if somebody enters `javascript:alert(1)`. A click then runs foreign code in your page.', '**Repair in one place**: a small function that only lets good addresses through.', '**Replace** all 19 places with a component `SafeLink`.', '**Prevent**: a lint rule that forbids `<a href={…}>` with a variable outside this component.'] },
+          { ordered: ['**Understand**: `href={user.website}` is dangerous if someone enters `javascript:alert(1)`. A click then runs foreign code in your page.', '**Repair in one place**: a small function that only lets good addresses through.', '**Replace** all 19 places with a component `SafeLink`.', '**Prevent**: a lint rule that forbids `<a href={…}>` with a variable outside this component.'] },
           { play: { id: 'href', title: 'Try it: which address gets through?', task: 'Try ` JAVASCRIPT:alert(1)` with a space in front. Would a check with `startsWith` have noticed it?', js: "function safeUrl(input) {\n  try {\n    const url = new URL(input, 'https://shop.example/');\n    return ['https:', 'http:', 'mailto:'].includes(url.protocol) ? url.href : null;\n  } catch { return null; }\n}\nfor (const x of ['https://asha.example', '/profile', 'javascript:alert(1)', 'java\\nscript:alert(1)', 'data:text/html,<script>1</script>'])\n  console.log(JSON.stringify(x).padEnd(40), '->', safeUrl(x) ?? 'BLOCKED');" } },
           'Look at the fourth line: a line break in the middle of the word. The browser removes it and runs it. Anybody who searches for the text "javascript:" overlooks it. So let `URL` read it, exactly as the browser does, and then compare the protocol with a list of **allowed** ones.',
           'React blocks `javascript:` addresses by itself in version 19. Older versions only warn. And your list of allowed ones also covers `data:` and whatever comes next.',
@@ -158,9 +158,9 @@
           { play: { id: 'flat', title: 'Try it: the same with 1 point', task: 'Both give 90. Which points have disappeared, and why?', js: "function before(order) {\n  let sum = 0;\n  if (order) {\n    for (const item of order.items) {\n      if (!item.gift) {\n        sum += item.price;\n      }\n    }\n  }\n  return sum;\n}\n\nfunction after(order) {\n  if (!order) return 0;                          // +1, the only one\n  return order.items\n    .filter(item => !item.gift)\n    .reduce((sum, item) => sum + item.price, 0);\n}\n\nconst order = { items: [{ price: 60 }, { price: 30 }, { price: 5, gift: true }] };\nconsole.log(before(order), after(order));" } },
           'The usual limit is 15 for a function. The remedy is nearly always one of three: leave early with `return`, take the inner part out into a function with a good name, or use a table instead of many `if`s.',
           { word: ['Duplication', 'The tool finds the same piece of code in several places. In JavaScript it compares **tokens** (words and signs), so other spaces do not hide a copy.'] },
-          'A copy is dangerous because of the next change: somebody repairs one place and does not know about the other. But not everything that looks the same **is** the same. The address forms for customers and for suppliers look alike today and will differ tomorrow.',
+          'A copy is dangerous because of the next change: someone repairs one place and does not know about the other. But not everything that looks the same **is** the same. The address forms for customers and for suppliers look alike today and will differ tomorrow.',
           'So ask: if one changes, **must** the other change too? If yes, bring them together. If no, leave them. The limit in the gate is 3 percent of the new code, so there is some room for this.',
-          { think: { q: 'Somebody splits a function with 30 points into `part1`, `part2` and `part3`. Is it better?', a: 'Only the number. The reader now has to jump between three places whose names say nothing. A part is well cut if its name tells you what it does, so that you need not look inside.' } }
+          { think: { q: 'Someone splits a function with 30 points into `part1`, `part2` and `part3`. Is it better?', a: 'Only the number. The reader now has to jump between three places whose names say nothing. A part is well cut if its name tells you what it does, so that you need not look inside.' } }
         ]
       },
       {
@@ -173,7 +173,7 @@
             ['sonar.exclusions=src/old/**', 'A whole folder is no longer checked.'],
             ['"accepted", without a reason', 'Nobody knows afterwards why.']
           ] } },
-          'The remedy is simple: SonarQube has a rule that itself reports `NOSONAR`. Exceptions are in the repository and are looked at in the review. And once a quarter somebody goes through the accepted ones.',
+          'The remedy is simple: SonarQube has a rule that itself reports `NOSONAR`. Exceptions are in the repository and are looked at in the review. And once a quarter someone goes through the accepted ones.',
           { think: { q: 'A team has gone from 20 to 0 findings in one week. What do you look at?', a: 'How. Repaired, accepted, or excluded? If most of them were accepted, nothing has become safer.' } }
         ]
       },
@@ -187,24 +187,24 @@
             ['hole in a package you use', 'depends on the edition'],
             ['discount can be used twice', '**not** seen']
           ] } },
-          { word: ['Secret', 'A special case is a key in the code. Deleting the line is not enough: it is still in the history of Git. So **first make the key invalid**, then remove it, and then look in the log whether somebody has used it.'] },
+          { word: ['Secret', 'A special case is a key in the code. Deleting the line is not enough: it is still in the history of Git. So **first make the key invalid**, then remove it, and then look in the log whether someone has used it.'] },
           'So further checks belong beside it: `npm audit` for packages, a secret scanner before each push, and people who think along.',
-          { think: { q: 'Why does no tool find "Asha can open Ravi\'s order"?', a: 'The code looks completely normal. Only somebody who knows the rule "everybody sees only their own" notices that a check is missing.' } }
+          { think: { q: 'Why does no tool find "Asha can open Ravi\'s order"?', a: 'The code looks completely normal. Only someone who knows the rule "everybody sees only their own" notices that a check is missing.' } }
         ]
       }
     ],
     deeper: [
       { title: 'Security hotspots', body: [
-        'Older versions distinguish between "vulnerability" (certainly a hole) and "hotspot" (somebody has to look). Newer ones do away with the hotspots: they become normal findings. Look at which version you have.'
+        'Older versions distinguish between "vulnerability" (certainly a hole) and "hotspot" (someone has to look). Newer ones do away with the hotspots: they become normal findings. Look at which version you have.'
       ] },
       { title: 'An urgent repair in the night', body: [
-        'There must be a way past the gate, otherwise somebody will build one secretly. Open, with two people and an entry that is looked at the next day.'
+        'There must be a way past the gate, otherwise someone will build one secretly. Open, with two people and an entry that is looked at the next day.'
       ] },
       { title: 'After an update of the rules', body: [
-        'New rules suddenly find new things in old code. They count as old code and stop nobody. Look at them nevertheless, they are often real.'
+        'New rules suddenly find new things in old code. They count as old code and stop nobody. Look at them anyway, they are often real.'
       ] },
       { title: 'One project or several?', body: [
-        'With several teams in one repository, a project of its own for each team shows whose number it is. But then somebody has to look after many settings.'
+        'With several teams in one repository, a project of its own for each team shows whose number it is. But then someone has to look after many settings.'
       ] }
     ],
     walk: [
@@ -216,7 +216,7 @@
         ['rules', 'For each merge request, and for the main branch as a comparison.']
       ] } },
       'And a real finding with its repair:',
-      { play: { id: 'fix', title: 'From finding to repair', js: "// found: text from outside is put into HTML\nconst before = word => '<p>Results for ' + word + '</p>';\n\n// repaired: characters with a meaning are replaced\nconst safe = text => text.replace(/[&<>\"']/g, c => '&#' + c.charCodeAt(0) + ';');\nconst after = word => '<p>Results for ' + safe(word) + '</p>';\n\nconst attack = '<img src=x onerror=alert(1)>';\nconsole.log(before(attack));\nconsole.log(after(attack));", task: 'On a real page one would not even need this function. Which property of an element shows text without interpreting it?' } },
+      { play: { id: 'fix', title: 'From finding to repair', js: "// found: text from outside is put into HTML\nconst before = word => '<p>Results for ' + word + '</p>';\n\n// repaired: characters with a meaning are replaced\nconst safe = text => text.replace(/[&<>\"']/g, c => '&#' + c.charCodeAt(0) + ';');\nconst after = word => '<p>Results for ' + safe(word) + '</p>';\n\nconst attack = '<img src=x onerror=alert(1)>';\nconsole.log(before(attack));\nconsole.log(after(attack));", task: 'On a real page you would not even need this function. Which property of an element shows text without interpreting it?' } },
       'The answer is `textContent`. And in React `{word}` does the same by itself.'
     ],
     mistakes: [
@@ -232,13 +232,13 @@
     say: [
       'I separate two things: a rule so that nothing new comes in, and a plan for the old ones.',
       'The rule looks only at new code. It really stops only if the job waits, the pipeline becomes red, and GitLab forbids the merge then. I test this with a deliberate mistake.',
-      'I give each old finding an owner and a date. The order is decided by whether somebody from outside gets there, not by the colour.',
+      'I give each old finding an owner and a date. The order is decided by whether someone from outside gets there, not by the colour.',
       'And I say openly what a green gate does not prove: the tool finds patterns, not missing checks of rights.'
     ],
     follow: [
       ['A team says the gate stops an urgent repair. What do you do?', 'There is an open way with two people. Afterwards we look: was it a real emergency, or is one of our rules nonsense?'],
       ['How do you convince teams that this is worth their time?', 'I show one finding with a working attack on our own test page. This does more than any list.'],
-      ['How many findings may be open?', 'I do not look at the number but at age and reach. No open one that somebody from outside can reach, and none without an owner.'],
+      ['How many findings may be open?', 'I do not look at the number but at age and reach. No open one that someone from outside can reach, and none without an owner.'],
       ['Is a second tool useful?', 'For another kind of problem, yes: packages, secrets, rights. Two tools for the same thing only bring double work.'],
       ['Which kinds of the OWASP Top 10 concern the frontend most?', 'Injection, which includes XSS, the supply chain with its packages, and wrong settings such as missing headers. Access control concerns us too: the page may only hide, the server must check.'],
       ['What is the difference between cognitive and cyclomatic complexity?', 'Cyclomatic complexity counts the ways through the code, so it tells me how many tests I need. Cognitive complexity also counts the nesting, so it tells me how hard it is to read.'],
@@ -277,7 +277,7 @@
       {
         id: 'chain', viewBox: '0 0 360 150', title: 'Where does it break?',
         desc: 'Gate red. Without wait job green, merge possible. With wait job red but GitLab setting missing, merge possible. All three: locked.',
-        svg: frames([['red', 'green', 'possible', 'The gate is red, but the job does not wait for the result. It is green, and one may merge.'], ['red', 'red', 'possible', 'Now the job is red. But GitLab does not demand a green pipeline, and one may merge nevertheless.'], ['red', 'red', 'locked', 'All three links are there. Now it really stops.']].map(([g, j, m, t]) => [t, [['gate', g], ['job', j], ['merge', m]].map(([h, s], i) => B(6 + i * 122, 34, 104, 58, s === 'red' || s === 'possible' ? 'f-red' : 'f-green', h, s) + (i < 2 ? A(`M${110 + i * 122} 63 H${124 + i * 122}`) : '')).join('')]))
+        svg: frames([['red', 'green', 'possible', 'The gate is red, but the job does not wait for the result. It is green, and one may merge.'], ['red', 'red', 'possible', 'Now the job is red. But GitLab does not demand a green pipeline, and you can still merge.'], ['red', 'red', 'locked', 'All three links are there. Now it really stops.']].map(([g, j, m, t]) => [t, [['gate', g], ['job', j], ['merge', m]].map(([h, s], i) => B(6 + i * 122, 34, 104, 58, s === 'red' || s === 'possible' ? 'f-red' : 'f-green', h, s) + (i < 2 ? A(`M${110 + i * 122} 63 H${124 + i * 122}`) : '')).join('')]))
       }
     ],
     demos: [
@@ -299,7 +299,7 @@
         markup: `<div class="demo-stage"><b class="rj-q"></b></div><div class="demo-controls"><button type="button" data-a="0">Repair</button><button type="button" data-a="1">Accept</button><button type="button" data-a="2">False positive</button><button type="button" class="rj-n">Next</button></div><p class="demo-readout rj-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s); const N = ['Repair', 'Accept', 'False positive']; const Q = [['The search word from the address goes into innerHTML', 0, 'Anybody can send somebody a prepared link.'], ['"Password in the code": const PASSWORD_LABEL = \'Password\'', 2, 'Only a caption. The tool was misled by the name.'], ['Weak random numbers for a game that is switched off in May', 1, 'Real, but without damage and soon gone. With a date beside it.'], ['Order number from the address is not checked by the server', 0, 'A stranger can see foreign orders. Today.'], ['Old hash function to notice changed files', 2, 'It protects nothing here, it only compares.']]; let at = 0;
+          const $ = s => root.querySelector(s); const N = ['Repair', 'Accept', 'False positive']; const Q = [['The search word from the address goes into innerHTML', 0, 'Anybody can send someone a prepared link.'], ['"Password in the code": const PASSWORD_LABEL = \'Password\'', 2, 'Only a caption. The tool was misled by the name.'], ['Weak random numbers for a game that is switched off in May', 1, 'Real, but without damage and soon gone. With a date beside it.'], ['Order number from the address is not checked by the server', 0, 'A stranger can see foreign orders. Today.'], ['Old hash function to notice changed files', 2, 'It protects nothing here, it only compares.']]; let at = 0;
           function draw() { G.put($('.rj-q'), Q[at][0]); G.put($('.rj-r'), 'Finding ' + (at + 1) + ' of ' + Q.length); }
           for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => { const [, a, w] = Q[at]; G.put($('.rj-r'), (+b.dataset.a === a ? 'Right. ' : N[a] + '. ') + w); });
           $('.rj-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();

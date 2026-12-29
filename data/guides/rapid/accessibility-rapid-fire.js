@@ -19,13 +19,13 @@
     concepts: ['accessibility', 'html', 'aria', 'revision'],
     goal: 'After this guide you can answer 15 short questions about accessibility, name the right element for each case, and say how you test.',
     ask: ['**Basics:** Whom does accessibility help? What is WCAG?', '**Names:** Where does the name of a button come from?', '**ARIA:** When do you need it, and when is it harmful?', '**Keyboard:** What happens to the focus in a dialog?', '**Testing:** What do automatic tools find, and what not?'],
-    plain: 'Accessibility is asked in more and more interviews, often in passing: "How would somebody use this without a mouse?" Whoever has a precise answer stands out.',
+    plain: 'Accessibility is asked in more and more interviews, often in passing: "How would someone use this without a mouse?" Anyone who has a precise answer stands out.',
     start: {
       know: 'You know semantic HTML, forms with labels, and the focus.',
       need: 'Most answers begin with the same sentence: "Take the right HTML element first." ARIA comes only where HTML has nothing suitable.'
     },
     words: [
-      ['WCAG', 'Web Content Accessibility Guidelines: the international rules, with the levels A, AA and AAA.'], ['Accessible name', 'What a screen reader reads as the name of an element.'], ['Role', 'What an element is: button, link, checkbox.'], ['ARIA', 'Attributes that tell assistive technology about role, name and state. They change nothing about the behaviour.'], ['Focus trap', 'The Tab key stays within a dialog.'], ['Live region', 'An area whose changes are read out without moving the focus.'], ['Landmark', 'A named area of the page such as `main` or `nav`, to which one can jump.'], ['Roving tabindex', 'Only one element of a group can be reached with Tab. Arrow keys move within the group.']
+      ['WCAG', 'Web Content Accessibility Guidelines: the international rules, with the levels A, AA and AAA.'], ['Accessible name', 'What a screen reader reads as the name of an element.'], ['Role', 'What an element is: button, link, checkbox.'], ['ARIA', 'Attributes that tell assistive technology about role, name and state. They change nothing about the behaviour.'], ['Focus trap', 'The Tab key stays within a dialog.'], ['Live region', 'An area whose changes are read out without moving the focus.'], ['Landmark', 'A named area of the page such as `main` or `nav`, to which you can jump.'], ['Roving tabindex', 'Only one element of a group can be reached with Tab. Arrow keys move within the group.']
     ],
     big: [
       { figure: 'three' },
@@ -33,7 +33,7 @@
     ],
     lesson: [
       { title: 'Basics: questions 1 and 2', body: [
-        { think: { q: '1. Whom does accessibility help?', a: 'People who cannot see, hear or use a mouse, permanently or for a time: blind people, somebody with a broken arm, somebody in bright sunlight. About one in six people lives with a significant disability. It also helps search engines and everybody who likes to use the keyboard.' } },
+        { think: { q: '1. Whom does accessibility help?', a: 'People who cannot see, hear or use a mouse, permanently or for a time: blind people, someone with a broken arm, someone in bright sunlight. About one in six people lives with a significant disability. It also helps search engines and everybody who likes to use the keyboard.' } },
         { word: ['WCAG', 'Version 2.2 is the current one. Most laws ask for level AA. The four principles: perceivable, operable, understandable, robust.'] },
         { think: { q: '2. What is WCAG, and which level do you aim for?', a: 'The rules of the W3C with testable criteria. I aim for AA of version 2.2, because contracts and laws such as the European Accessibility Act are based on this level. AAA is not intended as a goal for whole sites.' } }
       ] },
@@ -100,7 +100,7 @@
       'I test with axe in CI, then manually with the keyboard, zoom and a screen reader, and I aim for WCAG 2.2 level AA.'
     ],
     follow: [
-      ['How do you convince a team that has no time?', 'With shared components: whoever uses our dialog and our field gets it for free. Then a check in the pipeline, and one main path tested by hand per release. Repairing it later costs far more.'],
+      ['How do you convince a team that has no time?', 'With shared components: anyone who uses our dialog and our field gets it for free. Then a check in the pipeline, and one main path tested by hand per release. Repairing it later costs far more.'],
       ['What do you do with a designer whose grey is too light?', 'I show the measured value and two alternatives that nearly look the same. 4.5 to 1 is a rule and not a matter of taste.'],
       ['How do you make a drag and drop board accessible?', 'Buttons or a menu "Move to …" do the same without a mouse. WCAG 2.2 demands an alternative to dragging. A live region says where the card is now.'],
       ['Which screen reader do you test with?', 'NVDA with Firefox or Chrome on Windows, and VoiceOver with Safari on the Mac and on the iPhone. If I have time for only one, I ask which one our users have.']

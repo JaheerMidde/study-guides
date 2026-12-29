@@ -57,7 +57,7 @@
             ['  }', 'The end of this method.'],
             ['}', 'The end of the class.']
           ] } },
-          { word: ['Fallback', 'Say what is missing and what one can do: "The reviews cannot be shown at the moment. Try again." Not: "Something went wrong."'] },
+          { word: ['Fallback', 'Say what is missing and what you can do: "The reviews cannot be shown at the moment. Try again." Not: "Something went wrong."'] },
           'In projects you usually take the package `react-error-boundary`. It is exactly this class, with a few extras.',
           { think: { q: 'What is the difference between the two methods?', a: '`getDerivedStateFromError` decides what is shown. It must only calculate. `componentDidCatch` comes later and may do something, such as reporting.' } }
         ]
@@ -75,7 +75,7 @@
       {
         title: 'Report errors in one place',
         body: [
-          'Each boundary can report in `componentDidCatch`. But then somebody forgets it in one of twenty boundaries. And errors that **no** boundary catches never get there. Since React 19 you can say it once, where the app starts:',
+          'Each boundary can report in `componentDidCatch`. But then someone forgets it in one of twenty boundaries. And errors that **no** boundary catches never get there. Since React 19 you can say it once, where the app starts:',
           { lines: { title: 'main.jsx', lang: 'jsx', rows: [
             ["createRoot(document.getElementById('root'), {", 'The second argument takes settings.'],
             ['  onCaughtError(error, info) {', 'A boundary has caught it. Only one part of the page is affected.'],
@@ -125,7 +125,7 @@
           { word: ['Reset', 'Setting `error` to `null` is only half of it. The boundary shows the content again. But the **cause** is still there: the same failed promise. So it fails again at once.'] },
           'First remove the cause, then reset:',
           { ordered: ['Create a **new** promise (send the request again).', 'Set `error` back to `null`.'] },
-          { word: ['resetKeys', 'And if the user goes to another product? The boundary stays mounted and still shows the old error. Give it a `key` with the product id. Then React creates it anew.'] },
+          { word: ['resetKeys', 'And if the user goes to another product? The boundary stays mounted and still shows the old error. Give it a `key` with the product id. Then React creates it again.'] },
           { code: { label: 'a new product, a new boundary', lang: 'jsx', src: "<ErrorBoundary key={productId}>…</ErrorBoundary>" } },
           { demo: 1 },
           { think: { q: 'Where do you put boundaries on a product page?', a: 'One around the whole app as a last safety net, one per page, and one around each independent box, such as reviews and recommendations. **Not** between things that belong together: a price without its total is worse than a clear error.' } }

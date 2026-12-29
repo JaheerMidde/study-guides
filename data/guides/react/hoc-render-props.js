@@ -19,7 +19,7 @@
     concepts: ['react', 'patterns', 'hoc', 'render props', 'hooks'],
     goal: 'After this guide you can read and write a higher-order component and a component with a render prop, turn both into a hook, and say when the old patterns are still right.',
     ask: ['How do two components use the **same logic**?', 'What is a **higher-order component**, and what are its traps?', 'What is a **render prop**?', 'Why did **hooks** replace most of them, and where not?'],
-    plain: 'Three components need the width of the window, and five pages need the check "is somebody logged in?". Nobody wants to copy the code. There are three ways to share it in React. Two of them you find in older projects, and interviewers ask for all three.',
+    plain: 'Three components need the width of the window, and five pages need the check "is someone logged in?". Nobody wants to copy the code. There are three ways to share it in React. Two of them you find in older projects, and interviewers ask for all three.',
     start: {
       know: 'You know components, props, `useEffect` and custom hooks.',
       need: 'We solve one small task three times: tell a component how wide the window is. So you see that the logic stays the same, and only the way changes in which it reaches the component.'
@@ -155,7 +155,7 @@
     quiz: [
       ['What does a higher-order component return?', 'A new component.'],
       ['Which prop wins if two HOCs set the same one?', 'That of the inner HOC, which stands closest to the component.'],
-      ['Why must a HOC not be called while rendering?', 'It creates a new type each time, so React mounts the component anew and loses its state.'],
+      ['Why must a HOC not be called while rendering?', 'It creates a new type each time, so React mounts the component again and loses its state.'],
       ['What does a hook share, logic or data?', 'Logic. Each component has its own state.'],
       ['When is a render prop better than a hook?', 'When the component decides how often and when something is rendered.'],
       ['How often does `withWidth(Page)` run, and how often `WithWidth`?', '`withWidth` once when the file is loaded, `WithWidth` at every render.']

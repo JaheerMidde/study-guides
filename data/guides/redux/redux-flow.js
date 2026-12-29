@@ -66,7 +66,7 @@
           { play: { id: 'red', title: 'Try it: a reducer without any library', wait: 100, js: "function cart(state = { items: [] }, action) {\n  switch (action.type) {\n    case 'cart/added':\n      return { items: [...state.items, action.payload] };\n    case 'cart/cleared':\n      return { items: [] };\n    default:\n      return state;\n  }\n}\n\nlet state = cart(undefined, { type: 'start' });\nconsole.log(state.items.length);\n\nconst before = state;\nstate = cart(state, { type: 'cart/added', payload: { id: 1, name: 'Pen' } });\nconsole.log(state.items.length);\nconsole.log('the old one is unchanged:', before.items.length);\n\nstate = cart(state, { type: 'something/else' });\nconsole.log(state.items.length);", task: 'Add the case `cart/removed`: `state.items.filter(item => item.id !== action.payload)`. Then send this action.' } },
           { word: ['Pure function', 'In a reducer there is no `fetch`, no `Date.now()`, no `Math.random()`, and it does not change the old state.'] },
           'Why so strict? With the same actions, the same state must always come out. Then you can test it easily, and in the developer tools go back and forth in time.',
-          { think: { q: 'Why does an unknown action return the old state?', a: 'Every action goes to **all** reducers. Whoever has nothing to do with it leaves everything as it is.' } }
+          { think: { q: 'Why does an unknown action return the old state?', a: 'Every action goes to **all** reducers. Anyone who has nothing to do with it leaves everything as it is.' } }
         ]
       },
       {

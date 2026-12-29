@@ -29,7 +29,7 @@
       ['Touched', 'The user has already left this field once.']
     ],
     big: [
-      'A field has a text, and somebody must remember it. There are two possibilities:',
+      'A field has a text, and someone must remember it. There are two possibilities:',
       { figure: 'who' },
       { table: { title: 'Comparing', head: ['', 'Controlled', 'Uncontrolled'], rows: [['Who remembers the text?', 'React state', 'The browser'], ['You write', '`value` and `onChange`', '`defaultValue` or nothing'], ['Reading the text', 'It is always in the state', 'When sending, with `FormData`'], ['Renders', 'At every key press', 'None'], ['Good for', 'Live checks, search', 'Simple forms']] } }
     ],
@@ -113,7 +113,7 @@
       {
         title: 'Validation while typing',
         body: [
-          'The best reason for a controlled field is a message that appears while somebody is typing. The check itself is easy. The difficult question is **when** to show it.',
+          'The best reason for a controlled field is a message that appears while someone is typing. The check itself is easy. The difficult question is **when** to show it.',
           'Do not store the error in a state of its own. It follows from the text, so calculate it at each render. Then it can never be out of date:',
           { word: ['Touched', 'If "This is not a valid email" already appears at the first letter, it annoys: nobody has finished typing yet. So only show the message once the user has **left** the field. The event for this is `onBlur`.'] },
           { lines: { title: 'EmailField.jsx', lang: 'jsx', rows: [

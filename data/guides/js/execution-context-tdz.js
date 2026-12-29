@@ -56,7 +56,7 @@
         title: 'The dead zone is a time, not a place',
         body: [
           { word: ['Temporal dead zone', 'From the start of the block until the line with `let`, `const` or `class` has run, the name may not be touched. "Temporal" means: it is about **when**, not about where it stands.'] },
-          { play: { id: 'time', title: 'Try it: above it, and nevertheless fine', js: "function show() {\n  return 'Price: ' + price;     // stands above, runs later\n}\n\ntry { show(); } catch (e) { console.log('too early:', e.message); }\n\nlet price = 20;\nconsole.log(show());            // now it works", task: 'Move the line `let price` to the very top. What does the first call do now?' } },
+          { play: { id: 'time', title: 'Try it: above it, and still fine', js: "function show() {\n  return 'Price: ' + price;     // stands above, runs later\n}\n\ntry { show(); } catch (e) { console.log('too early:', e.message); }\n\nlet price = 20;\nconsole.log(show());            // now it works", task: 'Move the line `let price` to the very top. What does the first call do now?' } },
           'The error is meant kindly. With `var` you would have received `undefined`, and the mistake would only have shown much later: "Price: undefined".',
           { stepper: 'tdz' },
           { think: { q: 'A `let x` stands outside, and inside a block there is another `let x`. Before it, in the block, you read `x`. What do you get?', a: 'An error. The inner name is already entered in the notes of the block, so it covers the outer one from the beginning of the block.' } },
@@ -100,7 +100,7 @@
       {
         title: 'From the error message to the rule',
         body: [
-          'Every one of these changes has an error message of its own. Whoever knows them finds the place quickly:',
+          'Every one of these changes has an error message of its own. Anyone who knows them finds the place quickly:',
           { table: { title: 'After changing to a module', head: ['Message', 'Reason'], rows: [
             ['addToCart is not defined (on a click)', '`onclick` in the HTML looks at `window`, but the name is private now'],
             ['total is not defined (when loading)', 'a forgotten `let`'],
@@ -118,7 +118,7 @@
           { word: ['Annex B', 'In the old days browsers made a function from an `if` block visible outside, too. Too many pages relied on it, so the standard wrote it down in an appendix called Annex B. It holds only in sloppy mode.'] },
           { play: { id: 'annex', title: 'Try it: the same code, two results', js: "const code = `\n  if (true) {\n    function slot() { return 'Saturday'; }\n  }\n  return typeof slot;\n`;\n\nconsole.log('sloppy:', new Function(code)());\nconsole.log('strict:', new Function('\"use strict\";' + code)());", task: 'Rewrite the code so that both give the same: `const slot = true ? () => \'Saturday\' : () => \'Sunday\';`' } },
           'The repair is simple: one name **outside**, and the condition chooses the value. This works under both rules, and is easier to read.',
-          { think: { q: 'Why does the module not simply keep the old behaviour?', a: 'It is surprising: a name from a block should end with the block, as with `let`. Modules were new, no old page relied on them, so one could tidy up.' } }
+          { think: { q: 'Why does the module not simply keep the old behaviour?', a: 'It is surprising: a name from a block should end with the block, as with `let`. Modules were new, no old page relied on them, so you could tidy up.' } }
         ]
       }
     ],
@@ -131,7 +131,7 @@
         'Strictly speaking a function has two sets of notes: one for `var` (for the whole function) and one for `let` and `const` (for each block). That is why a `var` in an `if` is visible outside.'
       ] },
       { title: '`typeof` is not always safe', body: [
-        '`typeof x` gives "undefined" for a name that does not exist at all. In the dead zone it throws nevertheless.'
+        '`typeof x` gives "undefined" for a name that does not exist at all. In the dead zone it still throws.'
       ] },
       { title: 'Order of modules', body: [
         'Modules run after the HTML has been read, in the order of their script tags, and before `DOMContentLoaded`. A normal inline script further down on the page therefore runs **before** them.'

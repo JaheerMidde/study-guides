@@ -49,7 +49,7 @@
         body: [
           { word: ['DOM order', 'Tab follows the order in the HTML, not what you see. With `order`, `row-reverse` or `position`, CSS changes only the picture.'] },
           { play: { id: 'order', title: 'Try it: press Tab', html: "<div class=\"row\">\n  <button>First in the HTML</button>\n  <button>Second</button>\n  <button>Third</button>\n</div>\n\n<style>\n  .row { display: flex; gap: 8px; flex-direction: row-reverse; justify-content: flex-end; }\n  button:focus-visible { outline: 3px solid orange; outline-offset: 2px; }\n</style>", task: 'Click beside the buttons, then press Tab. The focus goes from right to left. Repair it by removing one property.', height: 90 } },
-          'So put the elements into the HTML in the order in which one reads them.',
+          'So put the elements into the HTML in the order in which you read them.',
           { think: { q: 'A design shows the picture on the left and the button on the right, on phones the other way round. What do you do?', a: 'Choose one sensible order for the HTML. If only a picture changes places, that is harmless, because it is no tab stop.' } }
         ]
       },
@@ -95,7 +95,7 @@
           { word: ['Shortcut', 'Better write a listener of your own. It needs three checks:'] },
           { lines: { title: 'A careful shortcut', lang: 'js', rows: [
             ["document.addEventListener('keydown', event => {", 'Listens on the whole page.'],
-            ["  if (event.target.closest('input, textarea, select, [contenteditable]')) return;", '**1.** Somebody is typing. Then "/" is simply a letter.'],
+            ["  if (event.target.closest('input, textarea, select, [contenteditable]')) return;", '**1.** Someone is typing. Then "/" is simply a letter.'],
             ['  if (event.ctrlKey || event.metaKey || event.altKey) return;', '**2.** Leave combinations to the browser, for example Ctrl + F.'],
             ["  if (event.key !== '/') return;", '**3.** Only our key. `key` is the character, no matter where it lies on the keyboard.'],
             ['  event.preventDefault();', 'Otherwise the "/" would land in the field.'],
@@ -103,7 +103,7 @@
             ['});', 'The end.']
           ] } },
           { play: { id: 'keys', title: 'Try it: a shortcut that does not disturb', task: 'Press "/" outside of the field. Then type "1/2" in the field: does the shortcut disturb you?', html: "<label>Search <input id=\"search\"></label>\n<p id=\"info\">Click here and press \"/\"</p>\n<script>\n  document.addEventListener('keydown', event => {\n    if (event.target.closest('input, textarea')) return;\n    if (event.ctrlKey || event.metaKey || event.altKey || event.key !== '/') return;\n    event.preventDefault();\n    document.querySelector('#search').focus();\n  });\n</script>" } },
-          'The accessibility rules (WCAG 2.1.4) demand one more thing. If a shortcut is only a **single letter**, people must be able to switch it off or change it. The reason: whoever controls the computer by voice says "send mail", and the page understands s, e, n, d.',
+          'The accessibility rules (WCAG 2.1.4) demand one more thing. If a shortcut is only a **single letter**, people must be able to switch it off or change it. The reason: anyone who controls the computer by voice says "send mail", and the page understands s, e, n, d.',
           'And show your shortcuts: a list under `?`, and small labels in the menu. A key that nobody knows helps nobody.',
           { think: { q: 'Your app uses "Ctrl + S" for saving. Is that all right?', a: 'Yes, if it really saves, because people expect exactly this. Never take a browser key for something else, for example Ctrl + W or Ctrl + F.' } }
         ]
@@ -111,7 +111,7 @@
       {
         title: 'Never lose the focus',
         body: [
-          'If the element with the focus is removed, the focus falls to `<body>`. The next Tab begins at the top of the page again. For somebody with a screen reader, everything suddenly goes silent.',
+          'If the element with the focus is removed, the focus falls to `<body>`. The next Tab begins at the top of the page again. For someone with a screen reader, everything suddenly goes silent.',
           { table: { title: 'Where to?', head: ['What disappears', 'New place of the focus'], rows: [['a dialog', 'back to the button that opened it'], ['a deleted row', 'the next row, or the heading of the list'], ['a page (without reloading)', 'the heading of the new page']] } },
           { word: ['Keyboard trap', 'The opposite mistake: an element that you cannot leave. A dialog may hold the focus, but Escape must close it.'] },
           { demo: 1 },
@@ -150,7 +150,7 @@
       { wrong: '`outline: none`, because the ring is ugly.', right: 'Design a ring of your own with `:focus-visible`.' },
       { wrong: 'Changing the order with CSS.', right: 'Tab follows the HTML. Change it there.' },
       { wrong: 'Removing an element that has the focus.', right: 'First move the focus, then remove.' },
-      { wrong: 'A shortcut with a single letter that also fires while somebody is typing.', right: 'Check first whether the focus is in a field, and let people switch it off.' },
+      { wrong: 'A shortcut with a single letter that also fires while someone is typing.', right: 'Check first whether the focus is in a field, and let people switch it off.' },
       { wrong: 'Using `accesskey`.', right: 'It collides with the browser and the screen reader. Use a careful listener and a visible list.' }
     ],
     say: [

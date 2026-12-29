@@ -22,7 +22,7 @@
     plain: '"Make our search better." Nobody can tell you exactly what is meant. What do you do on the first day? With this question the interviewer wants to see whether you can work without instructions.',
     start: {
       know: 'You have worked on tickets in which it was written down what is to be done.',
-      need: 'Here such a ticket does not exist. The task **is** to write it. Two mistakes are common: waiting until somebody explains it, and immediately building the first idea.'
+      need: 'Here such a ticket does not exist. The task **is** to write it. Two mistakes are common: waiting until someone explains it, and immediately building the first idea.'
     },
     words: [
       ['Ambiguous', 'It can mean several things.'], ['Specification', 'The description of what exactly is to be built. Spec for short.'], ['Problem sentence', 'One sentence: who has which trouble, and how often.'], ['Assumption', 'Something you believe but have not checked.'], ['Hypothesis', 'An assumption that you write down so that it can turn out wrong.'], ['Spike', 'A short trial to answer one question, after which you throw the code away.'], ['Non-goal', 'What you deliberately do not solve.'], ['One-pager', 'One page that everybody has read.'], ['Success number', 'The number by which you notice that it has become better.'], ['Ownership', 'You make sure that it gets solved, not only that your part is finished.']
@@ -45,15 +45,15 @@
       {
         title: 'Which questions bring you further?',
         body: [
-          'You have half an hour with somebody who uses the thing. Many ask: "Would you use a better search?" Everybody says yes, and you know nothing. People are bad at predicting what they will do. They are good at **telling what they did**.',
+          'You have half an hour with someone who uses the thing. Many ask: "Would you use a better search?" Everybody says yes, and you know nothing. People are bad at predicting what they will do. They are good at **telling what they did**.',
           { table: { title: 'Questions, turned round', head: ['Brings little', 'Brings a lot', 'Why?'], rows: [
             ['"Would you use that?"', '"When did you last look for something? Show me."', 'the past has happened, the future is polite'],
             ['"What do you want?"', '"What did you do when you did not find it?"', 'detours show how bad it is'],
             ['"Is the search bad?"', '"What did you type in?"', 'no opinion, but a fact'],
-            ['"Do you like the new version?"', '"Please order a red cup. I will only watch."', 'one sees where they hesitate']
+            ['"Do you like the new version?"', '"Please order a red cup. I will only watch."', 'you see where they hesitate']
           ] } },
-          'The most valuable answer is a **detour**. "Then I look for it on Google and come back." Somebody has built themselves a bridge, because the hurt is great enough. Where there is no detour, there is often no real problem either.',
-          'How many people do you need? Fewer than one thinks. After five or six the same thing repeats itself. If five out of six describe the same detour, you do not need a questionnaire with 500 answers.',
+          'The most valuable answer is a **detour**. "Then I look for it on Google and come back." Someone has built themselves a bridge, because the hurt is great enough. Where there is no detour, there is often no real problem either.',
+          'How many people do you need? Fewer than you think. After five or six the same thing repeats itself. If five out of six describe the same detour, you do not need a questionnaire with 500 answers.',
           { play: { id: 'repeat', title: 'Try it: when do you stop asking?', task: 'After which conversation did nothing new come any more?', js: "const talks = [['typing mistake', 'too many hits'], ['typing mistake', 'no picture'], ['typing mistake', 'too many hits'], ['too many hits', 'filter unclear'], ['typing mistake'], ['no picture', 'typing mistake']];\nconst known = {};\ntalks.forEach((things, i) => {\n  const fresh = things.filter(t => !known[t]);\n  things.forEach(t => known[t] = (known[t] ?? 0) + 1);\n  console.log('talk', i + 1, 'new:', fresh.join(', ') || '-');\n});\nconsole.log(Object.entries(known).sort((a, b) => b[1] - a[1]).map(([t, n]) => `${t} (${n} of ${talks.length})`).join(', '));" } },
           { think: { q: 'The person you ask is very friendly and praises everything. What do you do?', a: 'Do not ask for an opinion any more. Let them do a small task and keep quiet. What the hands do is more honest than what the mouth says.' } }
         ]
@@ -71,7 +71,7 @@
       {
         title: 'One page',
         body: [
-          { word: ['One-pager', 'Write it **on the second or third day**, although you do not know everything yet. Better a wrong page that somebody corrects than no page.'] },
+          { word: ['One-pager', 'Write it **on the second or third day**, although you do not know everything yet. Better a wrong page that someone corrects than no page.'] },
           { lines: { title: 'What is on it', lang: 'text', rows: [
             ['Problem', 'Your sentence.'],
             ['Goal', 'The number: "From 4 of 10 to 2 of 10."'],
@@ -157,7 +157,7 @@
       { wrong: 'Building the first idea.', right: 'First look at what really happens.' },
       { wrong: 'A solution in the problem sentence.', right: 'Who, what, how often.' },
       { wrong: 'Beginning with what you can do well.', right: 'First the sentence that is important and unsure.' },
-      { wrong: 'Showing it only when it is finished.', right: 'One page on the third day, so that somebody can correct it.' }
+      { wrong: 'Showing it only when it is finished.', right: 'One page on the third day, so that someone can correct it.' }
     ],
     say: [
       'I was told that the search has to get better. I asked what had happened, and looked at a week of search words: 4 of 10 found nothing, mostly because of typing mistakes.',
@@ -167,7 +167,7 @@
     follow: [
       ['How did you know when to stop looking?', '"I had given myself three days, and on the third day nothing new came up."'],
       ['What if the test had failed?', '"Then I would have lost two days instead of six weeks, and would have taken the next assumption."'],
-      ['Did somebody disagree?', 'Say what they were right about: "Ravi knew something that was not in my data. That is why the page goes to everybody early."'],
+      ['Did someone disagree?', 'Say what they were right about: "Ravi knew something that was not in my data. That is why the page goes to everybody early."'],
       ['What if there are no data?', '"Then watch five people. That is little, but much more than none. And I say openly that it is little."'],
       ['How do you ask users without influencing them?', 'I ask about the last time and not about the future: "When did you last look for something? Show me." Detours show me how great the trouble is.'],
       ['How do you report progress if nothing is built yet?', 'With three columns: known, believed, unknown. And a fixed date on which we decide how to go on.']
@@ -210,7 +210,7 @@
         markup: `<div class="demo-stage"><b class="ps-q"></b></div><div class="demo-controls"><button type="button" data-a="1">Yes</button><button type="button" data-a="0">No</button><button type="button" class="ps-n">Next</button></div><p class="demo-readout ps-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s); const Q = [['"We need a chatbot."', 0, 'That is a solution. For which trouble?'], ['"3 of 10 customers give up at the address, mostly on the phone."', 1, 'Who, where, how often.'], ['"The page is not modern."', 0, 'An opinion. What can somebody not do because of it?'], ['"Every day the support team answers twenty times where an order is."', 1, 'Countable, and later one can count again.'], ['"The code is old and has to be rewritten."', 0, 'Again a solution. What does the old code cost us?']]; let at = 0;
+          const $ = s => root.querySelector(s); const Q = [['"We need a chatbot."', 0, 'That is a solution. For which trouble?'], ['"3 of 10 customers give up at the address, mostly on the phone."', 1, 'Who, where, how often.'], ['"The page is not modern."', 0, 'An opinion. What can someone not do because of it?'], ['"Every day the support team answers twenty times where an order is."', 1, 'Countable, and later one can count again.'], ['"The code is old and has to be rewritten."', 0, 'Again a solution. What does the old code cost us?']]; let at = 0;
           function draw() { G.put($('.ps-q'), Q[at][0]); G.put($('.ps-r'), 'Sentence ' + (at + 1) + ' of ' + Q.length); }
           for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => { const [, a, w] = Q[at]; G.put($('.ps-r'), (+b.dataset.a === a ? 'Right. ' : 'Not quite. ') + w); });
           $('.ps-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();

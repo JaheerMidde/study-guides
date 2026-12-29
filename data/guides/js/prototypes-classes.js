@@ -27,7 +27,7 @@
     words: [
       ['Class', 'A plan for creating objects of the same kind.'], ['Instance', 'An object that was created from a class.'], ['Constructor', 'The function that sets up a new object.'], ['Prototype', 'Another object in which JavaScript looks when a property is missing.'], ['Prototype chain', 'The way from one prototype to the next.'], ['Inheritance', 'A class takes over the methods of another one.'], ['Private field', 'A field with `#` that only the class itself can use.'], ['Composition', 'Building an object from small parts, without inheritance.'],
       ['Static method', 'A method that belongs to the class itself and not to its instances.'],
-      ['Setter', 'A method that runs when somebody assigns a value to a property.']
+      ['Setter', 'A method that runs when someone assigns a value to a property.']
     ],
     big: [
       'You write `[1, 2].map(…)`. The array has the items 1 and 2, but where does `map` come from? JavaScript looks in the array and finds nothing. Then it looks in a **second object** that is connected to the array. There it finds `map`.',

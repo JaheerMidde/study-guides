@@ -80,10 +80,10 @@
       {
         title: 'Change without a flash',
         body: [
-          'Somebody clicks on the third small photo. If you simply change the address, the box is empty for a moment, and on a slow network for a second.',
+          'Someone clicks on the third small photo. If you simply change the address, the box is empty for a moment, and on a slow network for a second.',
           { word: ['Decode', 'Better: load the new photo in the background, wait until it is **loaded and decoded**, and only then exchange. Until then the old one stays.'] },
           { stepper: 'swap' },
-          'If somebody clicks on two photos quickly, only the **last** choice counts, even if the first file arrives later.',
+          'If someone clicks on two photos quickly, only the **last** choice counts, even if the first file arrives later.',
           'A nice trick: begin to load as soon as the mouse is on the small photo, or it has the focus. Then it is often there when the click comes.',
           { demo: 1 },
           { think: { q: 'Why not load all six large photos at the beginning?', a: 'They compete with the first one for the network. And most visitors look at only one or two.' } }
@@ -101,7 +101,7 @@
             ['  scroll-snap-align: center;', 'The middle of the photo stops in the middle of the row.'],
             ['  scroll-snap-stop: always; }', 'A strong swipe goes only **one** photo further, not three.']
           ] } },
-          '`mandatory` always stops at a photo. The other value, `proximity`, only stops if one is near. It fits long texts, in which one also wants to stop in between.',
+          '`mandatory` always stops at a photo. The other value, `proximity`, only stops if one is near. It fits long texts, in which you also want to stop in between.',
           { play: { id: 'swipe', title: 'Try it: swipe, and the dots follow', task: 'Take away `scroll-snap-stop: always` and swipe strongly on a phone.', html: "<style>\n  .photos { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; width: 260px; }\n  .photos > div { flex: 0 0 100%; height: 110px; scroll-snap-align: center; scroll-snap-stop: always; display: grid; place-items: center; font-size: 28px; color: white; }\n  .dots button { width: 28px; height: 28px; border-radius: 50%; border: 1px solid #777; background: none; }\n  .dots [aria-current] { background: #0a58ca; }\n</style>\n<div class=\"photos\" id=\"row\" tabindex=\"0\" role=\"region\" aria-label=\"Photos of the pen\">\n  <div style=\"background:#0a58ca\">1</div><div style=\"background:#5c2d91\">2</div><div style=\"background:#146c43\">3</div>\n</div>\n<div class=\"dots\" id=\"dots\"></div>\n<script>\n  const slides = [...row.children];\n  slides.forEach((s, i) => { const b = document.createElement('button'); b.setAttribute('aria-label', 'Photo ' + (i + 1));\n    b.onclick = () => s.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }); dots.append(b); });\n  const mark = () => { const at = Math.round(row.scrollLeft / row.clientWidth);\n    [...dots.children].forEach((b, i) => b.toggleAttribute('aria-current', i === at)); };\n  row.addEventListener('scroll', mark); mark();\n</script>" } },
           'How do the dots know which photo is visible? The script asks while scrolling: scrolled distance divided by the width. With an `IntersectionObserver` and `threshold: 0.6` it goes without calculating.',
           'Now loading matters again. In a row, photo 2 lies directly **beside** the visible one. For the browser it is "near", so `loading="lazy"` fetches it early. That is good for the second one. For photo 3 to 6 only load when photo 2 is reached.',
@@ -110,7 +110,7 @@
             ['enlarging', 'click opens a dialog', 'two fingers'],
             ['how is it built?', 'the same HTML. CSS shows the small photos or the row.', 'the same']
           ] } },
-          { think: { q: 'With the mouse one cannot swipe. How does one go on there?', a: 'With the small photos or arrows. They call `scrollIntoView` on the right photo, so it is the same row for everybody. And with `tabindex="0"` on the row the arrow keys work too.' } }
+          { think: { q: 'With the mouse you cannot swipe. How do you go on there?', a: 'With the small photos or arrows. They call `scrollIntoView` on the right photo, so it is the same row for everybody. And with `tabindex="0"` on the row the arrow keys work too.' } }
         ]
       },
       {
@@ -156,7 +156,7 @@
     say: [
       'I offer each photo in several widths with srcset, and say with sizes how wide the place is. The browser chooses, because it knows the density of the screen. With picture I offer AVIF and WebP, JPEG for old ones.',
       'The first photo has high priority and is never lazy. The box has a fixed ratio, so nothing jumps, and the photo lies in it with contain.',
-      'When somebody chooses another photo, the old one stays until the new one is loaded and decoded. Only the last choice counts. The file for the zoom is loaded only when it is opened.'
+      'When someone chooses another photo, the old one stays until the new one is loaded and decoded. Only the last choice counts. The file for the zoom is loaded only when it is opened.'
     ],
     follow: [
       ['How many widths do you make?', 'Four to six, for example 400, 800, 1200, 1600. More hardly saves anything and fills the storage.'],

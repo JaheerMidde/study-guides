@@ -18,7 +18,7 @@
     concepts: ['redux', 'redux toolkit', 'immutability', 'async'],
     verified: '2026-12-29',
     goal: 'After this guide you can write a slice, load something from the server with createAsyncThunk, and explain what Immer does.',
-    ask: ['Why may one write `state.items.push(item)` in a **slice**?', 'What exactly does **createAsyncThunk** send, and when?', 'What happens if somebody clicks **twice**, or if an old answer comes late?', 'What does **configureStore** switch on by itself?', 'When would you take **RTK Query** instead of thunks?'],
+    ask: ['Why may you write `state.items.push(item)` in a **slice**?', 'What exactly does **createAsyncThunk** send, and when?', 'What happens if someone clicks **twice**, or if an old answer comes late?', 'What does **configureStore** switch on by itself?', 'When would you take **RTK Query** instead of thunks?'],
     plain: 'Redux by hand needs a lot of code: action names, functions that build actions, a long `switch`, copies with `...`. Redux Toolkit writes most of this for you. What exactly does it do, and what must you still know yourself?',
     start: {
       know: 'You know the circle of Redux: action, reducer, store. And you know that a reducer must not change the old state.',
@@ -125,7 +125,20 @@
           ] } },
           'With each call it sends **two** actions: at once `products/load/pending`, and later either `products/load/fulfilled` or `products/load/rejected`.',
           { word: ['extraReducers', 'These actions do not belong to `reducers`, because they were made elsewhere. The slice listens to them here:'] },
-          { code: { label: 'inside createSlice', lang: 'js', src: "extraReducers: builder => {\n  builder\n    .addCase(loadProducts.pending, state => { state.status = 'loading'; })\n    .addCase(loadProducts.fulfilled, (state, action) => {\n      state.status = 'done';\n      state.items = action.payload;\n    })\n    .addCase(loadProducts.rejected, (state, action) => {\n      state.status = 'failed';\n      state.error = action.error.message;\n    });\n}" } },
+          { lines: { title: 'inside createSlice', lang: 'js', rows: [
+            ['extraReducers: builder => {', 'Here the slice reacts to messages that it did not define itself.'],
+            ['  builder', 'The `builder` collects the cases.'],
+            ['    .addCase(loadProducts.pending, state => { state.status = \'loading\'; })', '`pending`: the request has started. We may write as if we changed the state, because Redux Toolkit makes a copy.'],
+            ['    .addCase(loadProducts.fulfilled, (state, action) => {', '`fulfilled`: the answer is there.'],
+            ['      state.status = \'done\';', 'Remember that it is finished.'],
+            ['      state.items = action.payload;', '`payload` is what the loading function has given back.'],
+            ['    })', ''],
+            ['    .addCase(loadProducts.rejected, (state, action) => {', '`rejected`: it went wrong.'],
+            ['      state.status = \'failed\';', 'Remember this too.'],
+            ['      state.error = action.error.message;', 'The error is in `action.error`, not in `payload`.'],
+            ['    });', ''],
+            ['}', '']
+          ] } },
           { demo: 0 },
           { think: { q: 'Why one `status` with four words, and not `isLoading` and `isError`?', a: 'With two switches both could be true at the same time. One word can only have one value.' } }
         ]
@@ -135,9 +148,18 @@
         body: [
           'A surprise that is often asked about: the promise from `dispatch(loadProducts())` **always** succeeds, even if the request went wrong. The error is in the action.',
           { word: ['unwrap', 'If you want to know in the component whether it worked, write `.unwrap()` behind it:'] },
-          { code: { label: 'in a component', lang: 'js', src: "async function handleSave() {\n  try {\n    await dispatch(saveOrder(order)).unwrap();\n    showMessage('Saved');\n  } catch (error) {\n    showMessage('That did not work: ' + error.message);\n  }\n}" } },
+          { lines: { title: 'in a component', lang: 'js', rows: [
+            ['async function handleSave() {', 'Runs on a click on "Save".'],
+            ['  try {', 'With `unwrap`, an error can come, so we need `try`.'],
+            ['    await dispatch(saveOrder(order)).unwrap();', '`dispatch` gives back a promise that never fails. `unwrap()` turns a failure into a real error again.'],
+            ['    showMessage(\'Saved\');', 'We get here only if it was saved.'],
+            ['  } catch (error) {', 'Saving has failed.'],
+            ['    showMessage(\'That did not work: \' + error.message);', 'And here only if it failed.'],
+            ['  }', ''],
+            ['}', '']
+          ] } },
           { play: { id: 'thunk', title: 'Try it: createAsyncThunk by hand', js: "function createThunk(name, work) {\n  return arg => async dispatch => {\n    dispatch({ type: name + '/pending' });\n    let action;\n    try {\n      action = { type: name + '/fulfilled', payload: await work(arg) };\n    } catch (error) {\n      action = { type: name + '/rejected', error: error.message };\n    }\n    dispatch(action);\n    return action;                    // never throws\n  };\n}\n\nconst dispatch = a => (typeof a === 'function' ? a(dispatch) : console.log(a));\n\nconst load = createThunk('products/load', async category => {\n  if (category === 'x') throw new Error('unknown category');\n  return ['Pen', 'Bag'];\n});\n\nasync function main() {\n  await dispatch(load('office'));\n  await dispatch(load('x'));\n  console.log('We still get here, without try/catch.');\n}\nmain();", task: 'Which two actions come with each call? Find the line in which `dispatch` recognises a function.' } },
-          { think: { q: 'Somebody writes `try { await dispatch(save()) } catch { … }`, and the error message never appears. Why?', a: 'Without `.unwrap()` nothing is thrown. The `catch` can never run.' } }
+          { think: { q: 'Someone writes `try { await dispatch(save()) } catch { … }`, and the error message never appears. Why?', a: 'Without `.unwrap()` nothing is thrown. The `catch` can never run.' } }
         ]
       },
       {
@@ -159,7 +181,7 @@
       {
         title: 'When this happens, do that: the listener',
         body: [
-          '"After each change of the cart, save it." Where does this belong? Not in the reducer, because it may not have side effects. In every component that changes the cart? Then somebody forgets it.',
+          '"After each change of the cart, save it." Where does this belong? Not in the reducer, because it may not have side effects. In every component that changes the cart? Then someone forgets it.',
           { word: ['Listener middleware', 'A place for such rules: "When this action has come, run this function."'] },
           { lines: { title: 'store.js', lang: 'js', rows: [
             ['const listener = createListenerMiddleware();', 'Make one.'],
@@ -194,7 +216,7 @@
         'With `return rejectWithValue({ code: \'sold-out\' })` you decide what is in `action.payload` for "rejected". Useful when the server gives a reason that you want to show.'
       ] },
       { title: 'Emptying everything', body: [
-        'When somebody signs out, several slices must be emptied. Each listens in `extraReducers` to the same action `signedOut` and returns its start value.'
+        'When someone signs out, several slices must be emptied. Each listens in `extraReducers` to the same action `signedOut` and returns its start value.'
       ] },
       { title: 'With TypeScript', body: [
         '`type RootState = ReturnType<typeof store.getState>` and `type AppDispatch = typeof store.dispatch`. Make your own hooks once, with `useSelector.withTypes<RootState>()` and `useDispatch.withTypes<AppDispatch>()`.'
@@ -229,7 +251,7 @@
       ['How does Immer work inside?', 'With a Proxy. It catches reading and writing, copies only the touched parts, and puts a new state together at the end.'],
       ['What is the difference between reducers and extraReducers?', '`reducers` makes new actions. `extraReducers` listens to actions that already exist, for example from a thunk or another slice.'],
       ['How do you update the screen before the server has answered?', 'Already with "pending" show the new value and keep the old one. With "rejected" put the old one back.'],
-      ['Would you still take Redux today for a new project?', 'Only if much state is changed from many places and one wants to be able to follow it. For server data a query library is enough, and for little state `useState` or context.'],
+      ['Would you still take Redux today for a new project?', 'Only if much state is changed from many places and you want to be able to follow it. For server data a query library is enough, and for little state `useState` or context.'],
       ['What does `createEntityAdapter` give you?', 'A state `{ ids, entities }`, ready-made changes such as `addOne` and `updateOne`, and selectors. Each entry is found in one step.'],
       ['When do you take a listener and not a thunk?', 'When something should happen after an action, no matter who sent it. For example saving the cart half a second after the last change.']
     ],

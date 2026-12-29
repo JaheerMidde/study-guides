@@ -30,13 +30,13 @@
     ],
     big: [
       { figure: 'both' },
-      { ordered: ['The state opens and closes.', 'Escape becomes a question.', 'If the browser closes nevertheless.', 'Recognise a click beside it.', 'Several on top of each other.', 'By hand, without `<dialog>`.'] }
+      { ordered: ['The state opens and closes.', 'Escape becomes a question.', 'If the browser closes anyway.', 'Recognise a click beside it.', 'Several on top of each other.', 'By hand, without `<dialog>`.'] }
     ],
     lesson: [
       {
         title: 'The state opens and closes',
         body: [
-          { word: ['Controlled', 'The parent has `open`. The modal has no state of its own. It only says: "Somebody wants to close me."'] },
+          { word: ['Controlled', 'The parent has `open`. The modal has no state of its own. It only says: "Someone wants to close me."'] },
           { word: ['Layout effect', 'Opening is a call to the browser, so it belongs in an effect. `useLayoutEffect` runs before the picture appears, so nothing flickers:'] },
           { word: ['showModal', 'Opens it. The cleanup function closes it again:'] },
           { code: { label: 'first version', lang: 'jsx', src: "function Modal({ open, title, onClose, children }) {\n  const ref = useRef(null);\n\n  useLayoutEffect(() => {\n    if (!open) return;\n    const dialog = ref.current;\n    dialog.showModal();\n    return () => dialog.close();\n  }, [open]);\n\n  return (\n    <dialog ref={ref} aria-label={title}>\n      <h2>{title}</h2>\n      {children}\n      <button onClick={onClose}>Close</button>\n    </dialog>\n  );\n}" } },
@@ -50,7 +50,7 @@
       {
         title: 'What `showModal()` does for you',
         body: [
-          'One line does a surprising amount of work. If you know these points, you can later also build it by hand, and you know what is missing if somebody uses a `<div>`:',
+          'One line does a surprising amount of work. If you know these points, you can later also build it by hand, and you know what is missing if someone uses a `<div>`:',
           { table: { title: 'The work of the browser', head: ['Duty', 'What happens'], rows: [
             ['in front of everything', 'the dialog goes into the top layer. No `z-index` is needed.'],
             ['the rest is blocked', 'everything outside is inert: no click, no focus, not read out'],
@@ -68,7 +68,7 @@
             ['the attribute `open` in the HTML', 'no', 'no']
           ] } },
           'So `<dialog open={open}>` in React looks nice and is wrong for a modal. It shows the box, but the page behind it stays usable, and Escape does nothing.',
-          { think: { q: 'Somebody opens with `show()` and puts a dark `<div>` behind it. What is missing?', a: 'With Tab one reaches the page behind the dark area, a screen reader reads it, and Escape does not work. It only looks like a modal.' } }
+          { think: { q: 'Someone opens with `show()` and puts a dark `<div>` behind it. What is missing?', a: 'With Tab one reaches the page behind the dark area, a screen reader reads it, and Escape does not work. It only looks like a modal.' } }
         ]
       },
       {
@@ -86,7 +86,7 @@
         body: [
           'By default the first button gets the focus. Often this is the cross for closing. Is this good? It depends on what is in the window:',
           { table: { title: 'Focus at the beginning', head: ['Content', 'Best place', 'Why'], rows: [
-            ['a form', 'the first field', 'one can type at once'],
+            ['a form', 'the first field', 'you can type at once'],
             ['"Really delete?"', 'the button "Cancel"', 'Enter by accident does no harm'],
             ['a long text to read', 'the heading, with `tabIndex={-1}`', 'a screen reader begins at the top, and the page does not jump down']
           ] } },
@@ -101,7 +101,7 @@
         ]
       },
       {
-        title: 'If the browser closes nevertheless',
+        title: 'If the browser closes anyway',
         body: [
           'Browsers protect people from windows that cannot be left. If Escape is pressed **twice in a row**, the second one can no longer be prevented. The window is gone, without a question.',
           { word: ['close', 'But this event always comes. So use it as a safety net:'] },
@@ -114,8 +114,8 @@
         title: 'A click beside it',
         body: [
           { word: ['Backdrop click', 'The dark surface belongs to the dialog. So a click there has the `<dialog>` itself as its target. If you put the content into a `<div>` that fills everything, you can tell the two apart.'] },
-          'But there is a trap: somebody marks text in a field, pulls the mouse out and lets go **outside**. The browser reports a click on the dialog. The window closes, and the text is gone. So remember where the press **began**:',
-          { play: { id: 'press', title: 'Try it: where did it begin?', js: "function createBackdrop(close) {\n  let began = null;\n  return {\n    down: place => { began = place; },\n    click: place => { if (place === 'outside' && began === 'outside') close(); },\n  };\n}\nconst b = createBackdrop(() => console.log('  -> closes'));\n\nconsole.log('a real click outside');\nb.down('outside'); b.click('outside');\nconsole.log('marked text and let go outside');\nb.down('inside'); b.click('outside');\nconsole.log('click inside');\nb.down('inside'); b.click('inside');", task: 'And if somebody presses outside and lets go inside? What should happen?' } },
+          'But there is a trap: someone marks text in a field, pulls the mouse out and lets go **outside**. The browser reports a click on the dialog. The window closes, and the text is gone. So remember where the press **began**:',
+          { play: { id: 'press', title: 'Try it: where did it begin?', js: "function createBackdrop(close) {\n  let began = null;\n  return {\n    down: place => { began = place; },\n    click: place => { if (place === 'outside' && began === 'outside') close(); },\n  };\n}\nconst b = createBackdrop(() => console.log('  -> closes'));\n\nconsole.log('a real click outside');\nb.down('outside'); b.click('outside');\nconsole.log('marked text and let go outside');\nb.down('inside'); b.click('outside');\nconsole.log('click inside');\nb.down('inside'); b.click('inside');", task: 'And if someone presses outside and lets go inside? What should happen?' } },
           'Newer browsers can do this by themselves: `<dialog closedby="any">`. As long as Safari does not know it, you need your own version.',
           { think: { q: 'With which modals should a click beside it **not** close?', a: 'With forms and with questions that need an answer. One wrong click would be too expensive.' } }
         ]
@@ -150,7 +150,7 @@
     ],
     deeper: [
       { title: 'Something is being saved', body: [
-        'Give the parent the say: `onClose={() => { if (!saving) setOpen(false); }}`. Show it as well, for example by a button "Saving …". And if the browser closes nevertheless, go on saving and report the result on the page.'
+        'Give the parent the say: `onClose={() => { if (!saving) setOpen(false); }}`. Show it as well, for example by a button "Saving …". And if the browser closes anyway, go on saving and report the result on the page.'
       ] },
       { title: 'Open from everywhere', body: [
         'With a provider and `if (await confirm(\'Delete?\')) …`. Handy for short questions. Inside it is the same component. For windows with a form, stay with ordinary state.'
@@ -235,7 +235,7 @@
         css: '',
         js(root, G) {
           const $ = s => root.querySelector(s); let o, mem;
-          function draw(t) { const n = Object.keys(mem).length; G.put($('.sl-1'), o === 'hidden' ? 'page locked' : 'page scrolls'); G.put($('.sl-2'), n ? 'page locked' : 'page scrolls'); G.put($('.sl-t'), t + (n === 0 && o === 'hidden' ? ' No window is open, and nevertheless the page is locked for ever!' : '')); }
+          function draw(t) { const n = Object.keys(mem).length; G.put($('.sl-1'), o === 'hidden' ? 'page locked' : 'page scrolls'); G.put($('.sl-2'), n ? 'page locked' : 'page scrolls'); G.put($('.sl-t'), t + (n === 0 && o === 'hidden' ? ' No window is open, and the page is still locked for ever!' : '')); }
           const open = k => () => { if (k in mem) return; mem[k] = o; o = 'hidden'; draw(k + ' remembers "' + (mem[k] || 'free') + '" and locks.'); };
           const close = k => () => { if (!(k in mem)) return; o = mem[k]; delete mem[k]; draw(k + ' puts back "' + (o || 'free') + '".'); };
           function reset() { o = ''; mem = {}; draw('No window is open.'); }

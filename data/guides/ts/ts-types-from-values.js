@@ -19,7 +19,7 @@
     verified: '2026-12-29',
     goal: 'After this guide you can write a list or a table once, and let TypeScript derive the types from it.',
     ask: ['What does **`as const`** change?', 'How do you turn a list into a **union type**?', 'What is the difference between an **annotation**, **`satisfies`** and **`as`**?', 'Why does `Object.keys` return only **`string[]`**?'],
-    plain: 'You have a list of colours in your code, and a type with the same colours. When somebody adds one, they forget the other. Can the type not simply come from the list?',
+    plain: 'You have a list of colours in your code, and a type with the same colours. When someone adds one, they forget the other. Can the type not simply come from the list?',
     start: {
       know: 'You know literal types such as `\'red\'`, unions and `Record`.',
       need: 'Types disappear when the program is built, values remain. If you need the list while the program is running, for example for a menu, then write the **list**, and derive the type.'
@@ -114,7 +114,7 @@
             ['satisfies', 'And please check:'],
             ['Record<string, Row>', 'any names, but each content must be a `Row`.']
           ] } },
-          'If somebody writes `prise: 20`, the error appears directly at this place, not somewhere far away.',
+          'If someone writes `prise: 20`, the error appears directly at this place, not somewhere far away.',
           { think: { q: 'Does the order matter?', a: 'Yes. First `as const`, then `satisfies`. The other way round is an error.' } }
         ]
       },
@@ -144,7 +144,16 @@
           { code: { label: 'why only string[]?', lang: 'ts', src: "Object.keys(products);          // string[], not ProductName[]" } },
           'TypeScript is careful: an object can have **more** fields than its type says. Then a name would appear that the type does not know.',
           'For your own fixed table you know better. Here `as` is allowed:',
-          { code: { label: 'and a check for text from outside', lang: 'ts', src: "const names = Object.keys(products) as ProductName[];\n\nfunction isProductName(text: string): text is ProductName {\n  return Object.hasOwn(products, text);\n}\n\nconst fromUrl = new URLSearchParams(location.search).get('product') ?? '';\nif (isProductName(fromUrl)) {\n  products[fromUrl].label;       // certain\n}" } },
+          { lines: { title: 'and a check for text from outside', lang: 'ts', rows: [
+            ['const names = Object.keys(products) as ProductName[];', '`Object.keys` gives only `string[]`. With `as` we say that we know better, because the object is our own.'],
+            ['function isProductName(text: string): text is ProductName {', 'A check that also tells TypeScript the result.'],
+            ['  return Object.hasOwn(products, text);', 'Does the object have this name itself?'],
+            ['}', ''],
+            ['const fromUrl = new URLSearchParams(location.search).get(\'product\') ?? \'\';', 'Read the name from the address. If it is missing, take an empty text.'],
+            ['if (isProductName(fromUrl)) {', 'Any text could stand there, so check it first.'],
+            ['  products[fromUrl].label;', 'Now the access is certain.'],
+            ['}', '']
+          ] } },
           { demo: 1 },
           { think: { q: 'Why `Object.hasOwn` and not `text in products`?', a: '`in` also finds inherited things such as `toString`. A visitor could write `?product=toString`.' } }
         ]
@@ -225,7 +234,7 @@
         desc: 'const a = red: exactly red. Array with red: string array. Array with as const: exactly red and green.',
         svg: frames([
           ["const a = 'red': the variable can never change. TypeScript keeps it exact.", `${B(8, 20, 344, 48, 'f-grey', "const a = 'red'")}${A('M180 68 V96')}${B(8, 100, 344, 48, 'f-green', "'red'", 'exactly this text')}`],
-          ["const b = ['red', 'green']: somebody could push something. So: any text.", `${B(8, 20, 344, 48, 'f-grey', "const b = ['red', 'green']")}${A('M180 68 V96')}${B(8, 100, 344, 48, 'f-red', 'string[]', 'red and green are forgotten')}`],
+          ["const b = ['red', 'green']: someone could push something. So: any text.", `${B(8, 20, 344, 48, 'f-grey', "const b = ['red', 'green']")}${A('M180 68 V96')}${B(8, 100, 344, 48, 'f-red', 'string[]', 'red and green are forgotten')}`],
           ["With as const you promise that nothing changes. Everything stays exact.", `${B(8, 20, 344, 48, 'f-yellow', "['red', 'green'] as const")}${A('M180 68 V96')}${B(8, 100, 344, 48, 'f-green', "readonly ['red', 'green']", 'exact')}`]
         ])
       }
@@ -263,7 +272,7 @@
       'Keep the exact table private, and export named types and an annotated constant.',
       'Prefer objects with `as const` to enums in new code, because tools that only remove types cannot run enums.',
       'Write type tests for derived unions: a change to `string` breaks nothing visibly.',
-      'Derive if the type should follow the value. Write the type if somebody should be stopped.'
+      'Derive if the type should follow the value. Write the type if someone should be stopped.'
     ],
     sources: [
       ['TypeScript Handbook: Typeof type operator', 'https://www.typescriptlang.org/docs/handbook/2/typeof-types.html'],

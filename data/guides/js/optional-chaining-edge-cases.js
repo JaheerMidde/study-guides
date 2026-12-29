@@ -60,7 +60,7 @@
           ] } },
           'But be careful the other way round. If `user` exists and `address` is missing, then `user?.address.city` throws. `?.` has checked `user`, and nothing else.',
           { demo: 0 },
-          { think: { q: 'Should one write `?.` everywhere, to be on the safe side?', a: 'No. Then a real mistake becomes a silent `undefined` that shows up much later somewhere else. Write it only where something **may** be missing.' } }
+          { think: { q: 'Should you write `?.` everywhere, to be on the safe side?', a: 'No. Then a real mistake becomes a silent `undefined` that shows up much later somewhere else. Write it only where something **may** be missing.' } }
         ]
       },
       {
@@ -77,9 +77,9 @@
         body: [
           'A chain goes as far as it is written in one piece. A closing bracket ends it:',
           { stepper: 'brackets' },
-          { play: { id: 'paren', title: 'Try it: with and without', js: "const user = null;\nconst attempt = f => { try { return f(); } catch (e) { return 'ERROR: ' + e.message; } };\n\nconsole.log(attempt(() => user?.address.city));\nconsole.log(attempt(() => (user?.address).city));\nconsole.log(attempt(() => (user?.address)?.city));\nconsole.log(attempt(() => user?.address.city ?? 'unknown'));", task: 'Which one of the four is what one wants most of the time?' } },
+          { play: { id: 'paren', title: 'Try it: with and without', js: "const user = null;\nconst attempt = f => { try { return f(); } catch (e) { return 'ERROR: ' + e.message; } };\n\nconsole.log(attempt(() => user?.address.city));\nconsole.log(attempt(() => (user?.address).city));\nconsole.log(attempt(() => (user?.address)?.city));\nconsole.log(attempt(() => user?.address.city ?? 'unknown'));", task: 'Which one of the four is what you want most of the time?' } },
           { word: ['Nullish coalescing', 'The last line shows the usual pair: `?.` gives `undefined` if something is missing, and `??` puts in a replacement.'] },
-          { think: { q: 'Where does such a bracket come from in real code?', a: 'Mostly from rebuilding: somebody adds `as Address` in TypeScript and needs brackets for it. Or from an intermediate variable, which has the same effect.' } }
+          { think: { q: 'Where does such a bracket come from in real code?', a: 'Mostly from rebuilding: someone adds `as Address` in TypeScript and needs brackets for it. Or from an intermediate variable, which has the same effect.' } }
         ]
       },
       {
@@ -103,7 +103,7 @@
             ['delete user?.name', 'This one is **allowed**, and does nothing if `user` is missing.']
           ] } },
           { word: ['Transpiler', 'For old browsers, tools such as SWC, esbuild or TypeScript rewrite `?.` into conditions. In rare cases the result differs from the original.'] },
-          'An example: some versions of SWC lose `this` in `(a?.b)()`. So such a mistake exists only in the finished version, never while developing. Whoever compiles for old browsers should test the **finished** files.',
+          'An example: some versions of SWC lose `this` in `(a?.b)()`. So such a mistake exists only in the finished version, never while developing. Anyone who compiles for old browsers should test the **finished** files.',
           { think: { q: 'What is the simplest way to avoid such differences?', a: 'Set the target higher. All current browsers know `?.`. Then nothing is rewritten.' } }
         ]
       },

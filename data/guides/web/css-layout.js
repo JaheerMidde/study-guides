@@ -149,7 +149,7 @@
       {
         title: 'z-index: what lies on top',
         body: [
-          'As soon as elements overlap, somebody has to be in front. Without any instruction, elements with a `position` lie above normal ones. Among equals, the one that comes later in the HTML lies on top.',
+          'As soon as elements overlap, someone has to be in front. Without any instruction, elements with a `position` lie above normal ones. Among equals, the one that comes later in the HTML lies on top.',
           'With `z-index` you change that. The larger number is in front:',
           { lines: { lang: 'css', rows: [
             ['.header { position: sticky; top: 0; z-index: 10; }', 'Stays above the content that scrolls below it.'],

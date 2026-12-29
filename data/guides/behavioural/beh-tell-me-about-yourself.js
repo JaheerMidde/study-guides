@@ -51,7 +51,7 @@
             ['"I am a frontend developer. I build the pages on which customers pay."', 'A picture. Everybody understands it.']
           ] } },
           { word: ['Evidence', 'Then one fact from the last months: "Last spring I made the payment page faster, from five seconds to two."'] },
-          'Use only a number that you can explain. If somebody asks "How did you measure that?", you need an answer. If you have no number, take something visible: "Now the form keeps the input after an error."',
+          'Use only a number that you can explain. If someone asks "How did you measure that?", you need an answer. If you have no number, take something visible: "Now the form keeps the input after an error."',
           { think: { q: 'You are not sure whether it was 40 or 60 percent. What do you say?', a: 'Neither. "Clearly faster, on a slow phone from about five to about two seconds." Or you look it up before the interview.' } }
         ]
       },
@@ -71,7 +71,7 @@
         body: [
           "Your first version is too long. Everybody's is. How do you get from three minutes to one? Not by speaking faster. Delete in this order:",
           { ordered: ['Everything that is **already in your CV**: years, all employers, degrees.', 'Every list with more than three things. "React, Redux, TypeScript, Jest, Webpack" becomes "React and TypeScript".', 'Every word that praises yourself: "passionate", "team player", "fast learner". Nobody can check it.', 'Every sentence after which the interviewer would ask "And?".'] },
-          { play: { id: 'clock', title: 'Try it: how long is it?', task: 'Paste your own answer. At a calm pace one says about 130 words per minute.', js: "const answer = `I am a frontend developer in a team of five. We build the pages on which customers pay.\nRecently I made the form keep its entries when the network fails, and the complaints about it stopped.\nBefore that I worked in customer support for two years. That is why I like to listen to what users say.\nNow I am looking for a product that people use on weak phones, and your app is exactly that.\nI can say more about the form or about the support time.`;\nconst words = answer.split(/\\s+/).length;\nconst seconds = Math.round(words / 130 * 60);\nconsole.log(words, 'words, about', seconds, 'seconds:', seconds < 35 ? 'a little short' : seconds <= 75 ? 'good' : 'too long, delete something');\nconst sentences = answer.split(/(?<=\\.)\\s+/).map(s => s.split(/\\s+/).length);\nconsole.log('words per sentence:', sentences.join(', '), Math.max(...sentences) > 25 ? '-> one is too long to say in one breath' : '-> easy to say');" } },
+          { play: { id: 'clock', title: 'Try it: how long is it?', task: 'Paste your own answer. At a calm pace you say about 130 words per minute.', js: "const answer = `I am a frontend developer in a team of five. We build the pages on which customers pay.\nRecently I made the form keep its entries when the network fails, and the complaints about it stopped.\nBefore that I worked in customer support for two years. That is why I like to listen to what users say.\nNow I am looking for a product that people use on weak phones, and your app is exactly that.\nI can say more about the form or about the support time.`;\nconst words = answer.split(/\\s+/).length;\nconst seconds = Math.round(words / 130 * 60);\nconsole.log(words, 'words, about', seconds, 'seconds:', seconds < 35 ? 'a little short' : seconds <= 75 ? 'good' : 'too long, delete something');\nconst sentences = answer.split(/(?<=\\.)\\s+/).map(s => s.split(/\\s+/).length);\nconsole.log('words per sentence:', sentences.join(', '), Math.max(...sentences) > 25 ? '-> one is too long to say in one breath' : '-> easy to say');" } },
           'Then say it **aloud**, three times, with a clock. What reads well is often too long to speak. If you run out of breath, divide the sentence.',
           'And do not learn it by heart word for word. Learn the first sentence and the four stations. In between it may be different each time. This sounds alive, and you cannot lose the thread.',
           { think: { q: 'You have deleted something that you are proud of. Is it lost?', a: 'No. That is what the handover is for: "I can say more about …". Then the interviewer asks for it, and it gets much more time.' } }
@@ -106,10 +106,10 @@
         body: [
           'Family, religion, health, age, plans for children: this does not belong in the answer, and you do not have to say it.',
           { word: ['Career gap', 'You decide how much you say: "I took a year for my family. Since May I have been working on projects of my own again."'] },
-          'If somebody asks about something private, stay friendly and lead back: "I prefer to keep that private. But I can assure you that I can start in June."',
+          'If someone asks about something private, stay friendly and lead back: "I prefer to keep that private. But I can assure you that I can start in June."',
           { word: ['Hook', 'Mention something that you like to talk about, without explaining it completely: "… and there we had an interesting problem with the cache."'] },
           { word: ['Handover', '"I can say more about the payment page or about the time before. Whichever is more useful." Then be silent.'] },
-          { think: { q: 'After your answer there is silence for three seconds. What do you do?', a: 'Nothing. Wait. They are writing something down or thinking about the next question. Whoever goes on talking now usually spoils the good ending.' } }
+          { think: { q: 'After your answer there is silence for three seconds. What do you do?', a: 'Nothing. Wait. They are writing something down or thinking about the next question. Anyone who goes on talking now usually spoils the good ending.' } }
         ]
       },
       {
@@ -117,7 +117,7 @@
         body: [
           'This question comes at the end of nearly every conversation. "No, everything is clear" is the weakest answer. It sounds as if you did not care where you work.',
           { word: ['Questions to ask back', 'Two or three questions that you have prepared. They help you to decide, and they show what matters to you.'] },
-          'Good questions have two properties: one cannot find the answer on the website, and the answer would **change** something for you.',
+          'Good questions have two properties: you cannot find the answer on the website, and the answer would **change** something for you.',
           { table: { title: 'Whom do you ask what?', head: ['Person', 'Question', 'What do you learn?'], rows: [
             ['developer', '"How does a change get from your computer to the customers?"', 'whether there are tests, and how often they release'],
             ['developer', '"What annoys you most in the code?"', 'whether they are honest, and what awaits you'],
@@ -221,7 +221,7 @@
       },
       {
         title: 'Say it or not?',
-        intro: 'Somebody asks why you are leaving. Which sentences would you say?',
+        intro: 'Someone asks why you are leaving. Which sentences would you say?',
         markup: `<div class="demo-stage"><b class="sl-q"></b></div><div class="demo-controls"><button type="button" data-a="1">Say it</button><button type="button" data-a="0">Leave it out</button><button type="button" class="sl-n">Next</button></div><p class="demo-readout sl-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {

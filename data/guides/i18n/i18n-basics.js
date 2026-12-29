@@ -24,7 +24,7 @@
     },
     words: [
       ['Internationalisation (i18n)', 'Preparing the code so that other languages are possible.'], ['Localisation (l10n)', 'Adapting it for one language and region.'], ['Locale', 'Language plus region, for example English in India.'], ['Language tag', 'The short name for it: `en-IN`.'], ['Fallback', 'What is used if something is missing.'], ['Plural category', 'The form that a language uses for a number.'], ['RTL', 'Right to left, as in Arabic and Hebrew.'], ['Unicode', 'The list of all characters in the world with numbers.'], ['Grapheme', 'What a person sees as one character.'],
-      ['Input method', 'A program with which one types characters that are not on the keyboard, for example for Hindi or Japanese.'],
+      ['Input method', 'A program with which you type characters that are not on the keyboard, for example for Hindi or Japanese.'],
       ['Code point', 'The number of a character in Unicode.'],
       ['UTF-8', 'The way in which these numbers are stored as bytes.']
     ],
@@ -53,10 +53,10 @@
         title: 'Which language does the visitor get?',
         body: [
           'Ask in this order and take the first answer:',
-          { ordered: ['The **address**: `/hi/products`. Whoever shares a link shares the language as well.', 'What the user has **chosen** before (cookie or profile).', 'What the **browser** prefers: the header `Accept-Language`.', 'Your default language.'] },
-          { word: ['Fallback', 'Somebody wants `en-AU`, but you have only `en`. Then take `en`.'] },
+          { ordered: ['The **address**: `/hi/products`. Anyone who shares a link shares the language as well.', 'What the user has **chosen** before (cookie or profile).', 'What the **browser** prefers: the header `Accept-Language`.', 'Your default language.'] },
+          { word: ['Fallback', 'Someone wants `en-AU`, but you have only `en`. Then take `en`.'] },
           { play: { id: 'pick', title: 'Try it: choose a language', wait: 100, js: "const available = ['en', 'hi', 'ar'];\n\nfunction choose(wanted) {\n  for (const tag of wanted) {\n    if (available.includes(tag)) return tag;\n    const language = tag.split('-')[0];\n    if (available.includes(language)) return language;\n  }\n  return 'en';\n}\n\nconsole.log(choose(['hi-IN', 'en']));\nconsole.log(choose(['ta-IN', 'en-IN']));\nconsole.log(choose(['fr']));", task: 'Add `\'fr\'` to the available ones. What changes?' } },
-          'And always offer a visible button to change it. Never choose by the country of the visitor: whoever travels to Japan does not suddenly read Japanese.',
+          'And always offer a visible button to change it. Never choose by the country of the visitor: anyone who travels to Japan does not suddenly read Japanese.',
           { think: { q: 'Why is `localStorage` alone not enough for the choice?', a: 'The server cannot read it. At the first request it would not know in which language to send the page. A cookie or the address works.' } }
         ]
       },
@@ -88,7 +88,7 @@
         body: [
           { word: ['RTL', 'The whole page is mirrored: the menu is on the right, the text begins on the right.'] },
           { lines: { title: 'At the very top of the page', lang: 'html', rows: [
-            ['<html lang="ar" dir="rtl">', '`lang`: for screen readers and hyphenation. `dir`: for the direction. One does not replace the other.']
+            ['<html lang="ar" dir="rtl">', '`lang`: for screen readers and hyphenation. `dir`: for the direction. You do not replace the other.']
           ] } },
           'And in the CSS, do not write "left" and "right", but "start" and "end":',
           { play: { id: 'rtl', title: 'Try it: turn the page round', height: 110, task: 'Change `dir="ltr"` to `dir="rtl"`. The line moves by itself. Then replace `border-inline-start` with `border-left` and try again.', html: "<style>\n  .note {\n    border-inline-start: 6px solid steelblue;\n    padding-inline-start: 12px;\n  }\n</style>\n\n<div dir=\"ltr\">\n  <p class=\"note\">A note with a line at the beginning</p>\n</div>" } },
@@ -113,7 +113,7 @@
         title: 'From the number to the byte',
         body: [
           '"Unicode" and "UTF-8" are often used as if they were the same. They are two steps:',
-          { word: ['Code point', 'Unicode gives each character a number. `A` is 65, `₹` is 8377, `👍` is 128077. One writes them as U+20B9, in the sixteen system.'] },
+          { word: ['Code point', 'Unicode gives each character a number. `A` is 65, `₹` is 8377, `👍` is 128077. You write them as U+20B9, in the sixteen system.'] },
           { word: ['UTF-8', 'The rule for turning this number into bytes. Small numbers need one byte, larger ones two to four.'] },
           { play: { id: 'bytes', title: 'Try it: one character, several lengths', task: "Add 'नि' and 'é'. Which three numbers can differ?", js: "for (const text of ['A', 'é', '₹', '👍', 'नि']) {\n  const points = [...text].map(c => 'U+' + c.codePointAt(0).toString(16).toUpperCase());\n  const bytes = new TextEncoder().encode(text);\n  console.log(text, '| length', text.length, '| code points', points.join(' '), '| bytes', bytes.length, '|', [...bytes].map(b => b.toString(16)).join(' '));\n}" } },
           'Three numbers for one character: `length` counts pieces of 16 bits, `[...text]` counts code points, and the encoder counts bytes. The one that a person would say stands in none of them. For the reader `नि` is **one** character, and it consists of two code points. Only `Intl.Segmenter` counts like a person.',
@@ -121,9 +121,9 @@
           'Now you can also explain the best known mistake. `Ã©` instead of `é` means: the text was stored as UTF-8 and read as something else. The two bytes `c3 a9` became two characters. The remedy: `<meta charset="utf-8">` as the first thing in the `<head>`, and the same in every file and database.',
           { think: { q: 'A database column has room for 20 bytes. How many Hindi characters fit in?', a: 'Hardly seven: each code point needs three bytes, and many visible characters consist of two of them. So count bytes before you store, or take a type that counts characters.' } },
           '# Typing in other languages',
-          'Not everybody has a key for each of their letters. Japanese has thousands of characters. How does one type them?',
-          { word: ['Input method', 'One types sounds, for example "nihon", and a small window suggests characters. With Enter or the space bar one chooses. This is also called an IME.'] },
-          'For your code this has a consequence that few people know. The **Enter** with which somebody chooses a word also arrives in your `keydown`. If your chat sends at Enter, half words are sent!',
+          'Not everybody has a key for each of their letters. Japanese has thousands of characters. How do you type them?',
+          { word: ['Input method', 'You type sounds, for example "nihon", and a small window suggests characters. With Enter or the space bar you choose. This is also called an IME.'] },
+          'For your code this has a consequence that few people know. The **Enter** with which someone chooses a word also arrives in your `keydown`. If your chat sends at Enter, half words are sent!',
           { lines: { title: 'Send with Enter, but correctly', lang: 'js', rows: [
             ["field.addEventListener('keydown', event => {", 'Runs with each key.'],
             ["  if (event.key !== 'Enter' || event.shiftKey) return;", 'Other keys, and a new line with Shift.'],
@@ -191,7 +191,7 @@
     follow: [
       ['Where do you store the chosen language?', 'In the address or in a cookie, so that the server knows it. For logged-in users also in the profile, for mails.'],
       ['What do you do if a translation is missing?', 'Show English and note the key. For legal texts I would rather not publish.'],
-      ['How do you test RTL without knowing Arabic?', 'Set `dir="rtl"` and look at everything: is something still on the wrong side? For the texts themselves I need somebody who reads the language.'],
+      ['How do you test RTL without knowing Arabic?', 'Set `dir="rtl"` and look at everything: is something still on the wrong side? For the texts themselves I need someone who reads the language.'],
       ['Does everybody load all languages?', 'No, only the texts of the chosen language, as a separate piece.'],
       ['What is the difference between Unicode and UTF-8?', 'Unicode gives each character a number. UTF-8 says how this number is stored as one to four bytes.'],
       ['What do you have to think of with Enter in a chat?', 'People with an input method confirm a word with it. So I ignore Enter as long as `isComposing` is true.']

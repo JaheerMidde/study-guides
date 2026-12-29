@@ -19,13 +19,13 @@
     verified: '2026-12-29',
     goal: 'After this guide you can switch on a rule in the browser that refuses dangerous HTML by itself, and introduce it in a large old codebase without breaking the site.',
     ask: ['How large is the codebase, and how old?', 'Where does HTML from other people come in?', 'Which foreign scripts are on the page?', 'Is there already a Content Security Policy?'],
-    plain: 'Somebody writes into a review: `<img src=x onerror="steal()">`. If you put this text into the page with `innerHTML`, foreign code runs in the browser of everybody who reads the review. In a codebase with 3,000 files, one single forgotten line is enough. "Everybody please be careful" does not work for years. Trusted Types turns it around: the browser **itself** refuses each text that has not passed through a checked place.',
+    plain: 'Someone writes into a review: `<img src=x onerror="steal()">`. If you put this text into the page with `innerHTML`, foreign code runs in the browser of everybody who reads the review. In a codebase with 3,000 files, one single forgotten line is enough. "Everybody please be careful" does not work for years. Trusted Types turns it around: the browser **itself** refuses each text that has not passed through a checked place.',
     start: {
       know: 'You know what XSS is: foreign text becomes running code.',
       need: 'There are only a few places at which text can become code. They are called **sinks**. With one line in the header, the sinks no longer accept text, only a special object. And this object comes only from one small file. So instead of 3,000 files, you check one.'
     },
     words: [
-      ['XSS', 'Foreign text becomes code in your page.'], ['Sink', 'A place where text can become code.'], ['Trusted Types', 'The rule that sinks accept no plain text.'], ['TrustedHTML', 'The object that a sink does accept.'], ['Policy', 'A named place that makes such objects.'], ['Default policy', 'Is asked if plain text arrives nevertheless.'], ['Cleaning', 'Removes everything dangerous from HTML.'], ['CSP', 'The header in which the rule stands.'], ['Report-only', 'Reports but forbids nothing.'], ['Ratchet', 'A number may only go down.'],
+      ['XSS', 'Foreign text becomes code in your page.'], ['Sink', 'A place where text can become code.'], ['Trusted Types', 'The rule that sinks accept no plain text.'], ['TrustedHTML', 'The object that a sink does accept.'], ['Policy', 'A named place that makes such objects.'], ['Default policy', 'Is asked if plain text arrives anyway.'], ['Cleaning', 'Removes everything dangerous from HTML.'], ['CSP', 'The header in which the rule stands.'], ['Report-only', 'Reports but forbids nothing.'], ['Ratchet', 'A number may only go down.'],
       ['DOM clobbering', 'HTML without a script changes your program, only with names.']
     ],
     big: [
@@ -54,7 +54,7 @@
           { code: { label: 'header', lang: 'http', src: "Content-Security-Policy: require-trusted-types-for 'script'" } },
           { stepper: 'sink' },
           { word: ['TrustedHTML', 'A sink now only accepts objects of this kind. An ordinary string causes a `TypeError`. So the forgotten line is no longer a gap but an error message.'] },
-          { play: { id: 'refuse', title: 'Try it: rebuilt', js: "class TrustedHTML { constructor(text) { this.text = text; } toString() { return this.text; } }\nconst box = {\n  html: '',\n  set innerHTML(value) {                                     // this is how the sink behaves with the rule\n    if (!(value instanceof TrustedHTML)) throw new TypeError(\"This document requires 'TrustedHTML' assignment.\");\n    this.html = String(value);\n  },\n};\nfor (const v of ['<b>text</b>', new TrustedHTML('<b>checked</b>')]) {\n  try { box.innerHTML = v; console.log('accepted:', box.html); } catch (e) { console.log(e.name + ':', e.message); }\n}", task: 'In the real browser one cannot write `new TrustedHTML(…)`. Why does it have to be like this?' } },
+          { play: { id: 'refuse', title: 'Try it: rebuilt', js: "class TrustedHTML { constructor(text) { this.text = text; } toString() { return this.text; } }\nconst box = {\n  html: '',\n  set innerHTML(value) {                                     // this is how the sink behaves with the rule\n    if (!(value instanceof TrustedHTML)) throw new TypeError(\"This document requires 'TrustedHTML' assignment.\");\n    this.html = String(value);\n  },\n};\nfor (const v of ['<b>text</b>', new TrustedHTML('<b>checked</b>')]) {\n  try { box.innerHTML = v; console.log('accepted:', box.html); } catch (e) { console.log(e.name + ':', e.message); }\n}", task: 'In the real browser you cannot write `new TrustedHTML(…)`. Why does it have to be like this?' } },
           'It works in all current browsers. Older ones ignore the header. There the page runs on as before, without this extra protection.',
           { think: { q: 'What is the great gain compared with a rule in ESLint?', a: 'ESLint sees only your source code. The browser sees **everything** that really runs: libraries, the tag manager, text put together at run time.' } }
         ]
@@ -79,7 +79,7 @@
       {
         title: 'Mostly you need none of it',
         body: [
-          'In most places nobody wants HTML at all, only text. Somebody just took `innerHTML` out of habit. There the answer is:',
+          'In most places nobody wants HTML at all, only text. Someone just took `innerHTML` out of habit. There the answer is:',
           { play: { id: 'text', title: 'Try it: textContent', html: "<label for=\"t\">Review</label>\n<input id=\"t\" value=\"Nice &lt;b&gt;pen&lt;/b&gt; &lt;img src=x&gt;\">\n<p id=\"out\"></p>\n<script>\n  const t = document.getElementById('t'), out = document.getElementById('out');\n  const show = () => { out.textContent = t.value; };\n  t.addEventListener('input', show); show();\n</script>", run: true, height: 120, task: 'Type HTML into it. What appears, and why can it never run?' } },
           '`textContent` is not a sink. No policy, no cleaning, and it is faster. In React it is `{text}`.',
           { table: { title: 'What instead of innerHTML?', head: ['You want …', 'Take'], rows: [
@@ -97,7 +97,7 @@
         body: [
           'The cleaner has removed all scripts and all `onerror`. What remains is only this: `<a id="config" href="https://evil.example">`. A link. What can be bad about it?',
           'There is a very old rule in browsers: an element with an `id` is also available as a **global variable**. `<a id="config">` can be reached as `window.config`.',
-          { word: ['DOM clobbering', 'Somebody puts in HTML whose `id` or `name` has the same name as a variable in your program. The program then takes the **element** for its setting.'] },
+          { word: ['DOM clobbering', 'Someone puts in HTML whose `id` or `name` has the same name as a variable in your program. The program then takes the **element** for its setting.'] },
           { lines: { title: 'the victim', lang: 'js', rows: [
             ["const config = window.config || { scriptUrl: '/widget.js' };", 'Old code: "If there is no setting, take the normal one."'],
             ["const s = document.createElement('script');", 'Create a script.'],
@@ -131,13 +131,13 @@
           { play: { id: 'link', title: 'Try it: a dangerous link', js: "function safeLink(text) {\n  try {\n    const url = new URL(text, 'https://shop.example');\n    return ['https:', 'mailto:'].includes(url.protocol) ? url.href : 'refused (' + url.protocol + ')';\n  } catch { return 'no address'; }\n}\nfor (const t of ['/help', 'https://example.com', 'javascript:steal()', ' JaVaScRiPt:steal()']) console.log(JSON.stringify(t), '->', safeLink(t));", task: 'Why is a check with `startsWith("javascript:")` not enough? Look at the last line.' } },
           'So it is one wall among several. But it is the one that catches the most frequent mistake, and it does so without anybody having to think of it.',
           { demo: 1 },
-          { think: { q: 'How do you make sure that the rule is still on in a year?', a: 'With a small test in a real browser that puts a string into `innerHTML` and **expects** an error. If somebody removes the header, the test turns red.' } }
+          { think: { q: 'How do you make sure that the rule is still on in a year?', a: 'With a small test in a real browser that puts a string into `innerHTML` and **expects** an error. If someone removes the header, the test turns red.' } }
         ]
       }
     ],
     deeper: [
       { title: 'When cleaning is not enough', body: [
-        'HTML must be cleaned as the **last** step. If somebody changes the text afterwards, for example by replacing words, something dangerous can arise again.'
+        'HTML must be cleaned as the **last** step. If someone changes the text afterwards, for example by replacing words, something dangerous can arise again.'
       ] },
       { title: 'A built-in way', body: [
         'Browsers are getting `element.setHTML(text)`, which cleans by itself and needs no policy. Until it is available everywhere, DOMPurify remains necessary.'
@@ -146,7 +146,7 @@
         'Many large ones know Trusted Types: React, Angular, Lit. If one does not, the `default` policy helps. Or put it into an iframe with its own header.'
       ] },
       { title: 'Cleaning on the server?', body: [
-        'It is good in addition. But whoever cleans only when storing has a problem as soon as a gap in the cleaner becomes known: the old texts are already in the database.'
+        'It is good in addition. But anyone who cleans only when storing has a problem as soon as a gap in the cleaner becomes known: the old texts are already in the database.'
       ] }
     ],
     walk: [

@@ -87,7 +87,7 @@
             ['  aria-valuetext="3 of 12 files"', 'This is what is read out.'],
             ['>', 'The opening tag ends. The fill follows inside.']
           ] } },
-          'Two rules: never give the text without the number, and keep it short. It is read out completely each time somebody comes to the bar.',
+          'Two rules: never give the text without the number, and keep it short. It is read out completely each time someone comes to the bar.',
           'If a plain "40 percent" says everything, leave the text out. More words are not better.',
           { think: { q: 'The bar shows 3 of 12 files. A colleague writes `aria-valuetext="3"`. What does a blind user hear?', a: 'Only "3". That is less than before. The text must be complete: "3 of 12 files".' } }
         ]
@@ -95,7 +95,7 @@
       {
         title: 'Wrong numbers',
         body: [
-          'What does the component do with 120, with -5 or with `NaN`? In the interview somebody will ask.',
+          'What does the component do with 120, with -5 or with `NaN`? In the interview someone will ask.',
           { word: ['Clamp', 'Everything below 0 becomes 0, everything above 100 becomes 100.'] },
           { play: { id: 'clean', title: 'Try it', task: 'Guess the five results. `null` stands for "unknown" here.', js: "function clean(value, max = 100) {\n  if (!Number.isFinite(value) || !(max > 0)) return null;\n  return Math.min(100, Math.max(0, (value / max) * 100));\n}\n\nconsole.log(clean(40));\nconsole.log(clean(120));\nconsole.log(clean(-5));\nconsole.log(clean(NaN));\nconsole.log(clean(3, 12));" } },
           'With `max` you can also pass other units: 3 of 12 files gives 25%.',

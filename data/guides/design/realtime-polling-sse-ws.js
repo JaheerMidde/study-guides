@@ -134,7 +134,7 @@
             ['Chat, cursors, documents', 'WebSocket is enough']
           ] } },
           'WebTransport is young: only since March 2026 do all current browsers have it. So keep a WebSocket as a replacement for older ones.',
-          { think: { q: 'Why not simply use WebRTC for a chat with 50 people?', a: 'Each browser would have to keep a line to 49 others. And whoever is offline would get nothing, because no server has stored the messages.' } }
+          { think: { q: 'Why not simply use WebRTC for a chat with 50 people?', a: 'Each browser would have to keep a line to 49 others. And anyone who is offline would get nothing, because no server has stored the messages.' } }
         ]
       }
     ],
@@ -216,7 +216,7 @@
           ['The page asks: "Is there anything new?"', `${B(6, 30, 110, 60, 'f-blue', 'page')}${A('M120 60 H240')}${T(180, 50, 'anything new?', 'd-dim d-small d-mid')}${B(244, 30, 110, 60, 'f-grey', 'server')}`],
           ['Nothing new. The server does not answer yet. It waits.', `${B(6, 30, 110, 60, 'f-grey', 'page', 'waits')}${B(244, 30, 110, 60, 'f-yellow', 'server', 'waits')}`],
           ['After 12 seconds something happens. The server answers at once.', `${B(6, 30, 110, 60, 'f-green', 'page')}${A('M240 60 H120')}${T(180, 50, 'price 120', 'd-dim d-small d-mid')}${B(244, 30, 110, 60, 'f-green', 'server', 'news!')}`],
-          ['The page asks again immediately. The game starts anew.', `${B(6, 30, 110, 60, 'f-blue', 'page')}${A('M120 60 H240')}${T(180, 50, 'anything new?', 'd-dim d-small d-mid')}${B(244, 30, 110, 60, 'f-yellow', 'server', 'waits')}`]
+          ['The page asks again immediately. The game starts again.', `${B(6, 30, 110, 60, 'f-blue', 'page')}${A('M120 60 H240')}${T(180, 50, 'anything new?', 'd-dim d-small d-mid')}${B(244, 30, 110, 60, 'f-yellow', 'server', 'waits')}`]
         ])
       }
     ],

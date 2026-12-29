@@ -18,8 +18,8 @@
     concepts: ['redux', 'selectors', 'memoisation', 'performance'],
     verified: '2026-12-29',
     goal: 'After this guide you can stop a component from being drawn again for no reason, and write createSelector yourself.',
-    ask: ['Why does this component render after **every** action in the app?', 'By what does createSelector decide whether it calculates **anew**?', 'What happens if many rows share **one** selector, each with its own id?', 'Can you **write** createSelector yourself?', 'When is it **not** worth it?'],
-    plain: 'A component shows a filtered list from the Redux store. Everything is right on the screen, and yet it is drawn again after every action, even if somebody only types into a search field elsewhere. Why, and how do you stop it?',
+    ask: ['Why does this component render after **every** action in the app?', 'By what does createSelector decide whether it calculates **again**?', 'What happens if many rows share **one** selector, each with its own id?', 'Can you **write** createSelector yourself?', 'When is it **not** worth it?'],
+    plain: 'A component shows a filtered list from the Redux store. Everything is right on the screen, and yet it is drawn again after every action, even if someone only types into a search field elsewhere. Why, and how do you stop it?',
     start: {
       know: 'You know the store and `useSelector`, and you know that `[] === []` is `false`.',
       need: 'This last fact explains the whole guide. Two lists with the same contents are still **two different objects**.'
@@ -53,7 +53,7 @@
         title: 'The selector that forgets',
         body: [
           { word: ['Reference', '`===` with objects asks: is it the same one? It does not look inside.'] },
-          { play: { id: 'fresh', title: 'Try it: which one is the same object?', js: "const state = { cart: { items: [{ name: 'Pen', price: 20 }, { name: 'Bag', price: 900 }] }, search: '' };\n\nconst selectItems = s => s.cart.items;\nconst selectCheap = s => s.cart.items.filter(i => i.price < 100);\nconst selectTotal = s => s.cart.items.reduce((sum, i) => sum + i.price, 0);\n\n// somebody types into the search field: the cart stays the same object\nconst next = { ...state, search: 'p' };\n\nconsole.log('items ', selectItems(state) === selectItems(next));\nconsole.log('cheap ', selectCheap(state) === selectCheap(next));\nconsole.log('total ', selectTotal(state) === selectTotal(next));", task: 'Why is the sum no problem, although it is also calculated each time?' } },
+          { play: { id: 'fresh', title: 'Try it: which one is the same object?', js: "const state = { cart: { items: [{ name: 'Pen', price: 20 }, { name: 'Bag', price: 900 }] }, search: '' };\n\nconst selectItems = s => s.cart.items;\nconst selectCheap = s => s.cart.items.filter(i => i.price < 100);\nconst selectTotal = s => s.cart.items.reduce((sum, i) => sum + i.price, 0);\n\n// someone types into the search field: the cart stays the same object\nconst next = { ...state, search: 'p' };\n\nconsole.log('items ', selectItems(state) === selectItems(next));\nconsole.log('cheap ', selectCheap(state) === selectCheap(next));\nconsole.log('total ', selectTotal(state) === selectTotal(next));", task: 'Why is the sum no problem, although it is also calculated each time?' } },
           'So `useSelector(selectCheap)` draws the component again after **every** action in the app. In development, React Redux warns you about it in the console.',
           { table: { title: 'Returns something new each time', head: ['Code', 'New?'], rows: [['`.filter()`, `.map()`, `[...list].sort()`', 'yes'], ['`s => ({ a: s.a, b: s.b })`', 'yes'], ['`s => s.user.name`', 'no'], ['`.find()`', 'no, it returns an existing object'], ['`.length`, sums, `.some()`', 'no: numbers and true/false']] } },
           { demo: 0 },
@@ -96,10 +96,10 @@
             [');', 'The end of `const selectByGroup = createSelector`.'],
             ['useSelector(state => selectByGroup(state, group));', 'This is how you use it.']
           ] } },
-          { word: ['Cache size', 'If the selector remembers only **one** answer, the three groups push each other out: A, B, C, A … Every call calculates anew. That was so in older versions.'] },
+          { word: ['Cache size', 'If the selector remembers only **one** answer, the three groups push each other out: A, B, C, A … Every call calculates again. That was so in older versions.'] },
           'Since Reselect 5 (and thus Redux Toolkit 2) it remembers one answer **for each** argument. The problem is gone.',
           { demo: 1 },
-          'But a new one appears: if the argument is a search word that somebody types, the memory grows with each letter. Then set a limit: `memoizeOptions: { maxSize: 20 }` and the same for `argsMemoizeOptions`.',
+          'But a new one appears: if the argument is a search word that someone types, the memory grows with each letter. Then set a limit: `memoizeOptions: { maxSize: 20 }` and the same for `argsMemoizeOptions`.',
           { think: { q: 'How would you have solved it with a memory of one?', a: 'Each component gets its own selector: `const select = useMemo(makeSelectByGroup, [])`. You will still meet this in older code.' } }
         ]
       },
@@ -112,12 +112,12 @@
           { table: { title: 'Two kinds of Map', head: ['', '`Map`', '`WeakMap`'], rows: [
             ['key', 'anything', 'only objects'],
             ['if nobody else needs the key any more', 'the entry stays', 'the entry **disappears by itself**'],
-            ['can one go through it?', 'yes', 'no']
+            ['can you go through it?', 'yes', 'no']
           ] } },
           'With Redux this fits very well. The first argument is `state`, an object that is replaced at each change. As soon as nobody holds the old state any more, everything that was remembered for it disappears too.',
           { play: { id: 'weak', title: 'Try it: a memory as a tree', task: 'Ask with a hundred different texts. Which of the two maps grows?', js: "function weakMapMemoize(fn) {\n  const root = { objects: new WeakMap(), others: new Map() };\n  let runs = 0;\n  const memo = (...args) => {\n    let node = root;\n    for (const arg of args) {                                             // one level per argument\n      const map = arg !== null && typeof arg === 'object' ? node.objects : node.others;\n      if (!map.has(arg)) map.set(arg, { objects: new WeakMap(), others: new Map() });\n      node = map.get(arg);\n    }\n    if (!('result' in node)) { runs++; node.result = fn(...args); }       // nothing there yet: calculate\n    return node.result;\n  };\n  memo.runs = () => runs;\n  return memo;\n}\nconst byGroup = weakMapMemoize((items, group) => items.filter(i => i.group === group));\nconst items = [{ id: 1, group: 'office' }, { id: 2, group: 'home' }];\nconst a = byGroup(items, 'office');\nbyGroup(items, 'home');\nconsole.log('office again, same object:', byGroup(items, 'office') === a, '| runs:', byGroup.runs());\nbyGroup([...items], 'office');\nconsole.log('new list:', byGroup.runs(), 'runs');" } },
-          'Now you also understand the warning about typed texts. Texts are not objects, so they lie in an ordinary `Map` and stay. With a new list everything begins anew, but as long as the list is the same, each typed letter adds an entry.',
-          { think: { q: 'Why can a text not be the key of a `WeakMap`?', a: 'The map would have to know when nobody needs the text any more. But a text can be typed or put together anew at any time, and it would be "the same". With an object this cannot happen.' } }
+          'Now you also understand the warning about typed texts. Texts are not objects, so they lie in an ordinary `Map` and stay. With a new list everything begins again, but as long as the list is the same, each typed letter adds an entry.',
+          { think: { q: 'Why can a text not be the key of a `WeakMap`?', a: 'The map would have to know when nobody needs the text any more. But a text can be typed or put together again at any time, and it would be "the same". With an object this cannot happen.' } }
         ]
       },
       {
@@ -149,7 +149,7 @@
       { code: { label: 'selectors.js', lang: 'jsx', src: "import { createSelector } from '@reduxjs/toolkit';\nimport { useSelector } from 'react-redux';\n\n// 1. only read\nconst selectItems = state => state.shop.items;\nconst selectLimit = state => state.shop.limit;\n\n// 2. calculate, with a memory\nexport const selectAffordable = createSelector(\n  [selectItems, selectLimit],\n  (items, limit) => items.filter(item => item.price <= limit)\n);\n\n// 3. build on it, with an argument\nexport const selectAffordableIn = createSelector(\n  [selectAffordable, (state, group) => group],\n  (items, group) => items.filter(item => item.group === group)\n);\n\n// 4. a number needs no memory for the comparison\nexport const selectSearch = state => state.shop.search;" } },
       { code: { label: 'Group.jsx', lang: 'jsx', src: "export function Group({ name }) {\n  const items = useSelector(state => selectAffordableIn(state, name));\n  return (\n    <section>\n      <h2>{name}</h2>\n      <ul>{items.map(item => <li key={item.id}>{item.name}</li>)}</ul>\n    </section>\n  );\n}" } },
       { lines: { title: 'What happens now?', lang: 'text', rows: [
-        ['Somebody types in the search field', '`items` and `limit` are the same objects. No calculating, no drawing.'],
+        ['Someone types in the search field', '`items` and `limit` are the same objects. No calculating, no drawing.'],
         ['The limit changes', 'Everything is calculated once, and the groups are drawn.'],
         ['An article is added', '`items` is a new list. Calculated once for each group.']
       ] } },
@@ -171,7 +171,7 @@
     follow: [
       ['How do you find out which selector is to blame?', 'Look at the warnings of React Redux in development, and at `recomputations()`. The React Profiler shows which component is drawn.'],
       ['When would you store a calculated value after all?', 'When it is very expensive, or when it has to stay as it was, for example the price at the time of the order.'],
-      ['Is it bad if a component is drawn once too often?', 'Mostly not. It becomes bad with long lists, or if it happens with every letter that somebody types.'],
+      ['Is it bad if a component is drawn once too often?', 'Mostly not. It becomes bad with long lists, or if it happens with every letter that someone types.'],
       ['Is this the same as useMemo?', 'The same idea. But `useMemo` belongs to one component, while a selector is shared by all of them and can prevent the drawing itself.'],
       ['How does Reselect 5 remember several arguments?', 'With a tree of maps, one level per argument. Objects lie in a `WeakMap`, so their entries disappear when the old state is no longer used.']
     ],
@@ -203,7 +203,7 @@
       {
         id: 'memory', viewBox: '0 0 360 180', title: 'The memory at work',
         desc: 'First call: calculates list A. Search changes: input the same, list A comes back. Item added: input new, list B is calculated.',
-        svg: frames([['items 1', 'calculate', 'list A', 'f-yellow', 'First call: the memory is empty. It calculates and remembers input and answer.'], ['items 1', 'remember', 'list A', 'f-green', 'Somebody types into the search field. The input is still items 1, so list A comes back. The same object: nothing is drawn.'], ['items 2', 'calculate', 'list B', 'f-yellow', 'An article is added. The input is a new object, so it calculates again.'], ['items 2', 'remember', 'list B', 'f-green', 'The next action has nothing to do with it. List B comes back.']].map(([i, w, r, c, t]) => [t, `${B(6, 40, 96, 48, 'f-blue', i, 'input')}${A('M102 64 H128')}${B(132, 40, 100, 48, c, w)}${A('M232 64 H256')}${B(260, 40, 94, 48, c, r, 'answer')}${B(60, 118, 240, 44, 'f-grey d-dash', 'memory: ' + i + ', ' + r)}`]))
+        svg: frames([['items 1', 'calculate', 'list A', 'f-yellow', 'First call: the memory is empty. It calculates and remembers input and answer.'], ['items 1', 'remember', 'list A', 'f-green', 'Someone types into the search field. The input is still items 1, so list A comes back. The same object: nothing is drawn.'], ['items 2', 'calculate', 'list B', 'f-yellow', 'An article is added. The input is a new object, so it calculates again.'], ['items 2', 'remember', 'list B', 'f-green', 'The next action has nothing to do with it. List B comes back.']].map(([i, w, r, c, t]) => [t, `${B(6, 40, 96, 48, 'f-blue', i, 'input')}${A('M102 64 H128')}${B(132, 40, 100, 48, c, w)}${A('M232 64 H256')}${B(260, 40, 94, 48, c, r, 'answer')}${B(60, 118, 240, 44, 'f-grey d-dash', 'memory: ' + i + ', ' + r)}`]))
       }
     ],
     demos: [
@@ -251,7 +251,7 @@
     ],
     portal: {
       good: ['useSelector runs after EVERY action and compares with ===. filter/map/{…} return a new reference → a render each time. createSelector([inputs], calc): same input references → same result object. Inputs only read; the result function calculates. Saves renders more than calculations.', 'Arguments: a memory of 1 lets several groups push each other out; Reselect 5 (RTK 2) keeps one result per argument. Typed words are kept as well: set maxSize in memoizeOptions AND argsMemoizeOptions. New list with equal contents → resultEqualityCheck.'],
-      code: { lang: 'js', tags: ['redux', 'selectors', 'performance'], src: "// By hand: remembers the last inputs and the last answer\nfunction createMini(inputs, calculate) {\n  let last = null, answer;\n  return (...args) => {\n    const now = inputs.map(input => input(...args));\n    if (!last || now.some((v, i) => v !== last[i])) { answer = calculate(...now); last = now; }\n    return answer;                                  // the same object while the inputs are the same\n  };\n}\n\n// With Reselect (part of Redux Toolkit)\nconst selectAffordable = createSelector([selectItems, selectLimit],\n  (items, limit) => items.filter(i => i.price <= limit));\nconst selectAffordableIn = createSelector([selectAffordable, (_, group) => group],\n  (items, group) => items.filter(i => i.group === group));\n// const items = useSelector(s => selectAffordableIn(s, 'office'));\n\n// An argument that somebody types needs a limit\n// createSelector([...], fn, { memoizeOptions: { maxSize: 20 }, argsMemoizeOptions: { maxSize: 20 } })" }
+      code: { lang: 'js', tags: ['redux', 'selectors', 'performance'], src: "// By hand: remembers the last inputs and the last answer\nfunction createMini(inputs, calculate) {\n  let last = null, answer;\n  return (...args) => {\n    const now = inputs.map(input => input(...args));\n    if (!last || now.some((v, i) => v !== last[i])) { answer = calculate(...now); last = now; }\n    return answer;                                  // the same object while the inputs are the same\n  };\n}\n\n// With Reselect (part of Redux Toolkit)\nconst selectAffordable = createSelector([selectItems, selectLimit],\n  (items, limit) => items.filter(i => i.price <= limit));\nconst selectAffordableIn = createSelector([selectAffordable, (_, group) => group],\n  (items, group) => items.filter(i => i.group === group));\n// const items = useSelector(s => selectAffordableIn(s, 'office'));\n\n// An argument that someone types needs a limit\n// createSelector([...], fn, { memoizeOptions: { maxSize: 20 }, argsMemoizeOptions: { maxSize: 20 } })" }
     }
   });
 })();

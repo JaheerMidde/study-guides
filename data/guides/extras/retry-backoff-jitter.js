@@ -25,7 +25,7 @@
       need: 'The loop is quickly written. The interesting part are three questions: **how long** do we wait, **which** errors are worth it, and may the request be sent **twice**?'
     },
     words: [
-      ['Retry', 'Try the same thing again.'], ['Backoff', 'Wait longer after each failure.'], ['Exponential', 'Doubling each time: 1, 2, 4, 8.'], ['Jitter', 'A random part in the pause.'], ['Transient error', 'An error that passes by itself.'], ['Status code', 'The number in the answer: 200, 404, 503.'], ['Retry-After', 'A header in which the server says how long to wait.'], ['Idempotent', 'Doing it twice has the same effect as once.'], ['AbortSignal', 'The sign that somebody has cancelled.'],
+      ['Retry', 'Try the same thing again.'], ['Backoff', 'Wait longer after each failure.'], ['Exponential', 'Doubling each time: 1, 2, 4, 8.'], ['Jitter', 'A random part in the pause.'], ['Transient error', 'An error that passes by itself.'], ['Status code', 'The number in the answer: 200, 404, 503.'], ['Retry-After', 'A header in which the server says how long to wait.'], ['Idempotent', 'Doing it twice has the same effect as once.'], ['AbortSignal', 'The sign that someone has cancelled.'],
       ['Exponential backoff', 'Waiting twice as long after each failed try: 1, 2, 4, 8 seconds. This is the usual name for the growing pause.']
     ],
     big: [
@@ -34,14 +34,14 @@
         ['try the task', 'If it works: finished.'],
         ['last try? or an error that will not pass?', 'Then pass the error on.'],
         ['wait a random time', 'The limit doubles each time.'],
-        ['again from the beginning', '']
+        ['again from the beginning', 'The loop starts its next round.']
       ] } }
     ],
     lesson: [
       {
         title: 'The simplest version',
         body: [
-          { word: ['Retry', 'A loop that counts. `task` is a function, because it must be called **anew** each time.'] },
+          { word: ['Retry', 'A loop that counts. `task` is a function, because it must be called **again** each time.'] },
           { play: { id: 'simple', title: 'Try it: three tries', js: "async function retry(task, tries) {\n  for (let attempt = 1; ; attempt++) {\n    try {\n      return await task(attempt);\n    } catch (error) {\n      if (attempt === tries) throw error;       // give up\n      console.log('try', attempt, 'failed:', error.message);\n    }\n  }\n}\n\nconst flaky = async attempt => {\n  if (attempt < 3) throw new Error('no connection');\n  return 'data';\n};\n\nasync function main() {\n  console.log('result:', await retry(flaky, 4));\n  try { await retry(flaky, 2); } catch (error) { console.log('given up:', error.message); }\n}\nmain();", task: 'Why `return await task()` and not only `return task()`? Remove the `await` and look.' } },
           { think: { q: 'Why do we hand over a function, and not the promise `fetch(url)`?', a: 'A promise is already running, and can only end once. For a new try you need a new request.' } }
         ]
@@ -82,7 +82,14 @@
           { word: ['Idempotent', 'Reading is harmless: twice gives the same result. Deleting too: it is gone, and stays gone.'] },
           'An order is not. The dangerous case: the server **has** created the order, but the answer was lost. You see an error and send again. Now there are two orders.',
           'The solution is a key that you create **once before the first try** and send along each time. The server recognises it.',
-          { code: { label: 'one key for all tries', lang: 'js', src: "const key = crypto.randomUUID();          // outside of retry!\n\nawait retry(() => send('/api/orders', {\n  method: 'POST',\n  headers: { 'Idempotency-Key': key },\n  body: JSON.stringify(order),\n}));" } },
+          { lines: { title: 'one key for all tries', lang: 'js', rows: [
+            ['const key = crypto.randomUUID();', 'A random key, created **outside** of `retry`. So all tries share it.'],
+            ["await retry(() => send('/api/orders', {", 'Each try calls this function again and sends a new request.'],
+            ["  method: 'POST',", '`POST` creates something, so sending it twice would be dangerous.'],
+            ["  headers: { 'Idempotency-Key': key },", 'The key travels in a header. The server remembers the keys it has already dealt with.'],
+            ['  body: JSON.stringify(order),', 'The order itself, as text.'],
+            ['}));', '']
+          ] } },
           { demo: 1 },
           { think: { q: 'What goes wrong if the key is created inside the function?', a: 'Each try has a new key. For the server these are different orders.' } }
         ]
@@ -91,10 +98,20 @@
         title: 'Cancel at once',
         body: [
           { word: ['AbortSignal', 'If the user leaves the page, the retry must stop. Also **during the pause**. So the pause has to listen to the signal:'] },
-          { code: { label: 'a pause that can be cancelled', lang: 'js', src: "function sleep(ms, signal) {\n  return new Promise((resolve, reject) => {\n    function onAbort() {\n      clearTimeout(timer);\n      reject(signal.reason);\n    }\n    const timer = setTimeout(() => {\n      signal?.removeEventListener('abort', onAbort);\n      resolve();\n    }, ms);\n    signal?.addEventListener('abort', onAbort, { once: true });\n  });\n}" } },
-          { lines: { title: 'Both ends clean up', lang: 'js', rows: [
-            ['clearTimeout(timer)', 'Cancelled: the timer is no longer needed.'],
-            ['removeEventListener', 'Time is over: the listener is no longer needed.']
+          { lines: { title: 'a pause that can be cancelled', lang: 'js', rows: [
+            ['function sleep(ms, signal) {', 'Waits for `ms` milliseconds, unless the signal reports "cancelled".'],
+            ['  return new Promise((resolve, reject) => {', '`resolve` ends the pause normally, `reject` ends it with an error.'],
+            ['    function onAbort() {', 'Runs if someone cancels during the pause.'],
+            ['      clearTimeout(timer);', 'The timer is no longer needed.'],
+            ['      reject(signal.reason);', 'End at once, with the reason for the cancelling. This is normally an `AbortError`.'],
+            ['    }', ''],
+            ['    const timer = setTimeout(() => {', 'This runs when the time is over.'],
+            ["      signal?.removeEventListener('abort', onAbort);", 'Stop listening. Otherwise one more listener would remain after each pause. `?.` helps if there is no signal.'],
+            ['      resolve();', 'The pause is over, and the next try can begin.'],
+            ['    }, ms);', 'The waiting time.'],
+            ["    signal?.addEventListener('abort', onAbort, { once: true });", 'From now on, listen for the cancelling. `once` means: at most one time.'],
+            ['  });', ''],
+            ['}', '']
           ] } },
           { think: { q: 'The user presses "Cancel", and the pause still lasts 7 seconds. What happens without this?', a: 'The page hangs for 7 more seconds, and perhaps even sends another request.' } }
         ]
@@ -144,7 +161,7 @@
     ],
     follow: [
       ['How do you test it without waiting?', 'Hand over `wait` and `random`, or use fake timers.'],
-      ['How many tries are sensible?', 'If somebody is waiting: three or four, a few seconds in total. For work in the background, more and longer.'],
+      ['How many tries are sensible?', 'If someone is waiting: three or four, a few seconds in total. For work in the background, more and longer.'],
       ['What is a circuit breaker?', 'After many failures in a row it stops asking for a while, and answers with an error at once. So a broken server gets rest.'],
       ['What if the browser is offline?', 'Then trying makes no sense. Wait for the `online` event, and then start again.']
     ],

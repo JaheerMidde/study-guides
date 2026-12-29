@@ -19,7 +19,7 @@
     verified: '2026-12-29',
     goal: 'After this guide you can explain why two copies of React on one page break hooks, how Module Federation chooses a copy, and how six teams move to a new React version without one large day.',
     ask: ['How many parts are there, and which React version does each one use?', 'Are they drawn in one React tree?', 'Who may decide when all update?', 'Is there a part that cannot come along?'],
-    plain: 'The page works. Then the basket team releases a small update, and suddenly another part crashes: "Invalid hook call". Nobody has touched that part. The basket brought its own React along, and now there are **two** on the page. Both have the same version. How can it be broken nevertheless?',
+    plain: 'The page works. Then the basket team releases a small update, and suddenly another part crashes: "Invalid hook call". Nobody has touched that part. The basket brought its own React along, and now there are **two** on the page. Both have the same version. How can it still be broken?',
     start: {
       know: 'You know hooks, and that in Module Federation a page loads parts from other teams at run time.',
       need: '`useState` does not know by itself which component it belongs to. It looks into a **drawer inside the `react` package**, into which the renderer puts this information. If there are two copies of the package, there are two drawers, and the renderer only fills one of them.'
@@ -29,7 +29,7 @@
     ],
     big: [
       { figure: 'drawers' },
-      { ordered: ['See the mistake.', 'Who wins?', 'Only the shell brings React.', 'Update in waves.', 'An island for whoever cannot come.', 'Check before it is live.'] }
+      { ordered: ['See the mistake.', 'Who wins?', 'Only the shell brings React.', 'Update in waves.', 'An island for anyone who cannot come.', 'Check before it is live.'] }
     ],
     lesson: [
       {
@@ -45,7 +45,7 @@
       {
         title: 'Who wins?',
         body: [
-          { word: ['Share scope', 'In Module Federation, shell and parts write into a common list: "I could offer react 19.2.0." When somebody needs it, one is chosen.'] },
+          { word: ['Share scope', 'In Module Federation, shell and parts write into a common list: "I could offer react 19.2.0." When someone needs it, one is chosen.'] },
           { word: ['singleton', 'With this setting there is only one for all. Which one? The **highest** version that **anybody** offers. Also one from a small part:'] },
           { play: { id: 'choose', title: 'Try it: the highest wins', js: "const num = v => v.split('.').map(Number).reduce((s, n) => s * 1000 + n, 0);\nconst highest = offers => offers.toSorted((a, b) => num(b.version) - num(a.version))[0];\n\nconst react = [{ by: 'shell', version: '19.2.0' }, { by: 'search', version: '19.2.0' }, { by: 'basket', version: '19.2.1' }];\nconst reactDom = [{ by: 'shell', version: '19.2.0' }, { by: 'search', version: '19.2.0' }];       // basket forgot it\nconst a = highest(react), b = highest(reactDom);\nconsole.log('react     from', a.by, a.version);\nconsole.log('react-dom from', b.by, b.version);\nconsole.log(a.version === b.version ? 'fits' : 'React 19: \"Incompatible React versions\", the page is empty');", task: 'Who has to notice this: the basket team, whose tests are green, or the shell?' } },
           'So a part can exchange the React of the **whole page** with an innocent small update. And since `react` and `react-dom` are chosen separately, they may no longer fit together. From React 19 on, both must have exactly the same version.',
@@ -65,7 +65,7 @@
             ['`>=18`', 'everything from 18, also 25', 'yes, but a promise nobody can keep']
           ] } },
           { play: { id: 'range', title: 'Try it: does it fit?', task: 'Which range would you write for a part that has been tested with 18 and 19?', js: "const parse = v => v.split('.').map(Number);\nconst cmp = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];\nfunction one(version, range) {\n  const v = parse(version), r = parse(range.replace(/^[\\^~>=]+/, '').split('.').concat(0, 0).slice(0, 3).join('.'));\n  if (range.startsWith('^')) return v[0] === r[0] && cmp(v, r) >= 0;\n  if (range.startsWith('~')) return v[0] === r[0] && v[1] === r[1] && cmp(v, r) >= 0;\n  if (range.startsWith('>=')) return cmp(v, r) >= 0;\n  return cmp(v, r) === 0;\n}\nconst fits = (version, range) => range.split('||').some(r => one(version, r.trim()));\nfor (const range of ['^19.0.0', '~19.0.0', '19.0.0', '^18.2.0 || ^19.0.0', '>=18']) console.log(range.padEnd(20), ['18.3.1', '19.0.4', '19.2.1'].map(v => `${v}: ${fits(v, range) ? 'yes' : 'no '}`).join('   '));" } },
-          'The line with `~` is the typical accident. Somebody wanted to be careful. When the shell goes from 19.0 to 19.1, this part suddenly no longer "fits", although nothing would break. With `singleton` you only get a warning, with `strictVersion` an error.',
+          'The line with `~` is the typical accident. Someone wanted to be careful. When the shell goes from 19.0 to 19.1, this part suddenly no longer "fits", although nothing would break. With `singleton` you only get a warning, with `strictVersion` an error.',
           'So the rule for shared packages: `^` with the **smallest** version that you have really tested. Not the newest that lies on your computer.',
           { think: { q: 'A part demands `^19.2.0`, the shell offers 19.1. What happens, and who has to do something?', a: 'The part gets 19.1 and a warning. Perhaps it uses something that only exists from 19.2 on. Either the shell updates, or the part honestly states that it can also do 19.1.' } }
         ]
@@ -124,7 +124,7 @@
         body: [
           { word: ['Version skew', 'You cannot prevent the parts from having different versions. But you can know it. So each part publishes what it can live with, and before a release the whole combination is checked.'] },
           { play: { id: 'check', title: 'Try it: check the combination', js: "const num = v => v.split('.').map(Number);\nfunction satisfies(version, range) {                        // only ^ and ||\n  return range.split('||').some(r => {\n    const [a, b, c] = num(r.trim().replace('^', '')), [x, y, z] = num(version);\n    return x === a && (y > b || (y === b && z >= c));\n  });\n}\nconst shell = '19.2.0';\nconst live = { search: '^18.3.0 || ^19.0.0', basket: '^19.0.0', account: '^18.3.0' };\nfor (const [part, range] of Object.entries(live)) console.log(part.padEnd(8), satisfies(shell, range) ? 'fits' : 'DOES NOT FIT: ' + range);", task: 'What do you do with `account`: wait, or make it an island?' } },
-          'And count on the live page. React announces each renderer to a hook of the browser extension. With a small script one can also count them and report if there are more than expected.',
+          'And count on the live page. React announces each renderer to a hook of the browser extension. With a small script you can also count them and report if there are more than expected.',
           { demo: 1 },
           { think: { q: 'How do you find out from which library a second React comes?', a: 'In the bundle analysis search for `react/cjs`. Or `npm ls react`. Usually it is a package that has it in its `dependencies`.' } }
         ]
@@ -170,7 +170,7 @@
       'Hooks find their component through a drawer in the `react` package that the renderer fills. If there are two copies, one drawer stays empty, and `useState` crashes. This also happens with the same version.',
       'With `singleton`, Module Federation takes the highest version that anybody offers, and separately for each package. So a small update of one part can change the React of the whole page. Therefore only the shell offers it, and the parts have `import: false`.',
       'For a large version, first all parts learn both and prove it with their tests. Then the shell moves alone, first for one percent.',
-      'Whoever cannot come along becomes an island: its own React in a box of its own, with `mount`, `update` and `unmount`. It gets an end date.'
+      'Anyone who cannot come along becomes an island: its own React in a box of its own, with `mount`, `update` and `unmount`. It gets an end date.'
     ],
     follow: [
       ['Why does React not put the drawer into a global place?', 'Then two different versions would fill the same drawer, and the forms inside would not fit. The clear error is better than a silent wrong result.'],
@@ -255,7 +255,7 @@
       ['MDN: import maps', 'https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/script/type/importmap']
     ],
     portal: {
-      good: ['Hooks need the **same copy** of `react` as the renderer, the same version is not enough. `singleton` takes the highest version that anybody offers, separately per package. So only the shell offers React, and the parts use `import: false`, for `react` and `react-dom` together.', 'A large update: all parts learn both versions and prove it, then the shell moves alone, first for one percent. Whoever cannot come along becomes an island with `mount`, `update`, `unmount`, its own React and an end date. Context does not cross.'],
+      good: ['Hooks need the **same copy** of `react` as the renderer, the same version is not enough. `singleton` takes the highest version that anybody offers, separately per package. So only the shell offers React, and the parts use `import: false`, for `react` and `react-dom` together.', 'A large update: all parts learn both versions and prove it, then the shell moves alone, first for one percent. Anyone who cannot come along becomes an island with `mount`, `update`, `unmount`, its own React and an end date. Context does not cross.'],
       code: { lang: 'js', tags: ['module federation', 'react', 'singleton', 'upgrade'], src: "const packages = ['react', 'react-dom', 'react-dom/client', 'react/jsx-runtime'];\nconst all = settings => Object.fromEntries(packages.map(name => [name, settings]));\n\n// shell: the only one that offers React\nconst forShell = version => all({ singleton: true, version, requiredVersion: version, eager: true });\n// parts: take it, never offer it\nconst forPart = range => all({ singleton: true, import: false, requiredVersion: range });\n\n// a part that cannot come along: own React, own root\nexport function mount(box, props) {\n  const root = createRoot(box);\n  const update = next => root.render(<Orders {...next} />);\n  update(props);\n  return { update, unmount: () => root.unmount() };\n}" }
     }
   });

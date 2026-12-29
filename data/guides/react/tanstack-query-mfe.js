@@ -41,7 +41,7 @@
           { word: ['Shell', 'The frame that loads them all onto one page.'] },
           { word: ['QueryClient', 'The place where TanStack Query keeps all answers. If two components ask for the same thing, it asks only once:'] },
           { play: { id: 'dedupe', title: 'Try it: one cache or four?', js: "let requests = 0;\nconst load = async () => { requests++; return { balance: 500 }; };\n\nfunction createClient() {                         // tiny version\n  const cache = new Map();\n  return { fetch(key, f) { if (!cache.has(key)) cache.set(key, f()); return cache.get(key); } };\n}\n\nconst apps = ['search', 'cart', 'account', 'offers'];\n\napps.forEach(() => createClient().fetch('balance', load));      // each one its own\nconsole.log('four clients:', requests, 'requests');\n\nrequests = 0;\nconst shared = createClient();\napps.forEach(() => shared.fetch('balance', load));\nconsole.log('one client:  ', requests, 'request');", task: 'After a purchase the cart app sets the balance to 380. What do the others show in the first case?' } },
-          { word: ['Refetch storm', 'And it gets worse: by default each app fetches anew when the window receives the focus again. So four requests with each change of tab.'] },
+          { word: ['Refetch storm', 'And it gets worse: by default each app fetches again when the window receives the focus again. So four requests with each change of tab.'] },
           { think: { q: 'Which of the two damages is the worse one: four requests or different amounts?', a: 'The different amounts. Four requests are wasteful. But a customer who sees 500 and 380 at the same time trusts neither.' } }
         ]
       },
@@ -79,7 +79,18 @@
           { word: ['Query key', 'The name of an entry, for example `[\'balance\']`. In a shared cache a danger lies here: two teams use the same name for different things.'] },
           { play: { id: 'clash', title: 'Try it: the same name, another shape', js: "const cache = new Map();\n\n// team Account stores an object\ncache.set('balance', { amount: 500, currency: 'INR' });\nconst accountShows = () => cache.get('balance').amount.toFixed(2);\nconsole.log('account:', accountShows());\n\n// team Offers copied only the NAME and stores a number\ncache.set('balance', 500);\ntry { console.log('account:', accountShows()); }\ncatch (error) { console.log('account crashes:', error.message); }", task: 'Whose code is wrong, and whose app is broken? That is what makes such mistakes so annoying.' } },
           { word: ['Contract', 'So name, loading function and times belong together, and to **one** team. It publishes a small package, and all the others import it:'] },
-          { code: { label: '@shop/balance (package of team Account)', lang: 'js', src: "import { queryOptions } from '@tanstack/react-query';\n\nexport const balanceQuery = () => queryOptions({\n  queryKey: ['account', 'balance'],                 // first the team, then the thing\n  queryFn: async ({ signal }) => {\n    const answer = await fetch('/api/balance', { signal });\n    if (!answer.ok) throw new Error('balance answered ' + answer.status);\n    return answer.json();                           // { amount, currency }\n  },\n  staleTime: 30_000,\n});" } },
+          { lines: { title: '@shop/balance (package of team Account)', lang: 'js', rows: [
+            ['import { queryOptions } from \'@tanstack/react-query\';', '`queryOptions` changes nothing in the program. It helps TypeScript and the editor.'],
+            ['export const balanceQuery = () => queryOptions({', 'The package exports the finished query. It is a function, so each app gets its own object.'],
+            ['  queryKey: [\'account\', \'balance\'],', 'First the team, then the thing. So two teams never use the same key by accident.'],
+            ['  queryFn: async ({ signal }) => {', 'How the balance is loaded.'],
+            ['    const answer = await fetch(\'/api/balance\', { signal });', 'The request, which can be cancelled.'],
+            ['    if (!answer.ok) throw new Error(\'balance answered \' + answer.status);', 'A clear message with the name of the thing.'],
+            ['    return answer.json();', 'The amount and the currency.'],
+            ['  },', ''],
+            ['  staleTime: 30_000,', 'For 30 seconds the answer counts as fresh, and nobody asks again.'],
+            ['});', '']
+          ] } },
           'Everybody then writes only `useQuery(balanceQuery())`. Nobody writes the key by hand.',
           { think: { q: 'How does team Account change the shape of the answer?', a: 'As with an API: a new key such as `[\'account\', \'balance\', \'v2\']` in a new version of the package. The old one remains until all have changed over.' } }
         ]
@@ -119,14 +130,14 @@
             ["['offers', lat.toFixed(1), lng.toFixed(1)]", 'Rounded: some dozen.'],
             ["['search', text]", 'One for each letter. Short `gcTime`, for example one minute.']
           ] } },
-          'And on signing out, everything must go: `client.clear()`, and then load the page anew. Otherwise components that are still there go on showing the old data.',
+          'And on signing out, everything must go: `client.clear()`, and then load the page again. Otherwise components that are still there go on showing the old data.',
           { think: { q: 'Would it help simply to set `gcTime` to 0?', a: 'Then the entry is gone as soon as nobody shows it. Going back to a list would load everything again. Better use coarser keys.' } }
         ]
       },
       {
         title: 'Keep it over a reload: persisting',
         body: [
-          'Somebody loads the page anew, in the underground, without a network. Everything empty. The cache lies only in the memory of the page. It can also be stored:',
+          'Someone loads the page again, in the underground, without a network. Everything empty. The cache lies only in the memory of the page. It can also be stored:',
           { word: ['Persist', 'At each change the cache is written as text into a store, `localStorage` or IndexedDB. When starting it is read, before the first request.'] },
           { lines: { title: 'In the shell, once for all', lang: 'jsx', rows: [
             ['const persister = createAsyncStoragePersister({ storage: window.localStorage });', 'From `@tanstack/query-async-storage-persister`. For more than a few hundred kB take IndexedDB.'],
@@ -143,7 +154,7 @@
           "With several apps the line `buster` becomes difficult. **Whose** version is meant? If the account team changes the shape of its answer without the shell being released, the shell does not notice it, and old data reach new code. So put the version into the key itself: `['catalogue', 'v3', …]`.",
           { play: { id: 'persist', title: 'Try it: save, reload, read', task: 'Set `gcTime` to 5 minutes. What remains after the reload?', js: "const minute = 60_000;\nfunction save(cache, { now, gcTime, buster }) {              // unused entries have already left the cache\n  return { at: now, buster, queries: cache.filter(q => q.unusedFor < gcTime).map(q => q.key) };\n}\nfunction restore(saved, { now, maxAge, buster }) {\n  if (saved.buster !== buster) return 'thrown away: other version';\n  if (now - saved.at > maxAge) return 'thrown away: too old';\n  return saved.queries.join(', ') || 'empty';\n}\nconst cache = [{ key: 'catalogue v3', unusedFor: 0 }, { key: 'cities', unusedFor: 20 * minute }];\nconst day = 1440 * minute;\nconst later = { now: 30 * minute, maxAge: day, buster: '41' };\nconsole.log('gcTime one day:   ', restore(save(cache, { now: 0, gcTime: day, buster: '41' }), later));\nconsole.log('gcTime 10 minutes:', restore(save(cache, { now: 0, gcTime: 10 * minute, buster: '41' }), later));\nconsole.log('new version:      ', restore(save(cache, { now: 0, gcTime: day, buster: '41' }), { ...later, buster: '42' }));" } },
           'And the most important rule: what is stored on the device, the next person at this device can read. So only store harmless things, by a list of what is **allowed**. When signing out, `client.clear()` and `persister.removeClient()`.',
-          { think: { q: 'After reloading, does the page show old data as if they were new?', a: 'It shows them at once, but they carry their old time. If they are older than `staleTime`, they are fetched anew in the background.' } }
+          { think: { q: 'After reloading, does the page show old data as if they were new?', a: 'It shows them at once, but they carry their old time. If they are older than `staleTime`, they are fetched again in the background.' } }
         ]
       },
       {
@@ -151,7 +162,7 @@
         body: [
           'A common cache ties the teams together. It is not always worth it:',
           { list: ['**Foreign** apps from other companies: they must not be able to read everything.', 'Different **main versions** of the library: the inside of the client may be different.', 'Apps that share no data at all.'] },
-          'In these cases each one keeps its own cache. One only passes on a small message: "The balance has changed." Each app then decides itself what it fetches anew.',
+          'In these cases each one keeps its own cache. You only pass on a small message: "The balance has changed." Each app then decides itself what it fetches again.',
           { code: { label: 'message instead of a shared cache', lang: 'js', src: "// after the purchase\nwindow.dispatchEvent(new CustomEvent('shop:changed', { detail: { what: 'balance' } }));\n\n// in each app\nwindow.addEventListener('shop:changed', event => {\n  if (event.detail.what === 'balance') client.invalidateQueries({ queryKey: ['balance'] });\n});" } },
           { demo: 1 },
           { think: { q: 'Would it not be simplest to pass the balance as a parameter from the shell?', a: 'With one value that everybody needs, that is a good idea. With ten, the shell has to know everything, and each team waits for it.' } }
@@ -160,13 +171,13 @@
     ],
     deeper: [
       { title: 'Share the library as well', body: [
-        'With Module Federation one enters React and TanStack Query as `singleton`. Then all use the same copy. Hand over the client nevertheless: it also works if somebody brings another copy.'
+        'With Module Federation one enters React and TanStack Query as `singleton`. Then all use the same copy. Hand over the client anyway: it also works if someone brings another copy.'
       ] },
       { title: 'On the server', body: [
         'If the page is drawn on the server, there must be one client **per request**. Otherwise visitors see foreign data.'
       ] },
       { title: 'Several tabs', body: [
-        'Each tab has its own cache. With `broadcastQueryClient` they can be kept in step. Often "fetch anew on focus" is enough.'
+        'Each tab has its own cache. With `broadcastQueryClient` they can be kept in step. Often "fetch again on focus" is enough.'
       ] },
       { title: 'Does HTTP caching not help?', body: [
         'It saves the transfer, but each app still has its own state. After a purchase nobody would hear of the change.'
@@ -212,7 +223,7 @@
       ['What is the default of `staleTime`?', '0.'],
       ['What does `gcTime` decide?', 'How long unused entries stay in memory.'],
       ['Who writes the query key?', 'Only the team that owns the data.'],
-      ['When does one not share the cache?', 'With foreign apps, or with different main versions.'],
+      ['When do you not share the cache?', 'With foreign apps, or with different main versions.'],
       ['What does `buster` do when persisting?', 'If its text differs from the stored one, the stored cache is thrown away.']
     ],
     takeaways: [
@@ -234,7 +245,7 @@
       {
         id: 'times', viewBox: '0 0 360 160', title: 'The life of an entry',
         desc: 'Loaded: fresh for staleTime 30 s, no requests. Then stale: next occasion fetches. Nobody uses it: gcTime runs, after 5 min deleted.',
-        svg: frames([[0, 'The answer has just arrived. For 30 seconds it counts as fresh: nobody asks again (staleTime).'], [1, 'After that it is out of date. It is still shown, but the next occasion fetches it anew in the background.'], [2, 'No component shows it any more. Now the other clock begins to run (gcTime).'], [3, 'Five minutes without anybody: the entry is deleted.']].map(([n, t]) => [t, `${['fresh', 'stale', 'unused', 'deleted'].map((s, i) => B(4 + i * 90, 34, 82, 50, i === n ? ['f-green', 'f-yellow', 'f-grey', 'f-red'][i] : 'f-grey d-dash', s)).join('')}${T(90, 116, 'staleTime: ask again?', 'd-dim d-small d-mid')}${T(270, 116, 'gcTime: keep it?', 'd-dim d-small d-mid')}`]))
+        svg: frames([[0, 'The answer has just arrived. For 30 seconds it counts as fresh: nobody asks again (staleTime).'], [1, 'After that it is out of date. It is still shown, but the next occasion fetches it again in the background.'], [2, 'No component shows it any more. Now the other clock begins to run (gcTime).'], [3, 'Five minutes without anybody: the entry is deleted.']].map(([n, t]) => [t, `${['fresh', 'stale', 'unused', 'deleted'].map((s, i) => B(4 + i * 90, 34, 82, 50, i === n ? ['f-green', 'f-yellow', 'f-grey', 'f-red'][i] : 'f-grey d-dash', s)).join('')}${T(90, 116, 'staleTime: ask again?', 'd-dim d-small d-mid')}${T(270, 116, 'gcTime: keep it?', 'd-dim d-small d-mid')}`]))
       }
     ],
     demos: [
@@ -268,7 +279,7 @@
     staff: [
       'Put times into the options of the data owner, and not into the defaults of the shell.',
       'Every remote must be able to work with its own client, so that a new major version is possible step by step.',
-      'On the server make one client per request, and in the browser load the page anew at logout.',
+      'On the server make one client per request, and in the browser load the page again at logout.',
       'Test the whole page: one request for the credit, and a limit for the number of entries.'
     ],
     sources: [

@@ -32,7 +32,7 @@
       'There are three answers to the question "are these two objects separate?"',
       { figure: 'three' },
       '**Assignment:** nothing is copied, there is only a second name. **Shallow copy:** the outside is new, the inside is shared. **Deep copy:** everything is new.',
-      'Most mistakes happen because somebody thinks that they have a deep copy, but it is a shallow one.'
+      'Most mistakes happen because someone thinks that they have a deep copy, but it is a shallow one.'
     ],
     lesson: [
       {
@@ -106,7 +106,7 @@
           '**What about a circle?** If `a.self = a`, the function calls itself for ever, until the error `Maximum call stack size exceeded` comes. So it must remember what it has copied already:',
           { word: ['WeakMap', 'A `Map` with objects as keys. If nobody else uses such an object any more, the entry may disappear. Here it connects each original with its copy.'] },
           { play: { id: 'circle', title: 'Try it', task: 'Run it. Then delete the line with `seen.set` and run it again. Why must this line come before the loop and not after it?', js: "function deepCopy(value, seen = new WeakMap()) {\n  if (value === null || typeof value !== 'object') return value;\n  if (seen.has(value)) return seen.get(value);\n  if (value instanceof Date) return new Date(value);\n\n  const copy = Array.isArray(value) ? [] : {};\n  seen.set(value, copy);\n  for (const key of Object.keys(value)) {\n    copy[key] = deepCopy(value[key], seen);\n  }\n  return copy;\n}\n\nconst trip = { title: 'Trip', start: new Date(Date.UTC(2027, 0, 5)) };\ntrip.self = trip;\n\nconst copy = deepCopy(trip);\nconsole.log(copy.start.toISOString());\nconsole.log(copy.self === copy);\nconsole.log(copy.self === trip);" } },
-          'In a project you do not write this. `structuredClone` can do all of it. But whoever can write it has understood references.',
+          'In a project you do not write this. `structuredClone` can do all of it. But anyone who can write it has understood references.',
           { think: { q: 'Why does this function not need a special case for texts?', a: '`typeof` of a text is `string`, so it is returned in the first line. Texts cannot be changed, so sharing them is safe.' } }
         ]
       },

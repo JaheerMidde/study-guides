@@ -17,7 +17,7 @@
     title: 'Tell me about a decision you made with incomplete data',
     concepts: ['decision making', 'risk', 'leadership'],
     verified: '2026-12-29',
-    goal: 'After this guide you can tell about a decision for which you did not know everything, so that one sees **how** you think.',
+    goal: 'After this guide you can tell about a decision for which you did not know everything, so that you see **how** you think.',
     ask: ['What did you know, and what did you only suppose?', 'Why could you not wait?', 'What would have been worse: this mistake or the other one?', 'How would you have noticed that you were wrong?'],
     plain: '"Tell me about a decision that you made with incomplete data." Many answer: "I trusted my gut feeling, and it went well." That sounds confident, but the interviewer learns nothing from it. With every important decision something is missing. They want to see how you deal with the gap: do you guess, do you wait for ever, or do you have a method?',
     start: {
@@ -25,7 +25,7 @@
       need: 'The heart of a good answer is **one comparison**: what does it cost if I am wrong in this way, and what if I am wrong in the other? Often one of the two is far more expensive. Then you can decide well, although you do not know what is true.'
     },
     words: [
-      ['Incomplete data', 'Something important that you do not know, and cannot find out in time.'], ['Assumption', 'You think it is so, but you do not know it.'], ['Stakes', 'What can be lost.'], ['One-way door', 'A decision that one cannot take back.'], ['Two-way door', 'One that can easily be taken back.'], ['Cost of waiting', 'What happens while you are still looking.'], ['Tripwire', 'A sign, fixed beforehand, that you were wrong.'], ['Outcome bias', 'Judging a decision only by how it turned out.']
+      ['Incomplete data', 'Something important that you do not know, and cannot find out in time.'], ['Assumption', 'You think it is so, but you do not know it.'], ['Stakes', 'What can be lost.'], ['One-way door', 'A decision that you cannot take back.'], ['Two-way door', 'One that can easily be taken back.'], ['Cost of waiting', 'What happens while you are still looking.'], ['Tripwire', 'A sign, fixed beforehand, that you were wrong.'], ['Outcome bias', 'Judging a decision only by how it turned out.']
     ],
     big: [
       { figure: 'compare' },
@@ -56,7 +56,7 @@
             ['all three use the same old phone', 'the old checkout works', 'whether it can be repaired by tomorrow']
           ] } },
           { play: { id: 'sort', title: 'Try it: which one is it?', js: "const sentences = [\n  ['Three of 40 testers failed.', 'known'], ['It is because of the old phone.', 'supposed'],\n  ['Many customers have this phone.', 'unknown'], ['The old checkout ran without errors yesterday.', 'known'],\n];\nfor (const [s, kind] of sentences) console.log(kind.padEnd(9), s);\nconsole.log('sentence for the interview: \"I knew two things. I supposed one. What I did not know was …\"');", task: 'Take a decision from your last week and write two facts, one assumption and one gap.' } },
-          { think: { q: 'Is "3 of 40" really a fact? What can one conclude from it?', a: 'The three failures are a fact. That it will be 7.5 percent of the customers is not: with so few testers it could just as well be 2 or 20 percent.' } }
+          { think: { q: 'Is "3 of 40" really a fact? What can you conclude from it?', a: 'The three failures are a fact. That it will be 7.5 percent of the customers is not: with so few testers it could just as well be 2 or 20 percent.' } }
         ]
       },
       {
@@ -103,8 +103,8 @@
         body: [
           { word: ['Tripwire', 'Before you begin, fix by what you will notice that you were wrong, and what you do then. Three parts: **how much, until when, what then**.'] },
           '"If by noon more than 2 percent of the payments fail, we switch over to the other one. Meena looks at 10 AM and at noon."',
-          { play: { id: 'wire', title: 'Try it: a sentence that triggers', js: "const wire = { limit: 2, until: 12, then: 'switch over' };\nfor (const [hour, failed] of [[9, 0.8], [10, 1.4], [11, 2.6]])\n  console.log(hour + ':00', failed + ' %', failed > wire.limit && hour <= wire.until ? '-> ' + wire.then + ', without a discussion' : 'go on');", task: 'Why fix this beforehand? What does one tell oneself at 11 AM otherwise?' } },
-          'Whoever has decided afterwards finds a hundred reasons to go on. A sentence written down beforehand has no pride.',
+          { play: { id: 'wire', title: 'Try it: a sentence that triggers', js: "const wire = { limit: 2, until: 12, then: 'switch over' };\nfor (const [hour, failed] of [[9, 0.8], [10, 1.4], [11, 2.6]])\n  console.log(hour + ':00', failed + ' %', failed > wire.limit && hour <= wire.until ? '-> ' + wire.then + ', without a discussion' : 'go on');", task: 'Why fix this beforehand? What do you tell yourself at 11 AM otherwise?' } },
+          'Anyone who has decided afterwards finds a hundred reasons to go on. A sentence written down beforehand has no pride.',
           'And write down who was **against** it, with their reason. That is fair, and it helps when reviewing.',
           { think: { q: 'What if you were overruled by a colleague\'s good objection?', a: 'Then tell that. "Ravi showed me that I had forgotten the refunds. So I changed my mind." This is one of the strongest sentences in this question.' } }
         ]
@@ -127,7 +127,7 @@
       {
         title: 'Judge it honestly',
         body: [
-          { word: ['Outcome bias', 'It went well, so it was right? No. One can drive through a red light and arrive safely. A decision is judged by what one **knew then**.'] },
+          { word: ['Outcome bias', 'It went well, so it was right? No. You can drive through a red light and arrive safely. A decision is judged by what one **knew then**.'] },
           { play: { id: 'four', title: 'Try it: four cases', js: "const cases = [[true, true], [true, false], [false, true], [false, false]];\nfor (const [good, well] of cases)\n  console.log((good ? 'well thought out' : 'badly thought out').padEnd(18), (well ? 'went well ' : 'went badly'), '->',\n    good && well ? 'tell it' : good ? 'tell it too! And what you learned' : well ? 'luck. Better not' : 'only as a mistake that you learned from');", task: 'Which of your stories belongs in the second line?' } },
           'So end with three sentences: how it turned out, whether you would do the same **with the knowledge of that time**, and what you misjudged.',
           '"It went smoothly. I would do it again. But I had put the damage too high, and today we ask about the devices two weeks earlier."',
@@ -198,7 +198,7 @@
       ['When is one more check worth it?', 'If it is in time and could change your mind.'],
       ['What belongs to a tripwire?', 'How much, until when, what then.'],
       ['How do you judge a decision?', 'By what one knew at that time.'],
-      ['When may one decide quickly?', 'If it can easily be taken back.'],
+      ['When may you decide quickly?', 'If it can easily be taken back.'],
       ['When is a test not worth it?', 'If no possible result would change your decision.']
     ],
     takeaways: [
@@ -242,12 +242,12 @@
         markup: `<div class="demo-stage"><p><b class="sg-q"></b></p></div><div class="demo-controls"><button type="button" class="sg-a" data-i="0"></button><button type="button" class="sg-a" data-i="1"></button><button type="button" class="sg-n">Next</button></div><p class="demo-readout sg-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s); const Q = [['The beginning', ['"I had a bad feeling about it."', '"Three of 40 testers failed, all with the same phone."'], 1, 'A fact, not a feeling.'], ['Why not wait?', ['"After 8 PM nobody could have tested the old one."', '"We had little time."'], 0, 'A time makes it believable.'], ['The decision', ['"I decided for the safe way."', '"Four days for certain against perhaps a month."'], 1, 'One can follow the thinking.'], ['The end', ['"I had put the danger too high. I would do it again."', '"In the end I was right."'], 0, 'Honest, and it shows that you checked.']]; let at = 0;
+          const $ = s => root.querySelector(s); const Q = [['The beginning', ['"I had a bad feeling about it."', '"Three of 40 testers failed, all with the same phone."'], 1, 'A fact, not a feeling.'], ['Why not wait?', ['"After 8 PM nobody could have tested the old one."', '"We had little time."'], 0, 'A time makes it believable.'], ['The decision', ['"I decided for the safe way."', '"Four days for certain against perhaps a month."'], 1, 'You can follow the thinking.'], ['The end', ['"I had put the danger too high. I would do it again."', '"In the end I was right."'], 0, 'Honest, and it shows that you checked.']]; let at = 0;
           const draw = () => { G.put($('.sg-q'), Q[at][0]); root.querySelectorAll('.sg-a').forEach((b, i) => { b.textContent = Q[at][1][i]; }); G.put($('.sg-r'), 'Part ' + (at + 1) + ' of ' + Q.length); };
           for (const b of root.querySelectorAll('.sg-a')) b.addEventListener('click', () => { const [, , a, w] = Q[at]; G.put($('.sg-r'), (+b.dataset.i === a ? 'Yes. ' : 'Better the other one. ') + w); });
           $('.sg-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();
         },
-        read: 'The stronger sentence always contains something that one could check.'
+        read: 'The stronger sentence always contains something that you could check.'
       }
     ],
     prereqs: [['star', 'the frame for each story'], ['beh-ambiguous-problem', 'when even the question is unclear'], ['staff-estimating-roadmapping', 'why a range is more honest than a number']],

@@ -40,15 +40,24 @@
         body: [
           { word: ['API client', 'First you should know what is missing:'] },
           { table: { title: 'Surprises with fetch', head: ['Case', 'What happens'], rows: [['status 404 or 500', '**no** error, only `response.ok === false`'], ['the server never answers', 'you wait, sometimes for minutes'], ['the network is gone', 'an error "Failed to fetch", without details'], ['the answer is no JSON', 'an error only at `response.json()`']] } },
-          'Whoever forgets `response.ok` in only one of 80 places shows an error page as if it were data. That is the main reason for a common client.',
+          'Anyone who forgets `response.ok` in only one of 80 places shows an error page as if it were data. That is the main reason for a common client.',
           { think: { q: 'Would a ready library not be enough?', a: 'Often yes, `ky` or `axios` bring much of it. But which errors there are and how the login works is special to your project. You still need your own thin layer.' } }
         ]
       },
       {
         title: 'One attempt with a time limit',
         body: [
-          { word: ['Timeout', '`AbortSignal.timeout(8000)` cancels after 8 seconds. `AbortSignal.any` combines it with the signal of the page, for example if somebody leaves it.'] },
-          { code: { label: 'one attempt', lang: 'js', src: "async function attempt(url, options, stop) {\n  const signal = AbortSignal.any([stop, AbortSignal.timeout(8000)]);\n  const response = await fetch(url, { ...options, signal });\n  const text = await response.text();              // the limit also covers this\n  const body = text === '' ? null : JSON.parse(text);\n  if (!response.ok) throw new ApiError(kindOf(response.status), response.status, body);\n  return body;\n}" } },
+          { word: ['Timeout', '`AbortSignal.timeout(8000)` cancels after 8 seconds. `AbortSignal.any` combines it with the signal of the page, for example if someone leaves it.'] },
+          { lines: { title: 'one attempt', lang: 'js', rows: [
+            ['async function attempt(url, options, stop) {', 'One single attempt. `stop` is the signal with which the user can cancel everything.'],
+            ['  const signal = AbortSignal.any([stop, AbortSignal.timeout(8000)]);', '`AbortSignal.any` combines two signals: the user cancels, **or** 8 seconds are over. Whichever comes first wins.'],
+            ['  const response = await fetch(url, { ...options, signal });', 'Send the request with the combined signal.'],
+            ['  const text = await response.text();', 'Read the answer as text. The time limit also covers this part.'],
+            ['  const body = text === \'\' ? null : JSON.parse(text);', 'A 204 answer has no content, and `JSON.parse(\'\')` would throw an error. So an empty text becomes `null`.'],
+            ['  if (!response.ok) throw new ApiError(kindOf(response.status), response.status, body);', '`fetch` does not throw for a status like 404 or 500. So we do it ourselves, with the kind, the number and the details.'],
+            ['  return body;', 'Everything went well: give back the data.'],
+            ['}', '']
+          ] } },
           'Read the body **within** the limit. A server can send the headers and then hang.',
           { think: { q: 'What does the empty text mean?', a: 'A 204 answer has no content. `response.json()` would throw an error there.' } }
         ]
@@ -132,7 +141,7 @@
       {
         title: 'Look inside, and stay thin',
         body: [
-          { word: ['Request id', 'Give each request a number in a header, and write it into the logs of browser and server. If somebody reports "error, number a7f3", you find it at once.'] },
+          { word: ['Request id', 'Give each request a number in a header, and write it into the logs of browser and server. If someone reports "error, number a7f3", you find it at once.'] },
           { table: { title: 'Belongs in the client?', head: ['Task', 'Client?'], rows: [['time limit, errors, repeating, login', 'yes'], ['storing answers', 'no, TanStack Query does that'], ['showing messages', 'no, the page knows its context'], ['changing data for one page', 'no, it belongs to the page']] } },
           { demo: 1 },
           { think: { q: 'The client repeats three times, and TanStack Query three times as well. What happens?', a: 'Nine requests for one click. Repeat in **one** place only.' } }
@@ -241,7 +250,7 @@
         css: '',
         js(root, G) {
           const $ = s => root.querySelector(s); const A = { offline: 'No connection. Your entries are still here.', timeout: 'No answer yet. You can safely press again.', login: 'Please log in again. Your entries are kept.', refused: 'Please check the marked fields.', busy: 'A lot is going on. We try again in a moment.', broken: 'Our mistake. Error number a7f3.' };
-          function draw() { const s = $('.wp-p').value === '1', k = $('.wp-k').value; G.put($('.wp-o'), s ? (k === 'login' ? '(the counter disappears)' : '(nothing, the old number stays)') : A[k]); G.put($('.wp-r'), s ? 'Nobody wants a red message because of a counter.' : 'The message says what happened and what one can do.'); }
+          function draw() { const s = $('.wp-p').value === '1', k = $('.wp-k').value; G.put($('.wp-o'), s ? (k === 'login' ? '(the counter disappears)' : '(nothing, the old number stays)') : A[k]); G.put($('.wp-r'), s ? 'Nobody wants a red message because of a counter.' : 'The message says what happened and what you can do.'); }
           root.addEventListener('change', draw); draw();
         },
         read: 'That is why the client only throws, and never shows anything itself.'

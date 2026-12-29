@@ -58,7 +58,7 @@
           ] } },
           { word: ['Inference', 'After `const count = 5`, TypeScript already knows that it is a number. You do not have to write it.'] },
           { play: { id: 'js', title: 'The same mistake in JavaScript', task: 'This is JavaScript, without types. Run it. Nobody warns you, but the result is wrong.', js: "function add(a, b) {\n  return a + b;\n}\n\nconsole.log(add(2, 3));\nconsole.log(add(2, '3'));" } },
-          { think: { q: 'Why do you write types for parameters, but usually not for variables?', a: 'For a variable, TypeScript sees the value at once. For a parameter, the value comes later, from somebody who calls the function. So you must say what is allowed.' } },
+          { think: { q: 'Why do you write types for parameters, but usually not for variables?', a: 'For a variable, TypeScript sees the value at once. For a parameter, the value comes later, from someone who calls the function. So you must say what is allowed.' } },
           'Error messages often contain the word **assignable**. You will read it a hundred times, so here is what it means:',
           { word: ['Assignable', 'A value fits into a type. `5` is assignable to `number`. `\'5\'` is not.'] },
           'Read such a message like this: "The value that you give has type A. This place wants type B. A does not fit into B." If the message has many lines, start with the **last** one. There stands the exact property that does not fit.'
@@ -176,7 +176,7 @@
             ['first([1, 2, 3]);', 'TypeScript puts in `number` for `T`. The result is a number or undefined.'],
             ["first(['a', 'b']);", 'Now `T` is `string`.']
           ] } },
-          { word: ['Generic', 'The type is not fixed. It is filled in when somebody uses the function. The name `T` is only a convention.'] },
+          { word: ['Generic', 'The type is not fixed. It is filled in when someone uses the function. The name `T` is only a convention.'] },
           'You already use generics without writing them: `Array<User>` is the same as `User[]`, and `Promise<User>` is a promise that gives a user.',
           { think: { q: 'Why not simply use `any` for the list and the result?', a: 'Then TypeScript forgets the type. After `first([1, 2, 3])` it would no longer know that the result is a number, and could not warn you.' } }
         ]
@@ -217,7 +217,7 @@
       { title: 'Never forget a case', body: [
         'With the type `never` you make sure that a `switch` handles every state:',
         { code: { label: 'the check at the end', lang: 'ts', src: "switch (state.status) {\n  case 'loading': return 'Loading…';\n  case 'ready': return `${state.data.length} users`;\n  case 'error': return state.message;\n  default: {\n    const rest: never = state;\n    return rest;\n  }\n}" } },
-        'If somebody adds a fourth state, `rest` is no longer empty, and TypeScript reports an error exactly here.'
+        'If someone adds a fourth state, `rest` is no longer empty, and TypeScript reports an error exactly here.'
       ] },
       { title: 'Ready-made helpers', body: [
         'TypeScript builds new types from old ones for you. `Partial<User>` makes all properties optional. `Pick<User, \'name\'>` takes only some. `Omit<User, \'email\'>` leaves some out. `Record<string, number>` is an object with texts as keys and numbers as values.'

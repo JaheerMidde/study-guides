@@ -18,7 +18,7 @@
     title: 'The take-home project: plan it, build it, defend it',
     concepts: ['interview rounds', 'project structure', 'testing', 'communication'],
     build: { time: '4 hours', needs: ['Everything the task names works', 'It starts with two commands on another computer', 'Loading, empty and error states, keyboard, a few tests', 'A README with decisions, limits and next steps'], hints: ['Copy each sentence of the task into a list. Mark what is demanded, what is a wish, and what is unclear.', 'Build one narrow path through everything first: load, show, change, save. Then make it wider.', 'Keep the last hour for errors, tests and the README. Reviewers read this first.'] },
-    goal: 'After this guide you can finish a take-home task in a limited time, so that somebody who reads it for fifteen minutes wants to talk to you.',
+    goal: 'After this guide you can finish a take-home task in a limited time, so that someone who reads it for fifteen minutes wants to talk to you.',
     ask: ['What do reviewers look at **first**?', 'How do you decide what to **leave out**?', 'Which **tests** are worth it in four hours?', 'What are you asked in the **conversation** afterwards?'],
     plain: 'You get a task by email: "Build a small app that lists products, with search and favourites. Please do not spend more than four hours." There is nobody you can ask while you work, and no clock on the wall. What makes a good submission?',
     start: {
@@ -120,7 +120,7 @@
         { word: ['README', 'One screen: start it, what it does, decisions, what is missing, time used.'] },
         { word: ['Trade-off', '"I keep the favourites in `localStorage`. It is simple and works without an account. The price: they exist only in this browser."'] },
         'Commit in steps that make sense: "Load and show products", "Add search", "Handle errors". One single commit "done" hides how you work.',
-        { think: { q: 'You used code from an AI assistant or from another project. Do you say so?', a: 'Yes, in one sentence. If the task does not mention AI, ask before you begin. In the conversation, you must be able to explain and change every line. Whoever hides it is usually found out there.' } }
+        { think: { q: 'You used code from an AI assistant or from another project. Do you say so?', a: 'Yes, in one sentence. If the task does not mention AI, ask before you begin. In the conversation, you must be able to explain and change every line. Anyone who hides it is usually found out there.' } }
         ]
       }
     ],

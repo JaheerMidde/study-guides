@@ -159,7 +159,7 @@
             ['<Switch label="All notifications" checked={onCount === settings.length} onChange={setAll} />', 'On only if every single one is on.'],
             ['<p>{onCount} of {settings.length} on</p>', 'The words tell what the switch cannot show.']
           ] } },
-          { think: { q: 'Somebody clicks on the upper switch while 3 of 5 are on. What should happen?', a: 'It shows "off", so a click switches all five on. This is what people expect: from "not all" to "all".' } }
+          { think: { q: 'Someone clicks on the upper switch while 3 of 5 are on. What should happen?', a: 'It shows "off", so a click switches all five on. This is what people expect: from "not all" to "all".' } }
         ]
       },
       {

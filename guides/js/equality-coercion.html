@@ -131,7 +131,7 @@ console.log(1 + 2 + '3');</textarea>
   <span class="k">return</span> <span class="f">toNumber</span>(price) + <span class="f">toNumber</span>(shipping);
 }
 <span class="f">total</span>(<span class="s">'10'</span>, <span class="s">'20'</span>); <span class="c">// 30</span></code></pre>
-  <div class="walk-note"><p><b><code>toNumber</code></b> does the conversion at one place, with all checks.</p><p><b>An error</b> is better than a wrong result. Somebody notices it.</p><p><b>After that</b>, the <code>+</code> has two real numbers and adds them.</p></div></div><div class="play" data-play="js" id="play-equality-coercion-own" data-solution="function isEmpty(value) {
+  <div class="walk-note"><p><b><code>toNumber</code></b> does the conversion at one place, with all checks.</p><p><b>An error</b> is better than a wrong result. Someone notices it.</p><p><b>After that</b>, the <code>+</code> has two real numbers and adds them.</p></div></div><div class="play" data-play="js" id="play-equality-coercion-own" data-solution="function isEmpty(value) {
   if (value === null || value === undefined) return true;
   if (typeof value === 'string' || Array.isArray(value)) return value.length === 0;
   return false;

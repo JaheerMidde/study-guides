@@ -19,7 +19,7 @@
     verified: '2026-12-29',
     goal: 'After this guide you can explain why a page that comes ready from the server only continues properly in the browser with exactly the same versions, and how to cache such pages in spite of releases.',
     ask: ['Which parts are drawn on the server?', 'How long is a finished page kept?', 'How often does each team release?', 'Is there something personal on the page?'],
-    plain: 'The server draws a page from parts of four teams and keeps the finished HTML for a day. At noon the team of the reviews releases version 42. Somebody gets the kept page from the morning: the HTML is from version **41**, but the browser loads the script of version **42**. For a moment all looks well. Then the reviews flicker, and the text that the person was just typing is gone.',
+    plain: 'The server draws a page from parts of four teams and keeps the finished HTML for a day. At noon the team of the reviews releases version 42. Someone gets the kept page from the morning: the HTML is from version **41**, but the browser loads the script of version **42**. For a moment all looks well. Then the reviews flicker, and the text that the person was just typing is gone.',
     start: {
       know: 'You know that the server can send finished HTML, that React then "hydrates" it, and what a CDN cache is.',
       need: 'Two sentences carry everything. Each page **remembers** with which versions it was drawn, and the browser takes exactly these. And the files of old versions **stay**, as long as a page that needs them can still turn up somewhere.'
@@ -41,7 +41,7 @@
           { word: ['Hydration', 'Then the script comes. React draws the page once more in memory, compares it with the HTML, and attaches the click handlers.'] },
           { word: ['Mismatch', 'If both do not agree, React does **not** crash. It repairs. And that is precisely why nobody notices it:'] },
           { table: { title: 'What React does', head: ['Difference', 'Reaction'], rows: [
-            ['another text or element', 'throws the HTML away and draws anew'],
+            ['another text or element', 'throws the HTML away and draws again'],
             ['only another attribute, such as `class`', 'leaves it **wrong**, without a word in production']
           ] } },
           { word: ['Suspense boundary', 'It throws away everything up to the next `<Suspense>`. If there is none, the whole page. Whatever has been typed there is lost.'] },
@@ -55,14 +55,14 @@
           { word: ['Plan', 'When drawing, the server asks **once** which versions count now, holds on to this list, draws with it, and writes it into the page.'] },
           { stepper: 'match' },
           'The browser reads this list and loads **exactly these** files. It never asks for the newest version. That comes with the next page.',
-          { play: { id: 'plan', title: 'Try it: the plan travels along', js: "let live = { reviews: 41 };\nfunction draw() {\n  const plan = Object.freeze({ ...live });                     // asked once\n  return { html: 'reviews v' + plan.reviews, plan };\n}\nfunction browser(page, how) {\n  const script = how === 'newest' ? live.reviews : page.plan.reviews;\n  return page.html + ' + script v' + script + (page.html.endsWith('v' + script) ? '  fits' : '  MISMATCH');\n}\nconst kept = draw();                                            // lies in the cache from now on\nlive = { reviews: 42 };                                         // release at noon\nconsole.log('newest:', browser(kept, 'newest'));\nconsole.log('plan:  ', browser(kept, 'plan'));\nconsole.log('new page:', browser(draw(), 'plan'));", task: 'Why does the server have to ask once at the beginning and not anew for each part?' } },
-          { think: { q: 'Next.js with a single app: why does one not have this problem there?', a: 'There the HTML and all scripts come from **one** build, and the file names stand in the HTML. The plan is therefore already in it. Only with several independent builds does one have to do it oneself.' } }
+          { play: { id: 'plan', title: 'Try it: the plan travels along', js: "let live = { reviews: 41 };\nfunction draw() {\n  const plan = Object.freeze({ ...live });                     // asked once\n  return { html: 'reviews v' + plan.reviews, plan };\n}\nfunction browser(page, how) {\n  const script = how === 'newest' ? live.reviews : page.plan.reviews;\n  return page.html + ' + script v' + script + (page.html.endsWith('v' + script) ? '  fits' : '  MISMATCH');\n}\nconst kept = draw();                                            // lies in the cache from now on\nlive = { reviews: 42 };                                         // release at noon\nconsole.log('newest:', browser(kept, 'newest'));\nconsole.log('plan:  ', browser(kept, 'plan'));\nconsole.log('new page:', browser(draw(), 'plan'));", task: 'Why does the server have to ask once at the beginning and not again for each part?' } },
+          { think: { q: 'Next.js with a single app: why do you not have this problem there?', a: 'There the HTML and all scripts come from **one** build, and the file names stand in the HTML. The plan is therefore already in it. Only with several independent builds do you have to do it yourself.' } }
         ]
       },
       {
         title: 'Who puts the pieces together?',
         body: [
-          'Each team has a server that delivers its piece of HTML. Somebody has to make **one** page out of it. There are three places for that:',
+          'Each team has a server that delivers its piece of HTML. Someone has to make **one** page out of it. There are three places for that:',
           { table: { title: 'Three places', head: ['Place', 'How', 'Price'], rows: [
             ['your own server', 'asks all teams at the same time and writes the page', 'the way from a far country is long'],
             ['the CDN with **ESI**', 'the page contains marks, the CDN replaces them', 'only simple things, not every CDN can do it'],
@@ -80,7 +80,7 @@
       {
         title: 'Pass on data safely',
         body: [
-          'The browser also needs the **data** with which the server has drawn. If it fetched them anew, they might be different by now, and again it would not fit. So they are written into the page as JSON.',
+          'The browser also needs the **data** with which the server has drawn. If it fetched them again, they might be different by now, and again it would not fit. So they are written into the page as JSON.',
           'There is a trap. A review contains the text `</script><script>…`. If one simply writes this into the page, the browser closes the block there and runs what follows:',
           { play: { id: 'escape', title: 'Try it: harmless JSON', js: "const data = { text: 'Nice </script><script>steal()</script>' };\nconst simple = JSON.stringify(data);\nconst safe = JSON.stringify(data).replace(/</g, '\\\\u003c');\nconsole.log('simple contains </script>:', simple.includes('</script>'));\nconsole.log('safe contains </script>:  ', safe.includes('</script>'));\nconsole.log('and read again it is the same:', JSON.parse(safe).text === data.text);", task: 'Why is it enough to replace the sign <?' } },
           'And a second thing: `useId` numbers its ids. If each part is a React root of its own, all begin with the same ones. So give each root an `identifierPrefix`, the **same** one on the server and in the browser.',
@@ -91,18 +91,18 @@
         title: 'Keep the old files',
         body: [
           'The page from the morning wants to load `/reviews/41/client.js` in the evening. If the release at noon has deleted it, there is a 404, and no button of the reviews works.',
-          { word: ['Retention', 'So how long must version 41 stay? As long as somebody could still have a page from it:'] },
+          { word: ['Retention', 'So how long must version 41 stay? As long as someone could still have a page from it:'] },
           { play: { id: 'keep', title: 'Try it: how long?', js: "const hours = { 'page fresh in the CDN': 24, 'still given out as old': 12, 'tab left open': 7 * 24 };\nconst sum = Object.values(hours).reduce((a, b) => a + b, 0);\nfor (const [k, v] of Object.entries(hours)) console.log(k.padEnd(24), v, 'h');\nconsole.log('keep for at least', (sum / 24).toFixed(1), 'days');", task: 'Which of these numbers can you set, and which one can you only guess?' } },
           'Files in a storage service cost almost nothing. 30 or 90 days are a calm value.',
-          { think: { q: 'And if a file is missing nevertheless?', a: 'The part catches the error and reloads the page once, so that it gets a new plan. Only once, otherwise it reloads for ever.' } }
+          { think: { q: 'And if a file is missing anyway?', a: 'The part catches the error and reloads the page once, so that it gets a new plan. Only once, otherwise it reloads for ever.' } }
         ]
       },
       {
         title: 'Mark, not throw away',
         body: [
           'After the release of the reviews all product pages are "old". 40,000 pages. If one throws them all away, the next 40,000 visitors all hit the server at once, and it breaks down.',
-          { word: ['Cache tag', 'So each page carries labels: `part:reviews`, `product:17`. With this, one can address exactly the ones concerned.'] },
-          { word: ['Stale-while-revalidate', 'And do not throw them away, but **mark them as old**. They are still given out. In the background they are drawn anew, a few at a time.'] },
+          { word: ['Cache tag', 'So each page carries labels: `part:reviews`, `product:17`. With this, you can address exactly the ones concerned.'] },
+          { word: ['Stale-while-revalidate', 'And do not throw them away, but **mark them as old**. They are still given out. In the background they are drawn again, a few at a time.'] },
           { play: { id: 'tags', title: 'Try it: mark by label', js: "const cache = new Map([\n  ['/pen', { tags: ['product:1', 'part:reviews'], old: false }], ['/bag', { tags: ['product:2', 'part:reviews'], old: false }],\n  ['/help', { tags: [], old: false }],\n]);\nconst mark = tag => { let n = 0; for (const p of cache.values()) if (p.tags.includes(tag)) { p.old = true; n++; } return n; };\nconst jobs = [];\nfunction visit(path) {\n  const p = cache.get(path);\n  if (p.old) { p.old = false; jobs.push(path); return path + ': old page, at once; new one is being drawn'; }\n  return path + ': fresh';\n}\nconsole.log('release of the reviews marks', mark('part:reviews'), 'pages');\nconsole.log(visit('/pen')); console.log(visit('/pen')); console.log(visit('/help'));\nconsole.log('to be drawn:', jobs);", task: 'Why is it harmless to give out the old page a few minutes longer? Think of step 2.' } },
           'Because the old page brings its plan with it, it works completely. It is just not the newest. Only with **wrong** content, such as a wrong price, do you really throw it away.',
           { demo: 0 },
@@ -127,7 +127,7 @@
         '"3 minutes ago" is always different on the server. For such a single place there is `suppressHydrationWarning`. It is not a cure for different versions: it only silences the message.'
       ] },
       { title: 'Notice it', body: [
-        '`hydrateRoot` has `onRecoverableError`. Report each one, with the plan. Then one sees at once which part and which two versions were involved.'
+        '`hydrateRoot` has `onRecoverableError`. Report each one, with the plan. Then you see at once which part and which two versions were involved.'
       ] },
       { title: 'React itself', body: [
         'Server and browser also need the same React version. So it stands in the plan as well.'
@@ -156,12 +156,12 @@
     ],
     say: [
       'Each page carries a plan: the versions with which it was drawn. The browser hydrates with exactly these files and never with the newest. So HTML and script always fit, even if the page has lain in the cache for a day.',
-      'If they do not fit, React does not crash. It draws anew up to the next Suspense boundary, and typed text is lost. Wrong attributes even stay. So each part has a boundary of its own, and I report recoverable errors with the plan.',
+      'If they do not fit, React does not crash. It draws again up to the next Suspense boundary, and typed text is lost. Wrong attributes even stay. So each part has a boundary of its own, and I report recoverable errors with the plan.',
       'Old files stay for the cache time plus the time for which people leave tabs open.',
-      'A release marks the pages by label as old. They are still given out and drawn anew in the background, a few at a time. Nothing personal is in them, since the drawing server gets no cookies.'
+      'A release marks the pages by label as old. They are still given out and drawn again in the background, a few at a time. Nothing personal is in them, since the drawing server gets no cookies.'
     ],
     follow: [
-      ['How long should a page be kept?', 'As long as its content may be old. Since one can mark by label, a day is all right. Without labels rather a few minutes.'],
+      ['How long should a page be kept?', 'As long as its content may be old. Since you can mark by label, a day is all right. Without labels rather a few minutes.'],
       ['What does the CDN need for this?', 'Labels and marking as old (soft purge). Fastly and Cloudflare have it. Without it, a small own table from label to addresses helps.'],
       ['How do you test it?', 'Draw a page with version 41, change the live list to 42, and only then open it in the browser. There must be no request for 42 and no recoverable error.'],
       ['Is it worth it for parts that nobody can press?', 'No. They need no script and no hydration. Then only the HTML is sent, and versions no longer matter there.'],
@@ -169,7 +169,7 @@
       ['Is rendering at the edge always faster?', 'No. Only if the data are close too. Many round trips to a distant database eat up the gain.']
     ],
     quiz: [
-      ['What does React do with a mismatch?', 'It draws anew up to the next Suspense boundary, and leaves wrong attributes.'],
+      ['What does React do with a mismatch?', 'It draws again up to the next Suspense boundary, and leaves wrong attributes.'],
       ['What stands in the plan?', 'The exact versions with which this page was drawn.'],
       ['Which version does the browser load?', 'The one in the plan, never the newest.'],
       ['How long do old files stay?', 'Cache time plus the time of open tabs.'],
@@ -196,7 +196,7 @@
       {
         id: 'match', viewBox: '0 0 360 120', title: 'A release in between',
         desc: 'Draw 41 keep; release 42; browser newest mismatch; browser plan ok.',
-        svg: frames([['HTML 41', '', '', 'Morning: the server draws with version 41. The page is kept.'], ['HTML 41', '', 'live: 42', 'Noon: version 42 is released. The kept page stays as it is.'], ['HTML 41', 'script 42', 'mismatch', 'If the browser takes the newest script, both do not fit. The part is drawn anew, and typed text is lost.'], ['HTML 41', 'script 41', 'fits', 'If it follows the plan in the page, both fit.']].map(([a, b, r, t]) => [t, `${B(10, 24, 130, 52, 'f-blue', a)}${b ? B(150, 24, 130, 52, r === 'fits' ? 'f-green' : 'f-red', b) : ''}${r ? T(b ? 180 : 260, b ? 108 : 56, r, 'd-bold d-mid') : ''}`]))
+        svg: frames([['HTML 41', '', '', 'Morning: the server draws with version 41. The page is kept.'], ['HTML 41', '', 'live: 42', 'Noon: version 42 is released. The kept page stays as it is.'], ['HTML 41', 'script 42', 'mismatch', 'If the browser takes the newest script, both do not fit. The part is drawn again, and typed text is lost.'], ['HTML 41', 'script 41', 'fits', 'If it follows the plan in the page, both fit.']].map(([a, b, r, t]) => [t, `${B(10, 24, 130, 52, 'f-blue', a)}${b ? B(150, 24, 130, 52, r === 'fits' ? 'f-green' : 'f-red', b) : ''}${r ? T(b ? 180 : 260, b ? 108 : 56, r, 'd-bold d-mid') : ''}`]))
       }
     ],
     demos: [
@@ -244,7 +244,7 @@
       ['Node.js: ES modules', 'https://nodejs.org/api/esm.html']
     ],
     portal: {
-      good: ['Each page carries a **plan** with the exact versions with which it was drawn. The browser hydrates with these and never with the newest. With a mismatch, React draws anew up to the next `Suspense` boundary (typed text is lost), and wrong **attributes stay**. Replace `<` in JSON inside a script.', 'Old files stay for the cache time plus open tabs. A release marks pages by label as old: they are still given out and drawn anew, a few at a time. No cookies for the drawing server. `import()` never releases modules, so restart it or use one small server per team.'],
+      good: ['Each page carries a **plan** with the exact versions with which it was drawn. The browser hydrates with these and never with the newest. With a mismatch, React draws again up to the next `Suspense` boundary (typed text is lost), and wrong **attributes stay**. Replace `<` in JSON inside a script.', 'Old files stay for the cache time plus open tabs. A release marks pages by label as old: they are still given out and drawn again, a few at a time. No cookies for the drawing server. `import()` never releases modules, so restart it or use one small server per team.'],
       code: { lang: 'jsx', tags: ['ssr', 'hydration', 'cache tags', 'microfrontends'], src: "// server: ask once, hold on to it, draw with it, write it into the page\nconst plan = Object.freeze(await getPlan());          // { reviews: { version: 41, client: '…/41/client.js' } }\nconst inScript = v => JSON.stringify(v).replace(/</g, '\\\\u003c');\nhtml += `<script type=\"application/json\" id=\"plan\">${inScript(plan)}</script>`;\n\n// browser: go on with exactly these versions, one root per part\nconst plan = JSON.parse(document.getElementById('plan').textContent);\nconst { default: Reviews } = await import(plan.reviews.client);\nhydrateRoot(box, <Reviews {...data.reviews} />, {\n  identifierPrefix: 'reviews-',\n  onRecoverableError: e => report('reviews', plan.reviews.version, e),\n});" }
     }
   });

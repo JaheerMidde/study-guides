@@ -158,7 +158,7 @@
           { list: ['A text without brackets does not come from the translations. It is fixed in the code.', 'A missing last bracket: the text has been cut off.', 'Something on the wrong side: there is still a "left" or "right" in the CSS.'] },
           'Put a switch for the direction into your component library, and let picture tests run in both. A lint rule can forbid `margin-left` and its relatives. For the language itself, ask a person who reads it, ideally before the first release.',
           { demo: 1 },
-          { think: { q: 'When should one begin with this?', a: 'On the first day, because it costs almost nothing then. Later you have to look through every file.' } }
+          { think: { q: 'When should you begin with this?', a: 'On the first day, because it costs almost nothing then. Later you have to look through every file.' } }
         ]
       }
     ],
@@ -200,19 +200,19 @@
       'I set `lang` and `dir` on `<html>`, from the server. Then text, flex, grid and tables turn round by themselves. In the CSS I write start and end instead of left and right, so one stylesheet is enough.',
       'A rest has to be done by hand: transforms, shadows, scrolling, arrow keys and icons. I mirror only icons that show the direction of reading, not the play button or the clock.',
       'Everything that people have typed goes into `<bdi>`, because digits and brackets have no strong direction of their own and otherwise jump. Text fields get `dir="auto"`, telephone numbers `ltr`.',
-      'Buttons may grow, since short words can become two or three times as long. I test with a trial language and `dir="rtl"` in the component library, and ask somebody who reads the language.'
+      'Buttons may grow, since short words can become two or three times as long. I test with a trial language and `dir="rtl"` in the component library, and ask someone who reads the language.'
     ],
     follow: [
       ['How would you bring Arabic into an existing app?', 'Exchange left and right with a tool, set `dir="rtl"`, go through the most important pages, and look at foreign libraries in the first week. A lint rule keeps new places out.'],
       ['What is the difference between [dir="rtl"] and :dir(rtl)?', 'The first looks at the attribute, so it finds only the element that has it. The second looks at the direction that really applies to an element, inherited or automatic.'],
       ['How do you handle input fields?', '`dir="auto"` for free text. Always `ltr` for email, web addresses, telephone and card numbers.'],
-      ['Does this also cover vertical writing?', 'Partly. Logical properties work there too, because inline and block then turn by a quarter. A real layout still has to be checked by somebody who reads it.'],
+      ['Does this also cover vertical writing?', 'Partly. Logical properties work there too, because inline and block then turn by a quarter. A real layout still has to be checked by someone who reads it.'],
       ['How do you provide fonts for several scripts?', 'One file per script with the same `font-family` and its own `unicode-range`. The browser only loads what occurs on the page.']
     ],
     quiz: [
       ['Where does the direction belong?', 'On `<html>`, as `dir="rtl"`.'],
       ['What is the logical name for `margin-left`?', '`margin-inline-start`.'],
-      ['Why does one need `<bdi>`?', 'So that a name in another direction does not move digits and brackets around it.'],
+      ['Why do you need `<bdi>`?', 'So that a name in another direction does not move digits and brackets around it.'],
       ['Is the play button mirrored?', 'No.'],
       ['Which sign does `scrollLeft` have in RTL?', 'It is zero at the start and then negative.'],
       ['What does a text without brackets show in the trial language?', 'It is fixed in the code and does not come from the translations.'],

@@ -45,7 +45,7 @@
             ['200 OK', 'All good, here is the file.'],
             ['Cache-Control: max-age=3600', 'You may use it for 3600 seconds (one hour) without asking.']
           ] } },
-          { word: ['Fresh', 'During this hour: no request. The server does not even notice that somebody is looking at the page.'] },
+          { word: ['Fresh', 'During this hour: no request. The server does not even notice that someone is looking at the page.'] },
           { word: ['Stale', 'After the hour. The copy is not deleted, but the browser asks first.'] },
           'This is the most important consequence: **what you have once given away for an hour, you cannot call back.** If you correct the file after five minutes, some users see the old one for another 55 minutes.',
           { think: { q: 'You send no `Cache-Control` at all. Is nothing stored then?', a: 'It can still be stored. The browser then guesses how long. So always send the header yourself.' } }
@@ -141,7 +141,7 @@
         'The older way: instead of a label the server sends a date, and the browser asks with `If-Modified-Since`. An `ETag` is more exact.'
       ] },
       { title: 'Vary', body: [
-        'If the same address gives different answers, for example by language, the server must say so: `Vary: Accept-Language`. Otherwise somebody gets the page in the wrong language from the cache.'
+        'If the same address gives different answers, for example by language, the server must say so: `Vary: Accept-Language`. Otherwise someone gets the page in the wrong language from the cache.'
       ] }
     ],
     walk: [

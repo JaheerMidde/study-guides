@@ -204,7 +204,7 @@
           const $ = s => root.querySelector(s), P = [[8, 'headline'], [20, 'where'], [32, 'again'], [44, 'before'], [56, 'habit'], [999, 'stop']]; let t, s = 0;
           const draw = () => { $('.ck-t').textContent = s; $('.ck-n').textContent = P.find(p => s < p[0])[1]; };
           $('.ck-s').addEventListener('click', () => { clearInterval(t); s = 0; draw(); G.put($('.ck-r'), 'The clock is running.'); t = setInterval(() => { s++; draw(); }, 1000); });
-          $('.ck-e').addEventListener('click', () => { if (!t) return; clearInterval(t); t = 0; G.put($('.ck-r'), s + ' seconds. ' + (s < 25 ? 'Short. Did you name all three points?' : s <= 75 ? 'Good.' : 'Too long. Leave out examples until somebody asks.')); });
+          $('.ck-e').addEventListener('click', () => { if (!t) return; clearInterval(t); t = 0; G.put($('.ck-r'), s + ' seconds. ' + (s < 25 ? 'Short. Did you name all three points?' : s <= 75 ? 'Good.' : 'Too long. Leave out examples until someone asks.')); });
           G.put($('.ck-r'), 'Press Start.');
           return () => clearInterval(t);
         },

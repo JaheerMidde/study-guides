@@ -112,7 +112,7 @@
           { play: { id: 'confirm', title: 'Try it: press twice', js: "const plan = { id: 'c2', order: '8123', amount: 1100, state: 'waiting', until: 900 };\nlet amountNow = 1100, refunds = 0;\nfunction confirm(now) {\n  if (plan.state === 'done') return 'already done, nothing happens again';\n  if (now > plan.until) return 'too old, please ask again';\n  if (amountNow !== plan.amount) return 'has changed in the meantime: ' + amountNow + ', please confirm again';\n  plan.state = 'done'; refunds++;\n  return 'refunded: ' + plan.amount;\n}\nconsole.log(confirm(100)); console.log(confirm(101));\nconsole.log('refunds:', refunds);", task: 'Why does the server calculate the amount again when confirming?' } },
           'And if the answer gets lost on the way? Then you do **not** know whether it worked. So do not write "failed", but "not sure, I am checking", and ask again with the same key.',
           { demo: 0 },
-          { think: { q: 'For harmless things a question each time is annoying. When can one leave it out?', a: 'If the person can undo it by themselves and without cost. Then do it and show "Undo". Ask first for money, messages to others and deletion.' } }
+          { think: { q: 'For harmless things a question each time is annoying. When can you leave it out?', a: 'If the person can undo it by themselves and without cost. Then do it and show "Undo". Ask first for money, messages to others and deletion.' } }
         ]
       },
       {
@@ -123,7 +123,7 @@
           { play: { id: 'half', title: 'Try it: half JSON', wait: 700, js: "const pieces = ['{\"part\":', '\"order\",', '\"id\":\"81', '23\"}'];\nlet all = '';\nfunction state(text) {\n  try { return 'complete, now check: ' + JSON.parse(text).id; } catch {}\n  const part = text.match(/\"part\":\"(\\w+)\"/)?.[1];\n  return part ? 'grey frame for \"' + part + '\"' : 'thinking …';\n}\npieces.forEach((p, i) => setTimeout(() => { all += p; console.log(all.padEnd(30), state(all)); }, i * 60));", task: 'What would a page show at the third step that repairs the JSON and uses it at once?' } },
           'With free **text** it is different: that may be shown piece by piece. And each card gets an error boundary, so that one broken card does not take the whole conversation with it.',
           { demo: 1 },
-          { think: { q: 'What does somebody with a screen reader notice of a new card?', a: 'Nothing by itself. So say one sentence in a status area: "Order 8123 is shown." If a decision is waiting, say this as well. Do not move the focus.' } }
+          { think: { q: 'What does someone with a screen reader notice of a new card?', a: 'Nothing by itself. So say one sentence in a status area: "Order 8123 is shown." If a decision is waiting, say this as well. Do not move the focus.' } }
         ]
       }
     ],
@@ -156,7 +156,7 @@
       { wrong: '`<Part {...answer.props} />` straight from the model.', right: 'The model names the part. You make the properties.' },
       { wrong: '"It keeps to the schema, so it is right."', right: 'The shape is right. An invented price has a perfect shape.' },
       { wrong: 'The model passes on the customer number.', right: 'It comes from the session.' },
-      { wrong: 'Somebody types "yes", and the model starts the refund.', right: 'A button that goes to the server, past the model.' },
+      { wrong: 'Someone types "yes", and the model starts the refund.', right: 'A button that goes to the server, past the model.' },
       { wrong: 'After an error: "That did not work."', right: 'Perhaps it did. Say "not sure", and ask with the same key.' }
     ],
     say: [

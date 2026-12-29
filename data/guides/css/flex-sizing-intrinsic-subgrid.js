@@ -19,7 +19,7 @@
     verified: '2026-12-29',
     goal: 'After this guide you can calculate by hand how wide a flex item becomes, say why one refuses to shrink, and line up the insides of cards with subgrid.',
     ask: ['Should all be **equally** wide, or as wide as their content?', 'What may shrink, and what never?', 'Should things in different boxes stand in one line?'],
-    plain: 'Three columns with `flex: 1`, and nevertheless one is wider than the others. An icon is squashed although it has `width: 24px`. And in a row of cards the buttons stand at different heights. Flexbox seems to do what it likes. In truth it calculates, always in the same steps.',
+    plain: 'Three columns with `flex: 1`, and still one is wider than the others. An icon is squashed although it has `width: 24px`. And in a row of cards the buttons stand at different heights. Flexbox seems to do what it likes. In truth it calculates, always in the same steps.',
     start: {
       know: 'You know `display: flex` and that `flex: 1` makes things grow.',
       need: 'Flexbox asks each item: **How large would you like to be?** Then it compares the sum with the space. If there is something left, it hands it out. If something is missing, it takes it away. At the end it respects the limits. These are four steps, and you can do them with pencil and paper.'
@@ -50,7 +50,7 @@
         title: 'Hand out what is left',
         body: [
           { word: ['flex-grow', 'Says how many **shares** of the free space an item gets. Not how large it becomes!'] },
-          { play: { id: 'grow', title: 'Try it: calculate it', js: "function grow(row, items) {\n  const free = row - items.reduce((s, i) => s + i.basis, 0);\n  const shares = items.reduce((s, i) => s + i.grow, 0);\n  return items.map(i => i.basis + free * i.grow / shares);\n}\n\n// a row of 600, contents 100 and 200 wide\nconsole.log('flex: auto     ', grow(600, [{ basis: 100, grow: 1 }, { basis: 200, grow: 1 }]));\nconsole.log('flex: 1        ', grow(600, [{ basis: 0, grow: 1 }, { basis: 0, grow: 1 }]));\nconsole.log('grow 2, auto   ', grow(600, [{ basis: 100, grow: 2 }, { basis: 200, grow: 1 }]));\nconsole.log('grow 2, basis 0', grow(600, [{ basis: 0, grow: 2 }, { basis: 0, grow: 1 }]));", task: 'Look at the third line: grow 2, and nevertheless not twice as wide. Why?' } },
+          { play: { id: 'grow', title: 'Try it: calculate it', js: "function grow(row, items) {\n  const free = row - items.reduce((s, i) => s + i.basis, 0);\n  const shares = items.reduce((s, i) => s + i.grow, 0);\n  return items.map(i => i.basis + free * i.grow / shares);\n}\n\n// a row of 600, contents 100 and 200 wide\nconsole.log('flex: auto     ', grow(600, [{ basis: 100, grow: 1 }, { basis: 200, grow: 1 }]));\nconsole.log('flex: 1        ', grow(600, [{ basis: 0, grow: 1 }, { basis: 0, grow: 1 }]));\nconsole.log('grow 2, auto   ', grow(600, [{ basis: 100, grow: 2 }, { basis: 200, grow: 1 }]));\nconsole.log('grow 2, basis 0', grow(600, [{ basis: 0, grow: 2 }, { basis: 0, grow: 1 }]));", task: 'Look at the third line: grow 2, and still not twice as wide. Why?' } },
           'So `flex-grow: 2` means "twice as much **of the rest**". Only if all begin at zero does it also mean "twice as wide".',
           { think: { q: 'Two buttons in one row should be equally wide, although one has a longer text. `flex: 1` or `flex: auto`?', a: '`flex: 1`. Both begin at zero and get the same amount. With `auto` the longer text keeps its advantage.' } }
         ]
@@ -68,7 +68,7 @@
       {
         title: 'The limits',
         body: [
-          'At the end the browser checks `min-width` and `max-width`. Whoever meets a limit is **fixed**, and the rest is calculated anew.',
+          'At the end the browser checks `min-width` and `max-width`. An item that meets a limit is **fixed**, and the rest is calculated again.',
           { word: ['min-width: auto', 'And now the hidden limit from which almost all surprises come. A flex item has it by default: **not narrower than its longest word** (or its picture).'] },
           { stepper: 'limit' },
           'So `flex: 1` does not give equal columns if a long word stands in one. The solution is one line:',
@@ -83,7 +83,7 @@
           { word: ['Intrinsic size', 'The content itself has sizes. You can also use them directly:'] },
           { word: ['min-content', 'As narrow as possible: every place for a line break is used. What is left is the longest word.'] },
           { word: ['max-content', 'Everything in one line, however long.'] },
-          { word: ['fit-content', 'As wide as the content, but at most as wide as there is space. Exactly what one wants for a badge or a button.'] },
+          { word: ['fit-content', 'As wide as the content, but at most as wide as there is space. Exactly what you want for a badge or a button.'] },
           { play: { id: 'intrinsic', title: 'Try it: the three sizes', height: 220, html: "<style>\n  p { background: gold; padding: 4px 8px; margin: 0 0 8px; }\n  .min { width: min-content; }\n  .max { width: max-content; }\n  .fit { width: fit-content; }\n  .box { width: 220px; border: 1px dashed gray; padding: 8px; }\n</style>\n<div class=\"box\">\n  <p class=\"min\">min content of this text</p>\n  <p class=\"max\">max content of this text, very long</p>\n  <p class=\"fit\">fit content</p>\n  <p class=\"fit\">fit content with a much longer text in it</p>\n</div>", task: 'Which of the four sticks out of the box? Make the box 400px wide.' } },
           'In Grid they are used for columns, for example for labels in a form. `grid-template-columns: max-content 1fr` makes the first one as wide as its longest entry.',
           { think: { q: 'A badge "New" stretches over the whole width of the card. What is the shortest repair?', a: '`width: fit-content`. A block element otherwise takes the whole width.' } }
@@ -110,7 +110,19 @@
         body: [
           'Three cards side by side, each with title, text and button. If one title has two lines, everything below it moves down. The buttons are no longer in line. Flexbox cannot help, because each card only knows **itself**.',
           { word: ['Subgrid', 'The card uses the **rows of the outer grid** for its contents. So the highest title determines the height for all:'] },
-          { code: { label: 'cards in line', lang: 'css', src: ".cards {\n  display: grid;\n  grid-template-columns: repeat(3, 1fr);\n  gap: 16px;\n}\n.card {\n  display: grid;\n  grid-row: span 3;                 /* title, text, button: three rows */\n  grid-template-rows: subgrid;      /* not rows of my own, but those outside */\n  row-gap: 8px;\n}" } },
+          { lines: { title: 'cards in line', lang: 'css', rows: [
+            ['.cards {', 'The outer box with all the cards.'],
+            ['  display: grid;', 'It becomes a grid.'],
+            ['  grid-template-columns: repeat(3, 1fr);', 'Three columns of equal width.'],
+            ['  gap: 16px;', '16 pixels between the cards.'],
+            ['}', ''],
+            ['.card {', 'Each single card.'],
+            ['  display: grid;', 'The card is a grid too, so that it can take over rows.'],
+            ['  grid-row: span 3;', 'Each card takes up three rows of the outer grid: title, text and button.'],
+            ['  grid-template-rows: subgrid;', '`subgrid` means: do not make rows of your own, use the three outer ones. So all titles in one line get the same height.'],
+            ['  row-gap: 8px;', 'A smaller gap inside the card than between the cards.'],
+            ['}', '']
+          ] } },
           { play: { id: 'subgrid', title: 'Try it: with and without subgrid', height: 250, html: "<style>\n  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; font: 14px sans-serif; }\n  .card { border: 1px solid gray; padding: 8px; display: grid; grid-row: span 3;\n    grid-template-rows: subgrid; row-gap: 6px; }\n  .card * { margin: 0; }\n</style>\n<div class=\"cards\">\n  <div class=\"card\"><h3>Pen</h3><p>Writes blue.</p><button>Buy</button></div>\n  <div class=\"card\"><h3>Bag with two large pockets</h3><p>For school.</p><button>Buy</button></div>\n  <div class=\"card\"><h3>Book</h3><p>Has 200 pages and many pictures in it.</p><button>Buy</button></div>\n</div>", task: 'Delete `grid-template-rows: subgrid;` and look at the buttons. Then put it back.' } },
           { demo: 1 },
           { think: { q: 'What happens if you forget `grid-row: span 3`?', a: 'The card then lies in **one** row of the outer grid. All three parts share this one row and lie on top of each other.' } }
@@ -119,7 +131,7 @@
     ],
     deeper: [
       { title: 'Why 0% and not 0?', body: [
-        'With `0%` a container **without** a fixed height (in a column) falls back to the content. That is mostly what one wants. In a row there is no difference.'
+        'With `0%` a container **without** a fixed height (in a column) falls back to the content. That is mostly what you want. In a row there is no difference.'
       ] },
       { title: 'With line breaks', body: [
         'With `flex-wrap: wrap` the browser first decides, by the starting sizes, what goes into which line. Then it calculates each line separately. That is why a single last item suddenly becomes very wide.'
@@ -133,12 +145,12 @@
     ],
     walk: [
       'The whole calculation, with limits. That is what the browser does for every row:',
-      { play: { id: 'full', title: 'Flexbox in twenty-five lines', js: "function flex(row, items, gap = 0) {\n  const open = items.map(i => ({ min: 0, max: Infinity, ...i, done: null }));\n  const space = row - gap * (items.length - 1);\n  const start = open.reduce((s, i) => s + i.basis, 0);\n  const growing = start < space;\n\n  while (open.some(i => i.done === null)) {\n    const free = space - open.reduce((s, i) => s + (i.done ?? i.basis), 0);\n    const active = open.filter(i => i.done === null);\n    const weight = i => growing ? i.grow : i.shrink * i.basis;\n    const total = active.reduce((s, i) => s + weight(i), 0);\n    const wish = active.map(i => i.basis + (total ? free * weight(i) / total : 0));\n    const allowed = active.map((i, n) => Math.min(i.max, Math.max(i.min, wish[n])));\n    const difference = allowed.reduce((s, a, n) => s + a - wish[n], 0);\n\n    active.forEach((i, n) => {                      // fix those at a limit, then calculate anew\n      const hitMin = allowed[n] > wish[n], hitMax = allowed[n] < wish[n];\n      if (difference === 0 || (difference > 0 && hitMin) || (difference < 0 && hitMax)) i.done = allowed[n];\n    });\n  }\n  return open.map(i => Math.round(i.done));\n}\n\nconst one = { basis: 0, grow: 1, shrink: 1 };\nconsole.log('three equal ones:          ', flex(600, [one, one, one]));\nconsole.log('the 2nd has a long word:   ', flex(600, [one, { ...one, min: 300 }, one]));\nconsole.log('with min-width 0:          ', flex(600, [one, { ...one, min: 0 }, one]));\nconsole.log('text next to an icon:      ', flex(300, [{ basis: 24, grow: 0, shrink: 0 }, { basis: 400, grow: 1, shrink: 1 }], 8));\nconsole.log('at most 100:               ', flex(600, [{ ...one, max: 100 }, one, one]));", task: 'In the second line: how much was left for the other two, and why exactly 150 each?' } },
+      { play: { id: 'full', title: 'Flexbox in twenty-five lines', js: "function flex(row, items, gap = 0) {\n  const open = items.map(i => ({ min: 0, max: Infinity, ...i, done: null }));\n  const space = row - gap * (items.length - 1);\n  const start = open.reduce((s, i) => s + i.basis, 0);\n  const growing = start < space;\n\n  while (open.some(i => i.done === null)) {\n    const free = space - open.reduce((s, i) => s + (i.done ?? i.basis), 0);\n    const active = open.filter(i => i.done === null);\n    const weight = i => growing ? i.grow : i.shrink * i.basis;\n    const total = active.reduce((s, i) => s + weight(i), 0);\n    const wish = active.map(i => i.basis + (total ? free * weight(i) / total : 0));\n    const allowed = active.map((i, n) => Math.min(i.max, Math.max(i.min, wish[n])));\n    const difference = allowed.reduce((s, a, n) => s + a - wish[n], 0);\n\n    active.forEach((i, n) => {                      // fix those at a limit, then calculate again\n      const hitMin = allowed[n] > wish[n], hitMax = allowed[n] < wish[n];\n      if (difference === 0 || (difference > 0 && hitMin) || (difference < 0 && hitMax)) i.done = allowed[n];\n    });\n  }\n  return open.map(i => Math.round(i.done));\n}\n\nconst one = { basis: 0, grow: 1, shrink: 1 };\nconsole.log('three equal ones:          ', flex(600, [one, one, one]));\nconsole.log('the 2nd has a long word:   ', flex(600, [one, { ...one, min: 300 }, one]));\nconsole.log('with min-width 0:          ', flex(600, [one, { ...one, min: 0 }, one]));\nconsole.log('text next to an icon:      ', flex(300, [{ basis: 24, grow: 0, shrink: 0 }, { basis: 400, grow: 1, shrink: 1 }], 8));\nconsole.log('at most 100:               ', flex(600, [{ ...one, max: 100 }, one, one]));", task: 'In the second line: how much was left for the other two, and why exactly 150 each?' } },
       { lines: { title: 'The four steps in the code', lang: 'js', rows: [
         ['i.basis', '1. The starting size.'],
         ['const free = …', '2. What is left or missing?'],
         ['weight(i)', '3. Hand it out: by grow, or by shrink times basis.'],
-        ['allowed, done', '4. Limits. Whoever meets one is fixed, and it starts anew.']
+        ['allowed, done', '4. Limits. An item that meets one is fixed, and it starts again.']
       ] } },
       'In the developer tools you see the same if you press the "flex" badge at the container. Firefox even lists starting size, shrinking and limit one below the other.'
     ],
@@ -151,7 +163,7 @@
       { wrong: '`grid-template-columns: 1fr 1fr` for columns that must be exactly equal.', right: '`repeat(2, minmax(0, 1fr))`. Plain `1fr` cannot get narrower than its content.' }
     ],
     say: [
-      'Flexbox calculates in four steps: starting size, free space, hand out or take away, check the limits. Whoever meets a limit is fixed, and the rest is calculated again.',
+      'Flexbox calculates in four steps: starting size, free space, hand out or take away, check the limits. An item that meets a limit is fixed, and the rest is calculated again.',
       '`flex: 1` begins at zero, `flex: auto` at the content, `flex: none` does not move.',
       'If something does not shrink, it is nearly always the hidden limit `min-width: auto`: not narrower than the longest word. `min-width: 0` takes it away.',
       'With subgrid, cards share the rows of the outer grid. So titles and buttons are in line across all cards.'
@@ -239,7 +251,7 @@
       ['Yoga, a layout engine', 'https://www.yogalayout.dev/']
     ],
     portal: {
-      good: ['Four steps: starting size (`flex-basis`), free space, share it by `flex-grow` or take it away by `flex-shrink` times basis, check the limits. Whoever meets a limit is fixed, and the rest is calculated again. `flex: 1` is `1 1 0%`, `flex: auto` is `1 1 auto`.', '`min-width: auto` stops an item at its longest word, so `min-width: 0` for really equal columns, and `flex: none` for icons. Subgrid: `grid-row: span 3` and `grid-template-rows: subgrid` put titles and buttons of all cards in line.'],
+      good: ['Four steps: starting size (`flex-basis`), free space, share it by `flex-grow` or take it away by `flex-shrink` times basis, check the limits. An item that meets a limit is fixed, and the rest is calculated again. `flex: 1` is `1 1 0%`, `flex: auto` is `1 1 auto`.', '`min-width: auto` stops an item at its longest word, so `min-width: 0` for really equal columns, and `flex: none` for icons. Subgrid: `grid-row: span 3` and `grid-template-rows: subgrid` put titles and buttons of all cards in line.'],
       code: { lang: 'css', tags: ['css', 'flexbox', 'subgrid', 'intrinsic sizing'], src: ".columns > * { flex: 1; min-width: 0; }     /* really equal */\n.icon { flex: none; }                        /* never squashed */\n.badge { width: fit-content; }\n\n.cards { display: grid; gap: 16px; grid-template-columns: repeat(3, 1fr); }\n.card {\n  display: grid;\n  grid-row: span 3;                /* title, text, button */\n  grid-template-rows: subgrid;     /* the same rows for all cards */\n}" }
     }
   });

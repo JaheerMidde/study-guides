@@ -22,7 +22,7 @@
     plain: '5,000 products on one page, each with a picture. On the laptop it works. On an iPhone the tab simply reloads after some scrolling. The data are only 2 MB. Where does the memory go?',
     start: {
       know: 'You know `map` for a list in React, and `<img>`.',
-      need: 'A page uses memory in **four** places: elements, pictures, layers and data. Whoever knows only one of them repairs the wrong thing. For pictures there is a simple formula that surprises almost everybody.'
+      need: 'A page uses memory in **four** places: elements, pictures, layers and data. Anyone who knows only one of them repairs the wrong thing. For pictures there is a simple formula that surprises almost everybody.'
     },
     words: [
       ['DOM', 'The elements of the page.'], ['Decoding', 'Unpacking a picture into its single dots.'], ['Bitmap', 'The unpacked picture in memory.'], ['GPU', 'The graphics chip that puts the page together.'], ['Layer', 'A part of the page that lies on the GPU as a picture of its own.'], ['Heap', 'The memory for the data of JavaScript.'], ['Virtual list', 'Only what is visible exists as an element.'], ['Overscan', 'A few rows in reserve above and below.'], ['srcset', 'Several sizes of the same picture to choose from.'], ['content-visibility', 'CSS: skip drawing what is not visible.'],
@@ -77,7 +77,7 @@
           { play: { id: 'grid', title: 'Try it: which rows?', js: "function visible({ scrollTop, height, width, count, card = 240, row = 340, gap = 16, reserve = 2 }) {\n  const columns = Math.max(1, Math.floor((width + gap) / (card + gap)));\n  const rows = Math.ceil(count / columns);\n  const first = Math.max(0, Math.floor(scrollTop / row) - reserve);\n  const last = Math.min(rows - 1, Math.floor((scrollTop + height) / row) + reserve);\n  return { columns, rows, first, last, cards: (last - first + 1) * columns, total: rows * row };\n}\n\nconsole.log('phone ', visible({ scrollTop: 0, height: 700, width: 380, count: 5000 }));\nconsole.log('laptop', visible({ scrollTop: 50000, height: 900, width: 1300, count: 5000 }));", task: 'How many of the 5,000 cards exist at the same time on the phone?' } },
           'With a grid one counts in **rows** and not in cards. The number of columns comes from the width, measured with a `ResizeObserver`.',
           { word: ['content-visibility', 'A simpler way for some hundred cards: `content-visibility: auto`. The elements exist, but the browser skips calculating and drawing them.'] },
-          { think: { q: 'What does a virtual list cost the visitor?', a: 'Ctrl+F finds only what is visible at the moment. Screen readers do not know the number. The scroll position has to be restored after going back. One must build this oneself, or take a library.' } }
+          { think: { q: 'What does a virtual list cost the visitor?', a: 'Ctrl+F finds only what is visible at the moment. Screen readers do not know the number. The scroll position has to be restored after going back. You must build this yourself, or take a library.' } }
         ]
       },
       {
@@ -87,11 +87,11 @@
           'One trick from games helps: do not throw anything away. Keep the cards that have left at the top, and use them again at the bottom with other contents. This is called an **object pool**.',
           'In React you do this with one small change, the `key`:',
           { lines: { title: 'Two kinds of key', lang: 'jsx', rows: [
-            ['key={product.id}', 'Normal: each product has its own card. Leaving means: throw away. Coming means: make anew.'],
+            ['key={product.id}', 'Normal: each product has its own card. Leaving means: throw away. Coming means: make a new one.'],
             ['key={index % visible}', 'Pool: there are only as many cards as places. React **changes** text and picture of an existing card.']
           ] } },
           { play: { id: 'pool', title: 'Try it: how many cards are created?', task: 'Set `visible` to 50. When does the pool save more?', js: "const visible = 20, scrolled = 2000;\nlet created = 0;\nconst count = keyOf => {\n  created = 0;\n  let alive = new Set();\n  for (let first = 0; first <= scrolled; first++) {\n    const now = new Set(Array.from({ length: visible }, (_, i) => keyOf(first + i)));\n    for (const key of now) if (!alive.has(key)) created++;\n    alive = now;\n  }\n  return created;\n};\nconsole.log('key = product.id:       ', count(i => i), 'cards created');\nconsole.log('key = index % visible:  ', count(i => i % visible), 'cards created');" } },
-          'The price: a card keeps its **state**. If somebody has opened "Details" in a card, the next product in this card appears open as well. And the old photo is visible until the new one has loaded.',
+          'The price: a card keeps its **state**. If someone has opened "Details" in a card, the next product in this card appears open as well. And the old photo is visible until the new one has loaded.',
           'So use a pool only for cards without a state of their own, and only if the measurement shows a problem.',
           { think: { q: 'When is `key={index}` normally a mistake, and why is it all right here?', a: 'Normally the state of a row would land at the wrong entry. Here the cards have no state, and we want exactly this: the same card with other contents.' } }
         ]
@@ -118,7 +118,7 @@
       {
         title: 'Set a limit: what may stay in memory?',
         body: [
-          'Somebody scrolls for ten minutes through all 5,000 products. With "load the next 100", everything that was ever loaded stays in the list. After ten minutes you have the same problem as at the beginning, only later.',
+          'Someone scrolls for ten minutes through all 5,000 products. With "load the next 100", everything that was ever loaded stays in the list. After ten minutes you have the same problem as at the beginning, only later.',
           'So a store needs an **upper limit**, and a rule for who has to go:',
           { word: ['LRU cache', 'Short for "least recently used". When it is full, the entry goes that nobody has touched for the longest time.'] },
           { play: { id: 'lru', title: 'Try it: a store with a limit', task: 'Read `p1` before `p4` is stored. Who has to go then?', js: "class Lru {\n  constructor(limit) { this.limit = limit; this.map = new Map(); }\n  get(key) {\n    if (!this.map.has(key)) return undefined;\n    const value = this.map.get(key);\n    this.map.delete(key);                         // take it out and put it back at the end:\n    this.map.set(key, value);                     // now it is the newest\n    return value;\n  }\n  set(key, value) {\n    this.map.delete(key);\n    this.map.set(key, value);\n    if (this.map.size > this.limit) this.map.delete(this.map.keys().next().value);   // the oldest\n  }\n}\n\nconst pages = new Lru(3);\nfor (const p of ['p1', 'p2', 'p3', 'p4']) pages.set(p, '100 products');\nconsole.log([...pages.map.keys()].join(' '));" } },

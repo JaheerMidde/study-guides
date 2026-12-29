@@ -48,7 +48,7 @@
             ['What is left', 'Context or store']
           ] } },
           { word: ['Derived value', 'Something that can be calculated must not be stored a second time:'] },
-          { play: { id: 'derived', title: 'Try it: two truths', js: "// stored twice\nlet cart = [{ name: 'Pen', price: 20 }], total = 20;\ncart = [...cart, { name: 'Bag', price: 900 }];       // forgot total\nconsole.log('stored total:    ', total);\n\n// calculated\nconst sum = items => items.reduce((s, i) => s + i.price, 0);\nconsole.log('calculated total:', sum(cart));", task: 'At how many places in an app is a cart changed? At each one, somebody could forget `total`.' } },
+          { play: { id: 'derived', title: 'Try it: two truths', js: "// stored twice\nlet cart = [{ name: 'Pen', price: 20 }], total = 20;\ncart = [...cart, { name: 'Bag', price: 900 }];       // forgot total\nconsole.log('stored total:    ', total);\n\n// calculated\nconst sum = items => items.reduce((s, i) => s + i.price, 0);\nconsole.log('calculated total:', sum(cart));", task: 'At how many places in an app is a cart changed? At each one, someone could forget `total`.' } },
           { demo: 0 },
           { think: { q: 'Why does this order matter so much?', a: 'Because the small places are cheap and the large ones expensive. A menu in a global store works, but everybody has to read around it.' } }
         ]
@@ -57,18 +57,18 @@
         title: 'Server data are copies',
         body: [
           { word: ['Server state', 'Products, orders, comments: the original is in the database. You only hold a **copy**. And a copy grows old, without anything happening in the browser.'] },
-          'So one must ask: how old is it? When do I fetch it again? What if two components want it? What if it fails? A normal store does not know any of this. You would have to build everything yourself.',
+          'So you must ask: how old is it? When do I fetch it again? What if two components want it? What if it fails? A normal store does not know any of this. You would have to build everything yourself.',
           'A server cache can do it, for example TanStack Query, or in Next.js the server itself:',
           { code: { label: 'with TanStack Query', lang: 'jsx', src: "const { data, isPending, error } = useQuery({\n  queryKey: ['products'],\n  queryFn: loadProducts,\n  staleTime: 60_000,          // counts as fresh for one minute\n});" } },
           'In many apps this is **the largest part** of everything that used to lie in Redux. Take it out, and often only a cart and a theme are left.',
-          { think: { q: 'Somebody copies `data` into a store, "so that everybody can get at it". What is wrong?', a: 'Then there are two copies. The cache renews one of them, the other one stays old. Everybody can simply call the same `useQuery`, it only fetches once.' } }
+          { think: { q: 'Someone copies `data` into a store, "so that everybody can get at it". What is wrong?', a: 'Then there are two copies. The cache renews one of them, the other one stays old. Everybody can simply call the same `useQuery`, it only fetches once.' } }
         ]
       },
       {
         title: 'Address and form',
         body: [
           { word: ['URL state', 'Filter, sorting, search, page number, the chosen tab. If they are in the address, sharing, reloading and Back work by themselves.'] },
-          { play: { id: 'url', title: 'Try it: the address as a store', js: "const read = address => {\n  const p = new URL(address).searchParams;\n  return { color: p.get('color') ?? 'all', page: Number(p.get('page') ?? 1) };\n};\nconst write = (address, change) => {\n  const url = new URL(address);\n  for (const [k, v] of Object.entries(change)) url.searchParams.set(k, v);\n  return url.href;\n};\n\nlet address = 'https://example.com/list';\nconsole.log(read(address));\naddress = write(address, { color: 'red', page: 2 });\nconsole.log(address);\nconsole.log(read(address));", task: 'Somebody types `?page=abc` by hand. What comes out, and what would you do?' } },
+          { play: { id: 'url', title: 'Try it: the address as a store', js: "const read = address => {\n  const p = new URL(address).searchParams;\n  return { color: p.get('color') ?? 'all', page: Number(p.get('page') ?? 1) };\n};\nconst write = (address, change) => {\n  const url = new URL(address);\n  for (const [k, v] of Object.entries(change)) url.searchParams.set(k, v);\n  return url.href;\n};\n\nlet address = 'https://example.com/list';\nconsole.log(read(address));\naddress = write(address, { color: 'red', page: 2 });\nconsole.log(address);\nconsole.log(read(address));", task: 'Someone types `?page=abc` by hand. What comes out, and what would you do?' } },
           'And **typing in a form**: that belongs to the form, not in a global store. Otherwise the whole app is informed at every letter. When it is sent, the result goes on.',
           { think: { q: 'What does **not** belong in the address?', a: 'Anything private, because addresses end up in histories and logs. And tiny things such as "the mouse is over the button".' } }
         ]
@@ -96,7 +96,7 @@
           ] } },
           'As soon as you save something, you have a new problem: next month your app has another shape, but the old data are still in the browsers.',
           { play: { id: 'migrate', title: 'Try it: load an old state', task: 'Load a text that is broken, `{"version":1,`. What should happen?', js: "const VERSION = 3;\nconst steps = {\n  1: s => ({ ...s, items: s.cart }),                                      // 1 -> 2: renamed\n  2: s => ({ ...s, items: s.items.map(name => ({ name, amount: 1 })) }),  // 2 -> 3: objects instead of texts\n};\nfunction load(text) {\n  let { version, state } = JSON.parse(text);\n  while (version < VERSION) { state = steps[version](state); version++; }\n  return state.items;\n}\nconsole.log(JSON.stringify(load('{\"version\":1,\"state\":{\"cart\":[\"Pen\"]}}')));\nconsole.log(JSON.stringify(load('{\"version\":3,\"state\":{\"items\":[{\"name\":\"Bag\",\"amount\":2}]}}')));" } },
-          'Three rules for everything that you save: a **version number**, `try` and `catch` around the reading with a sensible start value, and **nothing private**. And delete it when somebody signs out.',
+          'Three rules for everything that you save: a **version number**, `try` and `catch` around the reading with a sensible start value, and **nothing private**. And delete it when someone signs out.',
           { think: { q: 'Should the cart of a person who is signed in lie in `localStorage`?', a: 'Better on the server. Then it is on the phone too, and nobody else at this computer sees it. `localStorage` is right for the cart before the sign-in, which you join afterwards.' } }
         ]
       },
@@ -104,10 +104,10 @@
         title: 'Context or store?',
         body: [
           'For the rest one question decides: **how often does it change?**',
-          { word: ['Context', 'Hands down a value. If it changes, **all** who read it draw anew. For the theme or the language, that is all right: it changes once a day.'] },
+          { word: ['Context', 'Hands down a value. If it changes, **all** who read it draw again. For the theme or the language, that is all right: it changes once a day.'] },
           { word: ['Store', 'Holds the state outside. A component says what interests it:'] },
-          { word: ['Selector', '`useCart(s => s.items.length)`: draws anew only if **this** result changes.'] },
-          { play: { id: 'renders', title: 'Try it: who is drawn anew?', js: "const cards = Array.from({ length: 200 }, (_, id) => id);\nlet state = { chosen: 5, theme: 'dark' };\nconst next = { ...state, chosen: 6 };\n\n// Context: whoever reads is drawn as soon as the value is another one\nconst context = cards.filter(() => state !== next).length;\n\n// store with selector: only if the own answer is another one\nconst select = id => s => s.chosen === id;\nconst store = cards.filter(id => !Object.is(select(id)(state), select(id)(next))).length;\n\nconsole.log('Context:', context, 'of 200 | selector:', store, 'of 200');", task: 'Change only `theme` in `next`. How many does the selector then draw?' } },
+          { word: ['Selector', '`useCart(s => s.items.length)`: draws again only if **this** result changes.'] },
+          { play: { id: 'renders', title: 'Try it: who is drawn again?', js: "const cards = Array.from({ length: 200 }, (_, id) => id);\nlet state = { chosen: 5, theme: 'dark' };\nconst next = { ...state, chosen: 6 };\n\n// Context: anyone who reads is drawn as soon as the value is another one\nconst context = cards.filter(() => state !== next).length;\n\n// store with selector: only if the own answer is another one\nconst select = id => s => s.chosen === id;\nconst store = cards.filter(id => !Object.is(select(id)(state), select(id)(next))).length;\n\nconsole.log('Context:', context, 'of 200 | selector:', store, 'of 200');", task: 'Change only `theme` in `next`. How many does the selector then draw?' } },
           'And which store? Both do the same thing technically. **Zustand**: small, few rules, quickly learned. **Redux Toolkit**: more structure, and a log of every action. This helps with many people and complicated processes.',
           { word: ['Signal', 'In Preact, Solid or Angular a value itself knows who reads it, so selectors are not needed. In React there are none built in.'] },
           { think: { q: 'Is Context a kind of state management?', a: 'No, it only **transports**. The state lies in a `useState` further up. That is why it has no selectors.' } }
@@ -172,14 +172,14 @@
         'That is server data: the original is on the server, and it can be out of date (rights changed, session expired). So into the server cache, with a sensible time.'
       ] },
       { title: 'Write down the decision', body: [
-        'One page: what we sorted how, which library for the rest, and at what we would decide anew. Otherwise the argument begins again in half a year.'
+        'One page: what we sorted how, which library for the rest, and at what we would decide again. Otherwise the argument begins again in half a year.'
       ] }
     ],
     walk: [
       'A product list in which each thing lies in its place:',
       { code: { label: 'ProductList.jsx', lang: 'jsx', src: "import { create } from 'zustand';\n\nconst useCart = create(set => ({                                   // shared client state\n  ids: [],\n  toggle: id => set(s => ({ ids: s.ids.includes(id) ? s.ids.filter(i => i !== id) : [...s.ids, id] })),\n}));\n\nexport function ProductList({ products }) {                        // comes from the server cache\n  const [color, setColor] = useParam('color', 'all');              // address\n  const [open, setOpen] = useState(false);                         // local\n  const visible = products.filter(p => color === 'all' || p.color === color);    // calculated\n\n  return (\n    <>\n      <button aria-expanded={open} onClick={() => setOpen(!open)}>Filter</button>\n      {open && (\n        <label>Color\n          <select value={color} onChange={e => setColor(e.target.value)}>\n            <option>all</option><option>red</option><option>blue</option>\n          </select>\n        </label>\n      )}\n      <ul>{visible.map(p => <Card key={p.id} product={p} />)}</ul>\n    </>\n  );\n}\n\nfunction Card({ product }) {\n  const inCart = useCart(s => s.ids.includes(product.id));         // the smallest answer: yes or no\n  const toggle = useCart(s => s.toggle);\n  return <li><button aria-pressed={inCart} onClick={() => toggle(product.id)}>{product.name}</button></li>;\n}" } },
       { lines: { title: 'Five kinds in one component', lang: 'jsx', rows: [
-        ['products', 'A copy from the server. Somebody else takes care that it stays fresh.'],
+        ['products', 'A copy from the server. Someone else takes care that it stays fresh.'],
         ["useParam('color', 'all')", 'A small hook of our own around the address.'],
         ['open', 'Interests nobody else.'],
         ['visible', 'Never stored.'],
@@ -203,7 +203,7 @@
     ],
     follow: [
       ['Is Context slow?', 'No. But each change concerns all readers. With ten that does not matter, with two hundred cards it does. Splitting into several contexts helps up to a point.'],
-      ['When Redux Toolkit rather than Zustand?', 'If many teams work on the same state, if one needs the log of actions for finding mistakes, or if it is already there.'],
+      ['When Redux Toolkit rather than Zustand?', 'If many teams work on the same state, if you need the log of actions for finding mistakes, or if it is already there.'],
       ['How do you notice that something lies in the wrong place?', 'Synchronising is the sign: an effect that copies one state into another. Then one of the two is superfluous.'],
       ['What do you do if two people in the team insist on different libraries?', 'We sort together first. Then mostly so little is left that both agree. The rest I decide by what the team already knows.'],
       ['What does `useSyncExternalStore` do?', 'It connects a component with a source outside of React. I give it a function for listening and one for reading. All store libraries use it, and it prevents tearing.'],
@@ -248,7 +248,7 @@
         markup: `<div class="demo-stage"><b class="wb-q"></b></div><div class="demo-controls"><button type="button" data-a="0">Calculate</button><button type="button" data-a="1">Server cache</button><button type="button" data-a="2">Address</button><button type="button" data-a="3">useState</button><button type="button" data-a="4">Context</button><button type="button" data-a="5">Store</button><button type="button" class="wb-n">Next</button></div><p class="demo-readout wb-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s); const N = ['Calculate', 'Server cache', 'Address', 'useState', 'Context', 'Store']; const Q = [['The number of unread messages, if the list is there', 0, 'It is the length of a filtered list.'], ['The order history', 1, 'The original is on the server.'], ['The word somebody searched for', 2, 'So the result can be shared and Back works.'], ['Whether a tooltip is open', 3, 'It interests nobody else.'], ['Light or dark theme', 4, 'Needed everywhere, changed seldom.'], ['The things a guest has put into the cart', 5, 'Needed at several places and changed often.']]; let at = 0;
+          const $ = s => root.querySelector(s); const N = ['Calculate', 'Server cache', 'Address', 'useState', 'Context', 'Store']; const Q = [['The number of unread messages, if the list is there', 0, 'It is the length of a filtered list.'], ['The order history', 1, 'The original is on the server.'], ['The word someone searched for', 2, 'So the result can be shared and Back works.'], ['Whether a tooltip is open', 3, 'It interests nobody else.'], ['Light or dark theme', 4, 'Needed everywhere, changed seldom.'], ['The things a guest has put into the cart', 5, 'Needed at several places and changed often.']]; let at = 0;
           function draw() { G.put($('.wb-q'), Q[at][0]); G.put($('.wb-r'), 'Thing ' + (at + 1) + ' of ' + Q.length); }
           for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => { const [, a, w] = Q[at]; G.put($('.wb-r'), (+b.dataset.a === a ? 'Right. ' : N[a] + '. ') + w); });
           $('.wb-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();
@@ -268,7 +268,7 @@
         read: 'Of eight combinations four make sense. One field with four names has exactly those four.'
       }
     ],
-    prereqs: [['state', 'useState and how updates work'], ['react-context-rerenders', 'why Context draws its readers anew'], ['zustand-rerender-storm', 'selectors in Zustand']],
+    prereqs: [['state', 'useState and how updates work'], ['react-context-rerenders', 'why Context draws its readers again'], ['zustand-rerender-storm', 'selectors in Zustand']],
     related: ['state', 'react-context-rerenders', 'redux-toolkit', 'zustand-rerender-storm', 'zustand-cross-user-ssr-leak'],
     staff: [
       'Move server data out of a big store first, behind a hook, and let nothing new in.',

@@ -97,7 +97,7 @@
         body: [
           'The tab is hidden for an hour. What does your timer do? Browsers slow timers in hidden tabs down to once a second and later to once a minute. This saves battery.',
           { word: ['Visibility', '`document.visibilityState` is `visible` or `hidden`, and the event `visibilitychange` reports the change.'] },
-          'For our clock slow ticks are harmless: it looks at the real time anew each time. But when someone comes back, the clock may show a wrong time for a moment, until the next tick. So look immediately:',
+          'For our clock slow ticks are harmless: it looks at the real time again each time. But when someone comes back, the clock may show a wrong time for a moment, until the next tick. So look immediately:',
           { lines: { title: 'Update as soon as someone comes back', lang: 'jsx', rows: [
             ['useEffect(() => {', 'A second effect, for its own purpose.'],
             ['  const look = () => { if (!document.hidden) setNow(new Date()); };', 'Only when becoming visible.'],

@@ -31,7 +31,7 @@
     ],
     big: [
       { figure: 'nets' },
-      { ordered: ['Put up four nets.', 'Know what each one misses.', 'Make the reports readable (source maps).', 'Send along what one would ask anyway.', 'Make **one** entry out of a thousand equal reports.', 'Wake somebody only if there is something to do.'] }
+      { ordered: ['Put up four nets.', 'Know what each one misses.', 'Make the reports readable (source maps).', 'Send along what you would ask anyway.', 'Make **one** entry out of a thousand equal reports.', 'Wake someone only if there is something to do.'] }
     ],
     lesson: [
       {
@@ -39,7 +39,7 @@
         body: [
           { word: ['Uncaught error', 'It wanders through all functions to the top. If nobody catches it, it lands at the window.'] },
           { word: ['Global handler', 'There you listen:'] },
-          { word: ['Unhandled rejection', 'Failed promises have an event of their own. Whoever listens only to `error` misses everything with `async`:'] },
+          { word: ['Unhandled rejection', 'Failed promises have an event of their own. Anyone who listens only to `error` misses everything with `async`:'] },
           { play: { id: 'nets', title: 'Try it: which net catches what?', height: 170, run: true, html: "<button onclick=\"nothing.name\">Error in a click</button>\n<button onclick=\"load()\">Error after await</button>\n<button onclick=\"try { nothing.name } catch {}\">Swallowed</button>\n<ul id=\"log\"></ul>\n\n<script>\nconst note = text => { const li = document.createElement('li'); li.textContent = text; log.append(li); };\nconst nothingLoaded = null;\nasync function load() { await null; nothingLoaded.items; }\n\naddEventListener('error', e => note('error: ' + e.message));\naddEventListener('unhandledrejection', e => note('promise: ' + e.reason.message));\n</script>", task: 'Press all three. Why does nothing at all arrive with the last one?' } },
           { think: { q: 'What is the worst line in a code base with regard to errors?', a: '`catch {}`. It hides the error from everybody. If it really does not matter, write down why.' } }
         ]
@@ -65,7 +65,7 @@
         title: 'The fifth net: pictures and scripts that do not load',
         body: [
           "A script from another server is missing. Is there a report? Look at the first net: `window.addEventListener('error', …)`. It hears nothing. Why?",
-          'If an `<img>` or `<script>` fails to load, the event `error` appears **at this element**, and it does not bubble up. But every event first goes from the top **down** to its element. This is the capture phase. There one can catch it:',
+          'If an `<img>` or `<script>` fails to load, the event `error` appears **at this element**, and it does not bubble up. But every event first goes from the top **down** to its element. This is the capture phase. There you can catch it:',
           { lines: { title: 'with `true` at the end', lang: 'js', rows: [
             ["window.addEventListener('error', event => {", 'The same event name.'],
             ['  const el = event.target;', 'At a real script error this is `window`. Here it is an element.'],
@@ -96,19 +96,29 @@
         ]
       },
       {
-        title: 'Send along what one would ask',
+        title: 'Send along what you would ask',
         body: [
           'For each report you would ask: which version, which browser, which page, what did the person do before? So send it along right away.',
           { word: ['Breadcrumbs', 'The last twenty things: clicks, page changes, requests with their status. Often the error can be understood from this alone.'] },
-          { code: { label: 'a good report', lang: 'js', src: "{\n  message: \"Cannot read properties of null (reading 'items')\",\n  stack: '…',\n  how: 'promise',                    // which net\n  release: '2027-03-05.2',\n  page: 'cart',                      // the type, not the address\n  visit: 'a81f…',                    // random, not a name\n  crumbs: ['click button.apply', 'POST /coupons 500', 'click button.pay'],\n}" } },
-          '**Not** in it: names, mail addresses, what somebody has typed, tokens. Once they are in the tool, it is difficult to get them out again.',
+          { lines: { title: 'a good report', lang: 'js', rows: [
+            ['{', ''],
+            ['  message: "Cannot read properties of null (reading \'items\')",', 'What happened, word for word.'],
+            ['  stack: \'…\',', 'The way through the code. It is shortened here.'],
+            ['  how: \'promise\',', 'Which of the nets caught it. Here it was a promise without `catch`.'],
+            ['  release: \'2027-03-05.2\',', 'The version of the app. So you see whether an update brought the error.'],
+            ['  page: \'cart\',', 'The kind of page and not the address, because an address can contain personal data.'],
+            ['  visit: \'a81f…\',', 'A random number for this visit. It connects several reports without naming a person.'],
+            ['  crumbs: [\'click button.apply\', \'POST /coupons 500\', \'click button.pay\'],', 'The last steps before the error. Here you see that the discount failed before the click on "Pay".'],
+            ['}', '']
+          ] } },
+          '**Not** in it: names, mail addresses, what someone has typed, tokens. Once they are in the tool, it is difficult to get them out again.',
           { think: { q: 'What do the breadcrumbs above tell you?', a: 'The coupon answered with 500, and afterwards `null` was used as if it were a cart. So check the case in which the coupon fails.' } }
         ]
       },
       {
         title: 'The last gate: clean before sending',
         body: [
-          '"No private data in the reports" is easily said. But an error text can contain it by accident: `Could not find user asha@example.com`. Or the address: `/reset?token=8f3a…`. So one needs a gate through which **everything** must pass.',
+          '"No private data in the reports" is easily said. But an error text can contain it by accident: `Could not find user asha@example.com`. Or the address: `/reset?token=8f3a…`. So you need a gate through which **everything** must pass.',
           { word: ['beforeSend', 'In tools like Sentry, a function that you write. It gets the finished report. If it returns the report, it is sent. If it returns `null`, it is thrown away.'] },
           { play: { id: 'scrub', title: 'Try it: a gate', task: 'Add a telephone number to the text. Write a pattern for it. What else could look like one?', js: "function clean(text) {\n  return text\n    .replace(/[^\\s@]+@[^\\s@]+\\.[^\\s@]+/g, '[email]')           // mail addresses\n    .replace(/\\b(?:\\d[ -]?){13,19}\\b/g, '[card?]')             // 13 to 19 digits: may be a card\n    .replace(/([?&][^=&\\s]+)=[^&\\s]+/g, '$1=[removed]');       // all values after the question mark\n}\nfunction beforeSend(report) {\n  if (/extension:\\/\\//.test(report.stack)) return null;        // comes from a browser extension: throw away\n  return { ...report, message: clean(report.message), url: clean(report.url), headers: undefined };\n}\nconsole.log(beforeSend({ message: 'No user asha@example.com', url: '/reset?token=8f3a&lang=en', stack: 'app.js:1', headers: { cookie: 'sid=1' } }));\nconsole.log(beforeSend({ message: 'x is undefined', url: '/', stack: 'chrome-extension://abc/x.js' }));" } },
           'Patterns never find everything. So there are two lines of defence:',
@@ -124,7 +134,7 @@
           { play: { id: 'group', title: 'Try it: group reports', js: "const reports = [\n  { user: 1, message: 'Order 17 not found', at: 'Orders.jsx:20' },\n  { user: 2, message: 'Order 18 not found', at: 'Orders.jsx:20' },\n  { user: 2, message: 'Order 18 not found', at: 'Orders.jsx:20' },\n  { user: 2, message: 'Order 18 not found', at: 'Orders.jsx:20' },\n  { user: 3, message: 'x is null', at: 'Cart.jsx:42' },\n  { user: 4, message: 'x is null', at: 'Cart.jsx:42' },\n  { user: 5, message: 'x is null', at: 'Cart.jsx:42' },\n  { user: 6, message: 'boom', at: 'chrome-extension://abc:1' },\n];\n\nconst noise = r => r.at.startsWith('chrome-extension');\nconst fingerprint = r => r.message.replace(/\\d+/g, '#') + ' @ ' + r.at;\n\nconst groups = Map.groupBy(reports.filter(r => !noise(r)), fingerprint);\nconst list = [...groups].map(([key, all]) => ({ key, reports: all.length, people: new Set(all.map(r => r.user)).size }));\nconsole.log(list.sort((a, b) => b.people - a.people));", task: 'Which entry has more reports, and which hits more people? Which one do you repair first?' } },
           'Sort by **people** and not by reports. One single browser in an endless loop can send ten thousand reports.',
           'Throw away what you cannot repair: errors from browser extensions, "ResizeObserver loop", very old browsers.',
-          { think: { q: 'After each release there are errors such as "Failed to fetch dynamically imported module". What is this?', a: 'Somebody still has the old page open and wants a file that no longer exists on the server. Remedy: keep old files for a few days, and offer to reload.' } }
+          { think: { q: 'After each release there are errors such as "Failed to fetch dynamically imported module". What is this?', a: 'Someone still has the old page open and wants a file that no longer exists on the server. Remedy: keep old files for a few days, and offer to reload.' } }
         ]
       },
       {
@@ -139,18 +149,18 @@
           'Do **not** sample errors at first. The rare ones are often the interesting ones. If you must, then keep every **new** error completely, and only a part of the well-known ones.',
           { play: { id: 'brake', title: 'Try it: known and unknown errors', task: 'Set `keepKnown` to 0.1. What must you remember when counting?', js: "let seed = 3; const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;\nconst seen = new Map(), keepKnown = 0.01;\nlet sent = 0;\nfunction shouldSend(fingerprint) {\n  const n = (seen.get(fingerprint) ?? 0) + 1;\n  seen.set(fingerprint, n);\n  return n <= 50 || random() < keepKnown;                       // the first 50 all, then 1 percent\n}\nfor (let i = 0; i < 10_000; i++) if (shouldSend('loop in the chart')) sent++;\nconst rare = shouldSend('payment failed on Safari');\nconsole.log('of 10,000 equal ones were sent:', sent, '| the rare one:', rare);\nconsole.log('counted altogether:', [...seen.values()].reduce((a, b) => a + b));" } },
           '**A recording of the visit.** Some tools offer to show what happened before the error, like a film:',
-          { word: ['Session replay', 'It is no video. The tool records the changes of the page and plays them again later. So one sees: the person pressed three times on the button that did nothing.'] },
+          { word: ['Session replay', 'It is no video. The tool records the changes of the page and plays them again later. So you see: the person pressed three times on the button that did nothing.'] },
           'This is extremely helpful, and dangerous. In this film stands everything that was on the page. So follow these rules:',
           { list: ['**Mask everything**, text and fields, and allow only single harmless parts. Not the other way round.', 'Record only when there is an **error**: the last minute is kept in the browser and only sent if something goes wrong.', 'Ask for consent where it is necessary, and delete after some weeks.', 'Measure the costs: the script is large, and recording takes time on slow phones.'] },
           { think: { q: 'Support asks for recordings of all visits. What do you answer?', a: 'Too much data about people, too expensive, and nobody looks at them. With errors and a small share of normal visits, masked, one gets nearly the same benefit.' } }
         ]
       },
       {
-        title: 'When does somebody have to act?',
+        title: 'When does someone have to act?',
         body: [
           { word: ['Regression', 'An alarm for every error leads to nobody looking at all after a week. Three occasions are worth it: an error is **new**, it **grows** quickly, or it is **back again** although it was repaired.'] },
           { demo: 1 },
-          'And each error needs somebody who is responsible. Otherwise everybody thinks that somebody else is looking after it.',
+          'And each error needs someone who is responsible. Otherwise everybody thinks that someone else is looking after it.',
           'One more thing that no net catches: a button that does nothing throws no error. So also count **successes**: "orders per hour". If this number falls, something is wrong, even without a single error report.',
           { think: { q: 'How do you notice that the monitoring itself is broken?', a: 'Zero errors is suspicious. Trigger a test error after each release and check whether it arrives, with readable code.' } }
         ]
@@ -158,7 +168,7 @@
     ],
     deeper: [
       { title: 'Server Components', body: [
-        'Errors in them happen on the server and belong in the monitoring there. In the browser one sees only a short number (`digest`). With it you find the matching entry on the server.'
+        'Errors in them happen on the server and belong in the monitoring there. In the browser you see only a short number (`digest`). With it you find the matching entry on the server.'
       ] },
       { title: 'Hydration mismatches', body: [
         'If server and browser draw different things, React repairs it and reports it to `onRecoverableError`. Collect this as well: it costs time and is often a sign of a real mistake.'
@@ -195,7 +205,7 @@
       'I put up four nets: the callbacks of React, `error`, `unhandledrejection`, and a check of `answer.ok` for requests.',
       'An error boundary only catches errors while rendering. A broken click handler leaves the page standing, with a dead button.',
       'Each report carries the release, and in the pipeline we upload the source maps for exactly this release. They are not public.',
-      'I sort by people, and somebody is only told if something is new, grows or comes back. And I count successes, because a dead button throws nothing.'
+      'I sort by people, and someone is only told if something is new, grows or comes back. And I count successes, because a dead button throws nothing.'
     ],
     follow: [
       ['Who should be woken at night?', 'Only if many people cannot do the most important thing, for example pay. Everything else waits until the morning.'],
@@ -218,7 +228,7 @@
     takeaways: [
       'Four nets, each one misses something.',
       'Release and source map belong together.',
-      'Send along what one would ask, but nothing private.',
+      'Send along what you would ask, but nothing private.',
       'Group, and count people.',
       'Also count successes.'
     ],
@@ -258,7 +268,7 @@
         css: '',
         js(root, G) {
           const $ = s => root.querySelector(s);
-          function draw() { const p = +$('.al-p').value, n = $('.al-n').checked, b = $('.al-b').checked; const l = b && p >= 20 ? 2 : n || p >= 50 || b ? 1 : 0; G.put($('.al-o'), ['Only in the list', 'A message to the team', 'Wake somebody'][l]); G.put($('.al-r'), p + ' people per hour. ' + ['It is known and small. It is looked at when planning.', b ? 'Few people, but it is about money. Look at it today.' : n ? 'New after a release: now one still knows what was changed.' : 'Not new, but many. Somebody should take it on.', 'Many people cannot pay. Perhaps go back to the previous version first, and search afterwards.'][l]); }
+          function draw() { const p = +$('.al-p').value, n = $('.al-n').checked, b = $('.al-b').checked; const l = b && p >= 20 ? 2 : n || p >= 50 || b ? 1 : 0; G.put($('.al-o'), ['Only in the list', 'A message to the team', 'Wake someone'][l]); G.put($('.al-r'), p + ' people per hour. ' + ['It is known and small. It is looked at when planning.', b ? 'Few people, but it is about money. Look at it today.' : n ? 'New after a release: now one still knows what was changed.' : 'Not new, but many. Someone should take it on.', 'Many people cannot pay. Perhaps go back to the previous version first, and search afterwards.'][l]); }
           for (const e of root.querySelectorAll('input')) e.addEventListener('input', draw); draw();
         },
         read: 'The numbers are examples. Agree on your own ones in the team, before the first night.'
@@ -281,7 +291,7 @@
       ['esbuild: source maps', 'https://esbuild.github.io/api/#sourcemap']
     ],
     portal: {
-      good: ['Nets: createRoot onCaughtError / onUncaughtError / onRecoverableError, window error, unhandledrejection, and answer.ok for requests. A boundary sees drawing and effects, not handlers, timers or promises.', 'Release id in code and in the source map upload, maps not public. Fingerprint = kind + message without numbers + first stack line. Sort by people, filter extensions and ResizeObserver, tell somebody only for new, growing, back again. Also count successes.'],
+      good: ['Nets: createRoot onCaughtError / onUncaughtError / onRecoverableError, window error, unhandledrejection, and answer.ok for requests. A boundary sees drawing and effects, not handlers, timers or promises.', 'Release id in code and in the source map upload, maps not public. Fingerprint = kind + message without numbers + first stack line. Sort by people, filter extensions and ResizeObserver, tell someone only for new, growing, back again. Also count successes.'],
       code: { lang: 'jsx', tags: ['monitoring', 'errors', 'react'], src: "const seen = new WeakSet();\nfunction report(problem, how, more = {}) {\n  const error = problem instanceof Error ? problem : new Error(String(problem?.message ?? problem));\n  if (seen.has(error)) return; seen.add(error);\n  navigator.sendBeacon('/errors', JSON.stringify({ message: error.message, stack: error.stack, how, release: RELEASE, ...more }));\n}\naddEventListener('error', e => report(e.error ?? e, 'window'));\naddEventListener('unhandledrejection', e => report(e.reason, 'promise'));\n\ncreateRoot(document.getElementById('root'), {\n  onCaughtError: (error, info) => report(error, 'boundary', { components: info.componentStack }),\n  onUncaughtError: (error, info) => report(error, 'react', { components: info.componentStack }),\n}).render(<App />);\n\nasync function request(url, options) {               // a 500 is no error for fetch\n  const answer = await fetch(url, options);\n  if (!answer.ok) throw new Error(`${url.replace(/\\d+/g, ':id')} answered ${answer.status}`);\n  return answer;\n}" }
     }
   });

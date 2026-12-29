@@ -44,7 +44,7 @@
           ] } },
           { word: ['Remote', 'Whatever is needed is **not** loaded as a foreign part. It is built into the page, and is in the first piece of HTML. "Buy" is a normal `<form>` that even works before the JavaScript has arrived.'] },
           { play: { id: 'chance', title: 'Try it: how often is all well?', js: "const works = 0.995;                                  // each part works 99.5 % of the time\nfor (const n of [1, 3, 6, 12]) console.log(n + ' parts, all needed:', (works ** n * 100).toFixed(1) + ' % of visits are fine');\nconsole.log('6 parts, one needed:', works * 100 + ' %');", task: 'How many minutes per month is 3 percent?' } },
-          { think: { q: 'The team of the reviews says: "Ours is needed too." What do you ask?', a: '"Can somebody buy without it?" If yes, it is helpful. This is no judgement on its value.' } }
+          { think: { q: 'The team of the reviews says: "Ours is needed too." What do you ask?', a: '"Can someone buy without it?" If yes, it is helpful. This is no judgement on its value.' } }
         ]
       },
       {
@@ -70,14 +70,14 @@
       {
         title: 'Keep the last good answer',
         body: [
-          "\"Delivery date: cannot be shown.\" That is honest but of little help. Yesterday's answer would often be better than none. When may one show it?",
+          "\"Delivery date: cannot be shown.\" That is honest but of little help. Yesterday's answer would often be better than none. When may you show it?",
           { table: { title: 'Old, but useful?', head: ['Data', 'At most how old?', 'How do you show it?'], rows: [
             ['reviews, description', 'a day', 'without a remark'],
             ['delivery date', 'an hour', '"usually tomorrow"'],
             ['stock', 'a minute', '"probably available", and check when ordering'],
             ['price', 'not at all', 'the order would be wrong. Better no "Buy" button.']
           ] } },
-          'So the answer to "what if it fails?" is not a question of technology but of the subject. Ask the owner of the data: "What happens if somebody sees a value from an hour ago?"',
+          'So the answer to "what if it fails?" is not a question of technology but of the subject. Ask the owner of the data: "What happens if someone sees a value from an hour ago?"',
           { play: { id: 'stale', title: 'Try it: fresh, old or nothing', task: 'Let 200 minutes go by. What does each of the three say?', js: "let now = 0, down = false;\nconst kept = new Map();\nasync function ask(name, fetchIt, maxAge) {\n  try {\n    const value = await fetchIt();\n    kept.set(name, { value, at: now });\n    return { state: 'fresh', value };\n  } catch {\n    const old = kept.get(name);\n    if (old && now - old.at <= maxAge) return { state: `old, ${now - old.at} min`, value: old.value };\n    return { state: 'missing' };\n  }\n}\nconst service = value => async () => { if (down) throw new Error('down'); return value; };\nconst round = async () => [await ask('reviews', service('4.6 stars'), 1440), await ask('delivery', service('tomorrow'), 60), await ask('price', service('₹900'), 0)];\n(async () => {\n  console.log(await round());\n  down = true; now = 30;\n  console.log(await round());\n  now = 90;\n  console.log(await round());\n})();" } },
           'A CDN can do the same for whole answers, without any code: `Cache-Control: max-age=60, stale-if-error=86400`. This means: fresh for a minute, and if the server fails, you may give out the old one for a day.',
           { think: { q: 'Why must an old answer always carry its age?', a: 'So that the page can decide what it says, and so that your measurement does not count "old" as "fresh". Otherwise nobody notices that the service has been down since yesterday.' } }
@@ -90,7 +90,7 @@
           'But know its holes. It does **not** catch:',
           { list: ['errors in click handlers and timers,', 'errors after an `await`,', 'errors on the **server**: there `Suspense` is the border.'] },
           { play: { id: 'holes', title: 'Try it: who catches it?', js: "function draw(part) {                                       // the error boundary in one line\n  try { return part(); } catch { return 'replacement'; }\n}\nconst crash = () => { throw new Error('x'); };\nconsole.log('while drawing:', draw(crash));\n\nconst withButton = () => ({ onClick: crash });              // drawing works\nconst drawn = draw(withButton);\nconsole.log('drawing the button:', typeof drawn.onClick);\ntry { drawn.onClick(); } catch { console.log('the click: nobody caught it, only the console sees it'); }", task: 'How would you catch the click? Think of `window.addEventListener("error", …)`.' } },
-          'Reserve the room as well. If a part disappears from the middle, everything below jumps, and somebody taps on the wrong thing.',
+          'Reserve the room as well. If a part disappears from the middle, everything below jumps, and someone taps on the wrong thing.',
           { demo: 0 },
           { think: { q: 'One error boundary around the whole page: what is wrong with it?', a: 'A crash in "also bought" then also takes "Buy" away. The wall must be as small as the part.' } }
         ]
@@ -124,7 +124,7 @@
             ['  location.reload();', 'Fetches the new HTML with the new names.'],
             ['});', 'The end.']
           ] } },
-          'Beware if somebody is just filling in a form: a reload deletes their entries. So first save them, or show a line "There is a new version. Reload" with a button.',
+          'Beware if someone is just filling in a form: a reload deletes their entries. So first save them, or show a line "There is a new version. Reload" with a button.',
           { think: { q: 'Reloading brings the same error again. What is probably wrong?', a: 'The HTML itself is old, from a cache or a service worker, and names files that no longer exist. `index.html` needs `no-cache`.' } }
         ]
       },
@@ -133,7 +133,7 @@
         body: [
           'A page that hides everything well has one disadvantage: **nobody notices** that the reviews have been missing for three weeks.',
           'So count for each part how often it was really shown: fresh, old answer, missing. And raise an alarm if "missing" goes above, say, two percent.',
-          { word: ['Kill switch', 'And have a switch for each part except the needed ones. If a part does damage, one can turn it off without waiting for its team.'] },
+          { word: ['Kill switch', 'And have a switch for each part except the needed ones. If a part does damage, you can turn it off without waiting for its team.'] },
           'Practise it: break each part on purpose, in a test: too slow, error, crash, file missing. After each one ask the same question:',
           { play: { id: 'drill', title: 'Try it: the drill', js: "const parts = { buy: 'needed', delivery: 'helpful', reviews: 'helpful', also: 'extra' };\nconst faults = ['slow', 'error', 'crash', 'file missing'];\nfunction canBuy(broken) { return parts[broken] !== 'needed'; }\nlet bad = 0;\nfor (const p of Object.keys(parts)) for (const f of faults) if (!canBuy(p)) { bad++; console.log('cannot buy:', p, f); }\nconsole.log(bad === 4 ? 'only \"buy\" itself may stop the page' : 'walls are missing');", task: 'In reality this is a test with Playwright that blocks addresses. Which addresses?' } },
           { demo: 1 },
@@ -183,8 +183,8 @@
     follow: [
       ['Should the server ask a second time if a part fails?', 'At most once, and only if there is time left within the limit. Otherwise a small failure becomes double the load.'],
       ['How do you put an error down to a part?', 'By the address of the file in the error stack. Each part has its own folder, so the name is in it. The listener adds it to the report.'],
-      ['What about hydration?', 'If a part crashes while hydrating, the nearest `Suspense` border is drawn anew in the browser. So each part needs both: a `Suspense` and an error boundary.'],
-      ['Who decides that a part is turned off?', 'Whoever is on duty, without asking first. The owner is told straight afterwards. This has to be agreed on beforehand.'],
+      ['What about hydration?', 'If a part crashes while hydrating, the nearest `Suspense` border is drawn again in the browser. So each part needs both: a `Suspense` and an error boundary.'],
+      ['Who decides that a part is turned off?', 'Anyone who is on duty, without asking first. The owner is told straight afterwards. This has to be agreed on beforehand.'],
       ['When do you show an old answer?', 'It depends on the damage. Reviews may be a day old, stock a minute, prices not at all. The answer carries its age, so that the page can say it.'],
       ['A chunk cannot be loaded after a release. What do you do?', 'Prevent it by keeping old folders. If it happens, reload the page once, remember this, and not a second time within a minute.']
     ],
@@ -222,12 +222,12 @@
     demos: [
       {
         title: 'Break the page',
-        intro: 'Let parts fail, with and without walls. Can one still buy?',
+        intro: 'Let parts fail, with and without walls. Can you still buy?',
         markup: `<div class="demo-controls"><label><input type="checkbox" class="bp-w" checked> a wall around each part</label><button type="button" data-p="1">Break delivery</button><button type="button" data-p="2">Break reviews</button><button type="button" data-p="3">Break also bought</button><button type="button" class="bp-x">Repair all</button></div><div class="demo-stage"><div class="bp-g"></div></div><p class="demo-readout bp-r" aria-live="polite"></p>`,
         css: `.bp-g{display:grid;grid-template-columns:2fr 1fr;gap:8px;min-height:150px}.bp-g div{border:1px solid var(--line);border-radius:8px;padding:10px}`,
         js(root, G) {
           const $ = s => root.querySelector(s), P = ['Pen, ₹120', 'Delivery: Tuesday', '4.5 stars', 'Also bought: Bag'], F = ['', 'Delivery: 2 to 4 days', 'Reviews cannot be shown right now', '']; const b = new Set();
-          function draw() { const w = $('.bp-w').checked, dead = !w && b.size; $('.bp-g').replaceChildren(...(dead ? [] : P.map((t, i) => { const d = document.createElement('div'); d.textContent = b.has(i) ? F[i] : t; if (!i) { const x = document.createElement('button'); x.type = 'button'; x.textContent = 'Buy'; x.addEventListener('click', () => G.put($('.bp-r'), 'Bought.')); d.append(document.createElement('br'), x); } return d; }))); G.put($('.bp-r'), dead ? 'The whole page is gone. Nobody can buy, because of ' + b.size + (b.size > 1 ? ' parts' : ' part') + ' that nobody needs.' : b.size ? b.size + ' broken. One can still buy.' : 'Everything works.'); }
+          function draw() { const w = $('.bp-w').checked, dead = !w && b.size; $('.bp-g').replaceChildren(...(dead ? [] : P.map((t, i) => { const d = document.createElement('div'); d.textContent = b.has(i) ? F[i] : t; if (!i) { const x = document.createElement('button'); x.type = 'button'; x.textContent = 'Buy'; x.addEventListener('click', () => G.put($('.bp-r'), 'Bought.')); d.append(document.createElement('br'), x); } return d; }))); G.put($('.bp-r'), dead ? 'The whole page is gone. Nobody can buy, because of ' + b.size + (b.size > 1 ? ' parts' : ' part') + ' that nobody needs.' : b.size ? b.size + ' broken. You can still buy.' : 'Everything works.'); }
           for (const x of root.querySelectorAll('[data-p]')) x.addEventListener('click', () => { b.add(+x.dataset.p); draw(); }); $('.bp-w').addEventListener('change', draw); $('.bp-x').addEventListener('click', () => { b.clear(); draw(); }); draw();
         },
         read: 'Break all three with walls. Then take the walls away.'

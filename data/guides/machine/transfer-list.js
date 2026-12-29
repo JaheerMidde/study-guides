@@ -96,7 +96,7 @@
             ['/>', 'The end.']
           ] } },
           { play: { id: 'all', title: 'Try it: the three states', task: 'Set `visible` to an empty list. What does the box show, and what should it show?', js: "function heading(ids, checked) {\n  const count = ids.filter(id => checked.has(id)).length;\n  return { shows: count === 0 ? 'empty' : count === ids.length ? 'tick' : 'dash', next: count < ids.length ? 'tick all' : 'untick all' };\n}\nfunction setAll(checked, ids, on) {\n  const next = new Set(checked);\n  for (const id of ids) on ? next.add(id) : next.delete(id);\n  return next;                                             // ticks of hidden items stay as they are\n}\nconst visible = [1, 2, 3];\nlet checked = new Set([2, 9]);                             // 9 is hidden by the search\nconsole.log(heading(visible, checked));\nchecked = setAll(checked, visible, true);\nconsole.log([...checked], heading(visible, checked));\nchecked = setAll(checked, visible, false);\nconsole.log([...checked], heading(visible, checked));" } },
-          'A detail that shows care: number 9 is hidden by the search and keeps its tick. "Select all" only means what one sees.',
+          'A detail that shows care: number 9 is hidden by the search and keeps its tick. "Select all" only means what you see.',
           'Write the number beside it as well: "2 of 3 selected". The dash alone says little, and some people overlook it.',
           { think: { q: 'Why not store `allChecked` as a state of its own?', a: 'It can be calculated from the ticks. Two places for the same fact get out of step, for example when an item is moved away.' } }
         ]
@@ -125,7 +125,7 @@
         title: 'Search and "select all"',
         body: [
         'A usual extension: a search field above each list. The filter is one more derived value, and it raises a question.',
-        { play: { id: 'search', title: 'Try it: hidden ticks', task: 'Somebody ticks "Read", then searches for "Wr" and presses "Add ticked". Which one is moved? Change the code so that only visible ones move.', js: 'const items = [{ id: 1, name: \'Read\' }, { id: 2, name: \'Write\' }];\nconst checked = new Set([1]);\nconst visible = items.filter(i => i.name.toLowerCase().includes(\'wr\'));\nconst all = items.filter(i => checked.has(i.id)).map(i => i.name);\nconst seen = visible.filter(i => checked.has(i.id)).map(i => i.name);\nconsole.log(\'all ticked:\', all);\nconsole.log(\'ticked and visible:\', seen);' } },
+        { play: { id: 'search', title: 'Try it: hidden ticks', task: 'Someone ticks "Read", then searches for "Wr" and presses "Add ticked". Which one is moved? Change the code so that only visible ones move.', js: 'const items = [{ id: 1, name: \'Read\' }, { id: 2, name: \'Write\' }];\nconst checked = new Set([1]);\nconst visible = items.filter(i => i.name.toLowerCase().includes(\'wr\'));\nconst all = items.filter(i => checked.has(i.id)).map(i => i.name);\nconst seen = visible.filter(i => checked.has(i.id)).map(i => i.name);\nconsole.log(\'all ticked:\', all);\nconsole.log(\'ticked and visible:\', seen);' } },
         { think: { q: 'Which behaviour do you choose?', a: 'Move only what can be seen. Otherwise something happens that the person does not notice. But keep the hidden ticks, and show the number: "1 more is ticked but hidden". Say this decision aloud in the interview.' } }
         ]
       }

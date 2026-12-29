@@ -54,7 +54,7 @@
             ['first request to a cold server', 'open each page once before'],
             ['several measurements at once', 'one after the other']
           ] } },
-          { word: ['Lab data', 'What you get this way are lab data: not how real people experience it, but **comparable**. That is exactly what one needs here.'] },
+          { word: ['Lab data', 'What you get this way are lab data: not how real people experience it, but **comparable**. That is exactly what you need here.'] },
           { think: { q: 'Why not measure the preview address in the network rather than `localhost`?', a: 'There, network and foreign servers vary along with it. For the question "was it this change?" `localhost` is calmer. The preview can be measured once every night in addition.' } }
         ]
       },
@@ -64,7 +64,26 @@
           { word: ['Median', 'Sort the values and take the middle one. A single outlier then has no influence:'] },
           { play: { id: 'median', title: 'Try it: which value counts?', js: "const median = list => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)];\nconst average = list => Math.round(list.reduce((a, b) => a + b) / list.length);\n\nconst before = [2310, 2280, 2350, 4100, 2300];       // one outlier\nconst slower = [2900, 2870, 2950, 2240, 2910];       // really slower, one lucky run\n\nfor (const [name, list] of Object.entries({ before, slower })) {\n  console.log(name, '| best', Math.min(...list), '| average', average(list), '| median', median(list));\n}", task: 'The limit is 2500. Which of the three values judges both cases correctly?' } },
           { word: ['Lighthouse CI', 'Does this for you: start the server, measure several times, check the limits. But beware of a trap: by default the **best** run counts. You must ask for the median:'] },
-          { code: { label: 'lighthouserc.js', lang: 'js', src: "const median = (level, max) => [level, { maxNumericValue: max, aggregationMethod: 'median' }];\n\nmodule.exports = {\n  ci: {\n    collect: {\n      startServerCommand: 'npm start',\n      url: ['http://localhost:3000/', 'http://localhost:3000/products/7'],\n      numberOfRuns: 5,\n    },\n    assert: {\n      assertions: {\n        'largest-contentful-paint': median('error', 2500),\n        'cumulative-layout-shift': median('error', 0.1),\n        'total-blocking-time': median('warn', 300),\n        'resource-summary:script:size': ['error', { maxNumericValue: 180_000 }],\n      },\n    },\n  },\n};" } },
+          { lines: { title: 'lighthouserc.js', lang: 'js', rows: [
+            ['const median = (level, max) => [level, { maxNumericValue: max, aggregationMethod: \'median\' }];', 'A small helper. It builds a rule: how strict, how much is allowed, and "take the middle value".'],
+            ['module.exports = {', 'The configuration for the tool.'],
+            ['  ci: {', 'All settings of the tool stand under `ci`.'],
+            ['    collect: {', 'First part: measuring.'],
+            ['      startServerCommand: \'npm start\',', 'Start the finished app.'],
+            ['      url: [\'http://localhost:3000/\', \'http://localhost:3000/products/7\'],', 'Measure these two pages.'],
+            ['      numberOfRuns: 5,', 'Measure each page five times, because single measurements vary.'],
+            ['    },', ''],
+            ['    assert: {', 'Second part: judging.'],
+            ['      assertions: {', 'The list of limits.'],
+            ['        \'largest-contentful-paint\': median(\'error\', 2500),', 'The largest element may take 2.5 seconds. Above this the pipeline becomes red.'],
+            ['        \'cumulative-layout-shift\': median(\'error\', 0.1),', 'The sum of the jumps may be 0.1.'],
+            ['        \'total-blocking-time\': median(\'warn\', 300),', '`warn` only gives a warning. This value varies too much for a hard limit.'],
+            ['        \'resource-summary:script:size\': [\'error\', { maxNumericValue: 180_000 }],', 'At most 180 kB of JavaScript. The size does not vary, so it needs no middle value.'],
+            ['      },', ''],
+            ['    },', ''],
+            ['  },', ''],
+            ['};', '']
+          ] } },
           { think: { q: 'Would 15 runs be even better?', a: 'A little, but the pipeline then takes three times as long. If the page itself varies, more runs do not help either. Clean up first.' } }
         ]
       },
@@ -125,10 +144,10 @@
             ['no cause', '"New: `chart.js`, 92 KB, loaded at the start"'],
             ['no way on', '"Load it later, or ask Priya for an exception"']
           ] } },
-          'A good message contains four things: **what** became worse, **by how much**, **compared with what**, and **what one can do**. Write it as a comment in the pull request, and always renew the same comment. Ten comments nobody reads.',
+          'A good message contains four things: **what** became worse, **by how much**, **compared with what**, and **what you can do**. Write it as a comment in the pull request, and always renew the same comment. Ten comments nobody reads.',
           { code: { label: 'a comment that helps', lang: 'text', src: "Speed: 1 of 4 pages is slower than main\n\npage         number   main     here     allowed\n/products    LCP      1,910    2,550    +200     slower\n/products    scripts  148 KB   240 KB   +10 KB   heavier: chart.js (+92 KB)\n\nReport with pictures: open\nThis is a warning until 15 January." } },
-          'Add the link to the complete report. There one sees the time line and can compare both runs. Without it, each developer must first reproduce the problem.',
-          { think: { q: 'The check is green. Should it write a comment too?', a: 'No, a green tick is enough. Comments are for things to do. Whoever gets one every time soon stops reading.' } }
+          'Add the link to the complete report. There you see the time line and can compare both runs. Without it, each developer must first reproduce the problem.',
+          { think: { q: 'The check is green. Should it write a comment too?', a: 'No, a green tick is enough. Comments are for things to do. Anyone who gets one every time soon stops reading.' } }
         ]
       }
     ],
@@ -136,7 +155,7 @@
       { title: 'Pages behind a sign-in', body: [
         'Lighthouse CI can run a small Puppeteer script before measuring that signs in with a test account. Or you measure in Playwright with `startFlow`.'
       ] },
-      { title: 'Can one measure INP in the lab?', body: [
+      { title: 'Can you measure INP in the lab?', body: [
         'If you click yourself by script: Lighthouse has the mode "timespan" for this. It is worth it for one or two important clicks, such as opening the filter.'
       ] },
       { title: 'How do you find the first limits?', body: [
@@ -154,7 +173,7 @@
         ['both on the same machine', 'The speed of the machine drops out.'],
         ['median of five', 'One outlier does no harm.'],
         ['allowed difference', 'Is larger than the usual noise.'],
-        ['the message', 'Names page, number and difference. So one knows at once what to look for.']
+        ['the message', 'Names page, number and difference. So you know at once what to look for.']
       ] } }
     ],
     mistakes: [
@@ -163,7 +182,7 @@
       { wrong: 'Checking the score.', right: 'LCP, CLS and sizes one by one.' },
       { wrong: 'Comparing with numbers from last week.', right: 'Measure main again in the same job.' },
       { wrong: '"TBT is green, so clicks react quickly."', right: 'Only INP from real visitors shows that.' },
-      { wrong: 'A check on the score of Lighthouse.', right: 'Check single numbers. One can get worse while another gets better, and the score stays.' }
+      { wrong: 'A check on the score of Lighthouse.', right: 'Check single numbers. You can get worse while another gets better, and the score stays.' }
     ],
     say: [
       'I begin with trust: how many red runs became green without a change? If it is most of them, I set the check to warn first.',
@@ -172,7 +191,7 @@
       'And I say what the lab cannot do: there is no INP. For that I collect values from real visitors, and what they find becomes a new rule.'
     ],
     follow: [
-      ['Somebody has an urgent repair, and the check is red. What now?', 'There is a label for an exception, with a reason and a date. The merge goes through, and a ticket is made automatically. Without this orderly way people switch the check off.'],
+      ['Someone has an urgent repair, and the check is red. What now?', 'There is a label for an exception, with a reason and a date. The merge goes through, and a ticket is made automatically. Without this orderly way people switch the check off.'],
       ['How long may the job take?', 'Under ten minutes, in parallel with the tests. If it takes longer: fewer pages, and only if visible files changed.'],
       ['How do you know that the check still works?', 'I build in a huge picture on purpose from time to time. If it stays green, it is broken.'],
       ['Which pages do you choose?', 'Those with the most visitors and those where money is earned: home, list, product, cart. One of each kind, not all.'],
@@ -183,7 +202,7 @@
       ['Which run does Lighthouse CI use by default?', 'The best one.'],
       ['Why not check the score?', 'It is a mixture and does not say what got worse.'],
       ['Which rule has no noise?', 'The size of files.'],
-      ['Why measure main in the same job?', 'Otherwise one compares two machines.'],
+      ['Why measure main in the same job?', 'Otherwise you compare two machines.'],
       ['What is missing in the lab?', 'INP, because nobody clicks.'],
       ['Which number in the lab stands in for INP?', 'TBT, the total blocking time.']
     ],

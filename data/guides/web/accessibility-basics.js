@@ -104,7 +104,7 @@
       {
         title: 'Forms and their errors',
         body: [
-          'You already know that every field needs a label. This is how the whole form speaks to somebody who cannot see it:',
+          'You already know that every field needs a label. This is how the whole form speaks to someone who cannot see it:',
           { lines: { lang: 'html', rows: [
             ['<label for="email">Email</label>', 'The name of the field.'],
             ['<input id="email" name="email" type="email" required', '`required` is read out too: "Email, required".'],
@@ -155,14 +155,14 @@
       {
         title: 'Video and sound',
         body: [
-          'A video says things with its picture and with its sound. Somebody who misses one of the two needs a replacement for it.',
+          'A video says things with its picture and with its sound. Someone who misses one of the two needs a replacement for it.',
           { table: { head: ['What you add', 'Who needs it', 'What it contains'], rows: [
             ['**Captions**', 'Deaf people, and everybody with the sound off', 'The spoken text, and sounds that matter, such as "[door closes]"'],
             ['**Transcript**', 'People who want to read or search', 'The whole content as normal text on the page'],
             ['**Audio description**', 'Blind people', 'A voice that says what can only be seen']
           ] } },
           'In HTML, captions come from a `<track kind="captions">` inside the `<video>`. A podcast has no picture, so there a transcript is enough.',
-          'Captions that a program wrote by itself are a good start. But names and technical words are often wrong, so somebody has to read through them.',
+          'Captions that a program wrote by itself are a good start. But names and technical words are often wrong, so someone has to read through them.',
           'And nothing should start to play with sound by itself. It would drown the voice of the screen reader, and the user could not even hear where the stop button is.',
           { think: { q: 'A video shows only screens and quiet music, and nobody speaks. Are captions enough?', a: 'No. Everything important is in the picture. Blind people need a description of it, as a voice or as text.' } }
         ]

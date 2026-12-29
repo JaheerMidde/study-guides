@@ -19,7 +19,7 @@
     verified: '2026-12-29',
     goal: 'After this guide you can measure what foreign scripts really cost, choose one of five ways for each, and prevent them from piling up again.',
     ask: ['How do we know the 60 percent: from a test or from real visits?', 'Who has put the scripts in, and what are they used for?', 'Is there a tag manager?', 'What does the law say about consent?'],
-    plain: 'Your own code is quick. Nevertheless the page is slow: 60 percent of the computing time belongs to foreign scripts, for chat, statistics, advertising and recordings. You cannot simply delete them, because others in the company need them. What do you do?',
+    plain: 'Your own code is quick. Still, the page is slow: 60 percent of the computing time belongs to foreign scripts, for chat, statistics, advertising and recordings. You cannot simply delete them, because others in the company need them. What do you do?',
     start: {
       know: 'You know `<script>` and that JavaScript can do only one thing at a time.',
       need: 'A foreign script works in the **same line** as your code. While it is running, no click is answered. So for each script ask: does it have to run here, now, and for everybody?'
@@ -40,7 +40,18 @@
           { word: ['Third-party script', 'It is loaded from another address, but runs in your page, with all rights and in the same line.'] },
           { word: ['Tag manager', 'A program such as Google Tag Manager. Marketing enters scripts there without a developer. In the list it looks as if **it** were slow, but mostly it is what it loads.'] },
           'So measure by **leaving out**: load the page once with everything, and once without this one script. The difference is what it costs:',
-          { code: { label: 'measure.spec.js (Playwright)', lang: 'js', src: "const suspects = ['chat.example', 'record.example', 'ads.example'];\n\nasync function busy(page, blocked) {\n  if (blocked) await page.route('**://*.' + blocked + '/**', route => route.abort());\n  const client = await page.context().newCDPSession(page);\n  await client.send('Performance.enable');\n  await page.goto('/');\n  await page.waitForTimeout(5000);\n  const { metrics } = await client.send('Performance.getMetrics');\n  return metrics.find(m => m.name === 'ScriptDuration').value * 1000;       // ms\n}" } },
+          { lines: { title: 'measure.spec.js (Playwright)', lang: 'js', rows: [
+            ['const suspects = [\'chat.example\', \'record.example\', \'ads.example\'];', 'The websites from which the scripts come.'],
+            ['async function busy(page, blocked) {', 'Measures how long scripts keep the browser busy, with one of them switched off.'],
+            ['  if (blocked) await page.route(\'**://*.\' + blocked + \'/**\', route => route.abort());', 'Block all requests to this website, if we want to measure without it.'],
+            ['  const client = await page.context().newCDPSession(page);', 'A direct line to the developer tools of the browser.'],
+            ['  await client.send(\'Performance.enable\');', 'Switch on the measurements.'],
+            ['  await page.goto(\'/\');', 'Open the start page.'],
+            ['  await page.waitForTimeout(5000);', 'Wait five seconds, because many scripts begin late.'],
+            ['  const { metrics } = await client.send(\'Performance.getMetrics\');', 'Fetch all measured values.'],
+            ['  return metrics.find(m => m.name === \'ScriptDuration\').value * 1000;', 'Take the total time of all scripts. It is in seconds, so multiply by 1000 for milliseconds.'],
+            ['}', '']
+          ] } },
           { think: { q: 'Your test measures only 10 percent, real visits 60. Why?', a: 'The test did not click on "Accept" in the cookie banner. Many scripts start only afterwards. So measure with **and** without consent.' } }
         ]
       },
@@ -48,7 +59,7 @@
         title: 'Why async is not enough',
         body: [
           '"They are all `async`, so they cost nothing." Unfortunately not.',
-          { word: ['Main thread', '`async` means: do not wait for the **loading**. But afterwards the script nevertheless **runs** in the same line as everything else.'] },
+          { word: ['Main thread', '`async` means: do not wait for the **loading**. But afterwards the script still **runs** in the same line as everything else.'] },
           { stepper: 'async' },
           { play: { id: 'block', title: 'Try it: who is blocking?', height: 120, run: true, html: "<button id=\"start\">Start a foreign script</button>\n<button id=\"click\">Click me: <span id=\"n\">0</span></button>\n<p id=\"out\" aria-live=\"polite\"></p>\n\n<script>\nclick.onclick = () => { n.textContent = Number(n.textContent) + 1; };\nstart.onclick = () => {\n  out.textContent = 'It is running …';\n  setTimeout(() => {                                   // was loaded without waiting\n    const end = performance.now() + 2000;\n    while (performance.now() < end);                   // but it runs here\n    out.textContent = 'Finished.';\n  }, 50);\n};\n</script>", task: 'Press Start, and then quickly the other button several times. When does the number react?' } },
           'So with `async` the page becomes visible sooner (LCP better), but the block hits the clicks (INP worse).',
@@ -74,8 +85,30 @@
         title: 'Facade: the chat',
         body: [
           'The chat costs 400 KB and half a second of computing time, and two of a hundred visitors use it.',
-          { word: ['Facade', 'Show your own button that looks the same. Only whoever presses it loads the real chat:'] },
-          { code: { label: 'Chat.jsx', lang: 'jsx', src: "'use client';\nimport Script from 'next/script';\nimport { useState } from 'react';\n\nexport function Chat() {\n  const [wanted, setWanted] = useState(false);\n  const [ready, setReady] = useState(false);\n\n  return (\n    <>\n      {!ready && (\n        <button className=\"chat\" onClick={() => setWanted(true)} disabled={wanted}>\n          {wanted ? 'Opening the chat …' : 'Chat with us'}\n        </button>\n      )}\n      {wanted && (\n        <Script src=\"https://chat.example/widget.js\"\n          onReady={() => { setReady(true); window.ExampleChat.open(); }}\n          onError={() => setWanted(false)} />\n      )}\n    </>\n  );\n}" } },
+          { word: ['Facade', 'Show your own button that looks the same. Only anyone who presses it loads the real chat:'] },
+          { lines: { title: 'Chat.jsx', lang: 'jsx', rows: [
+            ['\'use client\';', 'Clicks and state need the browser.'],
+            ['import Script from \'next/script\';', 'The component that loads scripts at the right time.'],
+            ['import { useState } from \'react\';', 'The hook for the two states.'],
+            ['export function Chat() {', 'Our light stand-in for the chat.'],
+            ['  const [wanted, setWanted] = useState(false);', 'Has the user asked for the chat?'],
+            ['  const [ready, setReady] = useState(false);', 'Is the real chat ready?'],
+            ['  return (', ''],
+            ['    <>', ''],
+            ['      {!ready && (', 'Until then, show our own light button.'],
+            ['        <button className="chat" onClick={() => setWanted(true)} disabled={wanted}>', 'A click only remembers the wish. After that the button is disabled, so nobody clicks twice.'],
+            ['          {wanted ? \'Opening the chat …\' : \'Chat with us\'}', 'The text shows that something is happening.'],
+            ['        </button>', ''],
+            ['      )}', ''],
+            ['      {wanted && (', 'Only after the click does the real script get onto the page.'],
+            ['        <Script src="https://chat.example/widget.js"', 'Load it from the provider.'],
+            ['          onReady={() => { setReady(true); window.ExampleChat.open(); }}', 'It is ready: hide our button and open the chat at once.'],
+            ['          onError={() => setWanted(false)} />', 'Loading failed: back to the beginning, so that the user can try again.'],
+            ['      )}', ''],
+            ['    </>', ''],
+            ['  );', ''],
+            ['}', '']
+          ] } },
           'Important: the first click must not get lost. After loading, the chat opens **by itself**. And the button says that something is happening.',
           'The same works for videos (a picture with a play button) and maps (a picture of the map).',
           { think: { q: 'Support is afraid that fewer people will write. What do you suggest?', a: 'A test: half the visitors with the facade, half without, for two weeks. Then compare the number of chats **and** orders. Numbers instead of opinions.' } }
@@ -91,9 +124,19 @@
             ['<link rel="preconnect" href="https://pay.example">', 'Address **and** connection. For the one or two that are needed for certain.'],
             ['<link rel="preload" href="https://pay.example/sdk.js" as="script">', 'Even fetch the file. Only if it is needed at once.']
           ] } },
-          'The mistake is easy to guess: somebody writes `preconnect` for all twelve domains. Each connection costs computing time and takes the line away from your own photo. Browsers also close it again after about ten seconds if nobody uses it.',
+          'The mistake is easy to guess: someone writes `preconnect` for all twelve domains. Each connection costs computing time and takes the line away from your own photo. Browsers also close it again after about ten seconds if nobody uses it.',
           'Together with the facade it becomes elegant. The connection begins when the mouse comes near the chat button, and the script itself only at the click:',
-          { code: { label: 'prepare the chat', lang: 'jsx', src: "const prepare = () => {\n  if (document.querySelector('link[data-chat]')) return;\n  const link = document.createElement('link');\n  link.rel = 'preconnect';\n  link.href = 'https://chat.example';\n  link.dataset.chat = '';\n  document.head.append(link);\n};\n\n<button onPointerEnter={prepare} onFocus={prepare} onClick={() => setWanted(true)}>Chat with us</button>" } },
+          { lines: { title: 'prepare the chat', lang: 'jsx', rows: [
+            ['const prepare = () => {', 'Prepares the connection.'],
+            ['  if (document.querySelector(\'link[data-chat]\')) return;', 'It has been done already, so stop. We recognise it by the attribute `data-chat`.'],
+            ['  const link = document.createElement(\'link\');', 'Create a `<link>` element.'],
+            ['  link.rel = \'preconnect\';', '`preconnect` means: only make the connection, do not load anything yet.'],
+            ['  link.href = \'https://chat.example\';', 'To this website.'],
+            ['  link.dataset.chat = \'\';', 'Leave the mark that we look for above.'],
+            ['  document.head.append(link);', 'Now put it into the page. The browser begins at once.'],
+            ['};', ''],
+            ['<button onPointerEnter={prepare} onFocus={prepare} onClick={() => setWanted(true)}>Chat with us</button>', 'The mouse or the keyboard reaches the button: prepare. This saves a few tenths of a second before the click.']
+          ] } },
           { think: { q: 'You have a `preconnect` for a font server, but the font is still fetched over a new connection. Why?', a: 'Fonts are fetched without cookies, in the CORS mode. This is another connection. Write `crossorigin` into the hint as well.' } }
         ]
       },
@@ -103,7 +146,7 @@
           { word: ['Pixel', 'Advertising networks want to know: "This order came from your advertisement." For this, five companies each load a script.'] },
           { word: ['Server-side tagging', 'Instead the browser sends **one** message to your own server, and the server passes it on to all five. Zero foreign scripts.'] },
           { word: ['Consent', 'But careful: this changes nothing about the law. The same data go to the same companies. So the server must check the consent, before it passes anything on.'] },
-          { word: ['Session recording', 'A tool that takes down what visitors do, so that one can watch it later. It is one of the most expensive.'] },
+          { word: ['Session recording', 'A tool that takes down what visitors do, so that you can watch it later. It is one of the most expensive.'] },
           { word: ['Sampling', 'For this, five of a hundred visits are enough. Draw lots once per visit.'] },
           'Back to the advertising. This is what passing on looks like:',
           { play: { id: 'one', title: 'Try it: one message instead of five scripts', js: "const partners = {\n  ads1: e => ({ to: 'ads-one', what: e.name, amount: e.amount }),\n  ads2: e => ({ to: 'ads-two', kind: e.name === 'bought' ? 'purchase' : e.name }),\n  stats: e => ({ to: 'statistics', name: e.name }),\n};\n\n// on YOUR server\nfunction passOn(event, consent) {\n  return Object.entries(partners)\n    .filter(([name]) => consent[name.startsWith('ads') ? 'advertising' : 'statistics'])\n    .map(([, translate]) => translate(event));\n}\n\nconst event = { name: 'bought', amount: 120, email: 'asha@example.com' };\nconsole.log(passOn(event, { statistics: true, advertising: true }));\nconsole.log(passOn(event, { statistics: true, advertising: false }));", task: 'The mail address is in the event but not in the messages. Which advantage of your own server do you see here?' } },
@@ -128,7 +171,7 @@
         title: 'So that it stays that way',
         body: [
           'Without rules everything is as before after a year. You need four things:',
-          { ordered: ['A **list** in the repository: name, owner, purpose, end date.', 'A **common limit**, for example 300 ms of computing time for all together. Whoever wants something new must make room.', 'A **test every night** against the real page, with consent. A new address that is not on the list gives an alarm.', 'Four times a year: go through the list, delete what has expired.'] },
+          { ordered: ['A **list** in the repository: name, owner, purpose, end date.', 'A **common limit**, for example 300 ms of computing time for all together. Anyone who wants something new must make room.', 'A **test every night** against the real page, with consent. A new address that is not on the list gives an alarm.', 'Four times a year: go through the list, delete what has expired.'] },
           { play: { id: 'check', title: 'Try it: the nightly test', js: "const list = [\n  { host: 'stats.example', owner: 'Asha', until: '2027-12-31', ms: 90 },\n  { host: 'chat.example', owner: 'Ravi', until: '2027-02-28', ms: 0 },\n];\nconst found = [{ host: 'stats.example', ms: 85 }, { host: 'chat.example', ms: 0 }, { host: 'new-ads.example', ms: 340 }];\nconst today = '2027-03-05', limit = 300;\n\nfor (const f of found) {\n  const entry = list.find(e => e.host === f.host);\n  if (!entry) console.log('ALARM  unknown:', f.host, f.ms + ' ms');\n  else if (entry.until < today) console.log('ASK   ', entry.owner + ':', f.host, 'expired on', entry.until);\n}\nconst sum = found.reduce((s, f) => s + f.ms, 0);\nconsole.log('together', sum, 'of', limit, 'ms', sum > limit ? 'TOO MUCH' : 'fine');", task: 'Which department would you give the limit to, so that it decides itself what is more important?' } },
           { think: { q: 'Why do developers not simply forbid the tag manager?', a: 'Then every small change would need a release, and people look for secret ways. Better: it stays, but the nightly test sees everything that goes in.' } }
         ]
@@ -136,7 +179,7 @@
       {
         title: 'What may a foreign script do?',
         body: [
-          'Speed is one side. The other one is **trust**: a foreign script runs with all the rights of your page. It can read what somebody types, also a card number. And its owner can change it any day, without asking you.',
+          'Speed is one side. The other one is **trust**: a foreign script runs with all the rights of your page. It can read what someone types, also a card number. And its owner can change it any day, without asking you.',
           'Two locks help. The first one checks the **contents**:',
           { word: ['SRI', 'You write a fingerprint of the file into the tag. The browser calculates it again. If a single letter has changed, the script does not run.'] },
           { code: { label: 'with a fingerprint', lang: 'html', src: "<script src=\"https://cdn.example/slider@4.2.0/slider.js\"\n        integrity=\"sha384-oqVuAfXRKap7fdgcCY5uykM6+R9GqQ8K…\"\n        crossorigin=\"anonymous\" defer></script>", notes: ['This only works for files with a **fixed version**. A tag manager changes all the time, so its fingerprint would never fit.'] } },
@@ -150,7 +193,7 @@
     ],
     deeper: [
       { title: 'Security', body: [
-        'A foreign script can read everything on the page, also what somebody types. On payment pages only what is absolutely necessary should run. A Content Security Policy limits from where scripts may come.'
+        'A foreign script can read everything on the page, also what someone types. On payment pages only what is absolutely necessary should run. A Content Security Policy limits from where scripts may come.'
       ] },
       { title: 'If their server is slow', body: [
         'A script without `async` in the head stops your page if the foreign server does not answer. Block the address once in a test, and look whether your page still works.'
@@ -231,7 +274,7 @@
       {
         title: 'Which way for this script?',
         intro: 'Answer the four questions.',
-        markup: `<div class="demo-controls"><label><input type="checkbox" class="fw-1" checked> somebody uses the results</label><label><input type="checkbox" class="fw-2" checked> must run in the browser</label><label><input type="checkbox" class="fw-3"> every visitor needs it</label><label><input type="checkbox" class="fw-4"> must be there at the start</label></div><div class="demo-stage"><b class="fw-o"></b></div><p class="demo-readout fw-r" aria-live="polite"></p>`,
+        markup: `<div class="demo-controls"><label><input type="checkbox" class="fw-1" checked> someone uses the results</label><label><input type="checkbox" class="fw-2" checked> must run in the browser</label><label><input type="checkbox" class="fw-3"> every visitor needs it</label><label><input type="checkbox" class="fw-4"> must be there at the start</label></div><div class="demo-stage"><b class="fw-o"></b></div><p class="demo-readout fw-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {
           const $ = s => root.querySelector(s); const R = [['Delete', 'The best script is the one that is not there.'], ['To the server', 'One message from the browser, and your server passes it on. Check the consent there.'], ['Facade, or only for a part', 'Chat, video, map: on a click. Recordings: five percent.'], ['Later', 'lazyOnload, when nothing else is going on.'], ['Now, but with a limit', 'Rare: for example the consent banner. It counts towards the common limit.']];

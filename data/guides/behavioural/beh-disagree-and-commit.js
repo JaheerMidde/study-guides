@@ -25,7 +25,7 @@
       need: 'The phrase has **two halves**, and both are tested. Those who only agree look weak. Those who only argue are tiring. The art is in doing both, one after the other.'
     },
     words: [
-      ['Disagree and commit', 'First contradict clearly, then support the decision fully.'], ['Decider', 'The person who may decide in the end.'], ['Objection', 'Your contradiction, with a reason.'], ['Commitment', 'You do your part so that it succeeds.'], ['Passive resistance', 'Saying yes and not doing anything for it.'], ['Safeguard', 'A small precaution against your risk.'], ['Trigger', 'An agreed sign at which one looks again.'], ['New information', 'Something that nobody knew at the time of the decision.'], ['Red line', 'What you do not go along with: law, safety, deception.']
+      ['Disagree and commit', 'First contradict clearly, then support the decision fully.'], ['Decider', 'The person who may decide in the end.'], ['Objection', 'Your contradiction, with a reason.'], ['Commitment', 'You do your part so that it succeeds.'], ['Passive resistance', 'Saying yes and not doing anything for it.'], ['Safeguard', 'A small precaution against your risk.'], ['Trigger', 'An agreed sign at which you look again.'], ['New information', 'Something that nobody knew at the time of the decision.'], ['Red line', 'What you do not go along with: law, safety, deception.']
     ],
     big: [
       { figure: 'line' },
@@ -35,7 +35,7 @@
       {
         title: 'Two halves',
         body: [
-          { word: ['Disagree and commit', 'Why does one need this? If a team waits until everybody agrees, it decides nothing. So: everybody is heard, one person decides, everybody pulls together.'] },
+          { word: ['Disagree and commit', 'Why do you need this? If a team waits until everybody agrees, it decides nothing. So: everybody is heard, one person decides, everybody pulls together.'] },
           { word: ['Decider', 'So first find out who decides. Contradicting only makes sense with that person.'] },
           'Choose a decision that really **meant** something to you. "I wanted blue, and it became green" shows nothing.',
           { demo: 0 },
@@ -52,7 +52,7 @@
             ['Proposal', '"I would wait one week."'],
             ['Price', '"Then the new filter is missing in the sale."']
           ] } },
-          'The last line is the one people leave out. Whoever names the price of their own proposal is taken seriously.',
+          'The last line is the one people leave out. Anyone who names the price of their own proposal is taken seriously.',
           'And when? **Before** the decision, not in the corridor afterwards.',
           { think: { q: 'Why say how likely it is?', a: 'Almost everything can go wrong. The decider has to weigh it up, and needs an order of magnitude.' } }
         ]
@@ -84,7 +84,7 @@
         body: [
           'Silence is easily understood as sulking. So say both halves in one sentence: "I still see the risk, **and** I want this to work. I will take over the checkout."',
           { word: ['Safeguard', 'Often one may ask for a **small** precaution that covers your risk: "May I test on three old phones for two days?" Small means days, not weeks. Otherwise it is your old plan in disguise.'] },
-          { word: ['Trigger', 'And a sign at which one looks again: "If more than 2 percent of the payments fail, we switch it off."'] },
+          { word: ['Trigger', 'And a sign at which you look again: "If more than 2 percent of the payments fail, we switch it off."'] },
           { stepper: 'both' },
           { think: { q: 'Why is the trigger useful for you as well?', a: 'You do not have to keep asking or worrying. As long as the sign does not appear, the question is settled.' } }
         ]
@@ -101,7 +101,7 @@
             ['the thing goes wrong', '"The sign has come that we agreed on. I will switch it off now."']
           ] } },
           'Look at the fourth sentence. It is the only allowed way of opening a decision again: a **fact** that nobody knew. "I have thought about it again" is not one.',
-          'And at the last: no "as I said". The agreed sign speaks for itself. Whoever has helped to define it beforehand never needs to be right afterwards.',
+          'And at the last: no "as I said". The agreed sign speaks for itself. Anyone who has helped to define it beforehand never needs to be right afterwards.',
           { think: { q: 'How do you show in the interview that your support was real?', a: 'With an action that cost you something: you took on the risky part, or explained the reason to others who were also against it.' } }
         ]
       },
@@ -146,7 +146,7 @@
       { lines: { title: 'What makes it strong?', lang: 'text', rows: [
         ['The price: no filter in the sale', 'Your own proposal has a disadvantage as well.'],
         ['the risk was accepted knowingly', 'The decision makes sense, although it was not yours.'],
-        ['I took over the checkout tests', 'Support that one can see.'],
+        ['I took over the checkout tests', 'Support that you can see.'],
         ['I hardly looked at what waiting would have cost', 'You learned something, although you were not simply wrong.']
       ] } },
       { code: { label: 'a message with both halves', lang: 'text', src: "You have decided to release before the sale. I would have waited, because of the\nold phones. I understand the reason, and I want it to work.\n\nI will take over the checkout. Two things would help me:\n1. two days with three old phones, today and tomorrow\n2. we switch off if more than 2 percent of the payments fail\n\nIs that all right?" } }
@@ -166,7 +166,7 @@
     follow: [
       ['And if it had gone wrong?', '"Then we would have switched off at the sign and talked about how we decide on releases. Not about who was right."'],
       ['Have you ever decided something against the advice of others?', 'Tell what the best counter-argument was, and what you did with it. If they were right: "You had warned me. Next time I will ask earlier."'],
-      ['How do you deal with somebody who does not commit?', 'Alone, and listening first: "You are still not happy with it. What is it exactly?" Perhaps there is a point nobody has heard.'],
+      ['How do you deal with someone who does not commit?', 'Alone, and listening first: "You are still not happy with it. What is it exactly?" Perhaps there is a point nobody has heard.'],
       ['Have you given up a conviction too easily?', 'If it happened, say it. What matters is whether you had said it once clearly.'],
       ['How do you decide when to contradict?', 'Two questions: how bad is it if it goes wrong and can it be undone, and how sure am I? If it is grave and I am unsure, I ask for a day to find out.']
     ],
@@ -183,7 +183,7 @@
       'Contradict early and in the right place.',
       'Be able to explain the other reason.',
       'Say both halves aloud.',
-      'Support that one can see.',
+      'Support that you can see.',
       'No "luckily", and a clear limit.'
     ],
     figures: [
@@ -191,7 +191,7 @@
         id: 'line', viewBox: '0 0 360 130', title: 'Before and after the decision',
         desc: 'Before: contradict. The decision. After: support. Afterwards only new information opens the question again.',
         caption: 'Contradiction belongs to the left, support to the right.',
-        svg: `${B(6, 26, 130, 56, 'f-yellow', 'Contradict', 'to the decider')}${A('M136 54 H158')}${B(162, 20, 34, 68, 'f-red', '!')}${A('M196 54 H218')}${B(222, 26, 132, 56, 'f-green', 'Support', 'one can see it')}${T(179, 112, 'decision', 'd-dim d-small d-mid')}`
+        svg: `${B(6, 26, 130, 56, 'f-yellow', 'Contradict', 'to the decider')}${A('M136 54 H158')}${B(162, 20, 34, 68, 'f-red', '!')}${A('M196 54 H218')}${B(222, 26, 132, 56, 'f-green', 'Support', 'you can see it')}${T(179, 112, 'decision', 'd-dim d-small d-mid')}`
       }
     ],
     steppers: [
@@ -244,6 +244,6 @@
       ['National Careers Service: The STAR method', 'https://nationalcareers.service.gov.uk/careers-advice/interview-advice/the-star-method'],
       ['Harvard Program on Negotiation: Six guidelines for getting to yes', 'https://www.pon.harvard.edu/daily/negotiation-skills-daily/six-guidelines-for-getting-to-yes/']
     ],
-    portal: { good: ['Disagree BEFORE the decision, to the decider, half a page: risk, likelihood, proposal, price, "what would change my mind". Tell their reason so that it makes sense. One sentence with both halves: "I still see the risk, and I want this to work."', 'Commitment must be visible: explain the reason to others without a "but", take over the critical part, ask for one small safeguard and a trigger. Reopen only at the trigger or with new information. No "luckily". Red lines: law, safety, deception, harm to people.'], code: { lang: 'text', tags: ['behavioural', 'leadership', 'communication'], src: 'THE STORY (2 to 3 minutes, both halves equally long)\nHEADLINE    I argued against it, lost, and then helped to make it work\nDECISION    what it was about, what I wanted, what was decided\nDISAGREED   what I said, to whom, when; their reason, told fairly\nCOMMITTED   my sentence + safeguard + what one could SEE me do\nRESULT      numbers, no "luckily"\nTODAY       what I had underestimated, what I ask first now\n\nTHE OBJECTION (before)\nI would advise against ..., because ...\nHow likely: ...     What then: ...\nMy proposal: ...    What it costs: ...\nWhat would change my mind: ...\nYou decide, and I will support it.\n\nTHE SENTENCE (at the door)\n"I still see the risk with ... I have been heard, and now I want this to work.\n One request: if <sign>, we talk about it again."\n\nNOT WITH ME: against the law, danger to people, deceiving users, saying what is not true' } },
+    portal: { good: ['Disagree BEFORE the decision, to the decider, half a page: risk, likelihood, proposal, price, "what would change my mind". Tell their reason so that it makes sense. One sentence with both halves: "I still see the risk, and I want this to work."', 'Commitment must be visible: explain the reason to others without a "but", take over the critical part, ask for one small safeguard and a trigger. Reopen only at the trigger or with new information. No "luckily". Red lines: law, safety, deception, harm to people.'], code: { lang: 'text', tags: ['behavioural', 'leadership', 'communication'], src: 'THE STORY (2 to 3 minutes, both halves equally long)\nHEADLINE    I argued against it, lost, and then helped to make it work\nDECISION    what it was about, what I wanted, what was decided\nDISAGREED   what I said, to whom, when; their reason, told fairly\nCOMMITTED   my sentence + safeguard + what you could SEE me do\nRESULT      numbers, no "luckily"\nTODAY       what I had underestimated, what I ask first now\n\nTHE OBJECTION (before)\nI would advise against ..., because ...\nHow likely: ...     What then: ...\nMy proposal: ...    What it costs: ...\nWhat would change my mind: ...\nYou decide, and I will support it.\n\nTHE SENTENCE (at the door)\n"I still see the risk with ... I have been heard, and now I want this to work.\n One request: if <sign>, we talk about it again."\n\nNOT WITH ME: against the law, danger to people, deceiving users, saying what is not true' } },
   });
 })();

@@ -42,7 +42,7 @@
         { word: ['STAR', 'Two sentences for situation and task, most of it for the action, two sentences for the result.'] },
         { word: ['Signal', 'Think about which one is wanted before you choose a story.'] },
         { table: { title: 'The question behind the question', head: ['Question', 'Wanted signal'], rows: [['1. Tell me about a conflict with a colleague.', 'listens, stays factual, finds a way'], ['2. Tell me about a failure.', 'honest, takes responsibility, learns'], ['3. When did you disagree with a decision?', 'says it clearly, and then supports it'], ['4. What did you improve without being asked?', 'ownership'], ['5. How do you decide with little information?', 'judgement, reversible steps']] } },
-        { think: { q: '1. Conflict: what must your answer contain?', a: 'The view of the other person, told fairly, so that one could agree with it. Then what you did to find out who was right: data, a test, a third opinion. Then the result for the project **and** for the relationship. If the other person sounds stupid in your story, the signal turns against you.' } },
+        { think: { q: '1. Conflict: what must your answer contain?', a: 'The view of the other person, told fairly, so that you could agree with it. Then what you did to find out who was right: data, a test, a third opinion. Then the result for the project **and** for the relationship. If the other person sounds stupid in your story, the signal turns against you.' } },
         { think: { q: '2. Failure: which one do you choose?', a: 'A real one with a consequence, some time ago. "I work too much" is not a failure. Say in one sentence what your part was, without excuses. Then what you did at once, and the rule you have followed since then. A third of the time is for the learning.' } },
         { word: ['Ownership', 'Question 4 wants this. The size does not matter. What matters is that nobody had asked you.'] },
         { think: { q: '3 to 5: how do you find out whether your story fits?', a: 'Write the wanted signal beside it, and ask: could one underline a sentence in my story that proves it? If not, take another story or add the missing step. One story can serve two questions, but not both in the same conversation.' } }
@@ -58,16 +58,16 @@
         'A good interviewer asks three times. Have an answer ready for each of your stories:',
         { ordered: ['What exactly was **your** part?', 'What would the other person say about it?', 'What would you do differently today?', 'How do you know that it worked?', 'What did you decide **not** to do?'] },
         { word: ['Reflection', 'The third question. "Nothing" is the only wrong answer.'] },
-        { think: { q: 'How much may you say about your present company?', a: 'No internal numbers, no names of customers, no unpublished plans. "A large customer in the telecom field" is enough, and percentages instead of absolute numbers. Whoever tells secrets here would later do the same with those of the new company. Good interviewers notice this.' } }
+        { think: { q: 'How much may you say about your present company?', a: 'No internal numbers, no names of customers, no unpublished plans. "A large customer in the telecom field" is enough, and percentages instead of absolute numbers. Anyone who tells secrets here would later do the same with those of the new company. Good interviewers notice this.' } }
       ] },
       { title: 'Why us, and what next?', body: [
-        { think: { q: '6. Why do you want to leave?', a: 'Say what you are looking for, not what you are running away from: "I have worked on one product for four years, and would like to work on something with millions of users." No complaints about people. It must also be true, because the same question comes again from somebody else.' } },
+        { think: { q: '6. Why do you want to leave?', a: 'Say what you are looking for, not what you are running away from: "I have worked on one product for four years, and would like to work on something with millions of users." No complaints about people. It must also be true, because the same question comes again from someone else.' } },
         { think: { q: '7. Why this company?', a: 'One thing about the product that you have tried out yourself, one thing about the work or the team, and the connection to you. Ten minutes with the product beforehand are enough for a sentence that nobody else says: "I noticed that your filter keeps its state in the URL. I like such details."' } }
       ] },
       { title: 'Your questions, and the score', body: [
-        { ordered: ['What does somebody do who is very successful in this role after a year?', 'Which part of the frontend would you repair first if you had a month?', 'How do you decide when design, product and engineering do not agree?'] },
+        { ordered: ['What does someone do who is very successful in this role after a year?', 'Which part of the frontend would you repair first if you had a month?', 'How do you decide when design, product and engineering do not agree?'] },
         { table: { title: 'Score yourself with the recording', head: ['', 'Weak', 'Strong'], rows: [['length', 'over three minutes', 'about two'], ['person', '"we"', '"I", and what the others did'], ['result', '"it went well"', 'a number or an observation'], ['learning', 'missing', 'one rule since then'], ['fairness', 'others are to blame', 'their view is told too']] } },
-        { think: { q: 'Which story is missing?', a: 'Look at your sheet: conflict, failure, disagreement, own initiative, little information, helping somebody, proudest project. If one line is empty, go through your last year: pull requests, tickets, messages. Usually it is not the experience that is missing, only the memory of it.' } }
+        { think: { q: 'Which story is missing?', a: 'Look at your sheet: conflict, failure, disagreement, own initiative, little information, helping someone, proudest project. If one line is empty, go through your last year: pull requests, tickets, messages. Usually it is not the experience that is missing, only the memory of it.' } }
       ] }
     ],
     deeper: [
@@ -110,7 +110,7 @@
       ['Which part of the story gets the most time?', 'The action.'],
       ['How long is a good answer?', 'About two minutes.'],
       ['What belongs at the end of each story?', 'A result and what you have learned.'],
-      ['How do you speak about somebody with whom you had a conflict?', 'Fairly, with their view included.'],
+      ['How do you speak about someone with whom you had a conflict?', 'Fairly, with their view included.'],
       ['How many stories are enough for most questions?', 'About six.']
     ],
     takeaways: [
@@ -126,7 +126,7 @@
     ],
     steppers: [
       { id: 'better', viewBox: '0 0 360 120', title: 'One sentence gets better', desc: 'From we improved performance to a full sentence with action, number and scope.',
-        svg: frames([['We improved the performance.', 'Nobody knows what you did, or whether it helped.'], ['I improved the loading time.', 'Now it is clear who. But how, and by how much?'], ['I moved the picture into the HTML.', 'Now one can ask a question. The result is still missing.'], ['… LCP went from 4.1 to 2.3 s.', 'A result that can be checked.'], ['… and three teams copied it.', 'The scope: it had an effect beyond your own work.']].map(([s, t], i) => [t, `${B(10, 34, 340, 52, ['f-red', 'f-yellow', 'f-yellow', 'f-green', 'f-green'][i], s)}`])) }
+        svg: frames([['We improved the performance.', 'Nobody knows what you did, or whether it helped.'], ['I improved the loading time.', 'Now it is clear who. But how, and by how much?'], ['I moved the picture into the HTML.', 'Now you can ask a question. The result is still missing.'], ['… LCP went from 4.1 to 2.3 s.', 'A result that can be checked.'], ['… and three teams copied it.', 'The scope: it had an effect beyond your own work.']].map(([s, t], i) => [t, `${B(10, 34, 340, 52, ['f-red', 'f-yellow', 'f-yellow', 'f-green', 'f-green'][i], s)}`])) }
     ],
     demos: [],
     prereqs: [['star', 'the form of a story'], ['beh-tell-me-about-yourself', 'the introduction'], ['beh-conflict-peer-senior', 'conflicts'], ['beh-failed-missed-deadline', 'a failure'], ['beh-incomplete-data-decision', 'deciding with little information']],

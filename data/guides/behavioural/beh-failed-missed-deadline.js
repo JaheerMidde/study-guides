@@ -25,7 +25,7 @@
       need: 'The interviewer already knows that you make mistakes, because everybody does. They want to see what you **do** then: hide it, blame others, or say it, repair it and change something.'
     },
     words: [
-      ['Ownership', 'You stand by your part without a "but".'], ['Humble brag', 'A strength disguised as a failure: "I work too much."'], ['Mitigation', 'Making the damage smaller while it is happening.'], ['Stakeholder', 'Somebody who depends on your work.'], ['Estimate', 'A guess how long something will take.'], ['Planning fallacy', 'We almost always guess too short.'], ['Early signal', 'The first sign that something is going wrong.'], ['Spike', 'A short trial of the most uncertain part, before you promise anything.'], ['Proof', 'A later case in which your new habit worked.']
+      ['Ownership', 'You stand by your part without a "but".'], ['Humble brag', 'A strength disguised as a failure: "I work too much."'], ['Mitigation', 'Making the damage smaller while it is happening.'], ['Stakeholder', 'Someone who depends on your work.'], ['Estimate', 'A guess how long something will take.'], ['Planning fallacy', 'We almost always guess too short.'], ['Early signal', 'The first sign that something is going wrong.'], ['Spike', 'A short trial of the most uncertain part, before you promise anything.'], ['Proof', 'A later case in which your new habit worked.']
     ],
     big: [
       { figure: 'thirds' },
@@ -47,8 +47,8 @@
         body: [
           'Many people first explain the circumstances for a minute. The interviewer notices that something unpleasant is coming, and waits. Do it the other way round:',
           { table: { title: 'The first sentence', head: ['Rather not', 'Better'], rows: [['"Well, it was a difficult time, and the other team …"', '"I promised a release for the 1st of March, and it came three weeks later. My estimate was wrong."'], ['"Mistakes were made."', '"I made a mistake: I released without testing on a phone."']] } },
-          { word: ['Ownership', '"My estimate", "I had not …". Then **no** "but". If the others are to blame too, wait until somebody asks.'] },
-          { think: { q: 'Why does it seem stronger to say it straight away?', a: 'Whoever says it first seems to have it under control. Whoever has to have it drawn out of them does not.' } }
+          { word: ['Ownership', '"My estimate", "I had not …". Then **no** "but". If the others are to blame too, wait until someone asks.'] },
+          { think: { q: 'Why does it seem stronger to say it straight away?', a: 'Anyone who says it first seems to have it under control. Anyone who has to have it drawn out of them does not.' } }
         ]
       },
       {
@@ -115,7 +115,7 @@
         title: 'Test the learning',
         body: [
           '"I have learned to communicate better." How do you find out whether your learning is a real one? Ask it four questions:',
-          { ordered: ['**When** does it happen? "Before each estimate" is a moment. "In future" is none.', '**What** do I do, so that somebody could film it?', 'Would it have **prevented** the failure at that time?', 'Has it already **helped** once?'] },
+          { ordered: ['**When** does it happen? "Before each estimate" is a moment. "In future" is none.', '**What** do I do, so that someone could film it?', 'Would it have **prevented** the failure at that time?', 'Has it already **helped** once?'] },
           { play: { id: 'learn', title: 'Try it: real or empty?', task: 'Add your own learning. Which question does it fail?', js: "const learnings = [\n  { text: 'I communicate better now.', when: false, visible: false, prevents: false, proof: false },\n  { text: 'I add 20 percent to every estimate.', when: true, visible: true, prevents: false, proof: false },\n  { text: 'Before I estimate, I try the unknown part for half a day.', when: true, visible: true, prevents: true, proof: true },\n];\nfor (const { text, ...points } of learnings) {\n  const missing = Object.entries(points).filter(([, ok]) => !ok).map(([name]) => name);\n  console.log(missing.length === 0 ? 'STRONG' : missing.length > 2 ? 'EMPTY ' : 'HALF  ', '|', text, missing.length ? '| missing: ' + missing.join(', ') : '');\n}" } },
           'The second line is interesting. Adding 20 percent sounds sensible, but it would not have prevented a delay of three weeks. The estimate was not 20 percent too small. It was blind in one place. So the learning has to hit the **cause** that you found with "why".',
           { think: { q: 'Your habit has failed again since then. Can you say that?', a: 'Yes: "Once I left it out, because it seemed clear. It promptly went wrong again. Now it is in our checklist." This is honest, and shows that you no longer rely on your memory.' } }
@@ -150,7 +150,7 @@
     mistakes: [
       { wrong: '"My failure is that I am a perfectionist."', right: 'A real failure that cost something.' },
       { wrong: 'A minute about the circumstances.', right: 'The failure in the first sentence.' },
-      { wrong: '"To be fair, the other team …"', right: 'Your own part. The others only if somebody asks.' },
+      { wrong: '"To be fair, the other team …"', right: 'Your own part. The others only if someone asks.' },
       { wrong: '"In the end everything was fine."', right: 'Say what it cost.' },
       { wrong: '"I learned that communication is important."', right: 'A habit with a when and a what.' }
     ],
@@ -204,7 +204,7 @@
         markup: `<div class="demo-stage"><b class="df-q"></b></div><div class="demo-controls"><button type="button" data-a="1">Fits</button><button type="button" data-a="0">Rather not</button><button type="button" class="df-n">Next</button></div><p class="demo-readout df-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s); const Q = [['"I always want to do everything perfectly."', 0, 'A disguised strength. Everybody recognises it.'], ['"I released on a Friday evening, and the page was down for four hours."', 1, 'Real, with a cost, and your part is clear.'], ['"Our server team failed."', 0, 'That is the failure of others.'], ['"I built a feature for two months, and nobody used it, because I had asked nobody."', 1, 'A good one: the lesson is in it.'], ['"Once I came five minutes late."', 0, 'Too small. It sounds as if you were hiding something.'], ['"I said yes to a date although I had doubts."', 1, 'Common, honest, and one can change something about it.']]; let at = 0;
+          const $ = s => root.querySelector(s); const Q = [['"I always want to do everything perfectly."', 0, 'A disguised strength. Everybody recognises it.'], ['"I released on a Friday evening, and the page was down for four hours."', 1, 'Real, with a cost, and your part is clear.'], ['"Our server team failed."', 0, 'That is the failure of others.'], ['"I built a feature for two months, and nobody used it, because I had asked nobody."', 1, 'A good one: the lesson is in it.'], ['"Once I came five minutes late."', 0, 'Too small. It sounds as if you were hiding something.'], ['"I said yes to a date although I had doubts."', 1, 'Common, honest, and you can change something about it.']]; let at = 0;
           function draw() { G.put($('.df-q'), Q[at][0]); G.put($('.df-r'), 'Example ' + (at + 1) + ' of ' + Q.length); }
           for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => { const [, a, w] = Q[at]; G.put($('.df-r'), (+b.dataset.a === a ? 'Right. ' : 'I see it differently. ') + w); });
           $('.df-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();
@@ -218,7 +218,7 @@
         css: '',
         js(root, G) {
           const $ = s => root.querySelector(s);
-          function draw() { const d = +$('.wc-d').value, l = 14 - d; G.put($('.wc-o'), 'Day ' + d + ': ' + l + (l === 1 ? ' day' : ' days') + ' left until the date'); G.put($('.wc-r'), d <= 6 ? 'Everything is still possible: do less, get help, move the date.' : d <= 9 ? 'One can still move the date or leave something out. Help comes too late.' : d < 14 ? 'Only apologising is left. The others have already promised it.' : 'They find out from the customer. That is the worst way.'); }
+          function draw() { const d = +$('.wc-d').value, l = 14 - d; G.put($('.wc-o'), 'Day ' + d + ': ' + l + (l === 1 ? ' day' : ' days') + ' left until the date'); G.put($('.wc-r'), d <= 6 ? 'Everything is still possible: do less, get help, move the date.' : d <= 9 ? 'You can still move the date or leave something out. Help comes too late.' : d < 14 ? 'Only apologising is left. The others have already promised it.' : 'They find out from the customer. That is the worst way.'); }
           $('.wc-d').addEventListener('input', draw); draw();
         },
         read: 'The mistake stays the same size. What others can still do becomes less every day.'

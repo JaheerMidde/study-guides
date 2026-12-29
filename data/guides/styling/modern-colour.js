@@ -19,7 +19,7 @@
     verified: '2026-12-29',
     goal: 'After this guide you can read an oklch colour, derive a scale and hover colours from one colour, and build a dark mode that does not flash.',
     ask: ['Should the theme follow the **system**, or may the person choose, or both?', 'Does the page come from a server that knows the choice?', 'Which browsers have to be supported?', 'Are there brand colours that are fixed?', 'Which contrast is demanded: AA or AAA?'],
-    plain: '`#1f6feb`: is this light or dark? You cannot tell from the number. Newer CSS has colours that one can read and calculate with. This makes scales, hover colours and a dark mode much simpler.',
+    plain: '`#1f6feb`: is this light or dark? You cannot tell from the number. Newer CSS has colours that you can read and calculate with. This makes scales, hover colours and a dark mode much simpler.',
     start: {
       know: 'You know colours as `#rrggbb` and `rgb()`, and CSS variables.',
       need: 'We need only three new things: a notation (`oklch`), a function for mixing (`color-mix`) and one for light and dark (`light-dark`).'
@@ -35,7 +35,7 @@
     ],
     lesson: [
       {
-        title: 'Three numbers that one can read',
+        title: 'Three numbers that you can read',
         body: [
           { word: ['oklch', 'It is written `oklch(0.55 0.17 260)`. From left to right:'] },
           { word: ['Lightness', '0.55: about in the middle between black and white.'] },
@@ -95,7 +95,16 @@
         body: [
           { word: ['`color-scheme`', 'First tell the browser that your page can do both. Without this line nothing of what follows works:'] },
           { word: ['`light-dark()`', 'Then each task gets two values:'] },
-          { code: { label: 'theme.css', lang: 'css', src: ":root {\n  color-scheme: light dark;                       /* follows the system */\n  --surface: light-dark(white, oklch(0.2 0.02 260));\n  --text:    light-dark(oklch(0.25 0.02 260), oklch(0.93 0.01 260));\n  --action:  light-dark(oklch(0.5 0.17 260), oklch(0.8 0.1 260));\n}\n:root[data-theme=\"light\"] { color-scheme: light; }\n:root[data-theme=\"dark\"]  { color-scheme: dark; }" } },
+          { lines: { title: 'theme.css', lang: 'css', rows: [
+            [':root {', '`:root` is the `<html>` element. Variables that are set here are valid everywhere.'],
+            ['  color-scheme: light dark;', 'The page can do both, and follows the setting of the system.'],
+            ['  --surface: light-dark(white, oklch(0.2 0.02 260));', 'The background. The first value is for light, the second for dark.'],
+            ['  --text:    light-dark(oklch(0.25 0.02 260), oklch(0.93 0.01 260));', 'The text: dark on light, and light on dark.'],
+            ['  --action:  light-dark(oklch(0.5 0.17 260), oklch(0.8 0.1 260));', 'The colour for buttons. In the dark it is lighter and less strong.'],
+            ['}', ''],
+            [':root[data-theme="light"] { color-scheme: light; }', 'The person has chosen "light". This beats the system.'],
+            [':root[data-theme="dark"]  { color-scheme: dark; }', 'And here "dark".']
+          ] } },
           'The components know nothing about it. And if the person chooses for themselves, only `color-scheme` changes, in one single line.',
           { list: ['In the dark no pure black, but a very dark grey. Shadows cannot be seen there, so what lies on top gets a **lighter** surface.', 'Accent colours become lighter and weaker. A strong blue on black flickers.'] },
           { think: { q: 'Is dark mode simply "turning all colours round"?', a: 'No. Pictures would look like negatives, and strong colours would be far too strong. It is a second set of values, chosen on purpose.' } }
@@ -119,7 +128,7 @@
           { word: ['Contrast', 'It is a number from 1 to 21. Normal text needs at least **4.5**, large text and the borders of inputs at least **3** (level AA).'] },
           'oklch helps with planning: if the lightness of text and background is far apart, about 0.45 or more, it usually fits. But this is a rule of thumb. The number has to be measured, in light **and** in dark.',
           { demo: 1 },
-          'And never say something only with colour. "The red fields are wrong" is of no use to somebody who cannot tell red from green. Add an icon or a text.',
+          'And never say something only with colour. "The red fields are wrong" is of no use to someone who cannot tell red from green. Add an icon or a text.',
           { think: { q: 'The brand demands a bright yellow button. How do you make it readable?', a: 'With dark text on it, in both themes. Yellow is always light, so white text on it never reaches 4.5.' } }
         ]
       },
@@ -182,9 +191,9 @@
       'The own choice is set in the head before the first painting, so nothing flashes.'
     ],
     follow: [
-      ['What if the page comes from a server?', 'Then store the choice in a cookie. The server can write `data-theme` into the HTML at once, and one does not even need the script.'],
+      ['What if the page comes from a server?', 'Then store the choice in a cookie. The server can write `data-theme` into the HTML at once, and you do not even need the script.'],
       ['How do you test for the flash?', 'Slow the network down in the developer tools, reload, and look at the recorded pictures. Or a test that checks the background before the scripts have run.'],
-      ['What about older browsers?', 'Write a normal colour in front of it: `color: #1f5fbf; color: oklch(…)`. Whoever does not know the second line keeps the first one.'],
+      ['What about older browsers?', 'Write a normal colour in front of it: `color: #1f5fbf; color: oklch(…)`. Anyone who does not know the second line keeps the first one.'],
       ['How do you check that the contrast stays right?', 'A test goes through all pairs of text and surface, in both themes, and fails below 4.5.'],
       ['Why does a gradient become grey in the middle, and what do you do?', 'In sRGB red, green and blue are averaged separately, and opposite colours give grey. I name another space, such as `in oklch`.'],
       ['What does `contrast-color()` do?', 'It gives black or white, whichever contrasts more with a colour. Good for colours chosen by users. It does not promise that the contrast is enough.']
@@ -243,7 +252,7 @@
           function draw() { const t = $('.lc-t').value / 100, b = $('.lc-b').value / 100, hi = Math.max(Y(t), Y(b)), lo = Math.min(Y(t), Y(b)), c = (hi + 0.05) / (lo + 0.05); $('.lc-s').style.color = 'oklch(' + t + ' 0 0)'; $('.lc-s').style.background = 'oklch(' + b + ' 0 0)'; G.put($('.lc-o'), 'Contrast ' + c.toFixed(1)); G.put($('.lc-r'), 'Lightness ' + t.toFixed(2) + ' on ' + b.toFixed(2) + ', difference ' + Math.abs(t - b).toFixed(2) + '. ' + (c >= 4.5 ? 'Enough for normal text.' : c >= 3 ? 'Only enough for large text.' : 'Too little.')); }
           for (const e of root.querySelectorAll('input')) e.addEventListener('input', draw); draw();
         },
-        read: 'For grey one can calculate the contrast directly from the lightness. With colours it is only nearly right.'
+        read: 'For grey you can calculate the contrast directly from the lightness. With colours it is only nearly right.'
       }
     ],
     prereqs: [['css-basics', 'colours and the cascade'], ['accessibility-basics', 'why contrast matters']],

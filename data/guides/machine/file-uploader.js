@@ -20,7 +20,7 @@
     build: { time: '75 min', needs: ['Drop zone and file button', 'Type and size checks with clear messages', 'A few uploads at a time, with progress', 'Cancel and retry for each file'], hints: ['Give each file its own record: id, name, status and progress.', 'Write a function `next()` that starts waiting files while fewer than three are running. Call it in the `finally` of each upload.', '`fetch` cannot report upload progress in every browser. `XMLHttpRequest` can, with `upload.onprogress`.'] },
     goal: 'After this guide you can build an upload with drop zone, checks, a queue of three, progress, cancelling and trying again.',
     ask: ['Which files, how large, how many?', 'How many at the same time?', 'Should failed ones be tried again automatically?', 'Does the server take them itself, or a storage service?'],
-    plain: 'Somebody drags twenty photos onto the page. If you send all at once, the line is blocked. If you send one after another, it takes for ever. One is too large, one breaks off at 80 %, one should be cancelled. And if somebody misses the drop zone by a centimetre, the browser opens the photo and the page is gone. Where do you begin?',
+    plain: 'Someone drags twenty photos onto the page. If you send all at once, the line is blocked. If you send one after another, it takes for ever. One is too large, one breaks off at 80 %, one should be cancelled. And if someone misses the drop zone by a centimetre, the browser opens the photo and the page is gone. Where do you begin?',
     start: {
       know: 'You know promises, `AbortController`, and a store outside of React.',
       need: 'Separate three things: **taking** files (button or drop), a **queue** that decides who may go, and the **picture**. The queue is the heart. It has only one rule: "Whenever a place becomes free, the next one goes."'
@@ -41,13 +41,13 @@
           { lines: { title: 'The button', lang: 'jsx', rows: [
             ['<label htmlFor={id}>Choose photos</label>', 'A name for it.'],
             ['<input id={id} type="file" multiple accept="image/*"', 'Several, only pictures.'],
-            ['  onChange={e => {', 'Runs as soon as somebody has chosen files.'],
+            ['  onChange={e => {', 'Runs as soon as someone has chosen files.'],
             ['    add([...e.target.files]);', 'Copy the list, because …'],
             ["    e.target.value = '';", '… this empties it. Otherwise choosing the **same** file twice gives no event.'],
             ['  }} />', 'The end of the function and of the tag.']
           ] } },
           { word: ['File', 'Each entry has `name`, `size` in bytes, and `type`, for example `image/png`.'] },
-          { think: { q: 'After an error somebody chooses the same photo once more, and nothing happens. Why?', a: 'The value of the field has not changed, so there is no `change`. Therefore empty it each time.' } }
+          { think: { q: 'After an error someone chooses the same photo once more, and nothing happens. Why?', a: 'The value of the field has not changed, so there is no `change`. Therefore empty it each time.' } }
         ]
       },
       {
@@ -84,7 +84,21 @@
         title: 'Send with progress',
         body: [
           { word: ['XMLHttpRequest', '`fetch` does not say how much has already been sent. The older `XMLHttpRequest` does. So wrap it in a promise once:'] },
-          { code: { label: 'send.js', lang: 'jsx', src: "export function sendFile(url, file, { key, signal, onProgress }) {\n  return new Promise((done, fail) => {\n    const xhr = new XMLHttpRequest();\n    xhr.open('PUT', url);\n    xhr.setRequestHeader('Idempotency-Key', key);\n    xhr.upload.onprogress = e => { if (e.lengthComputable) onProgress(e.loaded / e.total); };\n    xhr.onload = () => xhr.status < 300 ? done() : fail(new Error('The server answered ' + xhr.status));\n    xhr.onerror = () => fail(new Error('No connection'));\n    xhr.onabort = () => fail(new DOMException('Cancelled', 'AbortError'));\n    signal.addEventListener('abort', () => xhr.abort(), { once: true });\n    xhr.send(file);\n  });\n}" } },
+          { lines: { title: 'send.js', lang: 'jsx', rows: [
+            ['export function sendFile(url, file, { key, signal, onProgress }) {', 'Sends one file. The third argument contains the key, the signal for cancelling, and a function for the progress.'],
+            ['  return new Promise((done, fail) => {', '`XMLHttpRequest` works with events. We wrap it in a promise, so that `await` works.'],
+            ['    const xhr = new XMLHttpRequest();', 'The older way to send requests. Unlike `fetch`, it reports the progress of an upload.'],
+            ['    xhr.open(\'PUT\', url);', 'Prepare the request: method and address.'],
+            ['    xhr.setRequestHeader(\'Idempotency-Key\', key);', 'The key lets the server recognise a repeated upload, so it does not store the file twice.'],
+            ['    xhr.upload.onprogress = e => { if (e.lengthComputable) onProgress(e.loaded / e.total); };', '`loaded` is what has been sent, `total` the size. Divided, they give a number from 0 to 1.'],
+            ['    xhr.onload = () => xhr.status < 300 ? done() : fail(new Error(\'The server answered \' + xhr.status));', 'An answer has arrived. Below 300 it is a success, otherwise an error with the number.'],
+            ['    xhr.onerror = () => fail(new Error(\'No connection\'));', 'No answer at all, for example without a network.'],
+            ['    xhr.onabort = () => fail(new DOMException(\'Cancelled\', \'AbortError\'));', 'Cancelled. We use the same error name as `fetch`, so the caller needs only one check.'],
+            ['    signal.addEventListener(\'abort\', () => xhr.abort(), { once: true });', 'If the signal is triggered, stop the request.'],
+            ['    xhr.send(file);', 'Now it really starts.'],
+            ['  });', ''],
+            ['}', '']
+          ] } },
           'Beware: 100 % means **sent**, not **accepted**. The server still has to check and store. So show "Being checked …" until the answer comes.',
           { word: ['Signed address', 'Often the files do not go to your own server at all. It only gives the browser an address that is valid for a few minutes, and the file goes directly into the storage.'] },
           { think: { q: 'The progress reports come 50 times a second, for three files. What do you do so that React does not draw all the time?', a: 'Round to whole percent and only change the state if this number is another one. Then there are at most 100 drawings per file.' } }
@@ -125,8 +139,8 @@
           ] } },
           'Two small things. Every screenshot has the same name, `image.png`. Give it one with the time, otherwise five equal names stand in the list. And the check for size and kind runs here as well, because all three ways end in `add`.',
           { play: { id: 'name', title: 'Try it: give screenshots a name', task: 'What happens with two pictures in the same second? Repair it.', js: "const nameIt = (file, now = new Date('2026-12-29T14:05:09')) => {\n  if (file.name !== 'image.png') return file;                      // a real file keeps its name\n  const stamp = now.toISOString().slice(0, 19).replace(/[T:]/g, '-');\n  return { ...file, name: `screenshot-${stamp}.png` };             // in the browser: new File([file], name, { type: file.type })\n};\nconsole.log(nameIt({ name: 'image.png' }).name.replace(/\\d\\d-\\d\\d-\\d\\d\\.png/, '…'));\nconsole.log(nameIt({ name: 'invoice.pdf' }).name);" } },
-          'Where do you listen? On the box of the uploader, if it can have the focus. Or on the whole document, if the page has only this one task. But then look whether somebody is writing in a text field at the moment, and do not take the text away from them.',
-          { think: { q: 'Somebody copies a picture on a web page and pastes it. Is it a file?', a: 'Usually yes, the browser puts the picture itself into the clipboard. Some pages add HTML with the address too. Take the file, and ignore the address, because you do not know whether you may load it.' } }
+          'Where do you listen? On the box of the uploader, if it can have the focus. Or on the whole document, if the page has only this one task. But then look whether someone is writing in a text field at the moment, and do not take the text away from them.',
+          { think: { q: 'Someone copies a picture on a web page and pastes it. Is it a file?', a: 'Usually yes, the browser puts the picture itself into the clipboard. Some pages add HTML with the address too. Take the file, and ignore the address, because you do not know whether you may load it.' } }
         ]
       },
       {
@@ -135,11 +149,11 @@
           'Two ways lead to a folder: a button, and dropping.',
           '**The button** gets one attribute. The name begins with `webkit`, but since August 2025 the current versions of all large browsers know it:',
           { lines: { title: 'a folder', lang: 'jsx', rows: [
-            ['<input type="file" webkitdirectory="" onChange={e => add([...e.target.files])} />', 'Now one can only choose folders. You get **all** files in it, also those in the folders below, as one flat list.'],
+            ['<input type="file" webkitdirectory="" onChange={e => add([...e.target.files])} />', 'Now you can only choose folders. You get **all** files in it, also those in the folders below, as one flat list.'],
             ['file.webkitRelativePath', 'The way to the file: `photos/summer/sea.jpg`. With it you can build the folders again.']
           ] } },
           'So you need two buttons, "Choose files" and "Choose folder". One button cannot do both.',
-          '**Dropping** is more difficult. If somebody drops a folder, `dataTransfer.files` contains one strange entry without content. You have to open the folder yourself. The function for this has a long name, and it reads **at most 100** entries at once:',
+          '**Dropping** is more difficult. If someone drops a folder, `dataTransfer.files` contains one strange entry without content. You have to open the folder yourself. The function for this has a long name, and it reads **at most 100** entries at once:',
           { play: { id: 'folder', title: 'Try it: walk through a folder', task: 'Add a third file to `summer`. Why does the loop go on until an empty list comes?', js: "// Small stand-ins for what the browser gives you with item.webkitGetAsEntry()\nconst file = (name, path) => ({ isFile: true, name, fullPath: path + name });\nconst folder = (name, path, inside) => ({ isDirectory: true, name, createReader() {\n  let left = [...inside];\n  return { readEntries: done => done(left.splice(0, 2)) };        // here 2 at once, in the browser 100\n} });\nconst root = folder('photos', '/', [\n  file('a.jpg', '/photos/'), file('b.jpg', '/photos/'), file('c.jpg', '/photos/'),\n  folder('summer', '/photos/', [file('sea.jpg', '/photos/summer/')]),\n]);\n\nasync function allFiles(entry) {\n  if (entry.isFile) return [entry];\n  const reader = entry.createReader(), found = [];\n  while (true) {\n    const part = await new Promise(done => reader.readEntries(done));\n    if (part.length === 0) break;                                  // only an empty list means: finished\n    for (const e of part) found.push(...await allFiles(e));        // a folder in the folder: the same again\n  }\n  return found;\n}\nallFiles(root).then(files => console.log(files.map(f => f.fullPath)));" } },
           { callout: { kind: 'warn', title: 'Ask before you send', paras: ['A folder can hold thousands of files, also hidden ones such as `.DS_Store`. Count first and ask: "Upload 1,240 files (3.2 GB)?" And throw away files whose name begins with a dot.'] } },
           'There is one trap with dropping. The list `dataTransfer.items` is only valid **during** the event. So call `webkitGetAsEntry()` for all items at once, before the first `await`. Afterwards the list is empty.',
@@ -195,7 +209,7 @@
       ['How do you pause an upload?', 'With a single request not at all, only cancel and begin again. Real pausing needs pieces: finish the present one, send no further one, and later ask the server what it has.'],
       ['How do you test the queue?', 'With a `send` that I finish by hand. Then I check: never more than three, the next one starts after an error and after cancelling. No page is needed for it.'],
       ['Can the browser make photos smaller beforehand?', 'Yes, with `createImageBitmap` and an `OffscreenCanvas` in a worker. This often saves 90 percent. Ask first whether the original is needed.'],
-      ['Does it go on when somebody changes the page within the app?', 'Yes, because the store lives outside of the component. A small display in the corner should then show that something is running.'],
+      ['Does it go on when someone changes the page within the app?', 'Yes, because the store lives outside of the component. A small display in the corner should then show that something is running.'],
       ['How do you accept whole folders?', 'A second button with `webkitdirectory`, or for dropping `webkitGetAsEntry()` and a walk through the folders. `readEntries` gives at most 100 at once, so I read until an empty list comes.'],
       ['How does pasting work?', '`clipboardData.files` in the `paste` event, then the same `add` function. Without files I leave the event alone, so that text can be pasted.']
     ],

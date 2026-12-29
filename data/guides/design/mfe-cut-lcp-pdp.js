@@ -19,7 +19,7 @@
     verified: '2026-12-29',
     goal: 'After this guide you can find out why the main picture of a product page made of several parts appears late, and get it on the screen earlier step by step.',
     ask: ['How slow is it for real visitors, and on which devices?', 'What is the largest element: a picture or a text?', 'Is the page drawn on the server?', 'Who owns the page as a whole?'],
-    plain: 'A product page is put together from four parts of four teams. Each team says: "Our part is quick." But for visitors the photo of the product only appears after five seconds. Nobody is lying. The time is lost **between** the parts: the shell loads a list, the list names a file, the file loads another one, and only at the very end does somebody know which photo it is.',
+    plain: 'A product page is put together from four parts of four teams. Each team says: "Our part is quick." But for visitors the photo of the product only appears after five seconds. Nobody is lying. The time is lost **between** the parts: the shell loads a list, the list names a file, the file loads another one, and only at the very end does someone know which photo it is.',
     start: {
       know: 'You know the Core Web Vitals, and that LCP measures when the largest element is visible.',
       need: 'Do not begin with improving. **Divide** the time first: into four pieces that add up to the whole. Nearly always one piece is far larger than the others. Only there is it worth doing something.'
@@ -40,7 +40,7 @@
           { word: ['Load delay', '2. Until the browser **asks** for the picture. In this time it does not know yet that it needs it.'] },
           { word: ['Load time', '3. Until the picture has been loaded.'] },
           { word: ['Render delay', '4. Until it is really visible.'] },
-          { play: { id: 'split', title: 'Try it: divide', js: "function pieces({ firstByte, asked, loaded, shown }) {\n  return { TTFB: firstByte, 'load delay': asked - firstByte, 'load time': loaded - asked, 'render delay': shown - loaded };\n}\nconst p = pieces({ firstByte: 0.6, asked: 3.4, loaded: 4.7, shown: 5.0 });\nconst all = Object.values(p).reduce((a, b) => a + b, 0);\nfor (const [k, v] of Object.entries(p)) console.log(k.padEnd(13), v.toFixed(1) + ' s ', '#'.repeat(Math.round(v / all * 40)));", task: 'Somebody suggests compressing the picture. How much could that bring at most here?' } },
+          { play: { id: 'split', title: 'Try it: divide', js: "function pieces({ firstByte, asked, loaded, shown }) {\n  return { TTFB: firstByte, 'load delay': asked - firstByte, 'load time': loaded - asked, 'render delay': shown - loaded };\n}\nconst p = pieces({ firstByte: 0.6, asked: 3.4, loaded: 4.7, shown: 5.0 });\nconst all = Object.values(p).reduce((a, b) => a + b, 0);\nfor (const [k, v] of Object.entries(p)) console.log(k.padEnd(13), v.toFixed(1) + ' s ', '#'.repeat(Math.round(v / all * 40)));", task: 'Someone suggests compressing the picture. How much could that bring at most here?' } },
           { think: { q: 'A team proposes making its script half as large. By which piece does it get quicker?', a: 'At most a little by the load delay. Look at the largest piece before you begin. Otherwise one works for a week for 0.05 seconds.' } }
         ]
       },
@@ -109,10 +109,10 @@
       {
         title: 'Keep it quick',
         body: [
-          'In three months somebody adds a carousel, and all is as before. So watch it:',
-          { word: ['Budget', 'Each part gets a limit: how many kilobytes of script may it bring at the **start**? The reviews: zero. They are only loaded when somebody scrolls there. If it is exceeded, the pipeline turns red.'] },
+          'In three months someone adds a carousel, and all is as before. So watch it:',
+          { word: ['Budget', 'Each part gets a limit: how many kilobytes of script may it bring at the **start**? The reviews: zero. They are only loaded when someone scrolls there. If it is exceeded, the pipeline turns red.'] },
           { play: { id: 'budget', title: 'Try it: a check for the pipeline', js: "const firstHtml = '<h1>Pen</h1><img src=\"/pen.avif\" fetchpriority=\"high\" width=\"600\" height=\"600\" alt=\"Pen\"><form>…</form>';\nconst start = { gallery: 38, buy: 12, reviews: 0, also: 26 }, budget = { gallery: 40, buy: 15, reviews: 0, also: 0 };\nconst bad = [];\nconst img = firstHtml.match(/<img[^>]*fetchpriority=\"high\"[^>]*>/g) ?? [];\nif (img.length !== 1) bad.push('exactly one important picture is needed, found ' + img.length);\nif (/lazy/.test(img[0] ?? '')) bad.push('the main picture is lazy');\nfor (const p of Object.keys(start)) if (start[p] > budget[p]) bad.push(p + ': ' + start[p] + ' KB, allowed ' + budget[p]);\nconsole.log(bad.length ? 'RED\\n' + bad.join('\\n') : 'green');", task: 'Which team has to do something, and what?' } },
-          'And measure with real visitors: all four pieces, together with the version of each part. Then one sees which release has made it slower.',
+          'And measure with real visitors: all four pieces, together with the version of each part. Then you see which release has made it slower.',
           { demo: 1 },
           { think: { q: 'The laboratory says 1.8 seconds, real visitors 3.4. Who is right?', a: 'The visitors. They have older phones and worse lines. The laboratory is good for comparing two versions.' } }
         ]
@@ -121,7 +121,7 @@
         title: 'Who gives way? The conversation between the teams',
         body: [
           'The technology is known. What is difficult is this: four teams share 2.5 seconds, and each finds its own part important. How do you divide?',
-          { ordered: ['**Agree on the goal in one sentence**: "For 75 percent of visitors on a phone the picture is there after 2.5 seconds."', '**Divide the time into pieces**, not among teams. First byte 600, finding 100, loading 900, drawing 200. This leaves 700 as air.', '**Each part has a budget** for what it does before the picture: kilobytes of script, requests, long tasks. Usually this is 0.', '**Whoever wants more says what goes for it.** Not "is it allowed?", but "instead of what?"'] },
+          { ordered: ['**Agree on the goal in one sentence**: "For 75 percent of visitors on a phone the picture is there after 2.5 seconds."', '**Divide the time into pieces**, not among teams. First byte 600, finding 100, loading 900, drawing 200. This leaves 700 as air.', '**Each part has a budget** for what it does before the picture: kilobytes of script, requests, long tasks. Usually this is 0.', '**Anyone who wants more says what goes for it.** Not "is it allowed?", but "instead of what?"'] },
           { table: { title: 'Typical wishes', head: ['Wish', 'Answer'], rows: [
             ['"We only need one small script in the head."', 'How many ms does it cost before the picture? If it is not zero, after the picture.'],
             ['"Our carousel has to be there at once."', 'The first picture yes. The swiping comes with the script afterwards.'],
@@ -141,7 +141,7 @@
         'The first picture as described, all others `lazy` or with `fetchpriority="low"`. If the first one depends on the visitor, decide it on the server.'
       ] },
       { title: 'From page to page', body: [
-        'Whoever comes from the list can have the product page loaded in advance (Speculation Rules). Then LCP is almost zero. This is often easier than the last half second.'
+        'Anyone who comes from the list can have the product page loaded in advance (Speculation Rules). Then LCP is almost zero. This is often easier than the last half second.'
       ] },
       { title: 'Without the parts at all?', body: [
         'One app would be quicker still. But first try what has been described here: the order of loading is the problem, and hardly the fact that there are several teams.'
@@ -163,22 +163,22 @@
       { wrong: '`loading="lazy"` for the main picture.', right: 'Lazy for all others.' },
       { wrong: 'The gallery is in a `Suspense` that waits.', right: 'The picture belongs in the first piece of HTML.' },
       { wrong: '`fetchpriority="high"` for five pictures.', right: 'For one.' },
-      { wrong: 'Each team measures its own part.', right: 'Somebody owns the whole page.' },
+      { wrong: 'Each team measures its own part.', right: 'Someone owns the whole page.' },
       { wrong: 'Beginning to stream before you know whether the product exists.', right: 'The status code is fixed with the first byte. First ask quickly, then begin.' }
     ],
     say: [
       'I first divide LCP into four pieces: first byte, load delay, load time and render delay. On a page made of parts, the load delay is mostly the largest, because the picture only becomes known at the end of a chain.',
       'So the first step is to put the picture as an ordinary `<img>` into the first piece of HTML, not lazy, not in a waiting `Suspense`, with `fetchpriority="high"`.',
       'Then its size: AVIF, `srcset`, the right `sizes`, and the same host. The first byte comes last.',
-      'At the same time I watch when one can use the page, since the scripts now come later. And so that it stays quick, there is a check of the first HTML, a budget per part, and measurements from real visitors with the versions.'
+      'At the same time I watch when you can use the page, since the scripts now come later. And so that it stays quick, there is a check of the first HTML, a budget per part, and measurements from real visitors with the versions.'
     ],
     follow: [
       ['How do you convince four teams?', 'With one picture: the staircase of the page, with the name of a team on each step. Then it is no longer about who is to blame, but about the gaps in between.'],
       ['What is the quickest success?', 'The `<img>` in the HTML. Often it is a matter of a day and brings more than a second.'],
       ['What does it do to INP?', 'Little by itself. But if all parts hydrate at the same time, the page hangs. So hydrate in pieces, first what is visible.'],
       ['How do you prove that it was your change?', 'Give it to half of the visitors, and compare both halves at the same time. A comparison with last week also measures the weather and the advertising.'],
-      ['The server needs 400 ms. How does the picture come earlier nevertheless?', 'I stream the head and the `<img>` first and send slow data afterwards. Or the CDN sends 103 Early Hints with a preload.'],
-      ['How do you divide a time budget among teams?', 'First into pieces of the loading, then per part what it may do before the picture. Whoever needs more says what goes for it.']
+      ['The server needs 400 ms. How does the picture still come earlier?', 'I stream the head and the `<img>` first and send slow data afterwards. Or the CDN sends 103 Early Hints with a preload.'],
+      ['How do you divide a time budget among teams?', 'First into pieces of the loading, then per part what it may do before the picture. Anyone who needs more says what goes for it.']
     ],
     quiz: [
       ['What are the four pieces of LCP?', 'First byte, load delay, load time, render delay.'],
@@ -187,14 +187,14 @@
       ['How many pictures get `fetchpriority="high"`?', 'One.'],
       ['What is the price of it?', 'The scripts come later.'],
       ['What keeps the page quick?', 'A check of the first HTML, budgets, and real measurements.'],
-      ['Why can one not send a 404 any more after beginning to stream?', 'The status code is sent before the first byte of the content.']
+      ['Why can you not send a 404 any more after beginning to stream?', 'The status code is sent before the first byte of the content.']
     ],
     takeaways: [
       'Divide before you improve.',
       'The time is lost between the parts.',
       'What matters stands in the first HTML.',
       'One thing is important, not five.',
-      'Somebody owns the whole page.'
+      'Someone owns the whole page.'
     ],
     figures: [
       {

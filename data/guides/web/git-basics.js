@@ -125,7 +125,7 @@
           ] } },
           'New files that Git does not know yet stay in the folder. If they should come along, add `-u`, for "untracked".',
           'A stash is only for a short time. It belongs to no branch, it is only on your computer, and it is easily forgotten. For a longer break, make a normal commit on your branch with the message "WIP" (work in progress).',
-          { think: { q: 'What can happen when you use `git stash pop` after somebody has changed the same lines?', a: 'A conflict, exactly as with a merge. In this case the stash is not removed, so nothing is lost.' } }
+          { think: { q: 'What can happen when you use `git stash pop` after someone has changed the same lines?', a: 'A conflict, exactly as with a merge. In this case the stash is not removed, so nothing is lost.' } }
         ]
       },
       {
@@ -233,7 +233,7 @@
         '`git reflog` lists all commits on which your HEAD has been, also those that no branch has any more. With `git switch -c rescue <id>` you get such a commit back. This does not work for changes that were never committed.'
       ] },
       { title: 'Safer force', body: [
-        'After a rebase of a branch that you have already pushed, a normal push is rejected. If only you work on this branch, use `git push --force-with-lease`. It stops if somebody else has pushed something in the meantime.'
+        'After a rebase of a branch that you have already pushed, a normal push is rejected. If only you work on this branch, use `git push --force-with-lease`. It stops if someone else has pushed something in the meantime.'
       ] },
       { title: 'Three ways to merge a pull request', body: [
         { list: ['**Merge commit:** all commits stay, plus one that joins them.', '**Squash:** all commits of the branch become a single one on `main`.', '**Rebase:** the commits are placed on `main` one by one, without a merge commit.'] },

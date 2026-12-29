@@ -42,7 +42,7 @@
           { word: ['Hidden dependency', 'It fetches the **time** by itself. You cannot see that when you write `greet()`. So the result changes, although you call it in the same way.'] },
           'Such hidden things are always the same ones: time, chance (`Math.random`), network (`fetch`), storage (`localStorage`) and the address (`location`). Also imported objects that do something in the world.',
           { demo: 0 },
-          { think: { q: 'Is `Math.max(a, b)` a hidden dependency?', a: 'No. It always gives the same result and changes nothing. One does not have to hand in such things.' } }
+          { think: { q: 'Is `Math.max(a, b)` a hidden dependency?', a: 'No. It always gives the same result and changes nothing. You do not have to hand in such things.' } }
         ]
       },
       {
@@ -80,7 +80,7 @@
         title: 'The same with classes',
         body: [
           'In many companies, and in Angular, you find classes. There the parts come through the **constructor**. The idea is exactly the same, it only looks different:',
-          { word: ['Constructor injection', 'The class says in its constructor what it needs. Whoever writes `new Cart(…)` has to hand it over.'] },
+          { word: ['Constructor injection', 'The class says in its constructor what it needs. Anyone who writes `new Cart(…)` has to hand it over.'] },
           { code: { label: 'cart.ts', lang: 'ts', src: "class Cart {\n  constructor(private storage: Storage, private saveOrder: SaveOrder) {}\n\n  async order() {\n    await this.saveOrder(this.storage.load());\n    this.storage.save([]);\n  }\n}\nconst cart = new Cart(browserStorage, sendToServer);     // the real parts\nconst test = new Cart(new FakeStorage(), async () => {}); // stand-ins", notes: ['`private storage` in the brackets is a short form of TypeScript: it creates the field `this.storage` and fills it.'] } },
           { table: { title: 'Three ways to hand something in', head: ['Way', 'Example', 'When?'], rows: [
             ['as a parameter of the function', '`greet(now)`', 'one function needs it'],
@@ -107,13 +107,13 @@
         title: 'When two need each other',
         body: [
           'The cart needs the prices, and the prices need the cart for a discount. Which one do you create first?',
-          { word: ['Circular dependency', 'A needs B and B needs A. With handing in one notices it at once: neither can be created before the other. With `import` one does not notice it, and it breaks strangely later.'] },
+          { word: ['Circular dependency', 'A needs B and B needs A. With handing in you notice it at once: neither can be created before the other. With `import` you do not notice it, and it breaks strangely later.'] },
           { play: { id: 'circle', title: 'Try it: the import that is empty', task: 'Change the order: load `prices` first. Who is empty then?', js: "// This is roughly how modules load each other.\nconst files = {\n  cart:   need => { const prices = need('prices'); return { total: () => 2 * prices.of('pen'), name: 'cart' }; },\n  prices: need => { const cart = need('cart');     return { of: () => 40, sees: cart === undefined ? 'NOTHING yet' : cart.name }; },\n};\nconst loaded = {}, loading = new Set();\nfunction need(name) {\n  if (name in loaded) return loaded[name];\n  if (loading.has(name)) { console.log('circle! \"' + name + '\" is asked for, but not finished'); return undefined; }\n  loading.add(name);\n  loaded[name] = files[name](need);\n  return loaded[name];\n}\nconsole.log('total:', need('cart').total());\nconsole.log('prices sees the cart as:', need('prices').sees);" } },
           'It half works, and that is the nasty thing: whether it breaks depends on which file is loaded first. A small change elsewhere, and suddenly it says "Cannot read properties of undefined".',
           'Three ways out, the best one first:',
           { ordered: ['**Take out what both need.** The discount rule becomes a file of its own. Now both point to it, and the circle is gone.', '**Hand over the value and not the part.** Prices do not need the cart, only the number of pieces: `discount(count)`.', '**An event.** The cart says "changed", and prices listens. Then only one side knows the other.'] },
           'Tools find such circles for you: the ESLint rule `import/no-cycle`, or the program `madge`.',
-          { think: { q: 'Does a circle always have to go?', a: 'Not if only types are imported: `import type`. They disappear when building. All others make it difficult to understand and test the two parts separately, because one never gets one without the other.' } }
+          { think: { q: 'Does a circle always have to go?', a: 'Not if only types are imported: `import type`. They disappear when building. All others make it difficult to understand and test the two parts separately, because you never get one without the other.' } }
         ]
       },
       {
@@ -186,11 +186,11 @@
       'In React these are props and, for tools far below, a context. I have rarely needed a container in the frontend.'
     ],
     follow: [
-      ['Why not simply replace the module in the test?', 'One can, and with old code it is often the quickest way. But then the need stays hidden, and the test depends on file names.'],
-      ['What is the difference from a global variable?', 'With a global variable everybody secretly reaches for the same thing. When it is handed in, one can see it, and each test can have its own.'],
+      ['Why not simply replace the module in the test?', 'You can, and with old code it is often the quickest way. But then the need stays hidden, and the test depends on file names.'],
+      ['What is the difference from a global variable?', 'With a global variable everybody secretly reaches for the same thing. When it is handed in, you can see it, and each test can have its own.'],
       ['Does it make the code slower?', 'Not noticeably. The price is another one: one more jump while reading. So only where it is worth it.'],
       ['What is the difference between a fake and a mock?', 'A fake really works, only more simply. A mock notes down calls. I prefer fakes, because the test then looks at the result and not at the inner steps.'],
-      ['What is constructor injection?', 'The class names in its constructor what it needs, and whoever creates it hands it over. In plain JavaScript a factory function does the same.'],
+      ['What is constructor injection?', 'The class names in its constructor what it needs, and anyone who creates it hands it over. In plain JavaScript a factory function does the same.'],
       ['How do you resolve a circular dependency?', 'I take out what both need into a third part, or hand over only the value. If one side only has to know that something happened, an event is enough.']
     ],
     quiz: [

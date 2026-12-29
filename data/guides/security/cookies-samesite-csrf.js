@@ -82,7 +82,7 @@
           { word: ['Origin', 'Protocol + host + port. `https://shop.example.com` and `https://blog.example.com` are **two** origins.'] },
           { word: ['Site', 'Only the main name. Both belong to the **same** site `example.com`.'] },
           { play: { id: 'site', title: 'Try it: origin and site', js: "const origin = url => new URL(url).origin;\n// simplified: the last two parts. Real browsers use a list (because of co.uk, github.io …)\nconst site = url => new URL(url).protocol + '//' + new URL(url).hostname.split('.').slice(-2).join('.');\n\nconst own = 'https://shop.example.com/cart';\nfor (const url of [\n  'https://shop.example.com/help',\n  'https://blog.example.com/',\n  'http://shop.example.com/',\n  'https://example.org/',\n]) {\n  console.log(url.padEnd(32), 'same origin:', origin(url) === origin(own), '| same site:', site(url) === site(own));\n}", task: 'Add `https://shop.example.com:8443/`. Is this the same origin? The same site?' } },
-          '`SameSite` looks at the **site**. If somebody can place code on `blog.example.com`, even a `Strict` cookie goes along from there. So the server has to look itself.',
+          '`SameSite` looks at the **site**. If someone can place code on `blog.example.com`, even a `Strict` cookie goes along from there. So the server has to look itself.',
           { think: { q: 'Your customers get pages at `asha.example.com`. What is the danger?', a: 'All customer pages count as the same site as your login. Better give them a completely different domain.' } }
         ]
       },
@@ -102,7 +102,7 @@
         body: [
           'Two mistakes have nothing to do with foreign forms, but with the **life** of the session.',
           { word: ['Session fixation', "The attacker first gets a session id from your server, for example `s=77`. They plant this id in the victim's browser. The victim logs in. If the server keeps `77`, the attacker is logged in as well, because they know the id."] },
-          'The remedy is one line: **a new id at each login**, and the old one becomes invalid. Do the same when somebody gets more rights, for example as an admin.',
+          'The remedy is one line: **a new id at each login**, and the old one becomes invalid. Do the same when someone gets more rights, for example as an admin.',
           { play: { id: 'fixation', title: 'Try it: plant an id', task: 'Take out the line that deletes the old id and the one that makes a new one.', js: "const sessions = new Map([['77', { user: null }]]);        // the attacker has fetched this one\nlet counter = 100;\n\nfunction login(oldId, user) {\n  sessions.delete(oldId);                                  // the old one is dead\n  const id = String(++counter);                            // in real life: random\n  sessions.set(id, { user });\n  return id;\n}\n\nconst victim = login('77', 'Asha');\nconsole.log('victim, id', victim, '->', sessions.get(victim)?.user);\nconsole.log('attacker, id 77 ->', sessions.get('77')?.user ?? 'nothing');" } },
           '**The logout.** Three things belong to it:',
           { ordered: ['End the session **on the server**. If only the cookie disappears, a copy keeps on working.', 'Delete the cookie: the same name, the same `Path`, and `Max-Age=0`. If the path is different, the old cookie stays.', 'Empty the storage of the page. The header `Clear-Site-Data: "cache", "storage"` does this in one step.'] },

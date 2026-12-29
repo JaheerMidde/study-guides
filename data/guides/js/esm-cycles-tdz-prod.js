@@ -52,10 +52,10 @@
           { word: ['Top-level read', 'It only becomes critical if B reads something from A **immediately while running**, and not only later in a function:'] },
           { lines: { title: 'b.js runs before a.js', lang: 'js', rows: [
             ["import { RATE } from './a.js';", 'Fine. Only connected.'],
-            ['export const tax = n => n * RATE;', 'Fine. Is only read when somebody calls it.'],
+            ['export const tax = n => n * RATE;', 'Fine. Is only read when someone calls it.'],
             ['export const table = [100, 200].map(n => n * RATE);', 'Crash: read at once, and a.js has not run yet.']
           ] } },
-          { think: { q: 'A colleague says: "Circles are forbidden in JavaScript." True?', a: 'No. They are allowed and often harmless. They are like a loose step: nothing happens for a long time, until somebody steps on it.' } }
+          { think: { q: 'A colleague says: "Circles are forbidden in JavaScript." True?', a: 'No. They are allowed and often harmless. They are like a loose step: nothing happens for a long time, until someone steps on it.' } }
         ]
       },
       {
@@ -75,14 +75,14 @@
           { word: ['Base class', 'It must be finished before the line with `extends`. So `extends` is a top-level read, although you see no call and no brackets.'] },
           { lines: { title: 'A circle through a base class', lang: 'js', rows: [
             ["import { Dialog } from './dialog.js';", 'In `base.js`. The base class wants to open a dialog.'],
-            ['export class Base { ask() { return new Dialog(); } }', 'Harmless: `Dialog` is only read when somebody calls `ask`.'],
+            ['export class Base { ask() { return new Dialog(); } }', 'Harmless: `Dialog` is only read when someone calls `ask`.'],
             ["import { Base } from './base.js';", 'In `dialog.js`.'],
             ['export class Dialog extends Base {}', 'Dangerous: reads `Base` at once.']
           ] } },
           'If you enter at `dialog.js`, `base.js` runs first, and everything is fine. If you enter at `base.js`, then `dialog.js` runs first, and `Base` is still in the dead zone.',
           { table: { title: 'Two messages, one cause', head: ['Message', 'When'], rows: [['`Cannot access \'Base\' before initialization`', 'ES modules, or a build that keeps `const` and `class`'], ['`Class extends value undefined is not a constructor or null`', 'CommonJS, or a tool that made `var` out of it']] } },
           { play: { id: 'ext', title: 'Try it: both messages', task: 'Which of the two tells you more clearly what to do?', js: "const attempt = f => { try { f(); } catch (e) { console.log(e.message); } };\n\nattempt(() => {\n  class Dialog extends Base {}\n  class Base {}\n});\n\nattempt(() => {\n  class Dialog extends OldBase {}\n  var OldBase = class {};\n});" } },
-          'The repair is the same as always: the base class knows nothing about its children. If it needs a dialog, somebody hands it over as an argument.'
+          'The repair is the same as always: the base class knows nothing about its children. If it needs a dialog, someone hands it over as an argument.'
         ]
       },
       {
@@ -105,7 +105,7 @@
         body: [
           'By eye it is hopeless: the circle may lead through six files. A tool finds it in seconds:',
           { code: { label: 'terminal', lang: 'text', src: "npx madge --circular src\n\n✖ Found 1 circular dependency!\n1) cart.js > format.js > index.js" } },
-          { word: ['Barrel file', 'Very often an `index.js` is among them. Whoever writes `import { price } from \'./index.js\'` in its own folder imports **everything** that is passed on there, and with it himself.'] },
+          { word: ['Barrel file', 'Very often an `index.js` is among them. Anyone who writes `import { price } from \'./index.js\'` in its own folder imports **everything** that is passed on there, and with it himself.'] },
           { play: { id: 'find', title: 'Try it: a circle finder', js: "const imports = {\n  main: ['index'],\n  index: ['cart', 'format', 'price'],\n  cart: ['format'],\n  format: ['index'],        // wanted only: price\n  price: [],\n};\n\nfunction findCycle(file, way = []) {\n  if (way.includes(file)) return [...way.slice(way.indexOf(file)), file];\n  for (const next of imports[file]) {\n    const found = findCycle(next, [...way, file]);\n    if (found) return found;\n  }\n  return null;\n}\n\nconsole.log(findCycle('main')?.join(' > ') ?? 'no circle');", task: 'Change one single entry so that "no circle" appears, and `format` still gets the price.' } },
           { think: { q: 'So which rule do you take with you for folders with an `index.js`?', a: 'The index is for others, from **outside**. Inside the folder, files import each other directly.' } }
         ]
@@ -114,11 +114,21 @@
         title: 'Break it up for good',
         body: [
           { word: ['Leaf module', 'The best repair: take out what both need and put it in a file of its own that imports nothing. A leaf always runs first, no matter from where one comes:'] },
-          { code: { label: 'before and after', lang: 'js', src: "// before: cart.js needs format.js, format.js needs RATE from cart.js\n\n// rates.js, a leaf\nexport const RATE = 0.18;\n\n// format.js\nimport { RATE } from './rates.js';\nexport const table = [100, 200].map(n => n * RATE);\n\n// cart.js\nimport { RATE } from './rates.js';\nimport { table } from './format.js';" } },
+          { lines: { title: 'before and after', lang: 'js', rows: [
+            ['// before: cart.js needs format.js, format.js needs RATE from cart.js', 'The starting point: two files that need each other.'],
+            ['// rates.js, a leaf', 'The solution is a third file. It is a "leaf", which means that it imports nothing itself.'],
+            ['export const RATE = 0.18;', 'The value that both files need moves here.'],
+            ['// format.js', 'The second file.'],
+            ['import { RATE } from \'./rates.js\';', 'It now takes the value from the leaf and no longer from `cart.js`.'],
+            ['export const table = [100, 200].map(n => n * RATE);', 'This line runs while the file is loading. It works now, because `rates.js` has always finished by then.'],
+            ['// cart.js', 'The third file.'],
+            ['import { RATE } from \'./rates.js\';', 'It also takes the value from the leaf.'],
+            ['import { table } from \'./format.js\';', 'It may still import the table. The arrows now all point in one direction, so the circle is gone.']
+          ] } },
           'If this is not possible, there are two other ways. Hand the thing over as an **argument** instead of importing it. Or move the reading into a function that runs later.',
           { demo: 1 },
           'And so that no new one comes into being: the check goes into the pipeline, with `madge --circular` or the lint rule `import-x/no-cycle`.',
-          { think: { q: 'Somebody has "repaired" it by swapping two import lines. What do you say?', a: 'It has only changed the order for this page. The circle is still there, and the next change turns it round again.' } }
+          { think: { q: 'Someone has "repaired" it by swapping two import lines. What do you say?', a: 'It has only changed the order for this page. The circle is still there, and the next change turns it round again.' } }
         ]
       }
     ],
@@ -151,13 +161,13 @@
     ],
     say: [
       'Modules are first connected and then run: first everything a file needs, then the file itself.',
-      'In a circle one has to run although the other is not finished. If it reads a `const` from there at once, it crashes. If it reads it only later in a function, everything is fine.',
+      'In a circle you have to run although the other is not finished. If it reads a `const` from there at once, it crashes. If it reads it only later in a function, everything is fine.',
       'It often happens only in the finished version, because the shared code there has one order for all pages, while developing each page has its own.',
       'I repair it with a file that imports nothing and contains what both need. And madge in the pipeline prevents the next one.'
     ],
     follow: [
       ['How do you recognise it if the message is a different one?', 'By the pattern: only in the build, right at the start, and something is `undefined` that is certainly exported. Then I look for a circle.'],
-      ['Can one simply forbid circles?', 'With a lint rule, yes. In old code I first freeze the number: no new ones, and the old ones one by one.'],
+      ['Can you simply forbid circles?', 'With a lint rule, yes. In old code I first freeze the number: no new ones, and the old ones one by one.'],
       ['Why does `export default function` survive but not `export default {}`?', 'A function declaration is complete when connecting. An object only comes into being when the line runs.'],
       ['Two classes really need each other. What do you do?', 'Mostly only one of them needs the other when starting. The other one receives it as an argument, or asks for it later in a method.'],
       ['What does `Class extends value undefined` tell you?', 'The base class was not ready when the line with `extends` ran. Mostly it is a circle of imports in which the base class imports one of its children.']
@@ -213,7 +223,7 @@
         markup: `<div class="demo-stage"><code class="al-q"></code></div><div class="demo-controls"><button type="button" data-a="0">Survives</button><button type="button" data-a="1">Crashes</button><button type="button" class="al-n">Next</button></div><p class="demo-readout al-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s); const Q = [['export const tax = n => n * RATE;', 0, 'RATE is only read when somebody calls tax.'], ['export const label = `${RATE * 100} %`;', 1, 'Is calculated at once.'], ['class Bill extends Cart {}', 1, 'extends needs the class immediately.'], ['export const f = { rate: RATE };', 1, 'The object is built at once.'], ['export const g = { rate: () => RATE };', 0, 'A function in it: later.'], ['export default memoize(RATE);', 1, 'The call happens at once.']]; let at = 0;
+          const $ = s => root.querySelector(s); const Q = [['export const tax = n => n * RATE;', 0, 'RATE is only read when someone calls tax.'], ['export const label = `${RATE * 100} %`;', 1, 'Is calculated at once.'], ['class Bill extends Cart {}', 1, 'extends needs the class immediately.'], ['export const f = { rate: RATE };', 1, 'The object is built at once.'], ['export const g = { rate: () => RATE };', 0, 'A function in it: later.'], ['export default memoize(RATE);', 1, 'The call happens at once.']]; let at = 0;
           function draw() { G.put($('.al-q'), Q[at][0]); G.put($('.al-r'), 'Line ' + (at + 1) + ' of ' + Q.length); }
           for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => { const [, a, w] = Q[at]; G.put($('.al-r'), (+b.dataset.a === a ? 'Right. ' : (a ? 'It crashes. ' : 'It survives. ')) + w); });
           $('.al-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();

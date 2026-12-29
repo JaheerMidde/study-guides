@@ -19,13 +19,13 @@
     verified: '2026-12-29',
     goal: 'After this guide you can say why components with Zustand render too often, choose the right way of reading for each case, and move something 60 times a second without a single render.',
     ask: ['Which version of Zustand? Version 5 is stricter.', 'What changes how often: once per click, or 60 times a second?', 'Who really needs the fast value?', 'Does one read the store directly everywhere, or through small hooks?'],
-    plain: 'A page on which one puts together a lamp: colour, shade, price. One can turn the preview with a finger. While turning, everything jerks. The Profiler shows: with each movement 200 components render, although only an **angle** changes.',
+    plain: 'A page on which you put together a lamp: colour, shade, price. You can turn the preview with a finger. While turning, everything jerks. The Profiler shows: with each movement 200 components render, although only an **angle** changes.',
     start: {
       know: 'You know `useState`, and that a component runs again when its state changes.',
       need: 'Zustand is a small box outside React. Each component says **what** it wants to see from it. If it says "everything", it is called for everything. So most repairs are only: ask more exactly.'
     },
     words: [
-      ['Store', 'A box for state outside React.'], ['Zustand', 'A small library for such a store.'], ['Selector', 'The function that says what one needs.'], ['Object.is', 'The comparison: is it exactly the same?'], ['useShallow', 'Compares the first level of an object.'], ['getState', 'Read once, without listening.'], ['subscribe', 'Listen without rendering.'], ['Ref', 'A box in the component that causes no render.'], ['Frame', 'One picture on the screen, 60 per second.'],
+      ['Store', 'A box for state outside React.'], ['Zustand', 'A small library for such a store.'], ['Selector', 'The function that says what you need.'], ['Object.is', 'The comparison: is it exactly the same?'], ['useShallow', 'Compares the first level of an object.'], ['getState', 'Read once, without listening.'], ['subscribe', 'Listen without rendering.'], ['Ref', 'A box in the component that causes no render.'], ['Frame', 'One picture on the screen, 60 per second.'],
       ['Atomic selector', 'A selector that returns exactly one value, such as `s => s.count`. The component then renders only when this value changes.'],
       ['Middleware', 'A function that wraps the store and adds an ability, for example saving.'],
       ['Atom', 'A tiny store with a single value. Components listen to single atoms.']
@@ -40,7 +40,16 @@
         body: [
           { word: ['Store', 'An object with values and functions that lies outside your components.'] },
           { word: ['Zustand', 'With `create` you make one and get a hook:'] },
-          { code: { label: 'store.js', lang: 'js', src: "import { create } from 'zustand';\n\nexport const useLamp = create(set => ({\n  color: 'red',\n  shade: 'round',\n  angle: 0,\n  setColor: color => set({ color }),\n  turn: angle => set({ angle }),\n}));" } },
+          { lines: { title: 'store.js', lang: 'js', rows: [
+            ['import { create } from \'zustand\';', 'The function that makes a store.'],
+            ['export const useLamp = create(set => ({', '`create` makes the store and gives back a hook. `set` changes the state.'],
+            ['  color: \'red\',', 'The first value.'],
+            ['  shade: \'round\',', 'The second one.'],
+            ['  angle: 0,', 'The third. It changes very often.'],
+            ['  setColor: color => set({ color }),', 'A function that changes only the colour. `set` keeps the other values.'],
+            ['  turn: angle => set({ angle }),', 'A function that changes only the angle.'],
+            ['}));', '']
+          ] } },
           { word: ['Selector', 'In the component you say what you need: `useLamp(s => s.color)`.'] },
           { word: ['Object.is', 'With **every** change Zustand calls this function again and compares the result with the last one. The same? Then nothing happens. Different? Then the component renders.'] },
           { play: { id: 'mini', title: 'Try it: a tiny Zustand', js: "function createStore(state) {\n  const listeners = new Set();\n  return {\n    getState: () => state,\n    setState(part) { state = { ...state, ...part }; listeners.forEach(f => f()); },\n    use(name, selector) {                         // instead of a component\n      let last = selector(state);\n      listeners.add(() => {\n        const now = selector(state);\n        if (!Object.is(last, now)) { last = now; console.log('  ', name, 'renders'); }\n      });\n    },\n  };\n}\n\nconst lamp = createStore({ color: 'red', shade: 'round', angle: 0 });\nlamp.use('price  ', s => s.color);\nlamp.use('preview', s => s.angle);\nlamp.use('page   ', s => s);\n\nconsole.log('angle changes'); lamp.setState({ angle: 10 });\nconsole.log('color changes'); lamp.setState({ color: 'blue' });", task: 'Why does "page" render each time? Look at what `setState` does with `state`.' } },
@@ -89,7 +98,7 @@
         body: [
           'You need three values, so you build an object in the selector. Looks tidy:',
           { stepper: 'fresh' },
-          { play: { id: 'fresh', title: 'Try it: the same or not?', js: "const state = { color: 'red', shade: 'round', angle: 0, items: [{ price: 5 }, { price: 0 }] };\n\nconst test = (name, selector) => console.log(name.padEnd(34), Object.is(selector(state), selector(state)));\n\ntest('s => s.color', s => s.color);\ntest('s => ({ c: s.color, s: s.shade })', s => ({ c: s.color, s: s.shade }));\ntest('s => s.items', s => s.items);\ntest('s => s.items.filter(…)', s => s.items.filter(i => i.price > 0));\ntest('s => s.items.length', s => s.items.length);\n\nconst shallow = (a, b) => Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(k => Object.is(a[k], b[k]));\nconst pick = s => ({ c: s.color, s: s.shade });\nconsole.log('compared by content:', shallow(pick(state), pick(state)));", task: 'Twice the same state, and nevertheless `false`. What do these lines have in common?' } },
+          { play: { id: 'fresh', title: 'Try it: the same or not?', js: "const state = { color: 'red', shade: 'round', angle: 0, items: [{ price: 5 }, { price: 0 }] };\n\nconst test = (name, selector) => console.log(name.padEnd(34), Object.is(selector(state), selector(state)));\n\ntest('s => s.color', s => s.color);\ntest('s => ({ c: s.color, s: s.shade })', s => ({ c: s.color, s: s.shade }));\ntest('s => s.items', s => s.items);\ntest('s => s.items.filter(…)', s => s.items.filter(i => i.price > 0));\ntest('s => s.items.length', s => s.items.length);\n\nconst shallow = (a, b) => Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(k => Object.is(a[k], b[k]));\nconst pick = s => ({ c: s.color, s: s.shade });\nconsole.log('compared by content:', shallow(pick(state), pick(state)));", task: 'Twice the same state, and still `false`. What do these lines have in common?' } },
           'In Zustand 5 it is even worse: React asks "Has it changed?", always gets yes, and stops with "Maximum update depth exceeded".',
           { word: ['useShallow', 'The remedy: it compares not the object but its contents, one level deep:'] },
           { code: { label: 'Parts.jsx', lang: 'jsx', src: "import { useShallow } from 'zustand/react/shallow';\n\nconst { color, shade } = useLamp(useShallow(s => ({ color: s.color, shade: s.shade })));\nconst paid = useLamp(useShallow(s => s.items.filter(i => i.price > 0)));" } },
@@ -104,7 +113,7 @@
           { code: { label: 'OrderButton.jsx', lang: 'jsx', src: "function OrderButton() {\n  const order = async () => {\n    const { color, shade } = useLamp.getState();      // now, once\n    await sendOrder({ color, shade });\n  };\n  return <button onClick={order}>Order</button>;     // never renders because of the store\n}" } },
           'But only in handlers and effects. Directly in the JSX it would be a mistake: the component would not notice changes and would show old values.',
           { demo: 0 },
-          { think: { q: 'Functions like `setColor` also lie in the store. May one select them normally?', a: 'Yes. They are made once and never change. `useLamp(s => s.setColor)` never causes a render.' } }
+          { think: { q: 'Functions like `setColor` also lie in the store. May you select them normally?', a: 'Yes. They are made once and never change. `useLamp(s => s.setColor)` never causes a render.' } }
         ]
       },
       {
@@ -113,8 +122,21 @@
           'While turning, `angle` changes with every movement. The preview has to follow. Even if **only** the preview renders, that is 60 renders a second.',
           { word: ['subscribe', 'So go past React here. Listen to the store and write the value directly on the element:'] },
           { word: ['Ref', 'Holds the element. Writing into it causes no render.'] },
-          { code: { label: 'Preview.jsx', lang: 'jsx', src: "function Preview() {\n  const picture = useRef(null);\n\n  useEffect(() => {\n    const show = ({ angle }) => { picture.current.style.rotate = angle + 'deg'; };\n    show(useView.getState());                 // the value at the beginning\n    return useView.subscribe(show);           // gives back the function for stopping\n  }, []);\n\n  return (\n    <img ref={picture} src=\"/lamp.avif\" alt=\"Your lamp\"\n      onPointerMove={e => e.buttons && useView.getState().turn(e.clientX)} />\n  );\n}" } },
-          'Zero renders, and nevertheless smooth. This is allowed, as long as React does not set the same style itself. **One** owner for each property.',
+          { lines: { title: 'Preview.jsx', lang: 'jsx', rows: [
+            ['function Preview() {', 'The preview of the lamp.'],
+            ['  const picture = useRef(null);', 'A ref to the image element.'],
+            ['  useEffect(() => {', 'Connect once, after the first drawing.'],
+            ['    const show = ({ angle }) => { picture.current.style.rotate = angle + \'deg\'; };', 'Write the angle directly onto the element. React takes no part in it.'],
+            ['    show(useView.getState());', 'Set the value for the beginning, because `subscribe` only reports changes.'],
+            ['    return useView.subscribe(show);', '`subscribe` calls `show` at each change. It returns the function for unsubscribing, and this is our cleanup.'],
+            ['  }, []);', 'Only once.'],
+            ['  return (', ''],
+            ['    <img ref={picture} src="/lamp.avif" alt="Your lamp"', 'The picture.'],
+            ['      onPointerMove={e => e.buttons && useView.getState().turn(e.clientX)} />', '`e.buttons` is 0 if no button is pressed. So the lamp turns only while dragging.'],
+            ['  );', ''],
+            ['}', '']
+          ] } },
+          'Zero renders, and still smooth. This is allowed, as long as React does not set the same style itself. **One** owner for each property.',
           { think: { q: 'When would you not do this?', a: 'If the value changes rarely, or if several texts and elements depend on it. Then normal rendering is simpler and quick enough.' } }
         ]
       },
@@ -140,7 +162,7 @@
             ['const price = useAtomValue(priceAtom);', 'Only read.'],
             ['const setAngle = useSetAtom(angleAtom);', 'Only write. This component does **not** render when the angle changes.']
           ] } },
-          'With atoms, our storm could hardly arise: there is no "whole store" that somebody takes by mistake. In exchange there is no single place at which you see everything.',
+          'With atoms, our storm could hardly arise: there is no "whole store" that someone takes by mistake. In exchange there is no single place at which you see everything.',
           { play: { id: 'atoms', title: 'Try it: a tiny atom library', task: 'Change `angle`. Is `price` calculated again?', js: "const subscribers = new Map(), values = new Map();\nconst atom = init => ({ init });\nconst isDerived = a => typeof a.init === 'function';\nlet runs = 0;\n\nconst get = a => isDerived(a) ? a.init(get) : values.has(a) ? values.get(a) : a.init;\nconst sources = a => { const found = new Set(); if (!isDerived(a)) return found.add(a); a.init(x => { sources(x).forEach(s => found.add(s)); return get(x); }); return found; };\nconst listen = (a, fn) => sources(a).forEach(s => subscribers.set(s, [...(subscribers.get(s) ?? []), fn]));\nconst set = (a, v) => { values.set(a, v); (subscribers.get(a) ?? []).forEach(fn => fn()); };\n\nconst color = atom('red'), angle = atom(0);\nconst price = atom(g => (g(color) === 'red' ? 100 : 120));\nlisten(price, () => console.log('price renders:', get(price), '(run ' + ++runs + ')'));\n\nfor (let i = 1; i <= 60; i++) set(angle, i);\nset(color, 'blue');" } },
           { table: { title: 'Which one fits?', head: ['You have', 'Take'], rows: [
             ['values that belong together, actions that change several of them', 'Zustand'],
@@ -206,7 +228,7 @@
       ['When does a component with a selector render?', 'When its result is another one according to `Object.is`.'],
       ['Why is `const { color } = useLamp()` bad?', 'It listens to the whole store.'],
       ['What does `useShallow` compare?', 'The first level of the object or the list.'],
-      ['Where does one use `getState`?', 'In handlers and effects.'],
+      ['Where do you use `getState`?', 'In handlers and effects.'],
       ['How does something move without a render?', '`subscribe` and writing through a ref.'],
       ['What belongs in two stores?', 'Values that change at very different speeds.'],
       ['What does `partialize` decide?', 'Which part of the state is saved.']

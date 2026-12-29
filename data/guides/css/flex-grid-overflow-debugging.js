@@ -22,7 +22,7 @@
     plain: 'On the phone, the page wobbles to the left and right. Somewhere something is wider than the screen. But where?',
     start: {
       know: 'You know Flexbox, Grid and the box model.',
-      need: 'First we find the element, then we understand it, then we repair it. In this order. Whoever starts by trying out properties, searches for a long time.'
+      need: 'First we find the element, then we understand it, then we repair it. In this order. Anyone who starts by trying out properties, searches for a long time.'
     },
     words: [
       ['Overflow', 'Content sticks out of its box.'], ['Viewport', 'The visible part of the page.'], ['Flex item', 'A direct child of an element with `display: flex`.'], ['Min-content width', 'As narrow as possible: the longest word decides.'], ['Automatic minimum', 'Flex and grid items do not become narrower than their content.'], ['Track', 'A column or row of a grid.'], ['fr', 'A share of the space that is left.'], ['Scroll container', 'A box whose content can be scrolled.'], ['Sticky', 'An element that stops at the edge while scrolling.']
@@ -101,7 +101,7 @@
         body: [
           { word: ['Scroll container', 'A wide table may be scrolled, but **on its own**, not the whole page:'] },
           { code: { label: 'a table that scrolls', lang: 'html', src: "<div class=\"scroll\" role=\"region\" aria-label=\"Prices\" tabindex=\"0\">\n  <table>…</table>\n</div>\n\n<style>\n  .scroll { overflow-x: auto; }\n</style>" } },
-          '`tabindex="0"` is needed so that somebody without a mouse can reach it and scroll with the arrow keys.',
+          '`tabindex="0"` is needed so that someone without a mouse can reach it and scroll with the arrow keys.',
           'The quick trick `body { overflow-x: hidden }` only hides the problem:',
           { ordered: ['The content on the right is cut off. Nobody can read it.', 'Your script from the first step finds the mistake no longer so easily.'] },
           { word: ['Sticky', 'And `position: sticky` stops working if an element **above it** has `overflow: hidden`.'] },
@@ -124,7 +124,7 @@
           'If one of the first three is missing, there are no dots. In a flex row the fourth one is the one that is forgotten.',
           'For **several** lines there is `line-clamp`. All browsers know it with the old spelling:',
           { code: { label: 'at most two lines', lang: 'css', src: ".title {\n  display: -webkit-box;\n  -webkit-box-orient: vertical;\n  -webkit-line-clamp: 2;\n  overflow: hidden;\n}", notes: ['It looks old-fashioned, but it is the official way that all browsers support.'] } },
-          'And think of the people: whoever cannot see the end must be able to reach it. A link to the full page is enough. A `title` attribute is not, because it does not appear on a phone or with the keyboard.',
+          'And think of the people: anyone who cannot see the end must be able to reach it. A link to the full page is enough. A `title` attribute is not, because it does not appear on a phone or with the keyboard.',
           { think: { q: 'The dots do not appear, although all three properties are there. The element is a `<span>`. Why?', a: '`overflow` has no effect on inline elements. Make it `display: block` or `inline-block`, or put it into a flex row.' } }
         ]
       }

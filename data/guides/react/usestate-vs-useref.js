@@ -27,7 +27,7 @@
       ['useImperativeHandle', 'Decides what a parent gets when it puts a ref on your component.']
     ],
     big: [
-      'At every render, your component function runs from the beginning. Its normal variables are created anew each time. If something should survive, React must keep it for you. There are two ways:',
+      'At every render, your component function runs from the beginning. Its normal variables are created again each time. If something should survive, React must keep it for you. There are two ways:',
       { figure: 'three' },
       '**State** is for everything that is shown. **A ref** is for things that the component needs, but that nobody sees, for example the number of a timer.'
     ],
@@ -88,7 +88,7 @@
             ['  clearInterval(timer.current);', 'Here you need it again.'],
             ['}', 'The end.']
           ] } },
-          'It would also work with state. But every start and every stop would cause a render in which nothing changes. And somebody who reads the code would think that the number is shown somewhere.',
+          'It would also work with state. But every start and every stop would cause a render in which nothing changes. And someone who reads the code would think that the number is shown somewhere.',
           { think: { q: 'Which of these belong in a ref? A timer number, the text of an error message, the last value that you sent to the server.', a: 'The timer number and the last sent value. The error message is shown, so it is state.' } }
         ]
       },
@@ -166,7 +166,7 @@
       { code: { label: 'Stopwatch.jsx', lang: 'jsx', src: "function Stopwatch() {\n  const [seconds, setSeconds] = useState(0);\n  const timer = useRef(null);\n\n  function start() {\n    if (timer.current !== null) return;\n    timer.current = setInterval(() => {\n      setSeconds(s => s + 1);\n    }, 1000);\n  }\n\n  function stop() {\n    clearInterval(timer.current);\n    timer.current = null;\n  }\n\n  useEffect(() => stop, []);\n\n  return (\n    <>\n      <p>{seconds} s</p>\n      <button onClick={start}>Start</button>\n      <button onClick={stop}>Stop</button>\n    </>\n  );\n}", notes: [
         '**`seconds`** is state, because the user sees it.',
         '**`timer`** is a ref. `start` writes it, and `stop` reads it.',
-        '**`if (timer.current !== null) return`** prevents a second timer when somebody clicks Start twice. This works, because a ref has the new value at once.',
+        '**`if (timer.current !== null) return`** prevents a second timer when someone clicks Start twice. This works, because a ref has the new value at once.',
         '**`setSeconds(s => s + 1)`** always gets the newest value, although the function in the timer is old.',
         '**The effect** stops the timer when the component disappears.'
       ] } },

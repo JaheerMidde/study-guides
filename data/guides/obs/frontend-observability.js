@@ -55,8 +55,8 @@
             ["  browser: 'Safari 26',", 'Where does it happen?'],
             ["  traceId: 'a8f3…' }", 'With this, you find the same request on the server.']
           ] } },
-          { callout: { kind: 'warn', title: 'What never belongs in it', paras: ['Names, mail addresses, card numbers, passwords, texts that somebody has typed, and complete addresses with secret parts. Collect only what you need in order to repair something.'] } },
-          { think: { q: 'Why `route: \'/orders/:id\'` and not `/orders/8812`?', a: 'Then all orders are counted together, and you do not store which order somebody looked at.' } }
+          { callout: { kind: 'warn', title: 'What never belongs in it', paras: ['Names, mail addresses, card numbers, passwords, texts that someone has typed, and complete addresses with secret parts. Collect only what you need in order to repair something.'] } },
+          { think: { q: 'Why `route: \'/orders/:id\'` and not `/orders/8812`?', a: 'Then all orders are counted together, and you do not store which order someone looked at.' } }
         ]
       },
       {
@@ -89,7 +89,7 @@
           { play: { id: 'p75', title: 'Try it: average and p75', wait: 100, js: "const seconds = [1, 1, 1, 1, 1, 1, 6, 7, 8, 9];\n\nconst average = seconds.reduce((a, b) => a + b, 0) / seconds.length;\nconst sorted = [...seconds].sort((a, b) => a - b);\nconst p75 = sorted[Math.ceil(0.75 * sorted.length) - 1];\n\nconsole.log('average', average);\nconsole.log('p75', p75);", task: 'The average is 3.6 seconds. Did a single person experience that?' } },
           'And an alarm only for something that users **feel**. If the phone rings at night for every small error, soon nobody picks it up.',
           { demo: 0 },
-          { think: { q: 'The number of errors rises tenfold, but payments work as usual. Do you wake somebody?', a: 'No. Look at it during the day. Often it is a browser extension or a single foreign script.' } }
+          { think: { q: 'The number of errors rises tenfold, but payments work as usual. Do you wake someone?', a: 'No. Look at it during the day. Often it is a browser extension or a single foreign script.' } }
         ]
       },
       {
@@ -132,7 +132,7 @@
         'The last 20 actions before the error: "page opened, filter set, Pay pressed". Often you see the cause from them at once.'
       ] },
       { title: 'Consent', body: [
-        'Depending on the country, you need the consent of the users for some data. So decide early what is really necessary, and ask somebody who knows the law.'
+        'Depending on the country, you need the consent of the users for some data. So decide early what is really necessary, and ask someone who knows the law.'
       ] }
     ],
     walk: [
@@ -204,7 +204,7 @@
       {
         title: 'Alarm or not?',
         intro: 'It is 3 am. Do you wake a colleague?',
-        markup: `<div class="demo-stage"><b class="al-q"></b></div><div class="demo-controls"><button type="button" data-a="1">Wake somebody</button><button type="button" data-a="0">Tomorrow</button><button type="button" class="al-n">Next</button></div><p class="demo-readout al-r" aria-live="polite"></p>`,
+        markup: `<div class="demo-stage"><b class="al-q"></b></div><div class="demo-controls"><button type="button" data-a="1">Wake someone</button><button type="button" data-a="0">Tomorrow</button><button type="button" class="al-n">Next</button></div><p class="demo-readout al-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {
           const $ = s => root.querySelector(s);

@@ -19,7 +19,7 @@
     verified: '2026-12-29',
     goal: 'After this guide you can work out the output of tricky async code on paper, and you know where the honest answer is "this is not fixed".',
     ask: ['Does it run in the **browser** or in **Node**?', 'In Node: a CommonJS file or an ES module?', 'May I use paper? (Yes, always do it.)', 'Do you want the output, or also the reason?'],
-    plain: 'The interviewer shows fifteen lines with `setTimeout`, promises and `await`, and asks: "What is printed, and in which order?" Whoever guesses loses. Whoever keeps a small table gets it right each time.',
+    plain: 'The interviewer shows fifteen lines with `setTimeout`, promises and `await`, and asks: "What is printed, and in which order?" Anyone who guesses loses. Anyone who keeps a small table gets it right each time.',
     start: {
       know: 'You know that `setTimeout` and `then` run later, and that there is a queue.',
       need: 'There is not one queue but **two**: one for urgent things (after promises) and one for ordinary things (timers, clicks). The urgent one is always emptied **completely** first.'
@@ -56,7 +56,7 @@
             ["await load()", '`load()` is called at once. Only what stands **below** waits.']
           ] } },
           { play: { id: 'sync', title: 'Try it: async functions', js: "async function shop() {\n  console.log('shop starts');\n  await basket();\n  console.log('shop goes on');\n}\nasync function basket() {\n  console.log('basket');\n}\n\nconsole.log('begin');\nshop();\nconsole.log('end');", task: 'Where in the output is "end", and why there?' } },
-          { think: { q: 'What does `await 5` do, although 5 is not a promise?', a: 'It nevertheless waits for one round. Everything after it becomes an urgent job.' } }
+          { think: { q: 'What does `await 5` do, although 5 is not a promise?', a: 'It still waits for one round. Everything after it becomes an urgent job.' } }
         ]
       },
       {
@@ -123,10 +123,10 @@
         'With two listeners and a real click, the microtasks of the first one run before the second listener. With `button.click()` in the code, only after both, because your code is still on the stack.'
       ] },
       { title: '`MutationObserver`', body: [
-        'Its callback is a microtask as well. That is why one can react to a change before it is drawn.'
+        'Its callback is a microtask as well. That is why you can react to a change before it is drawn.'
       ] },
       { title: 'Tests with timers', body: [
-        'In tests one replaces the clock (`vi.useFakeTimers()`), instead of waiting for real milliseconds. And one checks the result, not the order of the queues.'
+        'In tests you replace the clock (`vi.useFakeTimers()`), instead of waiting for real milliseconds. And one checks the result, not the order of the queues.'
       ] }
     ],
     walk: [

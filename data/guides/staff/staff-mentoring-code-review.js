@@ -18,18 +18,18 @@
     concepts: ['staff', 'communication', 'mentoring', 'leadership'],
     verified: '2026-12-29',
     goal: 'After this guide you can write reviews that help, support a colleague so that they manage without you, and tell it in an interview.',
-    ask: ['What do you look at in a review, and what do you leave to **tools**?', 'How does the other person know what is a **must** and what is a wish?', 'When do you give the **answer**, and when a question?', 'How do you help somebody who is **stuck**?', 'How do you tell it in an **interview**?'],
+    ask: ['What do you look at in a review, and what do you leave to **tools**?', 'How does the other person know what is a **must** and what is a wish?', 'When do you give the **answer**, and when a question?', 'How do you help someone who is **stuck**?', 'How do you tell it in an **interview**?'],
     plain: 'A colleague asks you to look at their code. You find eleven things. What do you write, in which tone, and what do you leave out?',
     start: {
       know: 'You have made a pull request and received comments on it.',
       need: 'A review has two aims: the code should become better, **and** the person should learn something. If you only think of the first, people soon no longer like to show you anything.'
     },
     words: [
-      ['Pull request', 'A proposed change that others look at before it is taken over. Short: PR.'], ['Code review', 'Reading and commenting on such a change.'], ['Blocking', 'This must be changed before the change is taken over.'], ['Nitpick', 'A small thing, a matter of taste. The author may ignore it.'], ['Linter, formatter', 'Tools that check rules and form automatically.'], ['Rubber stamp', 'Approving without having read.'], ['Pairing', 'Two people work on the same code at the same time.'], ['Mentoring', 'Helping somebody to get further on their own way.'], ['Stretch', 'A task that is a little too difficult, with support.']
+      ['Pull request', 'A proposed change that others look at before it is taken over. Short: PR.'], ['Code review', 'Reading and commenting on such a change.'], ['Blocking', 'This must be changed before the change is taken over.'], ['Nitpick', 'A small thing, a matter of taste. The author may ignore it.'], ['Linter, formatter', 'Tools that check rules and form automatically.'], ['Rubber stamp', 'Approving without having read.'], ['Pairing', 'Two people work on the same code at the same time.'], ['Mentoring', 'Helping someone to get further on their own way.'], ['Stretch', 'A task that is a little too difficult, with support.']
     ],
     big: [
       { figure: 'three' },
-      { ordered: ['Leave to the machine what the machine can do.', 'Say what is a must.', 'Write so that somebody likes to read it.', 'Answer quickly.', 'Ask, tell or do: choose consciously.', 'Help less and less.'] }
+      { ordered: ['Leave to the machine what the machine can do.', 'Say what is a must.', 'Write so that someone likes to read it.', 'Answer quickly.', 'Ask, tell or do: choose consciously.', 'Help less and less.'] }
     ],
     lesson: [
       {
@@ -57,8 +57,8 @@
             ['a deleted line', 'why was it there? `git blame` tells you']
           ] } },
           'And open it. Five minutes in the preview find more than half an hour of reading. There you do what a user does, and not what the author had in mind.',
-          'How much can one check at a time? After about 400 lines attention falls noticeably. If a PR is larger, ask for it to be divided, or take a break in between.',
-          { think: { q: 'The description says "Small refactoring", and there are 600 lines in 30 files. What do you do?', a: 'Ask before reading: does the behaviour change anywhere? If not, the author can say how one sees that, for example by unchanged tests. Mechanical changes and real ones belong in two PRs.' } }
+          'How much can you check at a time? After about 400 lines attention falls noticeably. If a PR is larger, ask for it to be divided, or take a break in between.',
+          { think: { q: 'The description says "Small refactoring", and there are 600 lines in 30 files. What do you do?', a: 'Ask before reading: does the behaviour change anywhere? If not, the author can say how you see that, for example by unchanged tests. Mechanical changes and real ones belong in two PRs.' } }
         ]
       },
       {
@@ -79,7 +79,7 @@
           { ordered: ['Speak about the **code**, not about the person.', 'Give a **case** instead of a judgement.', 'Say at the end how it stands **overall**.'] },
           { table: { title: 'The same, twice', head: ['Rather not', 'Better'], rows: [['"You forgot the empty list."', '"What does this show when the list is empty? I see a blank page there."'], ['"Why do you do it so complicated?"', '"I had to read it twice. Would `filter` be possible here?"'], ['"Wrong."', '"With 0 pieces, -20 comes out here."']] } },
           'And praise something that is really good, precisely. "Nice!" says little, "The test with two clicks is a good idea" says a lot.',
-          { think: { q: 'Somebody takes every comment as an attack. What do you do?', a: 'First look at your own comments. Then talk alone: "I have the impression that my reviews annoy you. How do they come across?" And agree to look at the plan together earlier.' } }
+          { think: { q: 'Someone takes every comment as an attack. What do you do?', a: 'First look at your own comments. Then talk alone: "I have the impression that my reviews annoy you. How do they come across?" And agree to look at the plan together earlier.' } }
         ]
       },
       {
@@ -110,15 +110,15 @@
       {
         title: 'Ask, tell, or do it',
         body: [
-          { word: ['Mentoring', 'The aim is that somebody can do it **without you** in the end. So first ask: "What do you want to be able to do in half a year?"'] },
+          { word: ['Mentoring', 'The aim is that someone can do it **without you** in the end. So first ask: "What do you want to be able to do in half a year?"'] },
           { table: { title: 'When what?', head: ['', 'When', 'Example'], rows: [['**Ask**', 'they can find it themselves', '"Where would you look first?"'], ['**Tell**', 'a fact is missing', '"The test server is restarted every night."'], ['**Do it**', 'only if it is burning', '"I will switch it off now, and explain it afterwards."']] } },
           { word: ['Pairing', 'Sitting together at the code is worth it with something new. The person who learns has the keyboard.'] },
           { word: ['Stretch', 'And give tasks that are a little too large, with a net: "You lead this. We look at it together every two days."'] },
-          { think: { q: 'Is a question always better than an answer?', a: 'No. If somebody lacks a fact, your question is only a quiz. Then simply say it.' } }
+          { think: { q: 'Is a question always better than an answer?', a: 'No. If someone lacks a fact, your question is only a quiz. Then simply say it.' } }
         ]
       },
       {
-        title: 'When somebody is stuck',
+        title: 'When someone is stuck',
         body: [
           'Do not say "try harder". Find out **why**. "Show me the last two days. Where did the time go?"',
           { demo: 1 },
@@ -135,16 +135,16 @@
     ],
     deeper: [
       { title: 'When you are the author', body: [
-        'Read your own PR first as if it came from somebody else. Write what, why and how to test it. Point to the place where you are unsure: "Please look at the calculation in particular."'
+        'Read your own PR first as if it came from someone else. Write what, why and how to test it. Point to the place where you are unsure: "Please look at the calculation in particular."'
       ] },
       { title: 'A discussion without an end', body: [
         'After three replies back and forth: talk to each other for ten minutes, and write the result into the PR so that others can follow it.'
       ] },
       { title: 'AI in the review', body: [
-        'It is good at finding forgotten cases. But whether it is the right thing, and whether somebody learns something from it, only people can judge. Whoever approves is responsible.'
+        'It is good at finding forgotten cases. But whether it is the right thing, and whether someone learns something from it, only people can judge. Anyone who approves is responsible.'
       ] },
       { title: 'Sponsoring', body: [
-        'Mentoring means advising. Sponsoring means: mentioning somebody by name when they are not in the room. "Meena should lead this project."'
+        'Mentoring means advising. Sponsoring means: mentioning someone by name when they are not in the room. "Meena should lead this project."'
       ] }
     ],
     walk: [
@@ -164,7 +164,7 @@
       { wrong: 'Thirty comments, all of which sound equally important.', right: 'A word in front of each, and one or two that block.' },
       { wrong: 'Correcting spaces by hand.', right: 'Set up a formatter.' },
       { wrong: '"You forgot …"', right: '"What happens when …?"' },
-      { wrong: 'Quickly repairing it on somebody else\'s branch.', right: 'Give the case and wait. Only if it is burning do it yourself.' },
+      { wrong: 'Quickly repairing it on someone else\'s branch.', right: 'Give the case and wait. Only if it is burning do it yourself.' },
       { wrong: 'In the interview: "I have mentored many juniors."', right: 'One person, one obstacle, and what they can do today.' }
     ],
     say: [
@@ -218,7 +218,7 @@
         markup: `<div class="demo-stage"><b class="wf-q"></b></div><div class="demo-controls"><button type="button" data-a="0">praise</button><button type="button" data-a="1">blocking</button><button type="button" data-a="2">suggestion</button><button type="button" data-a="3">nitpick</button><button type="button" class="wf-n">Next</button></div><p class="demo-readout wf-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s), N = ['praise', 'blocking', 'suggestion', 'nitpick']; const Q = [['"With two quick clicks two orders are created."', 1, 'Real damage for customers.'], ['"I would call the variable list."', 3, 'Pure taste.'], ['"The error message says exactly what one can do. Very helpful."', 0, 'Exact and honest.'], ['"With a Map this would be shorter and quicker to look up."', 2, 'Better, but it also works like this.'], ['"The button cannot be reached with the keyboard."', 1, 'Some people cannot use the page.']]; let at = 0;
+          const $ = s => root.querySelector(s), N = ['praise', 'blocking', 'suggestion', 'nitpick']; const Q = [['"With two quick clicks two orders are created."', 1, 'Real damage for customers.'], ['"I would call the variable list."', 3, 'Pure taste.'], ['"The error message says exactly what you can do. Very helpful."', 0, 'Exact and honest.'], ['"With a Map this would be shorter and quicker to look up."', 2, 'Better, but it also works like this.'], ['"The button cannot be reached with the keyboard."', 1, 'Some people cannot use the page.']]; let at = 0;
           function draw() { G.put($('.wf-q'), Q[at][0]); G.put($('.wf-r'), 'Comment ' + (at + 1) + ' of ' + Q.length); }
           for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => { const [, a, w] = Q[at]; G.put($('.wf-r'), (+b.dataset.a === a ? 'Right. ' : 'I would take "' + N[a] + '". ') + w); });
           $('.wf-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();
@@ -226,7 +226,7 @@
         read: 'Ask yourself: what happens if it stays as it is? If nothing bad, do not block.'
       },
       {
-        title: 'Why is somebody stuck?',
+        title: 'Why is someone stuck?',
         intro: 'Choose what you find out in the conversation.',
         markup: `<div class="demo-controls"><label>Cause <select class="ws-s"><option value="0">the task was unclear</option><option value="1">did not know whom to ask</option><option value="2">was afraid to ask</option><option value="3">lacks practice with it</option></select></label></div><div class="demo-stage"><b class="ws-o"></b></div><p class="demo-readout ws-r" aria-live="polite"></p>`,
         css: '',
@@ -244,7 +244,7 @@
       'Count how much goes through you, and give a third of it away.',
       'Turn comments that come back into rules.',
       'Write down who gets the interesting tasks.',
-      'Whoever sends code must be able to explain each line.'
+      'Anyone who sends code must be able to explain each line.'
     ],
     sources: [
       ['Google: The standard of code review', 'https://google.github.io/eng-practices/review/reviewer/standard.html'],

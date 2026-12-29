@@ -36,11 +36,11 @@
       {
         title: 'Whose data is it?',
         body: [
-          { word: ['Server state', 'Products, orders, users. Somebody else can change them at any time. So your copy gets old, without you noticing.'] },
+          { word: ['Server state', 'Products, orders, users. Someone else can change them at any time. So your copy gets old, without you noticing.'] },
           { word: ['Client state', 'Which tab is open, what is in the input. Nobody else can change it, and it never gets old.'] },
           { word: ['Cache', 'A query library takes care of the first kind only: it keeps copies and makes sure that they do not get too old.'] },
           { table: { title: 'What you would otherwise write yourself', head: ['Problem', 'The library'], rows: [['three components need the same list', 'loads it once and shares it'], ['one goes back to the page', 'shows the copy at once, checks in the background'], ['an old answer comes late', 'ignores it'], ['the network fails', 'tries again, or shows the error'], ['nobody needs the copy any more', 'throws it away after a while']] } },
-          { think: { q: 'Is the text that somebody is typing into a form server state?', a: 'Not yet. It belongs to the page until it is sent. Only the saved version belongs to the server.' } }
+          { think: { q: 'Is the text that someone is typing into a form server state?', a: 'Not yet. It belongs to the page until it is sent. Only the saved version belongs to the server.' } }
         ]
       },
       {
@@ -74,11 +74,11 @@
         title: 'When do they ask again?',
         body: [
           { word: ['Stale', 'Both show the copy at once. The difference is how quickly they consider it out of date.'] },
-          { word: ['staleTime', 'In TanStack Query it is **0** at the beginning: a copy is out of date at once. So it checks in the background when a component appears, when somebody comes back to the tab, and when the network is there again.'] },
+          { word: ['staleTime', 'In TanStack Query it is **0** at the beginning: a copy is out of date at once. So it checks in the background when a component appears, when someone comes back to the tab, and when the network is there again.'] },
           'RTK Query is calmer: a copy is good until you declare it out of date yourself, or until nobody has needed it for 60 seconds.',
           { table: { title: 'Without any settings', head: ['', 'TanStack Query', 'RTK Query'], rows: [['component appears again', 'copy + check', 'only the copy'], ['back to the tab', 'check', 'nothing'], ['request fails', '3 more tries', 'no more tries'], ['copy unused', 'gone after 5 min', 'gone after 60 s']] } },
           { stepper: 'life' },
-          { think: { q: 'Somebody complains: "TanStack Query loads all the time!" What do you say?', a: 'That is the default. Set a `staleTime` that fits the data: 30 seconds for products, one hour for a list of countries.' } }
+          { think: { q: 'Someone complains: "TanStack Query loads all the time!" What do you say?', a: 'That is the default. Set a `staleTime` that fits the data: 30 seconds for products, one hour for a list of countries.' } }
         ]
       },
       {
@@ -89,7 +89,16 @@
           { code: { label: 'TanStack Query', lang: 'jsx', src: "const client = useQueryClient();\nconst add = useMutation({\n  mutationFn: product => postJson('/api/products', product),\n  onSuccess: () => client.invalidateQueries({ queryKey: ['products'] }),\n});\n\nadd.mutate({ name: 'Book' });" } },
           '`[\'products\']` hits all keys that **begin** with it, so also `[\'products\', \'office\']`.',
           { word: ['Tag', 'In RTK Query you stick a label on the answer. The mutation says which label is now out of date:'] },
-          { code: { label: 'RTK Query, inside endpoints', lang: 'js', src: "products: build.query({\n  query: category => 'products?c=' + category,\n  providesTags: ['Products'],\n}),\naddProduct: build.mutation({\n  query: product => ({ url: 'products', method: 'POST', body: product }),\n  invalidatesTags: ['Products'],\n})," } },
+          { lines: { title: 'RTK Query, inside endpoints', lang: 'js', rows: [
+            ['products: build.query({', 'An endpoint for reading.'],
+            ['  query: category => \'products?c=\' + category,', 'The part of the address for this category.'],
+            ['  providesTags: [\'Products\'],', 'The answer gets the label `Products`.'],
+            ['}),', ''],
+            ['addProduct: build.mutation({', 'An endpoint for changing.'],
+            ['  query: product => ({ url: \'products\', method: \'POST\', body: product }),', 'The request: address, method and data.'],
+            ['  invalidatesTags: [\'Products\'],', 'After success, everything with the label `Products` is outdated and is fetched again.'],
+            ['}),', '']
+          ] } },
           { demo: 0 },
           { think: { q: 'Why not simply add the new product to the list yourself?', a: 'The server may have sorted, filtered or changed it. By asking again you certainly get the truth. Repairing by hand is worth it only when it must look immediate.' } }
         ]
@@ -146,13 +155,13 @@
         title: 'Keep the copies, and make the code yourself',
         body: [
           'Two more points where the libraries differ, and which are decisive in large projects:',
-          '**Keeping the cache beyond a reload.** Normally everything is gone. For an app that is used on the train one wants the last lists at once, even without a network.',
+          '**Keeping the cache beyond a reload.** Normally everything is gone. For an app that is used on the train you want the last lists at once, even without a network.',
           { table: { title: 'The cache on the device', head: ['', 'TanStack Query', 'RTK Query'], rows: [
             ['how?', 'the package `persistQueryClient`, with `localStorage` or IndexedDB', '`redux-persist`, plus the function `extractRehydrationInfo`'],
             ['effort', 'ready to use', 'more to set up yourself'],
             ['changes without a network', 'mutations can wait and are sent later', 'you build it yourself']
           ] } },
-          'Always store a **version number** along with it. If the shape of the data changes with a release, old copies must be thrown away. In TanStack Query this is called `buster`. And limit the age, for example 24 hours. And when somebody signs out: delete everything.',
+          'Always store a **version number** along with it. If the shape of the data changes with a release, old copies must be thrown away. In TanStack Query this is called `buster`. And limit the age, for example 24 hours. And when someone signs out: delete everything.',
           '**Code from the description of the server.** If the server has an OpenAPI file, nobody has to write the questions by hand:',
           { table: { title: 'From OpenAPI to code', head: ['', 'RTK Query', 'TanStack Query'], rows: [
             ['tool', '`@rtk-query/codegen-openapi`, from the same team', 'several from other teams, for example `openapi-ts` or Orval'],
@@ -161,7 +170,7 @@
           'The advantage is not the saved typing. If the server renames a field, the generated types change at the next run, and TypeScript shows you **every** place. Without this you only notice it when a customer does.',
           { lines: { title: 'a run in the pipeline', lang: 'bash', rows: [
             ['npx @rtk-query/codegen-openapi openapi-config.ts', 'Reads the description and writes `api.generated.ts`.'],
-            ['git diff --exit-code src/api.generated.ts', 'Is there a difference to what is in the repository? Then stop: somebody has forgotten to run it.']
+            ['git diff --exit-code src/api.generated.ts', 'Is there a difference to what is in the repository? Then stop: someone has forgotten to run it.']
           ] } },
           'Never change the generated file by hand. Put your own additions, such as tags, into a second file with `enhanceEndpoints`.',
           { think: { q: 'The API has no OpenAPI file. What do you do?', a: 'Write the types by hand, and check the answers when they arrive, for example with Zod. Otherwise the types only claim something.' } }
@@ -209,7 +218,7 @@
     ],
     say: [
       'I first ask who owns the data. What belongs to the server I have only as a copy, and it gets old. For this I take a query library. What belongs to the page goes into useState or a small store.',
-      'Both deduplicate requests, show cached data first and remove unused entries. TanStack Query treats data as stale at once, and refetches when a component mounts and when somebody comes back to the tab. RTK Query keeps it until a tag declares it out of date.',
+      'Both deduplicate requests, show cached data first and remove unused entries. TanStack Query treats data as stale at once, and refetches when a component mounts and when someone comes back to the tab. RTK Query keeps it until a tag declares it out of date.',
       'After a change I do not repair the list but invalidate it: by key in TanStack Query, by tag in RTK Query.',
       'If Redux Toolkit is there and stays, I take RTK Query. Otherwise TanStack Query. Never both.'
     ],
@@ -217,7 +226,7 @@
       ['What is the difference between staleTime and gcTime?', '`staleTime` decides when it asks again, `gcTime` when an unused copy is thrown away.'],
       ['Would you write such a cache yourself?', 'For learning, yes. In a project no: sharing, late answers, retries, tidying up and focus together are a lot of work and many mistakes.'],
       ['How do you load something before it is needed?', 'With `prefetchQuery` or `usePrefetch`, for example when the mouse is over the link.'],
-      ['Why must the queryFn throw on an error?', 'Because the library recognises an error only by that. `fetch` does not throw with a 404 or 500, so one has to look at `res.ok` oneself.'],
+      ['Why must the queryFn throw on an error?', 'Because the library recognises an error only by that. `fetch` does not throw with a 404 or 500, so you have to look at `res.ok` yourself.'],
       ['What does `useSuspenseQuery` change?', '`data` is always there. Waiting and errors are handled outside, by `Suspense` and an error boundary. Watch out that several do not run one after the other.'],
       ['What would you gain from an OpenAPI file?', 'Generated types, hooks and endpoints. If the server changes something, TypeScript shows all places at the next run.']
     ],
@@ -228,7 +237,7 @@
       ['How does RTK Query know what is out of date?', 'By tags: `providesTags` and `invalidatesTags`.'],
       ['Which steps does an optimistic change have?', 'Stop, remember, show, put back on an error, and ask again.'],
       ['When do you take RTK Query?', 'When Redux Toolkit is already there and stays.'],
-      ['What must be deleted when somebody signs out?', 'The whole cache, also the copy that is stored on the device.']
+      ['What must be deleted when someone signs out?', 'The whole cache, also the copy that is stored on the device.']
     ],
     takeaways: [
       'Server data are a copy that gets old.',
@@ -249,7 +258,7 @@
       {
         id: 'life', viewBox: '0 0 360 190', title: 'The life of a copy',
         desc: 'Loaded, then fresh for the staleTime, then out of date: shown and checked in the background, then unused, then thrown away.',
-        svg: frames([[0, 'The copy is loaded for the first time. The user sees "Loading".'], [1, 'It is fresh for as long as staleTime says. Nobody asks the server.'], [2, 'It is out of date. It is still shown at once, but checked in the background.'], [3, 'No component needs it any more. It is still kept for a while, in case somebody comes back.'], [4, 'gcTime is over. The copy is thrown away. Next time there is "Loading" again.']].map(([n, t]) => [t, [['loading', 'user waits', 'f-yellow'], ['fresh', 'no request', 'f-green'], ['out of date', 'shown, checked', 'f-yellow'], ['unused', 'still kept', 'f-blue'], ['gone', 'thrown away', 'f-red']].map(([a, b, c], i) => { const x = i < 3 ? 4 + i * 120 : 64 + (i - 3) * 124, y = i < 3 ? 20 : 108; return B(x, y, 112, 56, i === n ? c : 'f-grey', a, b); }).join('')]))
+        svg: frames([[0, 'The copy is loaded for the first time. The user sees "Loading".'], [1, 'It is fresh for as long as staleTime says. Nobody asks the server.'], [2, 'It is out of date. It is still shown at once, but checked in the background.'], [3, 'No component needs it any more. It is still kept for a while, in case someone comes back.'], [4, 'gcTime is over. The copy is thrown away. Next time there is "Loading" again.']].map(([n, t]) => [t, [['loading', 'user waits', 'f-yellow'], ['fresh', 'no request', 'f-green'], ['out of date', 'shown, checked', 'f-yellow'], ['unused', 'still kept', 'f-blue'], ['gone', 'thrown away', 'f-red']].map(([a, b, c], i) => { const x = i < 3 ? 4 + i * 120 : 64 + (i - 3) * 124, y = i < 3 ? 20 : 108; return B(x, y, 112, 56, i === n ? c : 'f-grey', a, b); }).join('')]))
       }
     ],
     demos: [

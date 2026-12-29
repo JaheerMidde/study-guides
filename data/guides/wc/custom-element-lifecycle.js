@@ -49,7 +49,7 @@
         body: [
           'Four callbacks you know. Two more things can happen to an element:',
           { word: ['adoptedCallback', 'The element is moved into **another document**, for example from the page into an `<iframe>`, with `document.adoptNode(el)`. Rare. You need it if you use styles made with `new CSSStyleSheet()`, since these belong to one document.'] },
-          { word: ['slotchange', 'Not a callback but an **event** of the `<slot>`. It comes when somebody adds or removes content. Also once at the beginning, if there is content.'] },
+          { word: ['slotchange', 'Not a callback but an **event** of the `<slot>`. It comes when someone adds or removes content. Also once at the beginning, if there is content.'] },
           { lines: { title: 'React to content', lang: 'js', rows: [
             ["this.#slot.addEventListener('slotchange', () => {", 'Also runs at the beginning. So you do not need to count separately in `connectedCallback`.'],
             ['  const items = this.#slot.assignedElements({ flatten: true });', 'The elements that are in the slot now. `flatten`: also through a slot in a slot.'],
@@ -86,7 +86,7 @@
       {
         title: 'Attribute and property',
         body: [
-          { word: ['Attribute', 'With `<input value="3">` the attribute is the **start value**. If somebody types 7, the attribute still says 3.'] },
+          { word: ['Attribute', 'With `<input value="3">` the attribute is the **start value**. If someone types 7, the attribute still says 3.'] },
           { word: ['Property', '`input.value` is the **present** value: 7. This is what the form sends.'] },
           { play: { id: 'input', title: 'Try it with a real input', height: 150, run: true, html: "<form><input id=\"field\" value=\"3\"> <button type=\"reset\">Reset</button></form>\n<p>attribute: <b id=\"at\"></b>, property: <b id=\"pr\"></b></p>\n\n<script>\nfunction show() {\n  at.textContent = field.getAttribute('value');\n  pr.textContent = field.value;\n}\nfield.addEventListener('input', show);\nfield.form.addEventListener('reset', () => setTimeout(show));\nshow();\n</script>", task: 'Type something. Then press Reset. Where does the browser get the old value from?' } },
           'We do it in the same way: as long as nobody has changed anything, the attribute counts. Afterwards the property.',
@@ -134,11 +134,24 @@
         title: 'Keyboard and name',
         body: [
           { word: ['spinbutton', 'Screen readers must know what it is. Role and value are set on the internals, not as attributes. So the page may still change them:'] },
-          { code: { label: 'for screen readers and the keyboard', lang: 'js', src: "// in the constructor\nthis.#internals.role = 'spinbutton';\n\n// when drawing\nthis.#internals.ariaValueNow = this.value;\n\n// when connecting\nif (!this.hasAttribute('tabindex')) this.tabIndex = 0;\nthis.addEventListener('keydown', event => {\n  const by = { ArrowUp: 1, ArrowDown: -1 }[event.key];\n  if (!by) return;\n  event.preventDefault();          // the page should not scroll\n  this.#step(by);\n}, { signal });" } },
+          { lines: { title: 'for screen readers and the keyboard', lang: 'js', rows: [
+            ['// in the constructor', 'This runs once, when the element is created.'],
+            ['this.#internals.role = \'spinbutton\';', 'The role: a field for numbers with "up" and "down". Screen readers announce it like this.'],
+            ['// when drawing', 'This runs at each drawing.'],
+            ['this.#internals.ariaValueNow = this.value;', 'The current number for screen readers.'],
+            ['// when connecting', 'This runs when the element is put into the page.'],
+            ['if (!this.hasAttribute(\'tabindex\')) this.tabIndex = 0;', 'Make it reachable with the Tab key, unless the page has already decided about it.'],
+            ['this.addEventListener(\'keydown\', event => {', 'Listen to the keyboard.'],
+            ['  const by = { ArrowUp: 1, ArrowDown: -1 }[event.key];', 'Up means plus 1, down means minus 1. Other keys give `undefined`.'],
+            ['  if (!by) return;', 'Another key: do nothing.'],
+            ['  event.preventDefault();', 'The page should not scroll at the same time.'],
+            ['  this.#step(by);', 'Change the number.'],
+            ['}, { signal });', 'The signal removes the listener when the element is taken out of the page.']
+          ] } },
           'A `<label for="count">` also works, because the element is form-associated. Then a click on the text goes to your element.',
           { demo: 1 },
           'And before you begin: is not a real `<input type="number">` with two buttons beside it enough? Then you get all of this for free. In the interview say this **first**.',
-          { think: { q: 'The two buttons inside: should one reach them with Tab?', a: 'No, `tabindex="-1"`. The whole element is **one** field with one stop. The arrow keys do the rest.' } }
+          { think: { q: 'The two buttons inside: should you reach them with Tab?', a: 'No, `tabindex="-1"`. The whole element is **one** field with one stop. The arrow keys do the rest.' } }
         ]
       }
     ],
@@ -153,7 +166,7 @@
         '`formStateRestoreCallback(state)` gives you the value back that the browser has remembered, for example after "Back".'
       ] },
       { title: 'Extending <input>?', body: [
-        '`class X extends HTMLInputElement` with `is="…"` exists, but not in Safari. So one builds an element of one\'s own, or one that is put around a real `<input>`.'
+        '`class X extends HTMLInputElement` with `is="…"` exists, but not in Safari. So you build an element of your own, or one that is put around a real `<input>`.'
       ] }
     ],
     walk: [
@@ -161,7 +174,7 @@
       { code: { label: 'number-step.js', lang: 'js', src: "class NumberStep extends HTMLElement {\n  static formAssociated = true;\n  static observedAttributes = ['value', 'required'];\n  #internals = this.attachInternals();\n  #value = null;\n  #touched = false;\n  #stop;\n\n  constructor() {\n    super();\n    this.attachShadow({ mode: 'open' }).innerHTML = `\n      <button type=\"button\" tabindex=\"-1\" data-by=\"-1\">-</button>\n      <output></output>\n      <button type=\"button\" tabindex=\"-1\" data-by=\"1\">+</button>`;\n    this.#internals.role = 'spinbutton';\n  }\n\n  connectedCallback() {\n    this.#stop = new AbortController();\n    const { signal } = this.#stop;\n    if (!this.hasAttribute('tabindex')) this.tabIndex = 0;\n    this.shadowRoot.addEventListener('click', event => {\n      const by = Number(event.target.dataset?.by);\n      if (by) this.#step(by);\n    }, { signal });\n    this.addEventListener('keydown', event => {\n      const by = { ArrowUp: 1, ArrowDown: -1 }[event.key];\n      if (!by) return;\n      event.preventDefault();\n      this.#step(by);\n    }, { signal });\n    this.#draw();\n  }\n  disconnectedCallback() { this.#stop.abort(); }\n\n  attributeChangedCallback(name, before, now) {\n    if (name === 'value' && !this.#touched) this.#value = now;\n    this.#draw();\n  }\n\n  get value() { return this.#value ?? ''; }\n  set value(next) {\n    this.#touched = true;\n    this.#value = String(next);\n    this.#draw();\n  }\n\n  formResetCallback() {\n    this.#touched = false;\n    this.#value = this.getAttribute('value');\n    this.#draw();\n  }\n\n  #step(by) {\n    this.value = Number(this.value) + by;\n    this.dispatchEvent(new Event('input', { bubbles: true }));\n    this.dispatchEvent(new Event('change', { bubbles: true }));\n  }\n\n  #draw() {\n    this.shadowRoot.querySelector('output').textContent = this.value || '0';\n    this.#internals.ariaValueNow = this.value || '0';\n    this.#internals.setFormValue(this.#value);\n    const missing = this.hasAttribute('required') && this.#value === null;\n    this.#internals.setValidity(missing ? { valueMissing: true } : {}, missing ? 'Please choose a number.' : '');\n  }\n}\ncustomElements.define('number-step', NumberStep);" } },
       { lines: { title: 'The important lines', lang: 'js', rows: [
         ['#value = null;', '`null`: nothing chosen. Then nothing is sent, and `required` complains.'],
-        ['if (name === \'value\' && !this.#touched)', 'The attribute counts only until somebody has changed something.'],
+        ['if (name === \'value\' && !this.#touched)', 'The attribute counts only until someone has changed something.'],
         ['type="button"', 'Otherwise the buttons might send the form.'],
         ['#step(by)', 'Only this way sends events.']
       ] } },
@@ -216,7 +229,7 @@
       {
         id: 'form', viewBox: '0 0 360 200', title: 'Between the field and the form',
         desc: 'Field gives value and validity to internals. Form sends count=2. Reset calls formResetCallback.',
-        svg: frames([[1, 'Somebody clicks plus. The field hands its value to the internals.'], [2, 'On sending, the form asks all its fields. Ours answers with count = 2.'], [3, 'On Reset the form calls formResetCallback. The field goes back to its attribute.']].map(([n, t]) => [t, `${B(6, 60, 104, 56, 'f-yellow', 'field', n === 3 ? 'back to 1' : 'value 2')}${B(134, 60, 92, 56, 'f-blue', 'internals')}${B(250, 60, 104, 56, 'f-green', 'form')}${n < 3 ? A('M110 88 H130') : ''}${n === 2 ? A('M226 88 H246') + T(302, 146, 'count=2', 'd-bold d-mid') : ''}${n === 3 ? L('M302 60 V28 H58') + A('M58 28 V56') + T(180, 20, 'formResetCallback', 'd-dim d-small d-mid') : ''}`]))
+        svg: frames([[1, 'Someone clicks plus. The field hands its value to the internals.'], [2, 'On sending, the form asks all its fields. Ours answers with count = 2.'], [3, 'On Reset the form calls formResetCallback. The field goes back to its attribute.']].map(([n, t]) => [t, `${B(6, 60, 104, 56, 'f-yellow', 'field', n === 3 ? 'back to 1' : 'value 2')}${B(134, 60, 92, 56, 'f-blue', 'internals')}${B(250, 60, 104, 56, 'f-green', 'form')}${n < 3 ? A('M110 88 H130') : ''}${n === 2 ? A('M226 88 H246') + T(302, 146, 'count=2', 'd-bold d-mid') : ''}${n === 3 ? L('M302 60 V28 H58') + A('M58 28 V56') + T(180, 20, 'formResetCallback', 'd-dim d-small d-mid') : ''}`]))
       }
     ],
     demos: [
@@ -226,12 +239,12 @@
         markup: `<div class="demo-stage"><b class="se-q"></b></div><div class="demo-controls"><button type="button" data-a="1">Yes</button><button type="button" data-a="0">No</button><button type="button" class="se-n">Next</button></div><p class="demo-readout se-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s); const Q = [['Somebody clicks plus', 1, 'A person has changed something.'], ['The page writes field.value = 5', 0, 'The page knows it already, it did it itself.'], ['Somebody presses the arrow key', 1, 'Also a person.'], ['The attribute value is changed', 0, 'That is the start value, and code did it.'], ['Somebody presses Reset', 0, 'The form sends reset. The single fields stay silent.']]; let at = 0;
+          const $ = s => root.querySelector(s); const Q = [['Someone clicks plus', 1, 'A person has changed something.'], ['The page writes field.value = 5', 0, 'The page knows it already, it did it itself.'], ['Someone presses the arrow key', 1, 'Also a person.'], ['The attribute value is changed', 0, 'That is the start value, and code did it.'], ['Someone presses Reset', 0, 'The form sends reset. The single fields stay silent.']]; let at = 0;
           function draw() { G.put($('.se-q'), Q[at][0]); G.put($('.se-r'), 'Case ' + (at + 1) + ' of ' + Q.length); }
           for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => { const [, a, w] = Q[at]; G.put($('.se-r'), (+b.dataset.a === a ? 'Right. ' : (a ? 'It does. ' : 'It does not. ')) + w); });
           $('.se-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();
         },
-        read: 'The rule: whoever did it does not have to be told.'
+        read: 'The rule: anyone who did it does not have to be told.'
       },
       {
         title: 'What is still missing?',
@@ -240,7 +253,7 @@
         css: '',
         js(root, G) {
           const $ = s => root.querySelector(s), I = [...root.querySelectorAll('.wm')];
-          function draw() { const miss = I.filter(i => !i.checked); G.put($('.wm-o'), (I.length - miss.length) + ' of ' + I.length); G.put($('.wm-r'), miss.length ? 'Somebody will notice: ' + miss[0].dataset.t : 'Now it behaves like a real field.'); }
+          function draw() { const miss = I.filter(i => !i.checked); G.put($('.wm-o'), (I.length - miss.length) + ' of ' + I.length); G.put($('.wm-r'), miss.length ? 'Someone will notice: ' + miss[0].dataset.t : 'Now it behaves like a real field.'); }
           for (const i of I) i.addEventListener('change', draw); draw();
         },
         read: 'This list is the price of an own form field. That is why you first ask whether a real one is enough.'

@@ -66,7 +66,21 @@
         title: 'Turn the clock yourself',
         body: [
           { word: ['Fake timers', 'After `vi.useFakeTimers()`, no real time passes. You say: "now 500 milliseconds have gone by".'] },
-          { code: { label: 'debounce.test.js', lang: 'js', src: "beforeEach(() => vi.useFakeTimers());\nafterEach(() => vi.useRealTimers());\n\ntest('waits 500 ms, then calls once', () => {\n  const save = vi.fn();\n  const later = debounce(save, 500);\n\n  later('P');\n  later('Pen');\n  vi.advanceTimersByTime(499);\n  expect(save).not.toHaveBeenCalled();\n\n  vi.advanceTimersByTime(1);\n  expect(save).toHaveBeenCalledTimes(1);\n  expect(save).toHaveBeenCalledWith('Pen');\n});" } },
+          { lines: { title: 'debounce.test.js', lang: 'js', rows: [
+            ['beforeEach(() => vi.useFakeTimers());', 'Before each test, the real clock is replaced by one that you turn yourself.'],
+            ['afterEach(() => vi.useRealTimers());', 'After each test, the real clock comes back.'],
+            ['test(\'waits 500 ms, then calls once\', () => {', 'The name says what should happen.'],
+            ['  const save = vi.fn();', 'An empty function that remembers its calls.'],
+            ['  const later = debounce(save, 500);', 'The function that we test, with a pause of 500 milliseconds.'],
+            ['  later(\'P\');', 'The first key press.'],
+            ['  later(\'Pen\');', 'The second one directly after it. It has to cancel the first.'],
+            ['  vi.advanceTimersByTime(499);', 'Turn the clock forward by 499 milliseconds. Nothing really waits.'],
+            ['  expect(save).not.toHaveBeenCalled();', 'It must still be too early.'],
+            ['  vi.advanceTimersByTime(1);', 'One more millisecond: now the 500 are complete.'],
+            ['  expect(save).toHaveBeenCalledTimes(1);', 'Exactly one call, not two.'],
+            ['  expect(save).toHaveBeenCalledWith(\'Pen\');', 'And with the last text.'],
+            ['});', '']
+          ] } },
           { word: ['Mock', '`vi.fn()` gives an empty function that remembers how often and with what it was called.'] },
           'Notice 499 and then 1: we check **directly before** and **directly at** the limit. This finds the most mistakes.',
           { demo: 0 },
@@ -91,7 +105,19 @@
       {
         title: 'Replace fetch',
         body: [
-          { code: { label: 'load.test.js', lang: 'js', src: "beforeEach(() => vi.stubGlobal('fetch', vi.fn()));\nafterEach(() => vi.unstubAllGlobals());\n\ntest('gives the product', async () => {\n  fetch.mockImplementation(async () => Response.json({ id: 7, name: 'Pen' }));\n\n  expect(await loadProduct(7)).toEqual({ id: 7, name: 'Pen' });\n  expect(fetch).toHaveBeenCalledWith('/api/products/7');\n});\n\ntest('reports a server error', async () => {\n  fetch.mockImplementation(async () => new Response('', { status: 500 }));\n\n  await expect(loadProduct(7)).rejects.toThrow('Status 500');\n});" } },
+          { lines: { title: 'load.test.js', lang: 'js', rows: [
+            ['beforeEach(() => vi.stubGlobal(\'fetch\', vi.fn()));', 'Before each test, the global `fetch` is replaced by an empty mock function.'],
+            ['afterEach(() => vi.unstubAllGlobals());', 'After each test, the real one comes back.'],
+            ['test(\'gives the product\', async () => {', 'First test: the good case.'],
+            ['  fetch.mockImplementation(async () => Response.json({ id: 7, name: \'Pen\' }));', 'Say what the mock answers. `Response.json` makes a real answer with JSON in it.'],
+            ['  expect(await loadProduct(7)).toEqual({ id: 7, name: \'Pen\' });', 'The function must give back the product from the answer.'],
+            ['  expect(fetch).toHaveBeenCalledWith(\'/api/products/7\');', 'And it must have asked at the right address.'],
+            ['});', ''],
+            ['test(\'reports a server error\', async () => {', 'Second test: the server has a problem.'],
+            ['  fetch.mockImplementation(async () => new Response(\'\', { status: 500 }));', 'An empty answer with status 500.'],
+            ['  await expect(loadProduct(7)).rejects.toThrow(\'Status 500\');', '`rejects` waits until the promise fails, and `toThrow` checks the message. Do not forget the `await`.'],
+            ['});', '']
+          ] } },
           'We use a real `Response`, not a self-made object with `json()`. In this way `ok`, `status` and `json()` behave as in the browser.',
           'And we make a **new** answer for each call. The body of a `Response` can be read only once.',
           { ordered: ['The good answer.', 'A bad status, such as 404 or 500.', 'No network: `fetch` itself rejects.', 'An empty list.'] },
@@ -161,7 +187,7 @@
       { code: { label: 'retry.test.js', lang: 'js', src: "import { afterEach, beforeEach, expect, test, vi } from 'vitest';\nimport { retry } from './retry.js';\n\nbeforeEach(() => vi.useFakeTimers());\nafterEach(() => vi.useRealTimers());\n\ntest('returns the first good answer', async () => {\n  const ask = vi.fn().mockResolvedValue('Pen');\n  await expect(retry(ask)).resolves.toBe('Pen');\n  expect(ask).toHaveBeenCalledTimes(1);\n});\n\ntest('asks again after 100 ms', async () => {\n  const ask = vi.fn()\n    .mockRejectedValueOnce(new Error('offline'))\n    .mockResolvedValue('Pen');\n  const result = retry(ask);\n\n  await vi.advanceTimersByTimeAsync(99);\n  expect(ask).toHaveBeenCalledTimes(1);\n  await vi.advanceTimersByTimeAsync(1);\n  expect(ask).toHaveBeenCalledTimes(2);\n  await expect(result).resolves.toBe('Pen');\n});\n\ntest('gives up after three tries', async () => {\n  const ask = vi.fn().mockRejectedValue(new Error('offline'));\n  const check = expect(retry(ask)).rejects.toThrow('offline');\n  await vi.runAllTimersAsync();\n  await check;\n  expect(ask).toHaveBeenCalledTimes(3);\n});", notes: [
         '**Three tests:** immediately good, good at the second attempt, never good.',
         '**`mockRejectedValueOnce`** applies to one call only. After that, `mockResolvedValue` applies.',
-        '**99 and 1:** so the test also notices if somebody changes the waiting time.'
+        '**99 and 1:** so the test also notices if someone changes the waiting time.'
       ] } },
       { demo: 1 }
     ],

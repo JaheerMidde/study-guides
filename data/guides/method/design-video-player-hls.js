@@ -22,7 +22,7 @@
     plain: '`<video src="film.mp4">` is one line, and it works. For a clip of 20 seconds that is quite enough. But a film of an hour on a phone in a train? If the file is large, it stops all the time. If it is small, it looks bad on the television. One file cannot fit both. How do the large video sites do this?',
     start: {
       know: 'You know `<video>`, CDNs, and range inputs.',
-      need: 'The film is stored several times in different qualities, and each one is **cut into pieces** of about four seconds. The player fetches piece after piece as ordinary files. Before each one it can decide anew which quality it takes.'
+      need: 'The film is stored several times in different qualities, and each one is **cut into pieces** of about four seconds. The player fetches piece after piece as ordinary files. Before each one it can decide again which quality it takes.'
     },
     words: [
       ['Segment', 'A piece of the film, about four seconds.'], ['Rendition', 'The whole film in one quality.'], ['Playlist', 'A text file that lists the pieces.'], ['HLS', 'The most widespread format for such lists.'], ['Keyframe', 'A complete picture on which others build.'], ['Buffer', 'What has been loaded in advance.'], ['ABR', 'Choosing the quality automatically.'], ['Stall', 'The film stops because nothing is there.'], ['MSE', 'The interface through which JavaScript hands pieces to `<video>`.'], ['WebVTT', 'The format for subtitles.'], ['DRM', 'Protection against copying.']
@@ -49,7 +49,7 @@
           { word: ['Playlist', 'A text file lists them. One main list names the qualities, and each quality has its own list:'] },
           { code: { label: 'main.m3u8', lang: 'text', src: "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=800000,RESOLUTION=640x360\n360p.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=2800000,RESOLUTION=1280x720\n720p.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=5000000,RESOLUTION=1920x1080\n1080p.m3u8" } },
           { word: ['HLS', 'This format is called HLS and comes from Apple. DASH is the second one and works in the same way.'] },
-          { word: ['Keyframe', 'Most pictures in a film only store what has **changed**. Now and then there is a complete one. One can only begin at such a picture. So each piece must begin with one, and at the **same times** in all qualities. Otherwise the picture jumps when changing.'] },
+          { word: ['Keyframe', 'Most pictures in a film only store what has **changed**. Now and then there is a complete one. You can only begin at such a picture. So each piece must begin with one, and at the **same times** in all qualities. Otherwise the picture jumps when changing.'] },
           { stepper: 'switch' },
           { think: { q: 'Why four seconds, not one and not thirty?', a: 'Short pieces: many requests and larger files. Long ones: the player can only react late. Four to six is a good middle.' } }
         ]
@@ -57,7 +57,7 @@
       {
         title: 'Follow one film from the click to the picture',
         body: [
-          'Now put the words together. Somebody presses Play. What travels over the network, in which order?',
+          'Now put the words together. Someone presses Play. What travels over the network, in which order?',
           { table: { title: 'The first two seconds', head: ['Time', 'Request', 'Size', 'What for?'], rows: [
             ['0 ms', '`main.m3u8`', '1 kB', 'which qualities are there?'],
             ['80 ms', '`360p.m3u8`', '4 kB', 'the list of pieces for this quality'],
@@ -77,7 +77,7 @@
       {
         title: 'What the library does',
         body: [
-          'Safari can play HLS by itself. Elsewhere one needs JavaScript that fetches the pieces and hands them over.',
+          'Safari can play HLS by itself. Elsewhere you need JavaScript that fetches the pieces and hands them over.',
           { word: ['MSE', 'For this there is an interface of the browser: Media Source Extensions. JavaScript appends piece after piece to the `<video>` element.'] },
           'Do not write this yourself. `hls.js` or Shaka Player know a hundred special cases. Say this in the interview, and then explain what they do inside.',
           { lines: { title: 'Connect it', lang: 'js', rows: [
@@ -97,7 +97,7 @@
         body: [
           { word: ['ABR', 'Before each piece the player asks: which quality now? It knows two things.'] },
           { list: ['**The speed** of the last pieces: size divided by time.', '**The buffer:** how many seconds are loaded in advance.'] },
-          { word: ['Buffer', 'The speed alone is not enough: one quick piece, and the next one is too large. With a large buffer one can afford a try. With a small one, not.'] },
+          { word: ['Buffer', 'The speed alone is not enough: one quick piece, and the next one is too large. With a large buffer you can afford a try. With a small one, not.'] },
           { play: { id: 'abr', title: 'Try it: a small rule', js: "const rates = [800, 2800, 5000];                          // kbit/s, smallest first\nfunction choose(speed, buffer, now) {\n  if (buffer < 6) return 0;                                // almost empty: smallest\n  const fits = Math.max(0, rates.findLastIndex(r => r < speed * 0.8));\n  if (fits > now) return buffer < 14 ? now : now + 1;      // up: only with a reserve, one step\n  return fits;                                             // down: at once\n}\nlet now = 0;\nfor (const [speed, buffer] of [[9000, 4], [9000, 10], [9000, 16], [9000, 20], [3000, 18], [900, 9]]) {\n  now = choose(speed, buffer, now);\n  console.log('speed', speed, '| buffer', buffer, 's ->', rates[now], 'kbit/s');\n}", task: 'Go up at once instead of one step. In which row would that be risky?' } },
           'So: **up slowly, down at once.** A quality that jumps back and forth is more annoying than one that is a little lower.',
           { demo: 0 },
@@ -111,7 +111,7 @@
           { play: { id: 'first', title: 'Try it: time to the first picture', js: "const network = 4000, seconds = 4;                         // kbit/s, length of a piece\nfor (const [q, rate] of [['360p', 800], ['720p', 2800], ['1080p', 5000]])\n  console.log(q.padEnd(5), (rate * seconds / network).toFixed(1) + ' s until the first piece is there');", task: 'What would pieces of ten seconds change?' } },
           'And do not load everything. Most people do not watch to the end. About 30 seconds in advance are enough. What has been seen is thrown away again, because a browser gives a page only limited room for it.',
           'Starting **by itself** is only allowed without sound. If `video.play()` is refused, show the play button and no error.',
-          { think: { q: 'Somebody has set "save data" in the browser. What do you do?', a: 'Begin nothing by itself, load less in advance, and set an upper limit for the quality.' } }
+          { think: { q: 'Someone has set "save data" in the browser. What do you do?', a: 'Begin nothing by itself, load less in advance, and set an upper limit for the quality.' } }
         ]
       },
       {
@@ -127,16 +127,16 @@
             ['  onPointerUp={jump} onKeyUp={jump} />', 'Only at the end does the film jump.']
           ] } },
           'Why only at the end? Each jump throws away the buffer and loads new pieces. While dragging that would be dozens. The preview pictures lie in one large sheet that is loaded once.',
-          { play: { id: 'words', title: 'Try it: time in words', js: "function words(s) {\n  const parts = [[Math.floor(s / 3600), 'hour'], [Math.floor(s / 60) % 60, 'minute'], [Math.floor(s) % 60, 'second']];\n  return parts.filter(([n]) => n > 0).map(([n, w]) => n + ' ' + w + (n === 1 ? '' : 's')).join(' ') || '0 seconds';\n}\nconst clock = s => [Math.floor(s / 3600), Math.floor(s / 60) % 60, Math.floor(s) % 60]\n  .map((n, i) => i ? String(n).padStart(2, '0') : n).join(':');\nfor (const s of [0, 61, 1265, 3725]) console.log(clock(s), '|', words(s));", task: 'Why does the visible text stay "0:21:05" nevertheless?' } },
+          { play: { id: 'words', title: 'Try it: time in words', js: "function words(s) {\n  const parts = [[Math.floor(s / 3600), 'hour'], [Math.floor(s / 60) % 60, 'minute'], [Math.floor(s) % 60, 'second']];\n  return parts.filter(([n]) => n > 0).map(([n, w]) => n + ' ' + w + (n === 1 ? '' : 's')).join(' ') || '0 seconds';\n}\nconst clock = s => [Math.floor(s / 3600), Math.floor(s / 60) % 60, Math.floor(s) % 60]\n  .map((n, i) => i ? String(n).padStart(2, '0') : n).join(':');\nfor (const s of [0, 61, 1265, 3725]) console.log(clock(s), '|', words(s));", task: 'Why does the visible text stay "0:21:05" anyway?' } },
           { word: ['WebVTT', 'Subtitles come as `<track>` with a text file. They are not only for people who cannot hear: very many watch without sound.'] },
           { demo: 1 },
-          { think: { q: 'The controls disappear after three seconds. When must they not?', a: 'While the film is paused, while the pointer is over them, and while the keyboard focus is in them. Otherwise somebody presses a button that cannot be seen.' } }
+          { think: { q: 'The controls disappear after three seconds. When must they not?', a: 'While the film is paused, while the pointer is over them, and while the keyboard focus is in them. Otherwise someone presses a button that cannot be seen.' } }
         ]
       }
     ],
     deeper: [
       { title: 'Live', body: [
-        'The list of pieces grows, and the player fetches it again and again. It lies about 10 to 20 seconds behind. With low-latency HLS and tiny parts, 2 to 5. For real conversations one needs WebRTC.'
+        'The list of pieces grows, and the player fetches it again and again. It lies about 10 to 20 seconds behind. With low-latency HLS and tiny parts, 2 to 5. For real conversations you need WebRTC.'
       ] },
       { title: 'Protection', body: [
         'The browser gets the key from a licence server and does not give it out to JavaScript (EME). There are three systems: Widevine, FairPlay, PlayReady. Buy a service for this.'
@@ -178,7 +178,7 @@
       ['How do the pieces come about?', 'With ffmpeg or a service, after uploading, in a queue. It takes minutes, so the page shows "is being prepared". Important is `-force_key_frames` for the same cuts.'],
       ['How do you test a player?', 'The choice of quality without a film, with recorded networks. The controls with Testing Library. And a few real films in real browsers with a slowed network, above all on an iPhone.'],
       ['How do you count views honestly?', 'Not when loading, but after for example three seconds of playing. Send it with `sendBeacon`, since many leave the page straight afterwards.'],
-      ['What happens over the network when somebody presses Play?', 'First the list of qualities, then the list of pieces for a small quality, then the first piece. After about one or two pieces the player knows the speed and goes up at the next border.']
+      ['What happens over the network when someone presses Play?', 'First the list of qualities, then the list of pieces for a small quality, then the first piece. After about one or two pieces the player knows the speed and goes up at the next border.']
     ],
     quiz: [
       ['Why is a film cut into pieces?', 'So the quality can change in the middle, and each piece can lie in the CDN.'],
@@ -200,7 +200,7 @@
       {
         id: 'race', viewBox: '0 0 360 170', title: 'A film in pieces',
         desc: 'Three qualities, each cut in 5 pieces; the chosen path goes 360, 360, 720, 1080, 720.',
-        caption: 'Green is what the player has fetched. Before each piece it decides anew.',
+        caption: 'Green is what the player has fetched. Before each piece it decides again.',
         svg: `${['1080p', '720p', '360p'].map((q, r) => T(4, 38 + r * 54, q, 'd-dim d-small') + [0, 1, 2, 3, 4].map(i => `<rect class="${[2, 2, 1, 0, 1][i] === r ? 'f-green' : 'f-grey'}" x="${54 + i * 61}" y="${14 + r * 54}" width="55" height="40" rx="6"/>` + T(81 + i * 61, 39 + r * 54, i * 4 + ' s', 'd-dim d-small d-mid')).join('')).join('')}`
       }
     ],

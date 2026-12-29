@@ -25,7 +25,7 @@
       need: 'Two simple ideas. First: write down what the page needs from the server, and let **the server** check it. Second: take a **picture** and compare it with the approved one. Both are simple in principle. The work lies in keeping them quiet, so that they are only red if something is really wrong.'
     },
     words: [
-      ['Mock', 'A pretended answer in a test.'], ['Consumer', 'Whoever uses an interface, so the page.'], ['Provider', 'Whoever offers it, so the server.'], ['Contract', 'What the page needs from the answer, written down.'], ['Breaking change', 'A change after which somebody else no longer works.'], ['Expand and contract', 'First add the new, move everybody, then remove the old.'], ['Reference picture', 'The approved picture.'], ['Visual regression', 'It suddenly looks different, without intention.'], ['Noise', 'Differences that mean nothing.'], ['Mask', 'An area that is not compared.']
+      ['Mock', 'A pretended answer in a test.'], ['Consumer', 'Anyone who uses an interface, so the page.'], ['Provider', 'Anyone who offers it, so the server.'], ['Contract', 'What the page needs from the answer, written down.'], ['Breaking change', 'A change after which someone else no longer works.'], ['Expand and contract', 'First add the new, move everybody, then remove the old.'], ['Reference picture', 'The approved picture.'], ['Visual regression', 'It suddenly looks different, without intention.'], ['Noise', 'Differences that mean nothing.'], ['Mask', 'An area that is not compared.']
     ],
     big: [
       { figure: 'gaps' },
@@ -68,10 +68,10 @@
         title: 'Pictures, and why they waver',
         body: [
           { word: ['Visual regression', 'Now the second gap. The test finds the button and clicks it. That it lies under the picture and is invisible to people, it does not notice.'] },
-          { word: ['Reference picture', 'So a picture is taken once, and somebody approves it. In each run a new one is made and compared, pixel by pixel.'] },
+          { word: ['Reference picture', 'So a picture is taken once, and someone approves it. In each run a new one is made and compared, pixel by pixel.'] },
           { word: ['Noise', 'And then it is red every day, although nothing has changed: another computer draws letters a bit differently, a date is in the page, an animation is running.'] },
           { play: { id: 'percent', title: 'Try it: no percentage fits', js: "const cases = [\n  { what: 'noise: other computer', pixels: 1331 }, { what: 'noise: cursor blinks', pixels: 32 },\n  { what: 'FAULT: ₹ is missing', pixels: 578 }, { what: 'FAULT: button gone', pixels: 9400 }, { what: 'FAULT: grey too light', pixels: 210 },\n];\nconst total = 60000;\nfor (const limit of [0, 1, 2.5]) {\n  const red = cases.filter(c => c.pixels / total * 100 > limit);\n  console.log('limit', limit + ' %:', red.map(c => c.what).join(' | ') || 'nothing');\n}", task: 'Find a limit at which all faults are red and no noise. Is there one?' } },
-          'There is none. Whoever sets the limit at 2.5 percent has peace, and overlooks the missing currency sign. So one has to **remove the noise**, and not put up with it.',
+          'There is none. Anyone who sets the limit at 2.5 percent has peace, and overlooks the missing currency sign. So you have to **remove the noise**, and not put up with it.',
           { think: { q: 'How would you find out whether a test wavers?', a: 'Run it ten times without any change. If it is red even once, it is noise. Do this before you put it in the pipeline.' } }
         ]
       },
@@ -87,8 +87,17 @@
             ['advertising, foreign widget', 'mask it']
           ] } },
           { word: ['Mask', 'A masked area is painted over in one colour before comparing. Use it sparingly, since behind it one is blind.'] },
-          { code: { label: 'shot', lang: 'js', src: "await page.clock.setFixedTime(new Date('2027-01-15T10:00:00Z'));\nawait page.goto('/product/7');\nawait page.evaluate(() => document.fonts.ready);\nawait expect(page).toHaveScreenshot('product.png', {\n  animations: 'disabled',\n  mask: [page.getByTestId('advert')],\n  maxDiffPixels: 0,\n});" } },
-          'Then the limit can be **zero**. And rather take many small pictures of single components than a few of whole pages: if a component changes, one sees directly which one.',
+          { lines: { title: 'shot', lang: 'js', rows: [
+            ['await page.clock.setFixedTime(new Date(\'2027-01-15T10:00:00Z\'));', 'Stop the clock at a fixed time. So dates on the page always look the same.'],
+            ['await page.goto(\'/product/7\');', 'Open the page.'],
+            ['await page.evaluate(() => document.fonts.ready);', 'Wait until the fonts are loaded.'],
+            ['await expect(page).toHaveScreenshot(\'product.png\', {', 'Take a picture and compare it with the stored one.'],
+            ['  animations: \'disabled\',', 'Stop all animations.'],
+            ['  mask: [page.getByTestId(\'advert\')],', 'Cover the advert, because it is different each time.'],
+            ['  maxDiffPixels: 0,', 'Not a single pixel may differ.'],
+            ['});', '']
+          ] } },
+          'Then the limit can be **zero**. And rather take many small pictures of single components than a few of whole pages: if a component changes, you see directly which one.',
           { demo: 0 },
           { think: { q: 'Why should the approved picture not come from your laptop?', a: 'Because the pipeline runs on another system and draws the letters differently. So the reference must come from the same container.' } }
         ]
@@ -98,7 +107,7 @@
         body: [
           'The new header is intentionally blue now. So 30 pictures are red. This is not a mistake but a **question**: "Is it meant to look like this?"',
           'A person looks at old and new side by side in the pull request, and approves. Only then do the new ones become the reference.',
-          { play: { id: 'approve', title: 'Try it: group before looking', js: "const changed = [\n  ...Array.from({ length: 28 }, (_, i) => ({ page: 'page ' + (i + 1), area: 'header', pixels: 4200 })),\n  { page: 'basket', area: 'header', pixels: 4200 }, { page: 'basket', area: 'total', pixels: 310 },\n];\nconst groups = Object.groupBy(changed, c => c.area + ', ' + c.pixels + ' pixels');\nfor (const [what, all] of Object.entries(groups)) console.log(all.length + ' x', what, all.length === 1 ? ' <- LOOK HERE: ' + all[0].page : '');", task: 'What would have happened if somebody had pressed \"approve all 30\"?' } },
+          { play: { id: 'approve', title: 'Try it: group before looking', js: "const changed = [\n  ...Array.from({ length: 28 }, (_, i) => ({ page: 'page ' + (i + 1), area: 'header', pixels: 4200 })),\n  { page: 'basket', area: 'header', pixels: 4200 }, { page: 'basket', area: 'total', pixels: 310 },\n];\nconst groups = Object.groupBy(changed, c => c.area + ', ' + c.pixels + ' pixels');\nfor (const [what, all] of Object.entries(groups)) console.log(all.length + ' x', what, all.length === 1 ? ' <- LOOK HERE: ' + all[0].page : '');", task: 'What would have happened if someone had pressed \"approve all 30\"?' } },
           'The most dangerous command is `--update-snapshots`, typed because it was red. Then the fault becomes the reference, and from now on the test protects the fault.',
           { demo: 1 },
           { think: { q: 'With contracts and pictures, do you still need end-to-end tests?', a: 'A few: signing in, buying, paying. They check that everything really works together. But five instead of fifty.' } }
@@ -155,7 +164,7 @@
     ],
     say: [
       'Unit tests have two gaps: a mock only tests my idea of the server, and a test does not see how it looks. For the first I use contracts, for the second pictures.',
-      'The contract is written by the team of the page, with only the fields that it reads. The mock comes from it, and the pipeline of the server checks the real answer against it. So whoever breaks something notices it before the release.',
+      'The contract is written by the team of the page, with only the fields that it reads. The mock comes from it, and the pipeline of the server checks the real answer against it. So anyone who breaks something notices it before the release.',
       'Pictures need quiet: the same container, a fixed clock, no animations, fonts loaded. Then the limit can be zero. A percentage does not separate noise from faults.',
       'A changed picture is a question that a person answers. And a few real tests through the whole system remain, for signing in and paying.'
     ],
@@ -177,7 +186,7 @@
     ],
     takeaways: [
       'A mock is only an idea.',
-      'Whoever breaks it should notice it.',
+      'Anyone who breaks it should notice it.',
       'Adding is all right, removing needs three steps.',
       'Remove noise, do not tolerate it.',
       'A changed picture is a question.'
@@ -187,14 +196,14 @@
         id: 'gaps', viewBox: '0 0 360 180', title: 'Two gaps',
         desc: 'Unit tests green; server between; look; contract closes one; picture other.',
         caption: 'The page itself is tested. What is missing lies between it and the server, and between it and the eye.',
-        svg: `${B(4, 56, 90, 60, 'f-grey', 'server')}${B(134, 56, 92, 60, 'f-green', 'page', 'tests green')}${B(266, 56, 90, 60, 'f-grey', 'eye')}${A('M96 86 H130')}${A('M228 86 H262')}${T(113, 34, 'contract', 'd-bold d-mid')}${T(245, 34, 'picture', 'd-bold d-mid')}<path class="d-line d-dash" d="M113 42 V76"/><path class="d-line d-dash" d="M245 42 V76"/>${T(113, 148, 'is it still', 'd-dim d-small d-mid')}${T(113, 164, 'called price?', 'd-dim d-small d-mid')}${T(245, 148, 'can one', 'd-dim d-small d-mid')}${T(245, 164, 'see it?', 'd-dim d-small d-mid')}`
+        svg: `${B(4, 56, 90, 60, 'f-grey', 'server')}${B(134, 56, 92, 60, 'f-green', 'page', 'tests green')}${B(266, 56, 90, 60, 'f-grey', 'eye')}${A('M96 86 H130')}${A('M228 86 H262')}${T(113, 34, 'contract', 'd-bold d-mid')}${T(245, 34, 'picture', 'd-bold d-mid')}<path class="d-line d-dash" d="M113 42 V76"/><path class="d-line d-dash" d="M245 42 V76"/>${T(113, 148, 'is it still', 'd-dim d-small d-mid')}${T(113, 164, 'called price?', 'd-dim d-small d-mid')}${T(245, 148, 'can you', 'd-dim d-small d-mid')}${T(245, 164, 'see it?', 'd-dim d-small d-mid')}`
       }
     ],
     steppers: [
       {
         id: 'both', viewBox: '0 0 360 150', title: 'One contract, two pipelines',
         desc: 'Contract written; mock; server check ok; server renamed red.',
-        svg: frames([[0, 'The team of the page writes down: I need name and price.'], [1, 'In the tests of the page, the mock comes from this contract.'], [2, 'In the pipeline of the server, the real answer is compared with it. It fits.'], [3, 'Somebody renames price. The pipeline of the SERVER turns red, before the release.']].map(([n, t]) => [t, `${B(125, 6, 110, 52, 'f-yellow', 'contract', 'name, price')}${n >= 1 ? A('M130 60 L84 88') + B(10, 92, 120, 50, 'f-green', 'page', 'mock: price') : ''}${n >= 2 ? A('M230 60 L276 88') + B(230, 92, 120, 50, n === 3 ? 'f-red' : 'f-green', 'server', n === 3 ? 'real: amount' : 'real: price') : ''}`]))
+        svg: frames([[0, 'The team of the page writes down: I need name and price.'], [1, 'In the tests of the page, the mock comes from this contract.'], [2, 'In the pipeline of the server, the real answer is compared with it. It fits.'], [3, 'Someone renames price. The pipeline of the SERVER turns red, before the release.']].map(([n, t]) => [t, `${B(125, 6, 110, 52, 'f-yellow', 'contract', 'name, price')}${n >= 1 ? A('M130 60 L84 88') + B(10, 92, 120, 50, 'f-green', 'page', 'mock: price') : ''}${n >= 2 ? A('M230 60 L276 88') + B(230, 92, 120, 50, n === 3 ? 'f-red' : 'f-green', 'server', n === 3 ? 'real: amount' : 'real: price') : ''}`]))
       }
     ],
     demos: [

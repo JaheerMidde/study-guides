@@ -19,7 +19,7 @@
     verified: '2026-12-29',
     goal: 'After this guide you can say what WebAssembly is, when it is really quicker than JavaScript, and what you have to watch when using it.',
     ask: ['What exactly is too slow, and was it measured?', 'Is there finished code in C, C++ or Rust?', 'How much data goes in and out?', 'Does it run beside the page or in the middle of it?'],
-    plain: 'Filtering a large photo takes 70 ms in your page, and it jerks. Somebody says: "Do it in WebAssembly, that is much quicker!" Two weeks later it works. The calculation now takes 46 ms, but copying the photo in and out costs another 23. Together: 69 ms. Two weeks for one millisecond. Another team puts a whole database, written in C, into the browser in one afternoon, and it runs perfectly. When is it worth it?',
+    plain: 'Filtering a large photo takes 70 ms in your page, and it jerks. Someone says: "Do it in WebAssembly, that is much quicker!" Two weeks later it works. The calculation now takes 46 ms, but copying the photo in and out costs another 23. Together: 69 ms. Two weeks for one millisecond. Another team puts a whole database, written in C, into the browser in one afternoon, and it runs perfectly. When is it worth it?',
     start: {
       know: 'You know that JavaScript runs in the browser, and that long calculations freeze the page.',
       need: 'Think of WebAssembly as a **second machine** beside JavaScript. It calculates well but has a memory of its own and understands only numbers. So everything has to be carried across. The question is always: is the calculation large compared with the carrying?'
@@ -40,7 +40,7 @@
           { word: ['Module', 'The result is a `.wasm` file. JavaScript loads it and can then call its functions like ordinary ones.'] },
           { play: { id: 'add', title: 'Try it: a real module of 41 bytes', wait: 300, js: "// this is what a compiler makes of: int add(int a, int b) { return a + b; }\nconst bytes = new Uint8Array([0,97,115,109, 1,0,0,0, 1,7,1,96,2,127,127,1,127, 3,2,1,0, 7,7,1,3,97,100,100,0,0, 10,9,1,7,0,32,0,32,1,106,11]);\nWebAssembly.instantiate(bytes).then(({ instance }) => {\n  const { add } = instance.exports;\n  console.log('size:', bytes.length, 'bytes');\n  console.log('add(2, 3) =', add(2, 3));\n  console.log('add(2000000000, 2000000000) =', add(2000000000, 2000000000));\n  console.log('add(\"4\", 2.9) =', add('4', 2.9));\n});", task: 'Why does the large sum become negative? In what does an `int` in C differ from a number in JavaScript?' } },
           'It runs in the same closed box as JavaScript: no files, no network, no DOM. If it needs something, it has to ask JavaScript.',
-          { think: { q: 'Is a `.wasm` file therefore safe?', a: 'Not more than a script. It can only do what you allow it, but it is foreign code all the same, and one can read it even less.' } }
+          { think: { q: 'Is a `.wasm` file therefore safe?', a: 'Not more than a script. It can only do what you allow it, but it is foreign code all the same, and you can read it even less.' } }
         ]
       },
       {
@@ -59,7 +59,7 @@
           { play: { id: 'stackmachine', title: 'Try it: calculate like the machine', task: 'Calculate `(2 + 3) * 4`. In which order do the commands have to stand?', js: "function run(code, args) {\n  const pile = [];\n  for (const [command, n] of code) {\n    if (command === 'get') pile.push(args[n]);\n    if (command === 'const') pile.push(n);\n    if (command === 'add') pile.push((pile.pop() + pile.pop()) | 0);          // | 0: whole number with 32 bits\n    if (command === 'mul') pile.push(Math.imul(pile.pop(), pile.pop()));\n    console.log(command.padEnd(6), n ?? '', '-> pile', pile);\n  }\n  return pile.pop();\n}\nconsole.log('result:', run([['get', 0], ['get', 1], ['add']], [40, 2]));" } },
           'Of course the browser does not really run it like this. It translates the commands into machine code, while the file is still loading. And because the types are fixed beforehand, it does not have to guess as with JavaScript. So it is quick **from the first call on**.',
           'With JavaScript the engine first watches a function for a while, and then translates it. If suddenly a text comes and not a number, it has to throw the fast version away. With Wasm this cannot happen. This is the real advantage: not "faster", but **reliably** the same speed.',
-          { think: { q: 'Does one ever write such commands by hand?', a: 'Practically never. There is a readable form (WAT) for looking and searching for mistakes. One writes in Rust, C or another language, and a compiler makes the file.' } }
+          { think: { q: 'Does one ever write such commands by hand?', a: 'Practically never. There is a readable form (WAT) for looking and searching for mistakes. You write in Rust, C or another language, and a compiler makes the file.' } }
         ]
       },
       {
@@ -79,7 +79,7 @@
           { stepper: 'photo' },
           'And here is the most frequent mistake. If the module needs more, the memory **grows**. Then the browser gives it a new place, and your old view suddenly has length 0:',
           { play: { id: 'grow', title: 'Try it: the view becomes empty', js: "const memory = new WebAssembly.Memory({ initial: 1 });            // 1 page = 65,536 bytes\nconst view = new Uint8Array(memory.buffer);\nview[0] = 42;\nconsole.log('before:', view.length, 'bytes, first:', view[0]);\nmemory.grow(1);\nconsole.log('old view:', view.length, 'bytes, first:', view[0]);\nconst fresh = new Uint8Array(memory.buffer);\nconsole.log('new view:', fresh.length, 'bytes, first:', fresh[0]);", task: 'The data are still there. So what is the rule for using a view?' } },
-          'So make the view anew **directly before each use**. And: the memory only grows, it never shrinks. After a 200 MB photo it stays at 200 MB, until one ends the whole module.',
+          'So make the view again **directly before each use**. And: the memory only grows, it never shrinks. After a 200 MB photo it stays at 200 MB, until one ends the whole module.',
           { think: { q: 'How do you give the memory back, then?', a: 'Run the module in a worker, and end the worker when the work is done. With that everything is free again.' } }
         ]
       },
@@ -102,8 +102,8 @@
       {
         title: 'When it wins',
         body: [
-          { list: ['**Finished code** in another language: a database (SQLite), a video codec, a PDF engine. This is the best reason. Nobody writes that anew.', '**Much arithmetic, few calls**: pictures, sound, encryption, simulations.', '**64-bit numbers** and exact bytes, which are tedious in JavaScript.'] },
-          'And when not: for the DOM, for forms, for JSON, for many short texts. There one only carries things back and forth.',
+          { list: ['**Finished code** in another language: a database (SQLite), a video codec, a PDF engine. This is the best reason. Nobody rewrites that.', '**Much arithmetic, few calls**: pictures, sound, encryption, simulations.', '**64-bit numbers** and exact bytes, which are tedious in JavaScript.'] },
+          'And when not: for the DOM, for forms, for JSON, for many short texts. There you only carry things back and forth.',
           { word: ['Worker', 'An important misunderstanding: Wasm does **not** run beside the page by itself. It runs on the thread that calls it. If it calculates for two seconds, the page freezes for two seconds.'] },
           'So call it in a worker. If the problem was "the page jerks", often a worker with ordinary JavaScript is already enough, without any Wasm.',
           { demo: 1 },
@@ -119,10 +119,10 @@
             ["script-src 'self' 'wasm-unsafe-eval'", 'The CSP has to allow it.']
           ] } },
           { word: ['wasm-unsafe-eval', 'This permits **only** WebAssembly. Never take `\'unsafe-eval\'` for it: that would allow every `eval` in JavaScript as well.'] },
-          'The files can be large. SQLite has about 1 MB, video tools 30 MB. So load it only when somebody needs it, with a version in the name, and keep it for long in the cache.',
+          'The files can be large. SQLite has about 1 MB, video tools 30 MB. So load it only when someone needs it, with a version in the name, and keep it for long in the cache.',
           { play: { id: 'fallback', title: 'Try it: always with a way out', wait: 300, js: "const inJs = (a, b) => (a + b) | 0;\nasync function load(bytes) {\n  try {\n    const { instance } = await WebAssembly.instantiate(bytes);\n    if (instance.exports.add(2, 3) !== 5) throw new Error('calculates wrongly');\n    return ['Wasm', instance.exports.add];\n  } catch (e) { return ['JavaScript, because: ' + e.message.slice(0, 48), inJs]; }\n}\nconst good = new Uint8Array([0,97,115,109, 1,0,0,0, 1,7,1,96,2,127,127,1,127, 3,2,1,0, 7,7,1,3,97,100,100,0,0, 10,9,1,7,0,32,0,32,1,106,11]);\n(async () => {\n  for (const b of [good, good.slice(0, 20)]) { const [how, add] = await load(b); console.log(how, '->', add(20, 22)); }\n})();", task: 'For what else is the JavaScript version useful, apart from emergencies?' } },
           'Keep the simple JavaScript version: as a way out, and for **comparing**. With random data both have to give the same result.',
-          { think: { q: 'How does one find mistakes in a Wasm module in the browser?', a: 'With a build that contains debugging information, Chrome shows the C or Rust code in the DevTools. In production there are only numbers, so test beforehand, outside the browser.' } }
+          { think: { q: 'How do you find mistakes in a Wasm module in the browser?', a: 'With a build that contains debugging information, Chrome shows the C or Rust code in the DevTools. In production there are only numbers, so test beforehand, outside the browser.' } }
         ]
       }
     ],
@@ -154,7 +154,7 @@
     mistakes: [
       { wrong: '"WebAssembly is faster than JavaScript."', right: 'Sometimes. Measure the whole way.' },
       { wrong: '"It runs in the background."', right: 'It runs on the thread that calls it. Put it in a worker.' },
-      { wrong: 'Keeping one view of the memory for ever.', right: 'After growing it is empty. Make it anew before each use.' },
+      { wrong: 'Keeping one view of the memory for ever.', right: 'After growing it is empty. Make it again before each use.' },
       { wrong: 'One call for each pixel or word.', right: 'One call for everything.' },
       { wrong: '`\'unsafe-eval\'` in the CSP.', right: '`\'wasm-unsafe-eval\'` is enough.' }
     ],
@@ -167,7 +167,7 @@
     follow: [
       ['Why is JavaScript so quick, although it is not translated beforehand?', 'The browser watches which functions are called often and translates those into machine code while running. After a short time, simple loops over numbers are nearly as quick as C.'],
       ['How large may such a file be?', 'It depends on whether people wait for it. 1 MB when opening an editor is all right. 1 MB on the start page is not.'],
-      ['Can one see the source text?', 'Not directly, but one can turn it back into something readable. So no secrets belong in it, just as with JavaScript.'],
+      ['Can you see the source text?', 'Not directly, but you can turn it back into something readable. So no secrets belong in it, just as with JavaScript.'],
       ['Which well-known apps use it?', 'Figma, Photoshop on the web, Google Earth, many video tools. All of them brought along large finished programs in C++.'],
       ['Why is Wasm quick from the start?', 'The types are fixed, and the browser translates while loading. JavaScript is first watched and translated later, and sometimes it has to be translated back.']
     ],
@@ -221,7 +221,7 @@
         markup: `<div class="demo-stage"><b class="wn-q"></b></div><div class="demo-controls"><button type="button" data-a="0">Neither</button><button type="button" data-a="1">Worker with JavaScript</button><button type="button" data-a="2">Wasm in a worker</button><button type="button" class="wn-n">Next</button></div><p class="demo-readout wn-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s), N = ['Neither.', 'A worker with JavaScript.', 'Wasm in a worker.']; const Q = [['Open an SQLite file in the browser', 2, 'SQLite is finished in C. Nobody writes it anew.'], ['A form with 20 fields is slow', 0, 'That is the DOM and React. Look at the renderings.'], ['Sorting 300,000 rows makes the page jerk', 1, 'It should only happen beside the page.'], ['Cut a video in the browser', 2, 'Finished codecs, and enormous arithmetic.'], ['A sum over 200 numbers', 0, 'That is finished in microseconds.'], ['Search through 80 MB of JSON', 1, 'Text and objects would have to go over the border. A worker is enough.']]; let at = 0;
+          const $ = s => root.querySelector(s), N = ['Neither.', 'A worker with JavaScript.', 'Wasm in a worker.']; const Q = [['Open an SQLite file in the browser', 2, 'SQLite is finished in C. Nobody rewrites it.'], ['A form with 20 fields is slow', 0, 'That is the DOM and React. Look at the renderings.'], ['Sorting 300,000 rows makes the page jerk', 1, 'It should only happen beside the page.'], ['Cut a video in the browser', 2, 'Finished codecs, and enormous arithmetic.'], ['A sum over 200 numbers', 0, 'That is finished in microseconds.'], ['Search through 80 MB of JSON', 1, 'Text and objects would have to go over the border. A worker is enough.']]; let at = 0;
           const draw = () => { G.put($('.wn-q'), Q[at][0]); G.put($('.wn-r'), 'Case ' + (at + 1) + ' of ' + Q.length); };
           for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => { const [, a, w] = Q[at]; G.put($('.wn-r'), (+b.dataset.a === a ? 'Right. ' : N[a] + ' ') + w); });
           $('.wn-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();

@@ -61,7 +61,7 @@
       {
         title: 'Do not lose the last value',
         body: [
-          'In the example, the last position was lost. The display then shows a wrong place until somebody scrolls again.',
+          'In the example, the last position was lost. The display then shows a wrong place until someone scrolls again.',
           { word: ['Window', 'It begins with a run and lasts `wait` milliseconds.'] },
           { word: ['Trailing edge', 'A call that comes too early is not thrown away. It waits until the window is over.'] },
           { word: ['Remaining time', 'How long must it wait? Not `wait`, but only the **rest**: `lastRun + wait - now`.'] },
@@ -89,7 +89,7 @@
             ['rest > 0 ? rest : wait', 'Without leading, the first call waits for a whole window.']
           ] } },
           { demo: 0 },
-          { think: { q: 'What happens with `leading: false` and `trailing: false`?', a: 'The function would never run. Better throw an error, so that somebody notices.' } }
+          { think: { q: 'What happens with `leading: false` and `trailing: false`?', a: 'The function would never run. Better throw an error, so that someone notices.' } }
         ]
       },
       {
@@ -120,7 +120,20 @@
         title: 'Test it',
         body: [
           'Do not test with real time. It is slow, and a computer under load is sometimes late. Use fake timers, and compare a list of **time and value**:',
-          { code: { label: 'throttle.test.js', lang: 'js', src: "test('first, middle and last value', () => {\n  vi.useFakeTimers();\n  const runs = [];\n  const start = performance.now();\n  const move = throttle(x => runs.push([performance.now() - start, x]), 100);\n\n  for (let x = 0; x < 9; x++) {\n    move(x);\n    vi.advanceTimersByTime(30);\n  }\n  vi.runAllTimers();\n\n  expect(runs).toEqual([[0, 0], [100, 3], [200, 6], [300, 8]]);\n});" } },
+          { lines: { title: 'throttle.test.js', lang: 'js', rows: [
+            ['test(\'first, middle and last value\', () => {', 'One test for the three important moments.'],
+            ['  vi.useFakeTimers();', 'Use a clock that we turn ourselves.'],
+            ['  const runs = [];', 'Here we collect when it ran, and with which value.'],
+            ['  const start = performance.now();', 'The time at the beginning.'],
+            ['  const move = throttle(x => runs.push([performance.now() - start, x]), 100);', 'The function under test. It notes the elapsed time and the value.'],
+            ['  for (let x = 0; x < 9; x++) {', 'Nine calls, with the values 0 to 8.'],
+            ['    move(x);', 'The call.'],
+            ['    vi.advanceTimersByTime(30);', '30 milliseconds pass after each one.'],
+            ['  }', ''],
+            ['  vi.runAllTimers();', 'Let the last waiting timer run.'],
+            ['  expect(runs).toEqual([[0, 0], [100, 3], [200, 6], [300, 8]]);', 'Expected: once at once, then every 100 milliseconds with the newest value, and the last value at the end.'],
+            ['});', '']
+          ] } },
           'Read the expected list: the distances are 100 each, and the last value 8 is there. If one of the two were missing, we would see it at once.',
           { think: { q: 'Name two more tests.', a: 'One single call runs exactly once. After `cancel`, a waiting call no longer runs. Also: `this` and several arguments arrive.' } }
         ]

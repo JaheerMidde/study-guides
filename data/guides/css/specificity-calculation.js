@@ -63,7 +63,7 @@
             ['take(/\\[[^\\]]*\\]/g, …)', 'Then the brackets, because a dot or a `#` can stand in them: `[href="#top"]`.'],
             ['take(/[a-z][\\w-]*/gi, …)', 'At the end only names of elements are left. `*`, `>` and spaces do not fit any pattern, so they count nothing.']
           ] } },
-          'It cannot do `:is()`, `:not()`, `:has()` and `:where()`. For those one would have to count the inside as well and take the strongest. That is the next step of this guide.',
+          'It cannot do `:is()`, `:not()`, `:has()` and `:where()`. For those you would have to count the inside as well and take the strongest. That is the next step of this guide.',
           { think: { q: 'Why does the function give three numbers and not one sum?', a: 'Because the columns are never added. For comparing, look at the first number, then at the second, then at the third.' } }
         ]
       },
@@ -80,7 +80,7 @@
       {
         title: 'The same element, two files',
         body: [
-          'Exactly equal numbers are more frequent than one thinks, above all with one class per rule. Then the **order** decides. But which order, if there are several files?',
+          'Exactly equal numbers are more frequent than you think, above all with one class per rule. Then the **order** decides. But which order, if there are several files?',
           'The order in which the browser reads them: the `<link>` elements from the top to the bottom, and `@import` at its place. It does **not** matter which file arrives first over the network. And the order in the `class` attribute does not matter either.',
           { play: { id: 'order', title: 'Try it: who is later?', task: 'Change `class="b a"` to `class="a b"`. Then exchange the two rules in the CSS.', html: "<style>\n  .a { color: green; }\n  .b { color: red; }\n</style>\n<p class=\"b a\">Which colour?</p>" } },
           'With code splitting this becomes a trap: the CSS of a page that is loaded later comes to the end, so it is "later". Rules that were equal can then suddenly win on some ways through the app and not on others.',

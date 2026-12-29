@@ -138,7 +138,7 @@
             ['const small = { id, name };', 'A new object with exactly these two.'],
             ['const { passwordHash, ...safe } = user;', 'Take one out, and put **all others** into `safe`.']
           ] } },
-          { callout: { kind: 'warn', title: 'For safety always `pick`', paras: ['You want to hide secret fields. With `omit` you must think of each one. If somebody adds `resetToken` next month, it goes out to everybody. With `pick`, a new field stays inside until somebody allows it.'] } },
+          { callout: { kind: 'warn', title: 'For safety always `pick`', paras: ['You want to hide secret fields. With `omit` you must think of each one. If someone adds `resetToken` next month, it goes out to everybody. With `pick`, a new field stays inside until someone allows it.'] } },
           { think: { q: 'Is the copy of `pick` a deep one?', a: 'No. If a field contains an object, both point to the same one. For a deep copy take `structuredClone`.' } }
         ]
       },
@@ -212,7 +212,7 @@
       ['How do you sort by two properties?', "`items.toSorted((a, b) => a.city.localeCompare(b.city) || a.price - b.price)`. If the cities are equal, 0 comes out, and the second part counts."],
       ['When do you use a `Map` for `groupBy`?', 'When the keys are numbers or objects, or when the order in which they appear matters. An object puts number-like keys first.'],
       ['What is the difference between `keyBy` and `groupBy`?', '`keyBy` has one entry per key, the last one wins. `groupBy` has a list per key.'],
-      ['Why is `pick` safer than `omit` for answers of a server?', 'With `pick` a new field is not sent until somebody names it. With `omit` it goes out by itself.']
+      ['Why is `pick` safer than `omit` for answers of a server?', 'With `pick` a new field is not sent until someone names it. With `omit` it goes out by itself.']
     ],
     quiz: [
       ['`chunk([1,2,3], 2)`', '`[[1,2],[3]]`'],

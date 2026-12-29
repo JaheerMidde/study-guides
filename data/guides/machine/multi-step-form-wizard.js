@@ -36,10 +36,20 @@
       {
         title: 'Do you need steps at all?',
         body: [
-          { word: ['Wizard', 'Good for long forms, or if later questions depend on earlier ones. For five fields one page is better: one sees everything, and it is faster.'] },
+          { word: ['Wizard', 'Good for long forms, or if later questions depend on earlier ones. For five fields one page is better: you see everything, and it is faster.'] },
           { word: ['Step', 'Each step should have **one** topic: about you, address, check.'] },
           'Describe the steps as data, not as code. Then the order can be changed easily:',
-          { code: { label: 'steps.js', lang: 'js', src: "const steps = [\n  { title: 'About you', fields: [\n    { name: 'name', label: 'Name' },\n    { name: 'email', label: 'Email', type: 'email' },\n  ] },\n  { title: 'Address', fields: [\n    { name: 'city', label: 'City' },\n  ] },\n];" } },
+          { lines: { title: 'steps.js', lang: 'js', rows: [
+            ['const steps = [', 'All steps in one list. The order in the list is the order on the screen.'],
+            ['  { title: \'About you\', fields: [', 'The first step, with its title and its fields.'],
+            ['    { name: \'name\', label: \'Name\' },', 'A field: its name in the data, and the text that people read.'],
+            ['    { name: \'email\', label: \'Email\', type: \'email\' },', '`type: \'email\'` gives the right keyboard on a phone and a simple check.'],
+            ['  ] },', ''],
+            ['  { title: \'Address\', fields: [', 'The second step.'],
+            ['    { name: \'city\', label: \'City\' },', 'It has only one field.'],
+            ['  ] },', ''],
+            ['];', '']
+          ] } },
           { think: { q: 'What do you gain by the list?', a: 'A new question is a new line. And the progress "Step 2 of 3" can be calculated.' } }
         ]
       },
@@ -63,11 +73,11 @@
             ['`sessionStorage`', 'the draft', 'until the tab is closed'],
             ['server', 'the draft with an account, and the sent form', 'for ever']
           ] } },
-          'The question "what if somebody closes the tab and goes on tomorrow on the phone?" can only be answered with the server. For a short form this is too much. For an insurance application with 40 questions it is a must.',
-          'If the step is in the address, somebody can type `?step=3` directly. So check it: **the first step with an error decides** how far one may go.',
-          { play: { id: 'reach', title: 'Try it: how far may somebody go?', task: 'Empty the city. What happens to somebody who opens step 3?', js: "const steps = [\n  { title: 'About you', check: d => d.name !== '' && d.email.includes('@') },\n  { title: 'Address',   check: d => d.city !== '' },\n  { title: 'Overview',  check: () => true },\n];\nfunction allowedStep(wanted, data) {\n  const firstBad = steps.findIndex(s => !s.check(data));       // -1 if everything is right\n  const furthest = firstBad === -1 ? steps.length - 1 : firstBad;\n  return Math.min(Math.max(wanted, 0), furthest);              // never further than allowed\n}\nconst empty = { name: '', email: '', city: '' };\nconst half = { name: 'Asha', email: 'asha@example.com', city: '' };\nconst full = { ...half, city: 'Pune' };\nfor (const [name, data] of [['empty', empty], ['half', half], ['full', full]])\n  console.log(name.padEnd(6), 'wants step 3, gets step', allowedStep(2, data) + 1);" } },
+          'The question "what if someone closes the tab and goes on tomorrow on the phone?" can only be answered with the server. For a short form this is too much. For an insurance application with 40 questions it is a must.',
+          'If the step is in the address, someone can type `?step=3` directly. So check it: **the first step with an error decides** how far one may go.',
+          { play: { id: 'reach', title: 'Try it: how far may someone go?', task: 'Empty the city. What happens to someone who opens step 3?', js: "const steps = [\n  { title: 'About you', check: d => d.name !== '' && d.email.includes('@') },\n  { title: 'Address',   check: d => d.city !== '' },\n  { title: 'Overview',  check: () => true },\n];\nfunction allowedStep(wanted, data) {\n  const firstBad = steps.findIndex(s => !s.check(data));       // -1 if everything is right\n  const furthest = firstBad === -1 ? steps.length - 1 : firstBad;\n  return Math.min(Math.max(wanted, 0), furthest);              // never further than allowed\n}\nconst empty = { name: '', email: '', city: '' };\nconst half = { name: 'Asha', email: 'asha@example.com', city: '' };\nconst full = { ...half, city: 'Pune' };\nfor (const [name, data] of [['empty', empty], ['half', half], ['full', full]])\n  console.log(name.padEnd(6), 'wants step 3, gets step', allowedStep(2, data) + 1);" } },
           'You see again: "how far" is **not stored**. It follows from the answers. So it can never contradict them.',
-          { think: { q: 'Somebody goes back to step 1 and deletes the email address. May they jump to step 3 afterwards?', a: 'No. The first step with an error is now step 1. With a stored `finished = [1, 2]` one would have had to remember to correct this.' } }
+          { think: { q: 'Someone goes back to step 1 and deletes the email address. May they jump to step 3 afterwards?', a: 'No. The first step with an error is now step 1. With a stored `finished = [1, 2]` one would have had to remember to correct this.' } }
         ]
       },
       {
@@ -75,7 +85,7 @@
         body: [
           { word: ['Validation', 'One function gets the fields of the step and the answers. It returns an object with messages. Empty means: everything is right.'] },
           { play: { id: 'check', title: 'Try it: check a step', js: "const fields = [{ name: 'name', label: 'Name' }, { name: 'email', label: 'Email', type: 'email' }];\n\nfunction check(fields, data) {\n  const errors = {};\n  for (const field of fields) {\n    const value = data[field.name].trim();\n    if (value === '') errors[field.name] = 'Please fill in: ' + field.label;\n    else if (field.type === 'email' && !value.includes('@')) {\n      errors[field.name] = 'An email address contains an @, for example asha@example.com';\n    }\n  }\n  return errors;\n}\n\nconsole.log(check(fields, { name: '', email: 'asha' }));\nconsole.log(check(fields, { name: 'Asha', email: 'asha@example.com' }));", task: 'Add a rule: the name needs at least two letters.' } },
-          '"Next" is the submit button of the form. Then Enter works as well. "Back" is `type="button"` and checks nothing: whoever wants to look something up must not be locked in.',
+          '"Next" is the submit button of the form. Then Enter works as well. "Back" is `type="button"` and checks nothing: anyone who wants to look something up must not be locked in.',
           { demo: 0 },
           { think: { q: 'Why not lock the "Next" button until everything is right?', a: 'Then nobody learns what is missing. Better let people press, and answer them.' } }
         ]
@@ -125,7 +135,7 @@
         body: [
           'The last step shows all answers once more, each with a "Change" button. After that we check **all** steps again.',
           { stepper: 'send' },
-          { word: ['Idempotency key', '`disabled` helps against the double click. But if the answer gets lost on the way, somebody presses again, and there are two orders. So create a key once, and send it along with every attempt: `crypto.randomUUID()`. The server recognises it and does not create a second one.'] },
+          { word: ['Idempotency key', '`disabled` helps against the double click. But if the answer gets lost on the way, someone presses again, and there are two orders. So create a key once, and send it along with every attempt: `crypto.randomUUID()`. The server recognises it and does not create a second one.'] },
           { demo: 1 },
           { think: { q: 'The server says: this email address is already used. What do you do?', a: 'Go to the step with this field, and show the message there. The server checks everything again, and may refuse.' } }
         ]
@@ -171,7 +181,7 @@
       ['Does the user have to press "Next" three times after a change at the end?', 'No. Remember that they come from the last step, and lead them back there directly.'],
       ['How would you test it?', 'Once completely through, once with a mistake in every step, going back, reloading, and sending with an error.'],
       ['Does it work without JavaScript?', 'If every step is a page of its own with a normal form, and the server keeps the answers. Next.js with Server Actions can do this.'],
-      ['How do you stop somebody who opens `?step=3` directly?', 'I calculate the first step with an error from the answers and never go further than that. Nothing about "finished steps" is stored.'],
+      ['How do you stop someone who opens `?step=3` directly?', 'I calculate the first step with an error from the answers and never go further than that. Nothing about "finished steps" is stored.'],
       ['When do you show an error at a field?', 'First when the field is left. After that at each key press, so that it disappears as soon as it is right.']
     ],
     quiz: [

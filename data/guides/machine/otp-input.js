@@ -19,14 +19,14 @@
     verified: '2026-12-29',
     build: { time: '40 min', needs: ['Moves forward and back between boxes', 'Pasting the whole code works', 'Phone autofill works', 'One clear label and error'], hints: ['Keep one array of digits in state.', 'Write one function that spreads a string over the boxes from a given index. Use it for typing and for pasting.', 'Backspace in an empty box moves the focus to the previous box and clears that one.'] },
     goal: 'After this guide you can build an input with six boxes for a code, in which typing, deleting, pasting and the suggestion of the phone work.',
-    ask: ['Build an input for a **six-digit code**, one box for each digit.', 'What happens when somebody **pastes** the whole code?', 'How does **Backspace** behave in an empty box?', 'What does somebody hear who **cannot see** the boxes?'],
+    ask: ['Build an input for a **six-digit code**, one box for each digit.', 'What happens when someone **pastes** the whole code?', 'How does **Backspace** behave in an empty box?', 'What does someone hear who **cannot see** the boxes?'],
     plain: 'You get a code by text message and type it into six small boxes. What looks simple has many small traps.',
     start: {
       know: 'You know controlled inputs, refs and the focus.',
       need: 'The boxes should feel like **one** field. The trick is a single small function that spreads digits over the boxes. Typing, pasting and the phone all use it.'
     },
     words: [
-      ['OTP', 'One-time password: a code that is valid only once.'], ['Autofill', 'The phone suggests the code from the message.'], ['inputMode', 'Decides which keyboard a phone shows.'], ['Clipboard', 'Where copied text is.'], ['Paste event', 'Happens when somebody pastes.'], ['fieldset', 'Groups fields that belong together.'], ['legend', 'The name of the group.'], ['Spread', 'Here: distribute the digits over the boxes.']
+      ['OTP', 'One-time password: a code that is valid only once.'], ['Autofill', 'The phone suggests the code from the message.'], ['inputMode', 'Decides which keyboard a phone shows.'], ['Clipboard', 'Where copied text is.'], ['Paste event', 'Happens when someone pastes.'], ['fieldset', 'Groups fields that belong together.'], ['legend', 'The name of the group.'], ['Spread', 'Here: distribute the digits over the boxes.']
     ],
     big: [
       { stepper: 'spread' },
@@ -86,7 +86,7 @@
           { word: ['Paste event', 'We read the text ourselves and spread it, always from the first box on:'] },
           { code: { label: 'onPaste', lang: 'jsx', src: "function onPaste(event) {\n  event.preventDefault();\n  fill(0, event.clipboardData.getData('text'));\n}" } },
           'Never forbid pasting. It does not make anything safer, and it hurts people who cannot type well.',
-          { think: { q: 'Why from box 0 on, even if the cursor is in box 3?', a: 'Whoever pastes has the whole code. From box 3 on, half of it would be lost.' } }
+          { think: { q: 'Why from box 0 on, even if the cursor is in box 3?', a: 'Anyone who pastes has the whole code. From box 3 on, half of it would be lost.' } }
         ]
       },
       {
@@ -95,7 +95,7 @@
           'You get a text message, and above the keyboard appears "482913 from Messages". One tap, and it is filled in. Where does this come from?',
           { list: ['**iPhone:** the system reads the message, finds the number, and offers it at a field with `autocomplete="one-time-code"`. You do not program anything.', '**Android with Chrome:** the page can ask for the message itself. This is called WebOTP. The person sees a question and has to agree.'] },
           'For the second way, the message must have a fixed form. The last line says for which website the code is:',
-          { code: { label: 'the text message', lang: 'text', src: "Your code is 482913.\n\n@shop.example #482913", notes: ['The address after `@` protects people. A page with another address does not get the code, even if somebody was led there by a false link.'] } },
+          { code: { label: 'the text message', lang: 'text', src: "Your code is 482913.\n\n@shop.example #482913", notes: ['The address after `@` protects people. A page with another address does not get the code, even if someone was led there by a false link.'] } },
           { lines: { title: 'asking for the message', lang: 'js', rows: [
             ["if ('OTPCredential' in window) {", 'Does this browser know it? Safari and Firefox do not.'],
             ['  const ac = new AbortController();', 'With this we stop waiting later.'],
@@ -125,8 +125,8 @@
         body: [
           'The sixth digit is typed. Should the form be sent at once? Many apps do it, and it feels quick. But there are traps:',
           { table: { title: 'Sending by itself', head: ['Situation', 'What goes wrong', 'What to do'], rows: [
-            ['the last digit is a typing mistake', 'an attempt is lost, and there are only five', 'allow a correction: do not send the same boxes while somebody is changing them'],
-            ['somebody corrects digit 3 of a full code', 'it is sent after each change', 'send only when the boxes become **full**, not at each change'],
+            ['the last digit is a typing mistake', 'an attempt is lost, and there are only five', 'allow a correction: do not send the same boxes while someone is changing them'],
+            ['someone corrects digit 3 of a full code', 'it is sent after each change', 'send only when the boxes become **full**, not at each change'],
             ['the answer is slow', 'a second code is sent in the meantime', 'lock while checking'],
             ['a screen reader is reading', 'the page changes without a warning', 'announce "Checking the code"']
           ] } },
@@ -212,7 +212,7 @@
         id: 'spread', viewBox: '0 0 360 130', title: 'Paste 482 913',
         desc: 'The text 482 913 is cleaned to six digits, which are put into the boxes one after the other.',
         svg: frames([
-          ['Somebody pastes "482 913". Everything that is not a digit is removed.', `${B(100, 8, 160, 40, 'f-yellow', '482 913')}${[0, 1, 2, 3, 4, 5].map(i => B(33 + i * 50, 76, 42, 42, 'f-grey', '')).join('')}`],
+          ['Someone pastes "482 913". Everything that is not a digit is removed.', `${B(100, 8, 160, 40, 'f-yellow', '482 913')}${[0, 1, 2, 3, 4, 5].map(i => B(33 + i * 50, 76, 42, 42, 'f-grey', '')).join('')}`],
           ['The digits go into the boxes, one after the other.', `${B(100, 8, 160, 40, 'f-yellow', '482913')}${['4', '8', '2'].map((d, i) => B(33 + i * 50, 76, 42, 42, 'f-green', d)).join('')}${[3, 4, 5].map(i => B(33 + i * 50, 76, 42, 42, 'f-grey', '')).join('')}`],
           ['All six are full. The focus is on the last one, and onComplete gets "482913".', `${B(100, 8, 160, 40, 'f-green', 'onComplete')}${['4', '8', '2', '9', '1', '3'].map((d, i) => B(33 + i * 50, 76, 42, 42, 'f-green', d)).join('')}`]
         ])

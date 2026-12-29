@@ -102,7 +102,7 @@
           'The browser calls observers after the layout and **before** the painting. So the user does not see a wrong picture in between.',
           '**Beware of a circle:** if your function changes the size of the element that you are watching, the observer reports again. The browser breaks this off with "ResizeObserver loop completed with undelivered notifications". So change the **position** in it, not the size, or watch another element.',
           'It does **not** report if the button only moves, for example while scrolling. For this you need a scroll listener, or a library such as Floating UI that covers all cases.',
-          { think: { q: 'A chart should always be as wide as its box. Window listener or `ResizeObserver`?', a: 'The observer. The box also changes when somebody folds in a side bar, and the window stays the same. But watch the box and not the chart itself, or you build the circle.' } }
+          { think: { q: 'A chart should always be as wide as its box. Window listener or `ResizeObserver`?', a: 'The observer. The box also changes when someone folds in a side bar, and the window stays the same. But watch the box and not the chart itself, or you build the circle.' } }
         ]
       },
       {
@@ -160,7 +160,7 @@
     ],
     say: [
       'The tooltip must be in the page before I can measure it. So there are two renders: one with a provisional position and one with the right one.',
-      'The order is render, commit, useLayoutEffect, paint, useEffect. With useEffect, the browser usually paints between the two renders, and one sees the jump. With useLayoutEffect, the second render happens before the paint.',
+      'The order is render, commit, useLayoutEffect, paint, useEffect. With useEffect, the browser usually paints between the two renders, and you see the jump. With useLayoutEffect, the second render happens before the paint.',
       'I do not use it everywhere, because it blocks the paint. Data, listeners and timers stay in useEffect. In a project I would first check whether CSS or Floating UI does it.'
     ],
     follow: [

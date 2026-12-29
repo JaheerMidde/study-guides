@@ -46,7 +46,7 @@
         ]
       },
       {
-        title: 'How does one know which line has run?',
+        title: 'How do you know which line has run?',
         body: [
           'Behind the number there is a program that counts. How does it do it? There are two ways, and Vitest offers both:',
           { table: { title: 'Two ways to count', head: ['Way', 'How', 'Good, and not so good'], rows: [
@@ -57,7 +57,7 @@
           { play: { id: 'count', title: 'Try it: build a counter', task: 'Take out the call `price(2, true)`. Which counter stays at 0?', js: "const source = [\n  'function price(n, member) {',\n  '  let sum = n * 50;',\n  '  if (member) {',\n  '    sum = sum * 0.9;',\n  '  }',\n  '  return sum;',\n  '}',\n];\nconst hits = {};\nconst counted = source.map((line, i) => {\n  if (/^\\s+(let|sum|return|if)/.test(line)) { hits[i + 1] = 0; return `hits[${i + 1}]++; ${line}`; }\n  return line;\n}).join('\\n');\nconst price = new Function('hits', counted + '; return price;')(hits);\nprice(2, true); price(3, false);\nsource.forEach((line, i) => console.log(String(hits[i + 1] ?? '').padStart(3), '|', line));\nconsole.log('lines:', Object.values(hits).filter(Boolean).length, 'of', Object.keys(hits).length);" } },
           'From this you see at once what coverage can do and what not. It counts whether a line was **run**. It has no idea whether anybody looked at the result.',
           'And you see why numbers of two tools differ. What counts as a line? Is an `import` one, or a closing bracket? Each tool decides a little differently. So a difference of one or two percent is no mistake. A difference of twenty is one.',
-          { think: { q: 'After changing from `istanbul` to `v8` the number falls by 1.5 percent. Do you look for the reason?', a: 'Only briefly. They count a little differently. Fix the limit anew once, and then compare only numbers of the same way.' } }
+          { think: { q: 'After changing from `istanbul` to `v8` the number falls by 1.5 percent. Do you look for the reason?', a: 'Only briefly. They count a little differently. Set the limit once more, and then compare only numbers of the same way.' } }
         ]
       },
       {
@@ -85,7 +85,7 @@
           { play: { id: 'files', title: 'Try it: the forgotten file', js: "const files = [\n  { name: 'price.js',  lines: 10, hit: 9, loaded: true },\n  { name: 'cart.js',   lines: 12, hit: 10, loaded: true },\n  { name: 'export.js', lines: 14, hit: 0, loaded: false },   // no test at all\n];\nconst percent = list => {\n  const sum = key => list.reduce((s, f) => s + f[key], 0);\n  return (sum('hit') / sum('lines') * 100).toFixed(0) + ' %';\n};\n\nconsole.log('only loaded files:', percent(files.filter(f => f.loaded)));\nconsole.log('all files:        ', percent(files));", task: 'Which of the two numbers would you show to your team?' } },
           'The repair is one line: `coverage.include: [\'src/**/*.{js,jsx,ts,tsx}\']`. Now Vitest also counts files without a test.',
           { word: ['Exclusion', 'And both need the **same** list of exceptions: generated files, stories, the tests themselves. In SonarQube they are called `sonar.coverage.exclusions`.'] },
-          { think: { q: 'After this repair the number in Vitest falls. Has the code become worse?', a: 'No, the number has become honest. Say so before somebody else asks.' } }
+          { think: { q: 'After this repair the number in Vitest falls. Has the code become worse?', a: 'No, the number has become honest. Say so before someone else asks.' } }
         ]
       },
       {
@@ -104,11 +104,11 @@
       {
         title: 'What the number is worth',
         body: [
-          'Coverage says: this line was **run**. It does not say that somebody **checked** the result.',
+          'Coverage says: this line was **run**. It does not say that someone **checked** the result.',
           { play: { id: 'empty', title: 'Try it: 100 percent and useless', js: "function price(amount, isMember) {\n  if (isMember) return amount * 1.1;       // mistake: should be 0.9\n  return amount;\n}\n\n// a test that covers everything and finds nothing\nprice(100, true);\nprice(100, false);\nconsole.log('100 % covered, no complaint');\n\n// a test that checks\nconst result = price(100, true);\nconsole.log(result === 90 ? 'fine' : 'found: expected 90, received ' + result.toFixed(0));", task: 'By how much does the second test raise the coverage?' } },
           'So read it the other way round: a line that is **not** covered is certainly not tested. This is the useful information.',
           { think: { q: 'What happens if the boss demands 90 percent everywhere?', a: 'People write tests for the easy parts and without checking anything. The number rises, the safety does not.' } },
-          '**A better question than "how many percent?"** Take one line that is not covered and ask: what would happen if this line were wrong? If the answer is "somebody pays twice", write a test today. If the answer is "a log text is wrong", leave it.',
+          '**A better question than "how many percent?"** Take one line that is not covered and ask: what would happen if this line were wrong? If the answer is "someone pays twice", write a test today. If the answer is "a log text is wrong", leave it.',
           { table: { title: 'Where a test is worth most', head: ['Code', 'Worth a test?'], rows: [['Calculating prices, checking rights, dates', 'Yes, with all borders'], ['Error branches: no network, empty list', 'Yes. Nobody tries them by hand.'], ['Passing a value on to a component', 'Hardly. An integration test covers it anyway.'], ['Generated code, configuration', 'No. Exclude it openly.']] } }
         ]
       },
@@ -126,10 +126,10 @@
         title: 'A good rule',
         body: [
           { word: ['Quality gate', 'SonarQube can stop a merge if a rule is not met.'] },
-          { word: ['New code', 'The best rule looks only at what **this change** has touched, for example "at least 80 percent of the new code". Nobody has to repair ten-year-old files, and nevertheless it gets better.'] },
+          { word: ['New code', 'The best rule looks only at what **this change** has touched, for example "at least 80 percent of the new code". Nobody has to repair ten-year-old files, and it still gets better.'] },
           { demo: 1 },
           'Three more things belong to it:',
-          { list: ['The pipeline **fails** if the report is missing, instead of silently showing 0.', 'Exceptions are in the repository, so that one sees them in a review.', 'In the review one looks at the uncovered lines and asks: does it matter?'] },
+          { list: ['The pipeline **fails** if the report is missing, instead of silently showing 0.', 'Exceptions are in the repository, so that you see them in a review.', 'In the review you look at the uncovered lines and asks: does it matter?'] },
           { think: { q: 'A change has 60 percent on new code. Uncovered are only log outputs. What do you do?', a: 'Talk instead of cheating. Either one accepts it this once, with a reason, or one takes such lines out generally. A test without a purpose would be the worst answer.' } }
         ]
       }
@@ -174,10 +174,10 @@
       'For the rule I take new code. And I say openly that coverage shows what is **not** tested, not what is well tested.'
     ],
     follow: [
-      ['Which value do you find sensible?', 'About 80 percent on new code. More important than the number is that somebody looks at the uncovered lines.'],
+      ['Which value do you find sensible?', 'About 80 percent on new code. More important than the number is that someone looks at the uncovered lines.'],
       ['How do you keep the list of exceptions from growing?', 'It is in the repository, and each new entry needs a reason in the review.'],
-      ['Do browser tests count, too?', 'One can measure them and add them up. I rather keep them separate: they run through a lot of code and check little of it.'],
-      ['What if the team only writes tests for the number?', 'Then I would talk about mistakes from the last weeks: which test would have found them? That is what one writes.'],
+      ['Do browser tests count, too?', 'You can measure them and add them up. I rather keep them separate: they run through a lot of code and check little of it.'],
+      ['What if the team only writes tests for the number?', 'Then I would talk about mistakes from the last weeks: which test would have found them? That is what you write.'],
       ['How does coverage work technically?', 'Either the code is rewritten and gets counters before each statement (istanbul), or the engine counts itself (v8). In the end, both say which places have run.'],
       ['How do you find out whether tests are any good?', 'I break the code on purpose, by hand or with a mutation tool, and see whether something turns red.']
     ],
@@ -223,7 +223,7 @@
           function draw() { const i = X.findIndex(x => !x.checked); G.put($('.wz-o'), 'SonarQube: ' + (i < 0 ? '61.5 %' : '0 %')); G.put($('.wz-r'), i < 0 ? 'The report arrives. From here on it is about what is counted.' : M[i]); }
           for (const x of X) x.addEventListener('change', draw); draw();
         },
-        read: 'Three of four are not enough. That is why one checks them in order.'
+        read: 'Three of four are not enough. That is why you check them in order.'
       },
       {
         title: 'Which rule stops what?',
@@ -232,10 +232,10 @@
         css: '',
         js(root, G) {
           const $ = s => root.querySelector(s);
-          function draw() { const n = +$('.qg-n').value, r = +$('.qg-r').value; const ok = r === 0 ? false : r === 1 ? n >= 40 : n >= 80; G.put($('.qg-o'), ok ? 'may be merged' : 'stopped'); G.put($('.qg-t'), r === 0 ? 'Stopped, however good the change is. After a week somebody will switch the rule off.' : r === 1 ? 'From 40 percent on everything passes. The project never gets better.' : n >= 80 ? 'The new code is good. The old may stay as it is.' : 'The new code has too few tests. This can be repaired in this change.'); }
+          function draw() { const n = +$('.qg-n').value, r = +$('.qg-r').value; const ok = r === 0 ? false : r === 1 ? n >= 40 : n >= 80; G.put($('.qg-o'), ok ? 'may be merged' : 'stopped'); G.put($('.qg-t'), r === 0 ? 'Stopped, however good the change is. After a week someone will switch the rule off.' : r === 1 ? 'From 40 percent on everything passes. The project never gets better.' : n >= 80 ? 'The new code is good. The old may stay as it is.' : 'The new code has too few tests. This can be repaired in this change.'); }
           for (const e of root.querySelectorAll('input, select')) e.addEventListener('input', draw); draw();
         },
-        read: 'Only the third rule can be met today, and nevertheless makes the project better.'
+        read: 'Only the third rule can be met today, and still makes the project better.'
       }
     ],
     prereqs: [['vitest-async-mocking', 'testing async code with Vitest'], ['playwright-gitlab-ci', 'jobs and artefacts in a pipeline'], ['vite-dev-works-build-breaks', 'differences in the build that tests should find']],

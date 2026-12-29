@@ -17,7 +17,7 @@
     verified: '2026-12-29',
     goal: 'After this guide you can say in numbers how fast a page is, find the reason when it is slow, and repair the most common causes.',
     ask: ['What does **"slow"** mean for a person, and which numbers measure it?', 'What is the difference between **lab** data and **field** data?', 'Why do teams look at the **75th percentile** and not at the average?', '**Where do you look first** when a page feels slow?'],
-    plain: 'Somebody says: "The page is slow." What exactly do I measure, and what do I do then?',
+    plain: 'Someone says: "The page is slow." What exactly do I measure, and what do I do then?',
     start: {
       know: 'You know how a browser loads a page, and how to open the DevTools.',
       need: 'Open any website and the DevTools next to this guide. Then you can look at the numbers for a real page.'
@@ -90,7 +90,7 @@
         title: 'Why the page does not react',
         body: [
           'For LCP you look at files. For INP you look at something else: at the thread.',
-          { word: ['Main thread', 'The one thread that runs your JavaScript, calculates layout, paints and reacts to clicks. It does one thing at a time.'] },
+          { word: ['Main thread', 'The one thread that runs your JavaScript, calculates layout, paints and reacts to clicks. It do you thing at a time.'] },
           { word: ['Long task', 'A piece of work that keeps the main thread busy for more than 50 milliseconds.'] },
           'If a click comes during a long task, it has to wait until the task is finished. The time from the click to the new picture has three parts:',
           { table: { title: 'The three parts of an interaction', head: ['Part', 'What happens', 'If it is long'], rows: [['**Input delay**', 'The click waits, because the thread is busy', 'Something else runs: a large script, a timer, a third-party script'], ['**Processing**', 'Your click functions run', 'You do too much in them. Show the change first, and do the rest later.'], ['**Presentation delay**', 'Style, layout and paint', 'Too many elements, or a large part of the page changes']] } },
@@ -162,8 +162,8 @@
         body: [
           'Pages do not get slow in one day. Each week something small is added: a library, a chat window, a larger image. After a year the page is slow, and nobody knows why.',
           { word: ['Budget', 'For example: not more than 170 kB of JavaScript, and an LCP of at most 2.5 seconds. An automatic test stops a change that exceeds it.'] },
-          'And somebody must look at the field data regularly. A budget without a person who feels responsible is soon ignored.',
-          { think: { q: 'A new feature needs 60 kB more, and the budget is full. What are your choices?', a: 'Load the feature only when it is used, remove something else, or decide together to raise the budget. The point is that somebody decides, and that it does not just happen.' } }
+          'And someone must look at the field data regularly. A budget without a person who feels responsible is soon ignored.',
+          { think: { q: 'A new feature needs 60 kB more, and the budget is full. What are your choices?', a: 'Load the feature only when it is used, remove something else, or decide together to raise the budget. The point is that someone decides, and that it does not just happen.' } }
         ]
       }
     ],

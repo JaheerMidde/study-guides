@@ -151,7 +151,7 @@
       { wrong: '`values.push(value)` in your own version.', right: 'Remember the place, otherwise the order is wrong.' }
     ],
     say: [
-      'I ask two questions: do I need all, and does one failure spoil everything? All and yes: Promise.all. All, but failures are fine: allSettled. The first success: any. The first that is finished: race.',
+      'I ask two questions: do I need all, and do you failure spoil everything? All and yes: Promise.all. All, but failures are fine: allSettled. The first success: any. The first that is finished: race.',
       'None of them starts or cancels anything. If I no longer need the rest, I abort it with an AbortController. The result keeps the order of the list.',
       'For my own version I return a new promise, remember the place of each entry, wrap it in Promise.resolve, and count down. If one fails, I pass on reject. The empty list must give an empty array.'
     ],
@@ -250,6 +250,6 @@
       ['MDN: Promise.try()', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/try'],
       ['MDN: Thenables', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise#thenables']
     ],
-    portal: { good: ['Two questions: every answer or the first one, and does one failure end it? `all`, `allSettled`, `race` and `any` are the four answers.', 'None of them cancels anything. `promiseAll` needs places, `Promise.resolve`, a counter and the empty list.'], code: { lang: 'js', tags: ['javascript', 'promises', 'async'], src: 'function promiseAll(iterable) {\n  return new Promise((resolve, reject) => {\n    const values = [];\n    let waiting = 1, index = 0;\n    const oneDone = () => { if (--waiting === 0) resolve(values); };\n    for (const item of iterable) {\n      const place = index++;\n      waiting++;\n      Promise.resolve(item).then(v => { values[place] = v; oneDone(); }, reject);\n    }\n    oneDone();\n  });\n}' } },
+    portal: { good: ['Two questions: every answer or the first one, and do you failure end it? `all`, `allSettled`, `race` and `any` are the four answers.', 'None of them cancels anything. `promiseAll` needs places, `Promise.resolve`, a counter and the empty list.'], code: { lang: 'js', tags: ['javascript', 'promises', 'async'], src: 'function promiseAll(iterable) {\n  return new Promise((resolve, reject) => {\n    const values = [];\n    let waiting = 1, index = 0;\n    const oneDone = () => { if (--waiting === 0) resolve(values); };\n    for (const item of iterable) {\n      const place = index++;\n      waiting++;\n      Promise.resolve(item).then(v => { values[place] = v; oneDone(); }, reject);\n    }\n    oneDone();\n  });\n}' } },
   });
 })();

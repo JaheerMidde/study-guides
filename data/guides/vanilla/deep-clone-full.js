@@ -19,10 +19,10 @@
     verified: '2026-12-29',
     goal: 'After this guide you can write a function that copies any object completely, even if it points to itself, and you know when you had better not write it.',
     ask: ['May I use `structuredClone`, or shall I write it myself?', 'Which kinds occur: only plain objects, or also `Date`, `Map`, own classes?', 'Can an object point to itself?', 'What shall happen with functions: take over, leave out, or throw?'],
-    plain: 'Write `deepClone(value)`. The copy must share nothing with the original: whoever changes one must not change the other. This sounds like five lines. The difficulty comes with objects that point to themselves.',
+    plain: 'Write `deepClone(value)`. The copy must share nothing with the original: anyone who changes one must not change the other. This sounds like five lines. The difficulty comes with objects that point to themselves.',
     start: {
       know: 'You know that `const b = a` does not copy an object, and that `{ ...a }` copies only the top level.',
-      need: 'Objects are not a tree but a **net**: two places can point to the same thing, and there can be circles. Whoever copies a net needs a table: "I have copied this one already, here is the copy."'
+      need: 'Objects are not a tree but a **net**: two places can point to the same thing, and there can be circles. Anyone who copies a net needs a table: "I have copied this one already, here is the copy."'
     },
     words: [
       ['Reference', 'A variable does not hold the object but points to it.'], ['Shallow copy', 'Only the top level is new.'], ['Deep clone', 'Everything is new, down to the bottom.'], ['Cycle', 'An object leads back to itself.'], ['Shared object', 'Two places point to the same one.'], ['seen', 'The table: original to copy.'], ['Prototype', 'Where an object gets its methods from.'], ['Typed array', 'A view of raw bytes.'], ['Recursion', 'A function calls itself.'], ['structuredClone', 'The built-in deep copy.'],
@@ -30,7 +30,7 @@
     ],
     big: [
       { figure: 'net' },
-      { ordered: ['Try the built-in one first.', 'The simple version, and where it breaks.', 'The table `seen`.', 'Special kinds: `Date`, `Map`, `Set`, …', 'Errors.', 'Very deep objects.', 'What one cannot copy.'] }
+      { ordered: ['Try the built-in one first.', 'The simple version, and where it breaks.', 'The table `seen`.', 'Special kinds: `Date`, `Map`, `Set`, …', 'Errors.', 'Very deep objects.', 'What you cannot copy.'] }
     ],
     lesson: [
       {
@@ -76,7 +76,7 @@
       {
         title: 'The right kind of empty copy',
         body: [
-          'A `Date` has no properties that one could copy. Its time is hidden inside. So each kind needs its own way:',
+          'A `Date` has no properties that you could copy. Its time is hidden inside. So each kind needs its own way:',
           { table: { title: 'Kind and copy', head: ['Kind', 'Empty copy', 'Then fill?'], rows: [
             ['array', '`new Array(length)`', 'yes'],
             ['object', '`Object.create(prototype)`', 'yes'],
@@ -111,7 +111,7 @@
         title: 'Very deep objects',
         body: [
           'Every call of a function needs a little space. With a chain of some thousand objects one inside the other it runs out, and the program throws "Maximum call stack size exceeded".',
-          'The remedy without recursion is pretty: a `Map` can **grow while one walks through it**. So the table is at the same time the list of what is still to be done:',
+          'The remedy without recursion is pretty: a `Map` can **grow while you walk through it**. So the table is at the same time the list of what is still to be done:',
           { lines: { title: 'A loop instead of recursion', lang: 'js', rows: [
             ['const copyOf = v => {', 'Gives the copy of a value, without filling it.'],
             ["  if (v === null || typeof v !== 'object') return v;", 'Simple values need no copy.'],
@@ -128,15 +128,15 @@
         title: 'What cannot be copied',
         body: [
           'Say clearly what your function does **not** do, instead of returning something half right:',
-          { table: { title: 'Decide', head: ['Value', 'What one does'], rows: [
-            ['function', 'take over as it is. One cannot copy its surroundings'],
-            ['`WeakMap`, promise', 'throw: one cannot look inside'],
+          { table: { title: 'Decide', head: ['Value', 'What you do'], rows: [
+            ['function', 'take over as it is. You cannot copy its surroundings'],
+            ['`WeakMap`, promise', 'throw: you cannot look inside'],
             ['element of the page', 'throw, or take over'],
             ['class with `#private` fields', 'let the class do it itself']
           ] } },
           'For the last one: private fields are only accessible inside the class. `Object.create` makes an object **without** them, and the first method then throws. So offer a door: if an object has a method `clone()`, use it.',
           { demo: 1 },
-          { think: { q: 'Is a deep copy the right thing at all?', a: 'Often not. For React state one copies only the way to the changed place. That is quicker, and one can see what has changed.' } }
+          { think: { q: 'Is a deep copy the right thing at all?', a: 'Often not. For React state one copies only the way to the changed place. That is quicker, and you can see what has changed.' } }
         ]
       }
     ],
@@ -148,7 +148,7 @@
         'If you want to copy exactly, take `Object.getOwnPropertyDescriptor`. It also contains getters and whether something may be changed. With `Reflect.ownKeys` you also get symbols.'
       ] },
       { title: '`Map` or `WeakMap` for seen?', body: [
-        'A `Map` is enough. The table lives only during one call and is then cleared away. Besides, one cannot walk through a `WeakMap`.'
+        'A `Map` is enough. The table lives only during one call and is then cleared away. Besides, you cannot walk through a `WeakMap`.'
       ] },
       { title: 'Data from outside', body: [
         'A key named `__proto__` can change the prototype if one assigns it with `copy[key] = …`. With `Object.defineProperty` this cannot happen.'

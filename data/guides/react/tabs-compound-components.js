@@ -38,7 +38,7 @@
         body: [
           { word: ['Compound components', 'You know this from HTML: `<select>` and `<option>` work together, although you write them separately.'] },
           { code: { label: 'what happens with items', lang: 'jsx', src: "<Tabs\n  items={[{ id: 'info', title: 'Information', content: <Info /> }]}\n  badges={{ reviews: 3 }}\n  icons={{ info: <Icon /> }}\n  extraBetween=\"line\"\n  renderTitle={…}\n/>" } },
-          'With a list, every special wish becomes a **new prop**. After a year there are thirty. With parts, a badge is simply JSX that somebody writes into the button.',
+          'With a list, every special wish becomes a **new prop**. After a year there are thirty. With parts, a badge is simply JSX that someone writes into the button.',
           { word: ['Trigger', 'and Panel are the parts. The user of your component decides where they stand.'] },
           { think: { q: 'When is the list the better choice after all?', a: 'If all tabs look alike and come from data. You can offer it in addition: a small component that builds the parts out of a list.' } }
         ]
@@ -59,7 +59,7 @@
           ] } },
           { word: ['Panel', 'It compares too: `active === value`? If not, it is hidden.'] },
           'An older way is `Children.map` with `cloneElement`: the parent hands props to its children. But this reaches only the **direct** children. One `<div>` in between, and it breaks without a message.',
-          { think: { q: 'What happens if somebody uses `<Tabs.Trigger>` without `<Tabs>` around it?', a: 'The context is `null`. Throw a clear error: "Tabs.Trigger must stand inside <Tabs>". Otherwise people search for a long time.' } }
+          { think: { q: 'What happens if someone uses `<Tabs.Trigger>` without `<Tabs>` around it?', a: 'The context is `null`. Throw a clear error: "Tabs.Trigger must stand inside <Tabs>". Otherwise people search for a long time.' } }
         ]
       },
       {
@@ -99,7 +99,7 @@
       {
         title: 'The keyboard',
         body: [
-          'A role is a **promise**: whoever hears "tab" expects the arrow keys.',
+          'A role is a **promise**: anyone who hears "tab" expects the arrow keys.',
           { table: { title: 'What the keys do', head: ['Key', 'Effect'], rows: [['Tab', 'into the bar, to the active tab, then on into the panel'], ['→ and ←', 'next and previous tab, in a circle'], ['Home, End', 'first and last tab']] } },
           { word: ['Roving tabindex', 'The active tab has `tabIndex={0}`, all others `-1`. So the whole bar is only **one** stop for the Tab key.'] },
           { stepper: 'keys' },
@@ -136,7 +136,7 @@
           ] } },
           'The last row costs people hours. In Next.js, a Server Component gets only a **reference** to a client file, not the real function. React cannot look inside this reference, so `Tabs.List` is `undefined`. The message then says that you cannot access `.List` on the server.',
           'A good library therefore offers both: single exports, and the dot spelling for convenience.',
-          { think: { q: 'Would `Tabs` still work if somebody renamed the import: `import { Tabs as Reiter }`?', a: 'Yes: `<Reiter.List>`. The parts hang on the function and not on the name.' } }
+          { think: { q: 'Would `Tabs` still work if someone renamed the import: `import { Tabs as Reiter }`?', a: 'Yes: `<Reiter.List>`. The parts hang on the function and not on the name.' } }
         ]
       }
     ],

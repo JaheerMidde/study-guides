@@ -19,7 +19,7 @@
     verified: '2026-12-29',
     goal: 'After this guide you can judge whether one large frontend should be split at all, and if so, how to do it piece by piece without a risky day.',
     ask: ['What exactly hurts today?', 'How many teams work on it, and do they wait for each other?', 'How often is it released?', 'What happens if the new part has a mistake?'],
-    plain: 'A frontend has grown for eight years. Seven teams work on it. Whoever wants to release waits for the others. "We split it into micro-frontends." A year later there are seven small apps, the page is slower, and people still wait for each other. Sometimes splitting is right. Often it is not. How do you find out, and how do you do it if it is?',
+    plain: 'A frontend has grown for eight years. Seven teams work on it. Anyone who wants to release waits for the others. "We split it into micro-frontends." A year later there are seven small apps, the page is slower, and people still wait for each other. Sometimes splitting is right. Often it is not. How do you find out, and how do you do it if it is?',
     start: {
       know: 'You know what a build and a release are, and what a proxy or CDN in front of a website does.',
       need: 'Micro-frontends solve **one** problem: teams that wait for each other when releasing. They do not make the code tidier and not the page quicker. And if you split, then never in one go: a **door** in front sends visitors to the old or the new part, and one part after the other moves.'
@@ -60,7 +60,7 @@
       {
         title: 'Build the door',
         body: [
-          { word: ['Strangler', 'Never build everything anew and switch over on one day. This almost always goes wrong. Instead, the new grows around the old until nothing is left of it.'] },
+          { word: ['Strangler', 'Never build everything from scratch and switch over on one day. This almost always goes wrong. Instead, the new grows around the old until nothing is left of it.'] },
           { word: ['Door', 'For this put something in front: a proxy or the CDN. It looks at the address and decides. At first it sends **everybody** to the old app. So it can be tested without any risk.'] },
           { stepper: 'move' },
           { play: { id: 'path', title: 'Try it: which rule fits?', js: "const inside = (path, prefix) => path === prefix || path.startsWith(prefix + '/');\nconst rules = [{ prefix: '/shop', part: 'shop' }, { prefix: '/shop/help', part: 'help' }];\nfunction choose(path) {\n  const fits = rules.filter(r => inside(path, r.prefix)).sort((a, b) => b.prefix.length - a.prefix.length);\n  return fits[0]?.part ?? 'old';\n}\nfor (const p of ['/shop', '/shop/pen', '/shop/help/1', '/shopping-list', '/']) console.log(p.padEnd(15), choose(p));", task: 'Use only `path.startsWith(prefix)`. Which address goes wrong?' } },
@@ -92,7 +92,7 @@
             ['error reports', 'one system, with the field `part` in each message']
           ] } },
           'The third line is the most frequent sin. "We just quickly read from the old table." With this the new part depends on the inner structure of the old one. If a column is renamed there, the new part breaks. Then you have two apps that must be released together: a distributed monolith.',
-          'If there is no API, the old app gets a small one, for exactly this part. This looks like a detour. But it is the seam at which one can later separate.',
+          'If there is no API, the old app gets a small one, for exactly this part. This looks like a detour. But it is the seam at which you can later separate.',
           { play: { id: 'depends', title: 'Try it: who breaks whom?', task: 'Turn `db` into `api` in the second line. What happens then?', js: "const uses = [                                       // who uses what of the old app\n  { part: 'account', via: 'api', name: 'GET /orders' },\n  { part: 'help',    via: 'db',  name: 'orders.state' },\n];\nconst change = { renamedColumns: ['orders.state'], api: ['GET /orders'] };   // the API still answers as before\nfor (const u of uses) {\n  const breaks = u.via === 'db' && change.renamedColumns.includes(u.name);\n  console.log(u.part.padEnd(8), 'via', u.via.padEnd(3), breaks ? 'BREAKS: both must be released together' : 'does not notice anything');\n}" } },
           { think: { q: 'The old app has the header in 40 templates, mixed with logic. How do you share it?', a: 'Let the old app deliver it at an address of its own, `/fragments/header`, and the door puts it into the new pages. Later you turn the direction round: the new part delivers it.' } }
         ]
@@ -102,13 +102,13 @@
         body: [
           { word: ['Seam', 'How do the parts come together? From simple to complicated:'] },
           { table: { title: 'Seams', head: ['Way', 'Good for', 'Price'], rows: [
-            ['links between pages', 'almost always, begin here', 'the page loads anew when crossing'],
+            ['links between pages', 'almost always, begin here', 'the page loads again when crossing'],
             ['put together on the server', 'header and footer', 'the server has to know both'],
             ['Module Federation', 'several parts on one page', 'shared versions, more that can break'],
             ['`<iframe>`', 'foreign, separate things', 'height, focus and sharing are laborious']
           ] } },
           'Begin with links: `/shop` is one app, `/account` another. Each page belongs to one team. This is already 90 percent of the benefit.',
-          { think: { q: 'How does the page look the same everywhere, although there are several apps?', a: 'With a shared package for header, colours and buttons. Therefore one needs a design system **before** one splits.' } }
+          { think: { q: 'How does the page look the same everywhere, although there are several apps?', a: 'With a shared package for header, colours and buttons. Therefore you need a design system **before** one splits.' } }
         ]
       },
       {
@@ -164,7 +164,7 @@
     ],
     mistakes: [
       { wrong: 'Splitting because the code is untidy or the page is slow.', right: 'Only if teams wait for each other when releasing.' },
-      { wrong: 'Build everything anew and switch over on one day.', right: 'Part after part, with a share and a way back.' },
+      { wrong: 'Build everything from scratch and switch over on one day.', right: 'Part after part, with a share and a way back.' },
       { wrong: 'Teams for header, lists and buttons.', right: 'Cut by what people want to do.' },
       { wrong: 'Beginning with the checkout.', right: 'Beginning with a small part at the edge.' },
       { wrong: 'The old part remains "just in case".', right: 'Delete it after four weeks.' },
@@ -177,7 +177,7 @@
       'As a seam I begin with links between pages. The old part is deleted after four weeks. After the third part I measure whether releases wait less, and if not, I stop.'
     ],
     follow: [
-      ['How do you convince somebody who wants to do it all at once?', 'With numbers: how many months would nothing new appear? And I offer the first part in six weeks. After that one can decide anew with experience.'],
+      ['How do you convince someone who wants to do it all at once?', 'With numbers: how many months would nothing new appear? And I offer the first part in six weeks. After that one can decide again with experience.'],
       ['How do the parts share the basket?', 'The truth lies on the server. Each part asks for it. For the small number in the header an event is enough. A shared state in the browser ties the parts together again.'],
       ['What do you do with shared libraries?', 'React and the design system in the same major version everywhere, agreed on for a period. Each team updates by itself within it.'],
       ['How do you roll back if the database has changed?', 'Data only in small steps: first add, then use, then remove the old one. As long as the old part is running, its form must still be filled.'],
@@ -211,7 +211,7 @@
       {
         id: 'move', viewBox: '0 0 360 120', title: 'Part after part',
         desc: 'All old; help new; shop too; old small.',
-        svg: frames([[['help', 'shop', 'account', 'checkout'], 0, 'The door is there. Everything is still old.'], [['help', 'shop', 'account', 'checkout'], 1, 'A small part at the edge moves first.'], [['help', 'shop', 'account', 'checkout'], 2, 'Then the next. The rest goes on as always.'], [['help', 'shop', 'account', 'checkout'], 3, 'Here one can stop. The checkout may remain in the old app if nobody has to wait for it.']].map(([l, n, t]) => [t, l.map((x, i) => B(4 + i * 89, 28, 83, 54, i < n ? 'f-green' : 'f-grey', x, i < n ? 'new' : 'old')).join('')]))
+        svg: frames([[['help', 'shop', 'account', 'checkout'], 0, 'The door is there. Everything is still old.'], [['help', 'shop', 'account', 'checkout'], 1, 'A small part at the edge moves first.'], [['help', 'shop', 'account', 'checkout'], 2, 'Then the next. The rest goes on as always.'], [['help', 'shop', 'account', 'checkout'], 3, 'Here you can stop. The checkout may remain in the old app if nobody has to wait for it.']].map(([l, n, t]) => [t, l.map((x, i) => B(4 + i * 89, 28, 83, 54, i < n ? 'f-green' : 'f-grey', x, i < n ? 'new' : 'old')).join('')]))
       }
     ],
     demos: [
@@ -237,7 +237,7 @@
           function draw() { const a = +$('.hp-a').value, b = +$('.hp-b').value; G.put($('.hp-o'), a + ' days before, ' + b + ' days now'); G.put($('.hp-r'), a < 1 ? 'Nobody waited before. The splitting had no reason.' : b <= a / 2 ? 'It has helped. Go on with the part for which people wait longest.' : b < a ? 'A little. Look first at what they are still waiting for.' : 'No improvement. Stop, and look for the real reason.'); }
           root.addEventListener('input', draw); draw();
         },
-        read: 'Whoever has not measured the first number before the beginning can never answer this question.'
+        read: 'Anyone who has not measured the first number before the beginning can never answer this question.'
       }
     ],
     prereqs: [['design-method', 'ask first, then draw']],

@@ -42,7 +42,7 @@
       { title: 'CSRF and clickjacking: questions 3 to 5', body: [
         { word: ['CSRF', 'The attacker never sees the answer. The effect of the request is enough.'] },
         { think: { q: '3. How does CSRF work?', a: 'I am logged in at the bank. A foreign page sends a form to the bank in the background. The browser adds my cookies, and the bank believes it was me. It works because cookies are sent automatically. A token in an `Authorization` header is not affected.' } },
-        { word: ['SameSite', '`Lax` sends the cookie from other sites only when somebody follows a link. `Strict` never does. `None` always does and needs `Secure`.'] },
+        { word: ['SameSite', '`Lax` sends the cookie from other sites only when someone follows a link. `Strict` never does. `None` always does and needs `Secure`.'] },
         { think: { q: '4. What protects against CSRF?', a: 'Cookies with `SameSite=Lax` or `Strict`, no changes through GET, and on the server a check of the `Origin` header or a CSRF token that a foreign page cannot know. I use at least two of them, because `SameSite` treats subdomains as the same site.' } },
         { think: { q: '5. What is clickjacking?', a: 'A foreign page shows mine in an invisible iframe above its own buttons, so people click on something of mine without knowing it. The protection is the header `Content-Security-Policy: frame-ancestors \'self\'`. The older `X-Frame-Options` does the same with fewer choices.' } }
       ] },
@@ -80,7 +80,7 @@
         'With `postMessage`, windows of different origins talk to each other. The receiver must compare `event.origin` with a fixed list, and the sender must name the target instead of `"*"`. Both are often forgotten in widgets and payment frames.'
       ] },
       { title: 'Trusted Types', body: [
-        'With the CSP directive `require-trusted-types-for \'script\'`, dangerous places such as `innerHTML` accept only values that a checked function has created. So one finds all these places at once, instead of searching for them one by one.'
+        'With the CSP directive `require-trusted-types-for \'script\'`, dangerous places such as `innerHTML` accept only values that a checked function has created. So you find all these places at once, instead of searching for them one by one.'
       ] }
     ],
     walk: [
@@ -110,7 +110,7 @@
       ['A foreign page sends a request with your cookies. Which attack?', 'CSRF'],
       ['Who repairs a CORS error?', 'The server that is called.'],
       ['Which header stops clickjacking?', '`Content-Security-Policy` with `frame-ancestors`.'],
-      ['Can one read the content of a JWT?', 'Yes, everybody can.'],
+      ['Can you read the content of a JWT?', 'Yes, everybody can.'],
       ['Which cookie attribute hides it from JavaScript?', '`HttpOnly`']
     ],
     takeaways: [

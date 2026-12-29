@@ -150,7 +150,7 @@
       {
         title: 'Why bundlers prefer import',
         body: [
-          { word: ['Tree shaking', 'The bundler keeps only what somebody imports.'] },
+          { word: ['Tree shaking', 'The bundler keeps only what someone imports.'] },
           'For this it must know **before running** what is used. With `import { add } from \'./math.js\'` this is clear: only `add`. With CommonJS it often is not:',
           { lines: { title: 'Hard for a bundler', lang: 'js', rows: [
             ["const math = require('./math.cjs');", 'The whole object.'],

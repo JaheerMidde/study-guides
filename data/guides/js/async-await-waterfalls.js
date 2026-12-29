@@ -96,7 +96,7 @@
           { lines: { title: 'Translate an error', lang: 'js', rows: [
             ["throw new Error('Order 42 could not be loaded', { cause: error })", 'The new text says what it was about. In `cause` stands why.']
           ] } },
-          { think: { q: 'Where does the `catch` belong: in `getJson`, or in the page?', a: 'Where somebody can **decide**. `getJson` does not know whether the news are important. The page knows.' } }
+          { think: { q: 'Where does the `catch` belong: in `getJson`, or in the page?', a: 'Where someone can **decide**. `getJson` does not know whether the news are important. The page knows.' } }
         ]
       },
       {
@@ -154,7 +154,7 @@
       'Inside try I write return await. A catch repairs, translates with cause, or tells the user. It never says nothing. I check the result by the left edges in the Network tab.'
     ],
     follow: [
-      ['Should one failure cancel the other requests?', 'If the page cannot do without it, yes, with an `AbortController`. If the parts are independent, no.'],
+      ['Should you failure cancel the other requests?', 'If the page cannot do without it, yes, with an `AbortController`. If the parts are independent, no.'],
       ['Is `return await` slower?', 'No, not measurably in modern engines. Inside `try` it is even necessary.'],
       ['How do you avoid the waterfall in Next.js?', 'Start the requests in the Server Component together, and put slow parts into `Suspense`, so that they do not hold up the rest.'],
       ['What happens to an error in a floating promise?', 'It becomes an "unhandled rejection". In the browser you see it in the console, in Node.js the program ends.'],

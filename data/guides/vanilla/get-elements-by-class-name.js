@@ -130,7 +130,7 @@
         title: 'Live or not live',
         body: [
         { word: ['Live collection', 'The real `getElementsByClassName` returns an `HTMLCollection` that follows the page. `querySelectorAll` returns a `NodeList` that does not change. Our array does not change either.'] },
-        { play: { id: 'live', title: 'Try it: a loop that skips elements', run: true, height: 200, task: 'Why does one element keep its class? Use `[...list]` in the loop.', html: '<i class="old"></i><i class="old"></i><i class="old"></i>\n<script>\nconst list = document.getElementsByClassName(\'old\');\nfor (let i = 0; i < list.length; i++) list[i].classList.remove(\'old\');\nconsole.log(\'left:\', document.querySelectorAll(\'.old\').length);\n</script>' } },
+        { play: { id: 'live', title: 'Try it: a loop that skips elements', run: true, height: 200, task: 'Why do you element keep its class? Use `[...list]` in the loop.', html: '<i class="old"></i><i class="old"></i><i class="old"></i>\n<script>\nconst list = document.getElementsByClassName(\'old\');\nfor (let i = 0; i < list.length; i++) list[i].classList.remove(\'old\');\nconsole.log(\'left:\', document.querySelectorAll(\'.old\').length);\n</script>' } },
         { think: { q: 'What happens in this loop, round by round?', a: 'In round 0, the first element loses its class and leaves the list at once. The second one moves to position 0. Round 1 looks at position 1, which is now the third element. So the second one is never visited.' } }
         ]
       }

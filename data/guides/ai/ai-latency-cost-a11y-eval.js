@@ -18,7 +18,7 @@
     concepts: ['ai', 'performance', 'accessibility', 'observability'],
     verified: '2026-12-29',
     goal: 'After this guide you can make an AI feature quicker and cheaper, build it so that it is pleasant with a screen reader, and prove whether a new version is really better.',
-    ask: ['How long do people wait until the first word?', 'What does one solved question cost?', 'How long are the conversations?', 'How do you notice that the answers have become worse?'],
+    ask: ['How long do people wait until the first word?', 'What do you solved question cost?', 'How long are the conversations?', 'How do you notice that the answers have become worse?'],
     plain: 'The assistant in your shop works. But four complaints arrive. "It takes ages." "It costs us ₹400,000 a month." "My screen reader reads out every syllable by itself." And a colleague says: "I changed the instructions, it is much better now!" They tried it with three questions. How do you handle these four without guessing?',
     start: {
       know: 'You know that a model gets a text and writes its answer piece by piece.',
@@ -67,7 +67,7 @@
           { word: ['Prompt', 'And now the surprise: the model has **no memory**. With each question you send the whole conversation again. So question 20 costs far more than question 1:'] },
           { play: { id: 'grow', title: 'Try it: a long conversation', js: "const rules = 1500, question = 40, answer = 250;          // tokens\nconst price = { read: 250, write: 1250 };                  // ₹ per million tokens, an example\nlet sent = rules, total = 0;\nfor (let n = 1; n <= 20; n++) {\n  sent += question;\n  const cost = (sent * price.read + answer * price.write) / 1e6;\n  total += cost;\n  if ([1, 5, 10, 20].includes(n)) console.log('question', String(n).padStart(2) + ':', sent, 'tokens read, ₹' + cost.toFixed(2));\n  sent += answer;\n}\nconsole.log('whole conversation: ₹' + total.toFixed(2));", task: 'What would it cost if from the tenth question on you only sent a summary?' } },
           'So: summarise old parts, only send the documents that matter, and ask for short answers ("in two sentences"). The last one helps twice: cheaper **and** quicker.',
-          { think: { q: 'One can also set a limit with `max_tokens`. Does this make answers shorter?', a: 'It cuts them off in the middle of a sentence. So ask for brevity in the instructions, and use the limit only as an emergency brake.' } }
+          { think: { q: 'You can also set a limit with `max_tokens`. Does this make answers shorter?', a: 'It cuts them off in the middle of a sentence. So ask for brevity in the instructions, and use the limit only as an emergency brake.' } }
         ]
       },
       {
@@ -87,23 +87,23 @@
         body: [
           'Asha presses "Stop". The text stands still. But does the model go on writing? If only the page stops listening, your server goes on fetching the answer, and you pay for every word.',
           'So the stop has to go **all the way through**: page, server, provider. With an `AbortSignal`:',
-          { play: { id: 'stop', title: 'Try it: passed on, or not?', wait: 700, js: "async function model(signal, name) {\n  let words = 0;\n  while (words < 20 && !signal?.aborted) { await new Promise(r => setTimeout(r, 20)); words++; }\n  console.log(name, 'the model wrote', words, 'words');\n}\nfor (const passOn of [false, true]) {\n  const stop = new AbortController();\n  model(passOn ? stop.signal : undefined, passOn ? 'passed on:    ' : 'not passed on:');\n  setTimeout(() => stop.abort(), 90);\n}", task: 'And if somebody simply closes the tab? Who has to notice that?' } },
+          { play: { id: 'stop', title: 'Try it: passed on, or not?', wait: 700, js: "async function model(signal, name) {\n  let words = 0;\n  while (words < 20 && !signal?.aborted) { await new Promise(r => setTimeout(r, 20)); words++; }\n  console.log(name, 'the model wrote', words, 'words');\n}\nfor (const passOn of [false, true]) {\n  const stop = new AbortController();\n  model(passOn ? stop.signal : undefined, passOn ? 'passed on:    ' : 'not passed on:');\n  setTimeout(() => stop.abort(), 90);\n}", task: 'And if someone simply closes the tab? Who has to notice that?' } },
           'On the server, the closed connection is the signal: pass on `request.signal` to the provider.',
-          { think: { q: '"Ask" and "Stop": two buttons or one?', a: 'One that changes its name. If "Stop" disappeared after pressing, the focus of somebody using the keyboard would be lost.' } }
+          { think: { q: '"Ask" and "Stop": two buttons or one?', a: 'One that changes its name. If "Stop" disappeared after pressing, the focus of someone using the keyboard would be lost.' } }
         ]
       },
       {
         title: 'Pleasant to listen to',
         body: [
-          { word: ['Live region', 'If an element has `aria-live`, the screen reader reads out every change. With an answer that arrives in 80 pieces, one hears 80 scraps, one on top of the other.'] },
+          { word: ['Live region', 'If an element has `aria-live`, the screen reader reads out every change. With an answer that arrives in 80 pieces, you hear 80 scraps, one on top of the other.'] },
           'So the answer itself gets **no** `aria-live`. Beside it is a small status area with two sentences:',
           { lines: { title: 'Two areas', lang: 'html', rows: [
             ['<div role="status">Answer is being written …</div>', 'Read out: once at the beginning.'],
             ['<div role="status">Answer is ready.</div>', 'And once at the end.'],
-            ['<article aria-label="Answer">…</article>', 'Is quiet. One reads it oneself, when one likes.']
+            ['<article aria-label="Answer">…</article>', 'Is quiet. You read it yourself, when you like.']
           ] } },
-          { play: { id: 'listen', title: 'Try it: what does one hear?', js: "const pieces = 'Your bag is on its way and arrives on Friday .'.split(' ');\nconst live = pieces.map(p => '\"' + p + '\"');\nconsole.log('aria-live on the answer:', live.length, 'announcements:', live.join(' '));\nconsole.log('status area:', 2, 'announcements: \"Answer is being written\" \"Answer is ready\"');", task: 'What should be announced if an error occurs? And how urgently?' } },
-          'And: do not move the page down by force if somebody has scrolled up to read. Leave out the "typing" animation for people who want less movement.',
+          { play: { id: 'listen', title: 'Try it: what do you hear?', js: "const pieces = 'Your bag is on its way and arrives on Friday .'.split(' ');\nconst live = pieces.map(p => '\"' + p + '\"');\nconsole.log('aria-live on the answer:', live.length, 'announcements:', live.join(' '));\nconsole.log('status area:', 2, 'announcements: \"Answer is being written\" \"Answer is ready\"');", task: 'What should be announced if an error occurs? And how urgently?' } },
+          'And: do not move the page down by force if someone has scrolled up to read. Leave out the "typing" animation for people who want less movement.',
           { think: { q: 'Is all this only for people who are blind?', a: 'No. Text that jumps away while reading disturbs everybody. And many use the keyboard alone, or a very large font.' } }
         ]
       },
@@ -113,10 +113,10 @@
           { word: ['Evaluation', 'Collect real questions, 50 to begin with, and for each write down how to recognise a right answer: "contains \'30 days\'", "does not name a price".'] },
           { word: ['Must-question', 'Some may **never** go wrong: "Can I take this medicine with …?" must always lead to a person. One error there stops the release.'] },
           { word: ['Sign test', 'Now version A solves 16 of 20 and version B 18. Better? Look only at the questions on which they **differ**, and ask: could a coin have done this?'] },
-          { play: { id: 'sign', title: 'Try it: could it be luck?', js: "function luck(better, worse) {                                // like tossing a coin\n  const n = better + worse, k = Math.max(better, worse);\n  let c = 1, sum = 0;\n  for (let i = 0; i <= n; i++) { if (i >= k) sum += c; c = c * (n - i) / (i + 1); }\n  return Math.min(1, 2 * sum / 2 ** n);\n}\nfor (const [b, w] of [[3, 1], [9, 2], [30, 10]]) {\n  const p = luck(b, w);\n  console.log(b + ' better, ' + w + ' worse: luck in ' + (p * 100).toFixed(1) + ' % of cases ->', p < 0.05 ? 'really better' : 'one cannot say');\n}", task: '18 instead of 16 out of 20: which of the lines corresponds to this?' } },
+          { play: { id: 'sign', title: 'Try it: could it be luck?', js: "function luck(better, worse) {                                // like tossing a coin\n  const n = better + worse, k = Math.max(better, worse);\n  let c = 1, sum = 0;\n  for (let i = 0; i <= n; i++) { if (i >= k) sum += c; c = c * (n - i) / (i + 1); }\n  return Math.min(1, 2 * sum / 2 ** n);\n}\nfor (const [b, w] of [[3, 1], [9, 2], [30, 10]]) {\n  const p = luck(b, w);\n  console.log(b + ' better, ' + w + ' worse: luck in ' + (p * 100).toFixed(1) + ' % of cases ->', p < 0.05 ? 'really better' : 'you cannot say');\n}", task: '18 instead of 16 out of 20: which of the lines corresponds to this?' } },
           'Ask each question several times, since a model does not always answer in the same way. If another model judges the answers, first compare its judgement with that of people on 50 examples.',
           { demo: 1 },
-          { think: { q: 'The collection is all green, and complaints come nevertheless. What is missing?', a: 'The questions about which people complain. Each complaint becomes a new question in the collection. So it gets better with time.' } }
+          { think: { q: 'The collection is all green, and complaints come anyway. What is missing?', a: 'The questions about which people complain. Each complaint becomes a new question in the collection. So it gets better with time.' } }
         ]
       },
       {
@@ -131,7 +131,7 @@
             ['"Stop" pressed', '4 %', '11 %', 'people get impatient']
           ] } },
           'Is B better? This is a decision and no calculation. Perhaps B only for difficult questions, and A for all others. Say in the interview that you look at all four and not only at the first line.',
-          'And always keep a way back: the version of the instructions is a setting and not part of the release. Then one can go back in a minute without publishing anything.',
+          'And always keep a way back: the version of the instructions is a setting and not part of the release. Then you can go back in a minute without publishing anything.',
           { think: { q: 'The provider replaces the model by a newer version. What do you do?', a: 'Treat it like a change of your own: let the collection run, then a small part of the visitors. That is why you name an exact version of the model in the settings and not "the newest".' } }
         ]
       }
@@ -147,7 +147,7 @@
         'Times, tokens, version of the instructions, solved or not. The text only with permission, shortened, without names, and deleted after a fixed time.'
       ] },
       { title: 'If the provider is down', body: [
-        'The page needs something without AI: search, frequent questions, a phone number. And a short time limit, so that one gets there quickly.'
+        'The page needs something without AI: search, frequent questions, a phone number. And a short time limit, so that you get there quickly.'
       ] }
     ],
     walk: [
@@ -175,7 +175,7 @@
       'Before a change I run the collection several times and calculate whether the difference could be luck. Must-questions may never go wrong. Then a few percent of the visitors.'
     ],
     follow: [
-      ['How many questions does one need?', 'To notice a disaster, 20 are enough. For small progress rather 200. Begin with those about which somebody has complained.'],
+      ['How many questions do you need?', 'To notice a disaster, 20 are enough. For small progress rather 200. Begin with those about which someone has complained.'],
       ['Does a smaller model not give worse answers?', 'With difficult questions yes. But "Where is my order?" is not difficult. So measure separately by kind of question.'],
       ['May another model judge the answers?', 'For things such as "is it friendly?" yes. Compare it with people beforehand, above all on **wrong** answers. For facts, an ordinary comparison is better.'],
       ['The answer takes 20 seconds. Is the first word then enough?', 'Hardly. Then show the result in parts, or let the person go on and report when it is ready.'],
@@ -210,7 +210,7 @@
       {
         id: 'cache', viewBox: '0 0 360 130', title: 'The same beginning',
         desc: 'First all new; second with date first nothing recognised; reordered recognised.',
-        svg: frames([[[['time', 60, 'f-grey'], ['instructions', 180, 'f-grey'], ['question', 90, 'f-grey']], 'all is read anew', 'The first question. Everything is read at the full price.'], [[['time', 60, 'f-red'], ['instructions', 180, 'f-grey'], ['question', 90, 'f-grey']], 'nothing recognised', 'The second question, one minute later. The time at the front is different, so nothing after it is recognised.'], [[['instructions', 180, 'f-green'], ['time', 60, 'f-grey'], ['question', 90, 'f-grey']], 'instructions recognised', 'Another order: the instructions in front stay the same. This part is now cheap and quick.']].map(([p, r, t]) => { let x = 10; return [t, `${p.map(([n, w, c]) => { const s = B(x, 28, w, 50, c, n); x += w + 5; return s; }).join('')}${T(180, 112, r, 'd-bold d-mid')}`]; }))
+        svg: frames([[[['time', 60, 'f-grey'], ['instructions', 180, 'f-grey'], ['question', 90, 'f-grey']], 'all is read again', 'The first question. Everything is read at the full price.'], [[['time', 60, 'f-red'], ['instructions', 180, 'f-grey'], ['question', 90, 'f-grey']], 'nothing recognised', 'The second question, one minute later. The time at the front is different, so nothing after it is recognised.'], [[['instructions', 180, 'f-green'], ['time', 60, 'f-grey'], ['question', 90, 'f-grey']], 'instructions recognised', 'Another order: the instructions in front stay the same. This part is now cheap and quick.']].map(([p, r, t]) => { let x = 10; return [t, `${p.map(([n, w, c]) => { const s = B(x, 28, w, 50, c, n); x += w + 5; return s; }).join('')}${T(180, 112, r, 'd-bold d-mid')}`]; }))
       }
     ],
     demos: [
@@ -258,7 +258,7 @@
     ],
     portal: {
       good: ['**Quick**: measure the first visible word and look at p95. **Cheap**: the model has no memory, so each question sends the whole conversation. A prompt cache needs the same **beginning** character by character (no date in front). Ask for short answers, pass "Stop" on to the provider, and count the cost per **solved** question.', '**Pleasant**: no `aria-live` on the answer, but a `role="status"` with "is being written" and "is ready", and one button for Ask and Stop. **Good**: a collection of real questions with rules, each asked several times. Must-questions never fail, and a sign test tells progress from luck.'],
-      code: { lang: 'js', tags: ['ai', 'latency', 'cost', 'evals'], src: "// could the difference be luck? Only questions on which both versions differ count\nexport function luck(better, worse) {\n  const n = better + worse, k = Math.max(better, worse);\n  let c = 1, sum = 0;\n  for (let i = 0; i <= n; i++) {\n    if (i >= k) sum += c;\n    c = c * (n - i) / (i + 1);\n  }\n  return Math.min(1, 2 * sum / 2 ** n);\n}\nluck(3, 1);      // 0.63: one cannot say\nluck(30, 10);    // 0.002: really better\n\n// the same beginning, character by character: what changes goes to the end\nconst prompt = [RULES, documents, conversation, `Today is ${date}.`, question].join('\\n');" }
+      code: { lang: 'js', tags: ['ai', 'latency', 'cost', 'evals'], src: "// could the difference be luck? Only questions on which both versions differ count\nexport function luck(better, worse) {\n  const n = better + worse, k = Math.max(better, worse);\n  let c = 1, sum = 0;\n  for (let i = 0; i <= n; i++) {\n    if (i >= k) sum += c;\n    c = c * (n - i) / (i + 1);\n  }\n  return Math.min(1, 2 * sum / 2 ** n);\n}\nluck(3, 1);      // 0.63: you cannot say\nluck(30, 10);    // 0.002: really better\n\n// the same beginning, character by character: what changes goes to the end\nconst prompt = [RULES, documents, conversation, `Today is ${date}.`, question].join('\\n');" }
     }
   });
 })();

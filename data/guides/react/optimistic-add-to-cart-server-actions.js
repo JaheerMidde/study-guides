@@ -19,7 +19,7 @@
     verified: '2026-12-29',
     goal: 'After this guide you can build an "add to cart" button that reacts at once, tells the truth when the server refuses, and never adds twice.',
     ask: ['Which number counts in the end? The one from the server.', 'How often does the server refuse, for example because nothing is left?', 'Must it work without JavaScript?', 'What should happen with a double click: once or twice?'],
-    plain: 'You click "Add to cart". The server needs 600 milliseconds. The number in the header should change **at once**. But what if the server says: "sold out"? And what if somebody clicks twice because nothing seems to happen?',
+    plain: 'You click "Add to cart". The server needs 600 milliseconds. The number in the header should change **at once**. But what if the server says: "sold out"? And what if someone clicks twice because nothing seems to happen?',
     start: {
       know: 'You know server actions: a function on the server that a form calls directly.',
       need: 'You show a **guess** before the answer is there. The guess is only laid over the real number, it never replaces it. If the server says no, the guess disappears, and the real number is visible again.'
@@ -37,7 +37,18 @@
         title: 'First slow and correct',
         body: [
           { word: ['Server Action', 'The function with `"use server"` runs on the server. A form calls it, also without JavaScript:'] },
-          { code: { label: 'actions.js', lang: 'js', src: "'use server';\nimport { updateTag } from 'next/cache';\n\nexport async function addToCart(previous, form) {\n  const user = await currentUser();\n  if (!user) return { error: 'Please sign in.' };\n  const result = await saveLine(user.id, form.get('product'), form.get('key'));\n  if (!result.ok) return { error: 'Sold out.' };\n  updateTag('cart-' + user.id);            // the page fetches the new number\n  return { error: '' };\n}" } },
+          { lines: { title: 'actions.js', lang: 'js', rows: [
+            ['\'use server\';', 'All functions in this file run on the server.'],
+            ['import { updateTag } from \'next/cache\';', 'This function throws away stored data by its tag.'],
+            ['export async function addToCart(previous, form) {', '`previous` is the last answer, and `form` contains the fields.'],
+            ['  const user = await currentUser();', 'Who is it? Never take this from the form.'],
+            ['  if (!user) return { error: \'Please sign in.\' };', 'We expect this case, so there is a message and no error.'],
+            ['  const result = await saveLine(user.id, form.get(\'product\'), form.get(\'key\'));', 'Save the line. The `key` makes sure that a repeated click does not count twice.'],
+            ['  if (!result.ok) return { error: \'Sold out.\' };', 'No stock left.'],
+            ['  updateTag(\'cart-\' + user.id);', 'Throw away the stored cart, so that the page fetches the new number.'],
+            ['  return { error: \'\' };', 'An empty text means: everything is fine.'],
+            ['}', '']
+          ] } },
           { word: ['Pending', 'With `useActionState` you get the last answer and whether it is still running:'] },
           { code: { label: 'AddButton.jsx, first version', lang: 'jsx', src: "'use client';\nconst [state, action, pending] = useActionState(addToCart, { error: '' });\n\n<form action={action}>\n  <input type=\"hidden\" name=\"product\" value={id} />\n  <button disabled={pending}>{pending ? 'Adding …' : 'Add to cart'}</button>\n  <p role=\"alert\">{state.error}</p>\n</form>" } },
           'It is finished. It is just not quick: the number changes after 600 ms.',
@@ -76,7 +87,7 @@
         title: 'Say why not',
         body: [
           'If the server refuses, the number goes back by itself. But the person asks: "Did I not click?" So the **reason** must be written next to the button.',
-          { list: ['`role="alert"`, so that screen readers read it out', 'next to the button, not in a corner of the page', 'with what one can do now: "Sold out. Notify me when it is back."'] },
+          { list: ['`role="alert"`, so that screen readers read it out', 'next to the button, not in a corner of the page', 'with what you can do now: "Sold out. Notify me when it is back."'] },
           'For expected refusals `return { error: … }`. Throw only for real failures, those go to the next error boundary.',
           'And do not guess everywhere. It is worth it if the server **almost always** says yes and a "no" does little harm:',
           { table: { title: 'Guess or wait?', head: ['Case', ''], rows: [
@@ -101,20 +112,20 @@
       {
         title: 'Never believe the browser',
         body: [
-          'The button sends the product. In some code one finds this next to it:',
+          'The button sends the product. In some code you find this next to it:',
           { code: { label: 'dangerous', lang: 'jsx', src: "<input type=\"hidden\" name=\"product\" value=\"7\" />\n<input type=\"hidden\" name=\"price\" value=\"500\" />" } },
           'A hidden field is not secret. Anybody can open the DevTools, write 1 in place of 500, and press the button. If the server believes the field, the bag costs one rupee.',
           'So the browser may only say **what** it wants: which product, how many. Everything that counts is fetched by the server itself:',
           { lines: { title: 'What does the server take from where?', lang: 'js', rows: [
             ['const user = await currentUser();', 'The person: from the **session**, never from a field.'],
             ["const id = Number(form.get('product'));", 'The product: from the form. But check whether it is a number.'],
-            ["const amount = Math.min(10, Math.max(1, Number(form.get('amount')) || 1));", 'The amount: between 1 and 10. Somebody could send -3.'],
+            ["const amount = Math.min(10, Math.max(1, Number(form.get('amount')) || 1));", 'The amount: between 1 and 10. Someone could send -3.'],
             ['const { price } = await db.product.find(id);', 'The price: from the **database**.']
           ] } },
           { play: { id: 'minus', title: 'Try it: a negative amount', task: 'Repair `total` so that no cart can be cheaper than 0.', js: "const price = { bag: 500, pen: 20 };\nconst total = lines => lines.reduce((sum, l) => sum + price[l.product] * l.amount, 0);\n\nconsole.log('honest:   ', total([{ product: 'bag', amount: 1 }]));\nconsole.log('attacker: ', total([{ product: 'bag', amount: 1 }, { product: 'pen', amount: -24 }]));" } },
           'And the guess of `useOptimistic`? It may calculate with the price that is on the page. It is only a picture. Afterwards the real number from the server appears.',
           'What if the price has changed since the page was drawn? Send along the price that the person has **seen**, but only for comparing. If it differs, say so, and let them decide.',
-          { think: { q: 'Is a price in a hidden field all right if you sign it?', a: 'It would be safe against changes, but it can be old: somebody keeps the page open until the price rises. Take it from the database, that is simpler.' } }
+          { think: { q: 'Is a price in a hidden field all right if you sign it?', a: 'It would be safe against changes, but it can be old: someone keeps the page open until the price rises. Take it from the database, that is simpler.' } }
         ]
       },
       {
@@ -122,15 +133,15 @@
         body: [
           { word: ['Double submit', 'Double click, bad network, a reload: the same request arrives twice. Locking the button is polite but no protection: the second click may come before the next drawing.'] },
           { word: ['Idempotency key', 'Give each **wish** a number. The server remembers it. If the same number comes again, it does nothing more and gives the same answer:'] },
-          { play: { id: 'key', title: 'Try it: the same number', js: "const saved = new Map();\nlet cart = [];\n\nfunction add({ product, key }) {\n  if (saved.has(key)) return saved.get(key) + ' (known already)';\n  cart = [...cart, product];\n  const answer = 'in the cart: ' + cart.length;\n  saved.set(key, answer);\n  return answer;\n}\n\nconst wish = { product: 'Bag', key: 'k-1' };\nconsole.log(add(wish));\nconsole.log(add(wish));                                   // double click\nconsole.log(add({ product: 'Bag', key: 'k-2' }));         // really a second one", task: 'Now make the key anew for each call. Does it still protect?' } },
+          { play: { id: 'key', title: 'Try it: the same number', js: "const saved = new Map();\nlet cart = [];\n\nfunction add({ product, key }) {\n  if (saved.has(key)) return saved.get(key) + ' (known already)';\n  cart = [...cart, product];\n  const answer = 'in the cart: ' + cart.length;\n  saved.set(key, answer);\n  return answer;\n}\n\nconst wish = { product: 'Bag', key: 'k-1' };\nconsole.log(add(wish));\nconsole.log(add(wish));                                   // double click\nconsole.log(add({ product: 'Bag', key: 'k-2' }));         // really a second one", task: 'Now make the key again for each call. Does it still protect?' } },
           'The key must come into being **once per wish**, not per click. After success, a new one is made, so that a second bag is possible.',
           'In the database: a `UNIQUE` rule on the column `key`. Then even two servers at the same time cannot save it twice.',
           { demo: 1 },
-          { think: { q: 'Somebody makes the key in the click handler with `crypto.randomUUID()`. What is wrong?', a: 'A double click then has two keys. For the server they are two wishes.' } }
+          { think: { q: 'Someone makes the key in the click handler with `crypto.randomUUID()`. What is wrong?', a: 'A double click then has two keys. For the server they are two wishes.' } }
         ]
       },
       {
-        title: 'When somebody clicks a thousand times',
+        title: 'When someone clicks a thousand times',
         body: [
           'A Server Action is a public address. A program can call it a hundred times per second. With a rare bag, this is a real case: bots put the whole stock into carts, and real people see "Sold out".',
           'So limit how often **one** person may do it:',
@@ -154,9 +165,9 @@
         'React then warns, and the guess disappears at once. It must be in an action or in `startTransition`.'
       ] },
       { title: 'Without JavaScript', body: [
-        'The form is sent quite normally, the action runs, and the page comes anew. The key was drawn on the server as a hidden field, so it works here, too.'
+        'The form is sent quite normally, the action runs, and the page arrives again. The key was drawn on the server as a hidden field, so it works here, too.'
       ] },
-      { title: 'How long does one keep the keys?', body: [
+      { title: 'How long do you keep the keys?', body: [
         'As long as a repetition is possible: a day is mostly enough. For payments, longer.'
       ] }
     ],
@@ -199,7 +210,7 @@
       ['Why does the number jump back after success?', 'The page was not refreshed.'],
       ['Who decides about the last one?', 'The database, in one step.'],
       ['When does a new key come into being?', 'After success, for the next wish.'],
-      ['Where does one never guess?', 'With payments and final deletions.'],
+      ['Where do you never guess?', 'With payments and final deletions.'],
       ['Why check that the amount is positive?', 'A negative one could make the whole cart cheaper.']
     ],
     takeaways: [
@@ -245,7 +256,7 @@
         css: '',
         js(root, G) {
           const $ = s => root.querySelector(s);
-          function draw() { const w = +$('.dw-w').value, p = +$('.dw-p').value; const ok = p === 2; G.put($('.dw-o'), ok ? '1 in the cart' : p === 0 && w === 0 ? '1 or 2, by chance' : '2 in the cart'); G.put($('.dw-r'), ok ? 'The database refuses the same key a second time, whoever comes.' : p === 1 ? 'Two clicks, two keys: for the server two wishes.' : ['The second click may come before React has drawn the lock.', 'After the reload the button is free again.', 'The button has long since had nothing to do with it.'][w]); }
+          function draw() { const w = +$('.dw-w').value, p = +$('.dw-p').value; const ok = p === 2; G.put($('.dw-o'), ok ? '1 in the cart' : p === 0 && w === 0 ? '1 or 2, by chance' : '2 in the cart'); G.put($('.dw-r'), ok ? 'The database refuses the same key a second time, anyone who comes.' : p === 1 ? 'Two clicks, two keys: for the server two wishes.' : ['The second click may come before React has drawn the lock.', 'After the reload the button is free again.', 'The button has long since had nothing to do with it.'][w]); }
           for (const e of root.querySelectorAll('select')) e.addEventListener('change', draw); draw();
         },
         read: 'Only one row is right in all three cases.'

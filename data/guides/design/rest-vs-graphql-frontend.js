@@ -135,7 +135,7 @@
       {
         title: 'What it costs, and choosing',
         body: [
-          { word: ['Resolver', 'On the server, somebody has to fetch each field. The work does not disappear, it moves.'] },
+          { word: ['Resolver', 'On the server, someone has to fetch each field. The work does not disappear, it moves.'] },
           'Two dangers on the server that you should be able to name:',
           { list: ['**Many small reads:** 50 reviews can lead to 50 database questions for the names. The server has to collect them into one.', '**Questions that are too large:** a client could nest endlessly. So the server needs a limit.'] },
           { table: { title: 'When which one?', head: ['Situation', 'Leaning towards'], rows: [['Many different screens and apps, deeply nested data', 'GraphQL'], ['Simple data, small team', 'REST'], ['Public, should be cached well', 'REST'], ['Files, pictures', 'REST'], ['One Next.js app with its own server', 'Often neither: Server Components read the data directly']] } },

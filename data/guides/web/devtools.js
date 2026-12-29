@@ -146,7 +146,7 @@
         body: [
           'A website can keep data in your browser. You need to know the places, because old data there causes strange problems:',
           { word: ['Cookie', 'A small text for one website. The browser sends it with **every** request to that website. Typical use: staying signed in.'] },
-          { table: { title: 'Where a website stores things', head: ['Place', 'How long?', 'Sent to the server?'], rows: [['Cookie', 'Until its date, or until the browser is closed', 'Yes, by itself'], ['`localStorage`', 'Until somebody deletes it', 'No'], ['`sessionStorage`', 'Until this tab is closed', 'No'], ['Cache', 'As long as the server allowed', 'No']] } },
+          { table: { title: 'Where a website stores things', head: ['Place', 'How long?', 'Sent to the server?'], rows: [['Cookie', 'Until its date, or until the browser is closed', 'Yes, by itself'], ['`localStorage`', 'Until someone deletes it', 'No'], ['`sessionStorage`', 'Until this tab is closed', 'No'], ['Cache', 'As long as the server allowed', 'No']] } },
           'The **Application** panel shows what the page has saved in the browser: cookies, `localStorage` and the cache. This explains problems that only one user has. You can also delete everything here, to test the page like a new visitor.',
           '**Device mode** is the small icon with a phone and a tablet. It shows the page in the size of a phone and simulates touch.',
           { figure: 'device' },
@@ -166,7 +166,7 @@
       ] },
       { title: 'Be careful with exported requests', body: [
         'You can save the whole network list as a **HAR file** (HTTP Archive). A colleague can open it and sees every request. You can also copy a request with **Copy as cURL**. cURL is a program for the terminal that sends requests.',
-        'Both contain the cookies and the **access tokens**, which are the texts that prove who you are. Whoever has them can use your account. So treat such a file like a password, and never put it into a public place.'
+        'Both contain the cookies and the **access tokens**, which are the texts that prove who you are. Anyone who has them can use your account. So treat such a file like a password, and never put it into a public place.'
       ] }
     ],
     walk: [

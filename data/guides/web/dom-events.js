@@ -17,7 +17,7 @@
     verified: '2026-12-29',
     goal: 'After this guide you can find and change elements with JavaScript, react to clicks and typing, and handle a whole list with one listener.',
     ask: ['How do you **find, change, create and remove** elements on a page?', 'What are the **capture, target and bubble** phases of an event?', 'What is **event delegation**, and when is it useful?', 'What is the difference between **`preventDefault()`** and **`stopPropagation()`**?'],
-    plain: 'How does JavaScript change a page, and how does it know that somebody clicked?',
+    plain: 'How does JavaScript change a page, and how does it know that someone clicked?',
     start: {
       know: 'You know HTML elements, and you can write a function in JavaScript.',
       need: 'The boxes in this guide hold HTML **and** JavaScript. Press **Run**, then use the small page below the code.'
@@ -71,7 +71,7 @@
             ['input.value', 'The text that the user typed into a field.']
           ] } },
           'There is also `innerHTML`. It reads the text as **HTML**. This is dangerous when the text comes from a user:',
-          { word: ['XSS', 'Somebody types HTML with code into a form. Your page shows it with `innerHTML`, and the code runs for every visitor.'] },
+          { word: ['XSS', 'Someone types HTML with code into a form. Your page shows it with `innerHTML`, and the code runs for every visitor.'] },
           { play: { id: 'inner', title: 'Try it', run: true, height: 190, task: 'The text comes from a user. Compare the two results, then look at the code.', html: "<p id=\"a\"></p>\n<p id=\"b\"></p>\n\n<script>\nconst text = 'Hello <img src=\"x\" onerror=\"console.log(\\'My code runs!\\')\">';\n\ndocument.querySelector('#a').textContent = text;\ndocument.querySelector('#b').innerHTML = text;\n</script>" } },
           '`textContent` shows exactly the characters. `innerHTML` made a real image out of them, and its `onerror` code ran. **So use `textContent` for text.**',
           { think: { q: 'Is it enough to remove all `<script>` tags from the text?', a: 'No. The example has no `<script>` tag at all. Code can hide in many attributes, such as `onerror`. `textContent` is the safe way.' } },

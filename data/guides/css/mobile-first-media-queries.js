@@ -80,14 +80,14 @@
         body: [
           'Do not think of devices ("iPhone", "iPad"). There are hundreds of widths. Think of your **content**:',
           { ordered: ['Begin with a narrow window, about 320 pixels.', 'Make it wider slowly.', 'As soon as it looks bad, for example lines that are too long, set a breakpoint **there**.', 'Usually two or three are enough.'] },
-          'Write them in `em` rather than in pixels: `@media (min-width: 40em)`. 1em is 16 pixels here. If somebody has set a larger font in their browser, the layout changes later and has enough space for it.',
+          'Write them in `em` rather than in pixels: `@media (min-width: 40em)`. 1em is 16 pixels here. If someone has set a larger font in their browser, the layout changes later and has enough space for it.',
           'And often you need no breakpoint at all:',
           { lines: { lang: 'css', rows: [
             ['grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));', 'As many columns as fit.'],
             ['max-width: 65ch;', 'Lines are never longer than about 65 letters.'],
             ['display: flex; flex-wrap: wrap;', 'What does not fit goes into the next line.']
           ] } },
-          { think: { q: 'Which width must a page support at least?', a: '320 pixels without scrolling sideways. This is also the width that remains when somebody zooms a window of 1280 to 400%.' } }
+          { think: { q: 'Which width must a page support at least?', a: '320 pixels without scrolling sideways. This is also the width that remains when someone zooms a window of 1280 to 400%.' } }
         ]
       },
       {
@@ -129,7 +129,7 @@
             ['@media print {', 'Only on paper.'],
             ['  nav, .banner, .chat, video { display: none; }', 'Nobody can click on paper.'],
             ['  body { color: black; background: white; font-size: 11pt; }', 'Browsers leave out background colours. White text would then be invisible.'],
-            ['  a[href^="http"]::after { content: " (" attr(href) ")"; }', 'Write the address behind the link. On paper one cannot click.'],
+            ['  a[href^="http"]::after { content: " (" attr(href) ")"; }', 'Write the address behind the link. On paper you cannot click.'],
             ['  .invoice-row { break-inside: avoid; }', 'Do not cut this row in the middle at the end of a page.'],
             ['  h2 { break-after: avoid; }', 'A heading must not stand alone at the bottom.'],
             ['  thead { display: table-header-group; }', 'Repeat the head of a table on every page.'],
@@ -192,7 +192,7 @@
       ['How do you prevent a picture from sticking out?', '`max-width: 100%; height: auto;`'],
       ['Where do you set a breakpoint?', 'Where the content begins to look bad.'],
       ['What does `clamp(1rem, 4vw, 2rem)` mean?', 'It grows with the window, but stays between 1rem and 2rem.'],
-      ['How do you ask whether somebody wants less animation?', '`@media (prefers-reduced-motion: reduce)`.'],
+      ['How do you ask whether someone wants less animation?', '`@media (prefers-reduced-motion: reduce)`.'],
       ['Which rule prevents a page break in the middle of a row?', '`break-inside: avoid`.']
     ],
     takeaways: [

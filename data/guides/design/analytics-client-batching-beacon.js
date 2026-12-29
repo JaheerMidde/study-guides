@@ -18,7 +18,7 @@
     concepts: ['architecture', 'performance', 'privacy', 'reliability'],
     verified: '2026-12-29',
     goal: 'After this guide you can design a small script that notes what people do on a page, without slowing it down, losing the end, or writing down too much.',
-    ask: ['The page calls **`track(\'step\', { number: 3 })`**. What happens then, and when does something go over the network?', 'Somebody closes the tab right after the **last step**. How does this note still arrive?', 'What do you do **before** the person has agreed, and after a no?', 'The answer of the server is lost, or the network is gone. What happens to the notes?'],
+    ask: ['The page calls **`track(\'step\', { number: 3 })`**. What happens then, and when does something go over the network?', 'Someone closes the tab right after the **last step**. How does this note still arrive?', 'What do you do **before** the person has agreed, and after a no?', 'The answer of the server is lost, or the network is gone. What happens to the notes?'],
     plain: 'You want to know at which step people leave a form. The most interesting moment is when they close the page. How do you measure exactly this?',
     start: {
       know: 'You know `fetch`, arrays and `setTimeout`.',
@@ -38,7 +38,7 @@
           'Do not collect "everything, just in case". Start with a question: **At which step do people give up?** For this you need one event with one number.',
           { word: ['Event', 'So a note is small: `{ name: \'step\', props: { number: 3 } }`.'] },
           { word: ['Allow list', 'Which events and details exist is written in one place. Everything else is not sent:'] },
-          { play: { id: 'allow', title: 'Try it: the allow list', js: "const EVENTS = {\n  step: { number: 'number' },\n  search: { results: 'number' },\n};\n\nfunction clean(name, props) {\n  const allowed = EVENTS[name];\n  if (!allowed) return null;\n  const result = {};\n  for (const [key, type] of Object.entries(allowed)) {\n    if (typeof props[key] === type) result[key] = props[key];\n  }\n  return { name, props: result };\n}\n\nconsole.log(clean('step', { number: 3 }));\nconsole.log(clean('step', { number: 3, email: 'asha@example.com' }));\nconsole.log(clean('mouse moved', { x: 5 }));", task: 'Somebody wants to know the search text. What could be in there?' } },
+          { play: { id: 'allow', title: 'Try it: the allow list', js: "const EVENTS = {\n  step: { number: 'number' },\n  search: { results: 'number' },\n};\n\nfunction clean(name, props) {\n  const allowed = EVENTS[name];\n  if (!allowed) return null;\n  const result = {};\n  for (const [key, type] of Object.entries(allowed)) {\n    if (typeof props[key] === type) result[key] = props[key];\n  }\n  return { name, props: result };\n}\n\nconsole.log(clean('step', { number: 3 }));\nconsole.log(clean('step', { number: 3, email: 'asha@example.com' }));\nconsole.log(clean('mouse moved', { x: 5 }));", task: 'Someone wants to know the search text. What could be in there?' } },
           { word: ['Personal data', 'The email address simply does not get through. This is safer than searching for addresses afterwards and deleting them.'] },
           { think: { q: 'Why is a list of what is **allowed** better than one of what is **forbidden**?', a: 'With a forbidden list, anything you did not think of gets through. With an allowed list nothing does.' } }
         ]
@@ -48,9 +48,18 @@
         body: [
           { word: ['Batch', 'Forty requests disturb the page. So put notes into a list and send several at once: after **20 notes** or **10 seconds**.'] },
           { demo: 0 },
-          { code: { label: 'collect', lang: 'js', src: "let notes = [], timer = null;\n\nfunction track(name, props = {}) {\n  const note = clean(name, props);\n  if (!note) return;\n  notes.push({ id: crypto.randomUUID(), ...note, at: performance.now() });\n  if (notes.length >= 20) flush();\n  else timer ??= setTimeout(flush, 10_000);\n}" } },
+          { lines: { title: 'collect', lang: 'js', rows: [
+            ['let notes = [], timer = null;', 'The notes that are waiting, and the timer that will send them.'],
+            ['function track(name, props = {}) {', 'The page calls this for every event. `props` are the details, and `{}` is used if there are none.'],
+            ['  const note = clean(name, props);', '`clean` checks the note and removes what must not be sent.'],
+            ['  if (!note) return;', '`clean` gave nothing back, so this event is not allowed. Stop here.'],
+            ['  notes.push({ id: crypto.randomUUID(), ...note, at: performance.now() });', 'Put the note into the list, with a random id and the time. The server uses the id to recognise duplicates.'],
+            ['  if (notes.length >= 20) flush();', '20 notes are enough for a package: send at once.'],
+            ['  else timer ??= setTimeout(flush, 10_000);', 'Otherwise wait ten seconds at most. `10_000` is the same number as `10000`, only easier to read.'],
+            ['}', '']
+          ] } },
           '`timer ??=` means: only start a timer if none is running yet. So the 10 seconds count from the **first** note.',
-          { think: { q: 'Is a debounce suitable here, so that it is sent only after a pause?', a: 'No. With somebody who clicks constantly there would never be a pause.' } }
+          { think: { q: 'Is a debounce suitable here, so that it is sent only after a pause?', a: 'No. With someone who clicks constantly there would never be a pause.' } }
         ]
       },
       {
@@ -65,7 +74,7 @@
             ['many leave at "pay", only on phones', 'a button lies under the keyboard', 'try it out on a phone'],
             ['nobody comes to "done"', 'the note for it is missing!', 'first check your own measurement']
           ] } },
-          'The last line is more frequent than one thinks. If a number looks unbelievable, first suspect the measurement and then the people.',
+          'The last line is more frequent than you think. If a number looks unbelievable, first suspect the measurement and then the people.',
           { think: { q: 'The step "address" loses 40 percent. Do you rebuild it at once?', a: 'First ask why. The number only says **where**. Look at the error messages, watch five people doing it, and then change one thing.' } }
         ]
       },
@@ -98,7 +107,7 @@
           { demo: 1 },
           { table: { title: 'Three states', head: ['State', 'What happens with `track`'], rows: [['not asked yet', 'collect in memory, but send nothing'], ['yes', 'send'], ['no', 'throw everything away']] } },
           'Which rules apply exactly depends on the country. A legal department decides that, not we. But the technology must be able to do all three.',
-          { think: { q: 'May one collect in memory before the yes?', a: 'Often yes, as long as nothing is stored on the device or sent. If in doubt, the strict version: collect nothing at all.' } }
+          { think: { q: 'May you collect in memory before the yes?', a: 'Often yes, as long as nothing is stored on the device or sent. If in doubt, the strict version: collect nothing at all.' } }
         ]
       },
       {

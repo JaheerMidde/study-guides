@@ -34,8 +34,8 @@
     ],
     lesson: [
       { title: 'Questions and limits (6 minutes)', body: [
-        { ordered: ['What kinds of questions? *Choice, short text, one long text.*', 'Can one go back and change answers? *Yes, until the end.*', 'Which devices? *Laptops at home, some with bad connections.*', 'Must it work without a connection? *A failure of 20 minutes must not end the exam.*', 'Who checks for cheating? *Another team, but the page must not make it easy.*'] },
-        { think: { q: 'What is the worst thing that can happen, and what follows from it?', a: 'An answer is lost, or somebody gets less time than they should. Both destroy trust and cannot be repaired later. So these are my two deep dives. Speed and beautiful transitions are secondary here, and I say that openly.' } },
+        { ordered: ['What kinds of questions? *Choice, short text, one long text.*', 'Can you go back and change answers? *Yes, until the end.*', 'Which devices? *Laptops at home, some with bad connections.*', 'Must it work without a connection? *A failure of 20 minutes must not end the exam.*', 'Who checks for cheating? *Another team, but the page must not make it easy.*'] },
+        { think: { q: 'What is the worst thing that can happen, and what follows from it?', a: 'An answer is lost, or someone gets less time than they should. Both destroy trust and cannot be repaired later. So these are my two deep dives. Speed and beautiful transitions are secondary here, and I say that openly.' } },
         { word: ['Accommodation', 'Ask about it yourself: some people get more time, a larger font, or breaks. The end is therefore a value per person and not per exam.'] }
       ] },
       { title: 'Page and data (8 minutes)', body: [
@@ -47,7 +47,7 @@
           ['in the browser', 'answers, outbox, current question, marked questions']
         ] } },
         { word: ['Autosave', 'After each choice at once, with texts after one second without typing.'] },
-        { think: { q: 'The questions are loaded before the start. How do you prevent somebody from reading them early?', a: 'They are sent encrypted, and the key comes at the start of the exam. The key is tiny, so 50,000 requests at the same second can be handled. Without this trick, 50,000 people would load all questions and pictures in one second.' } }
+        { think: { q: 'The questions are loaded before the start. How do you prevent someone from reading them early?', a: 'They are sent encrypted, and the key comes at the start of the exam. The key is tiny, so 50,000 requests at the same second can be handled. Without this trick, 50,000 people would load all questions and pictures in one second.' } }
       ] },
       { title: 'Deep dive 1: no answer gets lost (10 minutes)', body: [
         { word: ['Outbox', 'Each change first goes into IndexedDB, and then to the server. It is removed only after the server has confirmed it.'] },
@@ -59,9 +59,9 @@
       { title: 'Deep dive 2: the clock (10 minutes)', body: [
         { word: ['Clock drift', 'The clock on a laptop may be five minutes wrong, or be changed on purpose.'] },
         { word: ['Deadline', 'The server sends `endsAt` and its own present time. The browser calculates the difference once, and then counts with a clock that cannot be set.'] },
-        { play: { id: 'clock', title: 'Try it: a clock that nobody can turn back', task: 'The person sets the clock of the laptop back by an hour. Which of the two values changes?', js: 'let wall = 1000000, steady = 5000;                 // Date.now() and performance.now()\nfunction start(serverNow, endsAt) {\n  const at = steady;\n  return () => endsAt - (serverNow + (steady - at));\n}\nconst wrongEnd = wall + 5400000;                   // calculated with the clock of the laptop\nconst left = start(8000000, 8000000 + 5400000);    // calculated with the server\nconst min = ms => Math.round(ms / 60000);\n\nwall += 600000; steady += 600000;                  // ten minutes pass\nconsole.log(min(wrongEnd - wall), min(left()));\nwall -= 3600000;                                   // somebody turns the clock back\nconsole.log(min(wrongEnd - wall), min(left()));' } },
+        { play: { id: 'clock', title: 'Try it: a clock that nobody can turn back', task: 'The person sets the clock of the laptop back by an hour. Which of the two values changes?', js: 'let wall = 1000000, steady = 5000;                 // Date.now() and performance.now()\nfunction start(serverNow, endsAt) {\n  const at = steady;\n  return () => endsAt - (serverNow + (steady - at));\n}\nconst wrongEnd = wall + 5400000;                   // calculated with the clock of the laptop\nconst left = start(8000000, 8000000 + 5400000);    // calculated with the server\nconst min = ms => Math.round(ms / 60000);\n\nwall += 600000; steady += 600000;                  // ten minutes pass\nconsole.log(min(wrongEnd - wall), min(left()));\nwall -= 3600000;                                   // someone turns the clock back\nconsole.log(min(wrongEnd - wall), min(left()));' } },
         { word: ['Thundering herd', 'At the end, 50,000 pages would send at the same second. Since everything has already been saved, handing in is only a small "finished", and it may be spread over 30 seconds.'] },
-        { think: { q: 'The time is over while somebody has no connection. What applies?', a: 'This is a rule of the exam, so I ask. My suggestion: input is blocked at the end, and the answers are sent later with the time of each change. The server accepts what was written before the end. It decides, not the browser.' } }
+        { think: { q: 'The time is over while someone has no connection. What applies?', a: 'This is a rule of the exam, so I ask. My suggestion: input is blocked at the end, and the answers are sent later with the time of each change. The server accepts what was written before the end. It decides, not the browser.' } }
       ] },
       { title: 'Quality and failure (7 minutes)', body: [
         { ordered: ['**Accessibility:** real radio buttons in a `fieldset`, a clear focus after changing the question, everything with the keyboard. The clock is not read out every second, only at 30, 10 and 5 minutes, and it can be hidden.', '**Cheating:** never send the right answers. Leaving the tab can be recorded, but not judged automatically: it can also be a screen reader or a phone call.', '**Crash:** after a reload, the same question is open, with all answers from IndexedDB.', '**Second device:** the newest one becomes active, the old one says so and stops.', '**Release:** no new version during an exam. The version is fixed at the start.', '**Measuring:** size of the outbox, time until confirmation, number of reloads.'] },
@@ -105,7 +105,7 @@
     ],
     follow: [
       ['How would you support a room with one shared, slow connection?', 'Loading before the start becomes more important, perhaps on the day before. Pictures are kept small. If necessary, a small server in the room keeps the content.'],
-      ['What if somebody opens the exam in two tabs?', 'A `BroadcastChannel` or a Web Lock finds this within the browser: only one tab may write. Across devices, the server decides by the newest session.'],
+      ['What if someone opens the exam in two tabs?', 'A `BroadcastChannel` or a Web Lock finds this within the browser: only one tab may write. Across devices, the server decides by the newest session.'],
       ['How do you show progress without causing stress?', 'A number of answered questions, and a clock that can be hidden. No red blinking. Announce the last five minutes once, calmly.'],
       ['Which part would you build first?', 'One kind of question, the outbox and the clock, and a practice exam for twenty people. This is the risky part. Long texts, marks and a nice result page come afterwards.']
     ],

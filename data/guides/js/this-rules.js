@@ -39,7 +39,7 @@
         ['};', 'The end.'],
         ['user.hello();', 'Shows `Asha`. The object stands **before the dot**.']
       ] } },
-      'The important point: `this` is not fixed when you write the function. It is decided **anew at every call**. So the same function can have a different `this` each time.',
+      'The important point: `this` is not fixed when you write the function. It is decided **again at every call**. So the same function can have a different `this` each time.',
       { figure: 'rules' }
     ],
     lesson: [
@@ -63,7 +63,7 @@
             ['f();', 'There is no dot, so there is no object. `this` is not `user`.']
           ] } },
           { word: ['Strict mode', 'With it, `this` is `undefined` here, and `this.name` is an error. Without it, `this` is `window`, and you get a wrong value.'] },
-          'You rarely write it like this. But exactly the same happens when you **pass** a method to somebody else:',
+          'You rarely write it like this. But exactly the same happens when you **pass** a method to someone else:',
           { lines: { lang: 'js', rows: [
             ['setTimeout(user.hello, 1000);', 'You give only the function to the timer. Later it calls the function, without your object.'],
             ["button.addEventListener('click', user.hello);", 'Here the browser sets `this` to the button.']
@@ -83,7 +83,7 @@
             ['hello.apply(user, [1, 2]);', 'The same, but the arguments are in an array.'],
             ['const f = hello.bind(user);', 'Does **not** call it. It gives you a new function, whose `this` is always `user`.']
           ] } },
-          { word: ['bind', 'Useful when somebody else calls the function later.'] },
+          { word: ['bind', 'Useful when someone else calls the function later.'] },
           { play: { id: 'bind', title: 'Try it', task: 'Guess the three outputs. Look closely at the last one.', js: "function hello(word) {\n  console.log(word + ', ' + this.name);\n}\n\nconst asha = { name: 'Asha' };\nconst ravi = { name: 'Ravi' };\n\nhello.call(asha, 'Hello');\n\nconst fixed = hello.bind(asha);\nfixed('Hi');\nfixed.call(ravi, 'Hey');" } },
           'The last line shows: a function that was bound once keeps its `this`. `call` cannot change it any more.',
           { think: { q: 'When do you use `call`, and when `bind`?', a: '`call` when the function should run now. `bind` when you give the function away, and it runs later.' } },

@@ -53,7 +53,22 @@
         body: [
           { word: ['Container', 'App, Node.js and settings in one package. It runs the same everywhere.'] },
           { word: ['standalone', 'With `output: \'standalone\'` Next.js looks for the really needed files. The package becomes many times smaller.'] },
-          { code: { label: 'Dockerfile', lang: 'text', src: "FROM node:24-slim AS build\nWORKDIR /app\nCOPY package*.json ./\nRUN npm ci\nCOPY . .\nRUN npm run build\n\nFROM node:24-slim\nWORKDIR /app\nENV NODE_ENV=production HOSTNAME=0.0.0.0\nCOPY --from=build /app/.next/standalone ./\nCOPY --from=build /app/.next/static ./.next/static       # is NOT included\nCOPY --from=build /app/public ./public                   # neither\nUSER node\nCMD [\"node\", \"server.js\"]" } },
+          { lines: { title: 'Dockerfile', lang: 'text', rows: [
+            ['FROM node:24-slim AS build', 'The first part has the name `build`. It begins with a small Linux that contains Node.'],
+            ['WORKDIR /app', 'All following commands work in this folder.'],
+            ['COPY package*.json ./', 'Copy only the lists of packages first. As long as they do not change, Docker can reuse the next step.'],
+            ['RUN npm ci', 'Install exactly the versions from the lock file.'],
+            ['COPY . .', 'Now copy the rest of the code.'],
+            ['RUN npm run build', 'Build the app.'],
+            ['FROM node:24-slim', 'The second part begins again with a clean system. The tools for building do not get into the finished package.'],
+            ['WORKDIR /app', 'The same folder.'],
+            ['ENV NODE_ENV=production HOSTNAME=0.0.0.0', 'Settings for the running app. `0.0.0.0` means: accept requests from outside the container too.'],
+            ['COPY --from=build /app/.next/standalone ./', 'Take only the finished server out of the first part.'],
+            ['COPY --from=build /app/.next/static ./.next/static', 'The CSS and JavaScript files are **not** included in it, so copy them separately.'],
+            ['COPY --from=build /app/public ./public', 'The same goes for the folder `public`.'],
+            ['USER node', 'Do not run as the administrator. This limits the damage if someone breaks in.'],
+            ['CMD ["node", "server.js"]', 'The command that starts the app.']
+          ] } },
           'The two copied folders are often forgotten. Then the page appears without styles and without JavaScript.',
           'And watch out with variables. `NEXT_PUBLIC_…` is written into the JavaScript **while building**. Setting it later in the container has no effect. All others are read on the server while running.',
           { play: { id: 'env', title: 'Try it: when is the value read?', js: "// building: NEXT_PUBLIC_ is replaced in the text\nconst source = 'fetch(process.env.NEXT_PUBLIC_API + \"/products\")';\nconst atBuild = { NEXT_PUBLIC_API: 'https://test.example.com' };\nconst built = source.replace(/process\\.env\\.(NEXT_PUBLIC_\\w+)/g, (_, name) => JSON.stringify(atBuild[name]));\n\nconsole.log('in the finished file:', built);\nconsole.log('container starts with NEXT_PUBLIC_API=https://live.example.com');\nconsole.log('in the finished file:', built);", task: 'How do you get a value into the browser that differs from server to server?' } },
@@ -69,7 +84,7 @@
             ['`process.env.API` in a **static** page', 'also while building, because the page is made then'],
             ['`process.env.API` in a dynamic page, an action or a route', 'while running']
           ] } },
-          'The second row costs people hours. The variable has no `NEXT_PUBLIC_`, and still the old value stands on the page. The cure: say that this part should be made at the visit.',
+          'The second row costs people hours. The variable has no `NEXT_PUBLIC_`, and the old value still stands on the page. The cure: say that this part should be made at the visit.',
           { lines: { title: 'Read at run time', lang: 'jsx', rows: [
             ["import { connection } from 'next/server';", 'Built into Next.js.'],
             ['export default async function Banner() {', 'A server component.'],
@@ -101,7 +116,7 @@
           { word: ['Version skew', 'You release version 2. Asha has had a tab with version 1 open for an hour. She clicks. Her old JavaScript asks for files and actions that no longer exist.'] },
           { stepper: 'skew' },
           'Two measures belong together:',
-          { word: ['deploymentId', 'The name of the version in the configuration. If an old tab meets a new server, Next.js notices it and loads the page completely anew at the next click.'] },
+          { word: ['deploymentId', 'The name of the version in the configuration. If an old tab meets a new server, Next.js notices it and loads the page completely again at the next click.'] },
           '**Keep old files:** put the static files of the last versions on the CDN and delete them only after days.',
           { code: { label: 'next.config.js', lang: 'js', src: "export default {\n  output: 'standalone',\n  deploymentId: process.env.GIT_SHA,                  // e.g. the commit\n  assetPrefix: 'https://cdn.example.com',             // here the old files stay\n  cacheMaxMemorySize: 0,                              // no cache of its own per server\n  cacheHandlers: { default: require.resolve('./shared-cache.js') },\n};" } },
           { think: { q: 'The form is half filled in, and the page reloads by itself. How do you soften this?', a: 'Reload only when changing the page, not in the middle of typing. And keep long inputs in `sessionStorage`.' } }
@@ -111,7 +126,19 @@
         title: 'See and stop',
         body: [
           'On your computer you see errors in the terminal. In live operation you must send them somewhere:',
-          { code: { label: 'instrumentation.js', lang: 'js', src: "export function register() {\n  // runs once when the server starts: connect the monitoring\n}\n\nexport async function onRequestError(error, request, context) {\n  await report({\n    message: error.message,\n    digest: error.digest,\n    path: request.path,\n    route: context.routePath,\n  });\n}" } },
+          { lines: { title: 'instrumentation.js', lang: 'js', rows: [
+            ['export function register() {', 'Next.js calls `register` when the server starts.'],
+            ['  // runs once when the server starts: connect the monitoring', 'This is the place for connecting the monitoring tool.'],
+            ['}', ''],
+            ['export async function onRequestError(error, request, context) {', 'Next.js calls this function for each error on the server.'],
+            ['  await report({', 'Send a report. `report` is a function of your own.'],
+            ['    message: error.message,', 'The full message. It stays on your side.'],
+            ['    digest: error.digest,', 'The number that the visitor sees on the error page.'],
+            ['    path: request.path,', 'The address that was asked for.'],
+            ['    route: context.routePath,', 'The route behind it, for example `/product/[id]`. So all products are counted together.'],
+            ['  });', ''],
+            ['}', '']
+          ] } },
           { word: ['Digest', 'The visitor sees no details, only a number such as "Error 2849". In your monitoring you find the full text for this number.'] },
           'Beware: with streaming, the status 200 has long been sent when something fails at the bottom. So "all answers are 200" does not mean that everything is well.',
           { word: ['Graceful shutdown', 'With a release the old server receives the signal `SIGTERM`. It should finish the running requests, take no new ones, and only then stop.'] },
@@ -147,7 +174,7 @@
           'Many large apps still use the **Pages Router** (`pages/`). Both can run side by side in one app. So never everything at once:',
           { ordered: ['Update Next.js, change nothing else, release.', 'Move the layout: `app/layout.js` beside `_app.js`.', 'Move one small, unimportant page. Measure speed and errors.', 'Then page by page, the important ones in the middle, not last.', 'Delete the old one as soon as the new one is stable.'] },
           { demo: 1 },
-          'Between an old and a new page the browser loads everything anew. So move pages that belong together at the same time, for example list and detail.',
+          'Between an old and a new page the browser loads everything again. So move pages that belong together at the same time, for example list and detail.',
           { think: { q: 'Why not begin with the most important page? It would bring the most.', a: 'On the first page you learn. Mistakes there should hit few people. After two or three small ones comes the important one.' } }
         ]
       }
@@ -157,7 +184,7 @@
         'Yes, for files and for pages that are the same for all. Check that it takes the headers of Next.js into account. Otherwise it mixes up HTML and data for the router.'
       ] },
       { title: 'What if the common cache fails?', body: [
-        'The app must go on: catch the error, calculate anew, and report it. A cache is an acceleration, not a precondition.'
+        'The app must go on: catch the error, calculate again, and report it. A cache is an acceleration, not a precondition.'
       ] },
       { title: 'How many servers?', body: [
         'At least two, so that one may fail. For the rest: measure how many requests one can manage, and leave a third in reserve.'
@@ -237,7 +264,7 @@
       {
         id: 'skew', viewBox: '0 0 360 150', title: 'An old tab and a new server',
         desc: 'Tab v1, server v1: fine. Release: server v2. Click: asks for old file, 404. With id: page loads v2.',
-        svg: frames([['tab: v1', 'server: v1', 'fits', 'f-green', 'f-green', 'The tab and the server have the same version.'], ['tab: v1', 'server: v2', 'fits no longer', 'f-yellow', 'f-green', 'A release. The tab knows nothing about it.'], ['tab: v1', 'server: v2', 'file not found', 'f-red', 'f-green', 'A click: the old JavaScript asks for a file that no longer exists.'], ['tab: v2', 'server: v2', 'loaded anew', 'f-green', 'f-green', 'With a deploymentId the difference is noticed, and the page is loaded completely.']].map(([a, b, m, c, d, t]) => [t, `${B(20, 30, 130, 54, c, a)}${A('M150 57 H204')}${B(210, 30, 130, 54, d, b)}${T(180, 118, m, 'd-bold d-mid')}`]))
+        svg: frames([['tab: v1', 'server: v1', 'fits', 'f-green', 'f-green', 'The tab and the server have the same version.'], ['tab: v1', 'server: v2', 'fits no longer', 'f-yellow', 'f-green', 'A release. The tab knows nothing about it.'], ['tab: v1', 'server: v2', 'file not found', 'f-red', 'f-green', 'A click: the old JavaScript asks for a file that no longer exists.'], ['tab: v2', 'server: v2', 'loaded again', 'f-green', 'f-green', 'With a deploymentId the difference is noticed, and the page is loaded completely.']].map(([a, b, m, c, d, t]) => [t, `${B(20, 30, 130, 54, c, a)}${A('M150 57 H204')}${B(210, 30, 130, 54, d, b)}${T(180, 118, m, 'd-bold d-mid')}`]))
       }
     ],
     demos: [

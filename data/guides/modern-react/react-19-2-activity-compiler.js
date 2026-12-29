@@ -18,8 +18,8 @@
     concepts: ['react', 'react 19.2', 'activity', 'useEffectEvent', 'react compiler', 'performance'],
     verified: '2026-12-29',
     goal: 'After this guide you can explain what `<Activity>`, `useEffectEvent` and the React Compiler are for, and where each of them surprises people.',
-    ask: ['Should something hidden keep its state, or begin anew?', 'Does the effect restart for a reason, or only because it reads a value?', 'Is the code of the app free of breaches of the React rules?', 'Which version of React do we have?'],
-    plain: 'Three small annoyances: you change the tab, and the half-written text is gone. An effect connects anew although only the volume has changed. And the code is full of `useMemo` and `useCallback`. React has a new answer for each of them. What do they do, and what do they not do?',
+    ask: ['Should something hidden keep its state, or begin again?', 'Does the effect restart for a reason, or only because it reads a value?', 'Is the code of the app free of breaches of the React rules?', 'Which version of React do we have?'],
+    plain: 'Three small annoyances: you change the tab, and the half-written text is gone. An effect connects again although only the volume has changed. And the code is full of `useMemo` and `useCallback`. React has a new answer for each of them. What do they do, and what do they not do?',
     start: {
       know: 'You know state, effects with their dependencies, and what `memo` is for.',
       need: '`Activity` hides without forgetting. `useEffectEvent` lets an effect read a value without restarting. The compiler remembers intermediate results for you. These are three separate things that have nothing to do with each other.'
@@ -49,7 +49,7 @@
             ['`<Activity>`', 'kept', 'stopped']
           ] } },
           { demo: 0 },
-          { think: { q: 'A live chart lies in a hidden Activity. Does it go on fetching data?', a: 'No. When hiding, the cleanup function of the effect runs, and the connection is closed. When it becomes visible, the effect starts anew.' } }
+          { think: { q: 'A live chart lies in a hidden Activity. Does it go on fetching data?', a: 'No. When hiding, the cleanup function of the effect runs, and the connection is closed. When it becomes visible, the effect starts again.' } }
         ]
       },
       {
@@ -57,24 +57,24 @@
         body: [
           'The hidden part is **still in the page**, only invisible. From this follow three surprises:',
           { ordered: ['**Forms:** hidden fields are sent along. A hidden field with `required` prevents sending, and nobody sees why.', '**Videos:** a video goes on with its sound. Stop it in the cleanup of a layout effect.', '**Memory:** ten hidden tabs are ten finished parts of the page. Use it for a few, not for a hundred.'] },
-          'It can also **prepare** something: if a part is hidden from the start, React draws it in the background with low priority. When somebody opens it, it is there at once:',
+          'It can also **prepare** something: if a part is hidden from the start, React draws it in the background with low priority. When someone opens it, it is there at once:',
           { code: { label: 'prepare the next page', lang: 'jsx', src: "<Activity mode={step === 2 ? 'visible' : 'hidden'}>\n  <Payment />          {/* is already drawn while step 1 is being filled in */}\n</Activity>" } },
-          { think: { q: 'When would you deliberately not use `Activity`?', a: 'If the part should begin anew each time, such as a sign-in form, or if it is large and nobody comes back to it.' } }
+          { think: { q: 'When would you deliberately not use `Activity`?', a: 'If the part should begin again each time, such as a sign-in form, or if it is large and nobody comes back to it.' } }
         ]
       },
       {
         title: 'Read without restarting',
         body: [
           { word: ['Effect', 'Connects with something outside: a chat room, a timer, a sensor.'] },
-          { word: ['Dependencies', 'If one of these values changes, the effect stops and starts anew. For the room that is right: another room, another connection.'] },
+          { word: ['Dependencies', 'If one of these values changes, the effect stops and starts again. For the room that is right: another room, another connection.'] },
           'But look at `muted` here:',
-          { code: { label: 'the problem', lang: 'jsx', src: "useEffect(() => {\n  const connection = connect(room);\n  connection.on('message', m => { if (!muted) beep(); });\n  return () => connection.close();\n}, [room, muted]);            // mute: disconnect and connect anew!" } },
+          { code: { label: 'the problem', lang: 'jsx', src: "useEffect(() => {\n  const connection = connect(room);\n  connection.on('message', m => { if (!muted) beep(); });\n  return () => connection.close();\n}, [room, muted]);            // mute: disconnect and connect again!" } },
           { word: ['Stale value', 'If you leave `muted` out of the list, the function remembers the value from the beginning for ever. It beeps although it is muted:'] },
           { play: { id: 'stale', title: 'Try it: which value does the function see?', js: "// a render is a function call with its own values\nlet listeners = [];\nlet newest;                                   // like an Effect Event\n\nfunction render(muted) {\n  newest = () => muted ? 'silent' : 'beep';\n  if (listeners.length === 0) {               // the effect runs only the first time\n    const old = () => muted ? 'silent' : 'beep';\n    listeners.push(['old value:   ', old], ['effect event:', () => newest()]);\n  }\n}\nconst message = () => listeners.forEach(([name, f]) => console.log(name, f()));\n\nrender(false); message();\nrender(true);                                 // pressed \"mute\"\nmessage();", task: 'Why does the first listener still beep after muting?' } },
           { word: ['Effect Event', '`useEffectEvent` gives you a function that always sees the newest values, and that does **not** belong in the list:'] },
-          { code: { label: 'the solution', lang: 'jsx', src: "const onMessage = useEffectEvent(() => { if (!muted) beep(); });\n\nuseEffect(() => {\n  const connection = connect(room);\n  connection.on('message', () => onMessage());\n  return () => connection.close();\n}, [room]);                   // only another room connects anew" } },
+          { code: { label: 'the solution', lang: 'jsx', src: "const onMessage = useEffectEvent(() => { if (!muted) beep(); });\n\nuseEffect(() => {\n  const connection = connect(room);\n  connection.on('message', () => onMessage());\n  return () => connection.close();\n}, [room]);                   // only another room connects again" } },
           { stepper: 'event' },
-          { think: { q: 'How do you recognise what is a dependency and what is only read?', a: 'Ask: should the effect **start anew** if this changes? Room: yes. Mute: no, it is only needed when a message comes.' } }
+          { think: { q: 'How do you recognise what is a dependency and what is only read?', a: 'Ask: should the effect **start again** if this changes? Room: yes. Mute: no, it is only needed when a message comes.' } }
         ]
       },
       {
@@ -82,7 +82,7 @@
         body: [
           'It is tempting to silence the warning of the linter with it. That hides real mistakes:',
           { lines: { title: 'Right or wrong?', lang: 'jsx', rows: [
-            ['const load = useEffectEvent(() => fetchUser(id));', '**Wrong.** With another `id` it must be loaded anew!'],
+            ['const load = useEffectEvent(() => fetchUser(id));', '**Wrong.** With another `id` it must be loaded again!'],
             ['const onVisit = useEffectEvent(url => log(url, cart.length));', 'Right. The visit counts, the number of things is only noted.'],
             ['<button onClick={onVisit}>', '**Not allowed.** Only from effects.']
           ] } },
@@ -102,7 +102,7 @@
             ["import { cache, cacheSignal } from 'react';", 'Both only for server components.'],
             ['const getPrices = cache(async id => {', 'Remember it during this one drawing.'],
             ['  const answer = await fetch(API + id, { signal: cacheSignal() });', 'Break off if nobody is waiting any more.'],
-            ['  return answer.json();', 'Only comes this far if somebody still needs it.'],
+            ['  return answer.json();', 'Only comes this far if someone still needs it.'],
             ['});', 'The end.']
           ] } },
           { play: { id: 'signal', title: 'Try it: break off useless work', task: 'Let the visitor stay. What is printed then?', js: "const query = (name, ms, signal) => new Promise((done, fail) => {\n  const timer = setTimeout(() => { console.log(name, 'calculated to the end'); done(name); }, ms);\n  signal?.addEventListener('abort', () => { clearTimeout(timer); console.log(name, 'broken off'); fail(signal.reason); });\n});\n\nconst drawing = new AbortController();\nquery('without signal', 60).catch(() => {});\nquery('with signal   ', 60, drawing.signal).catch(() => {});\nsetTimeout(() => { console.log('visitor has gone'); drawing.abort(); }, 20);" } },
@@ -124,7 +124,7 @@
           ] } },
           { play: { id: 'resume', title: 'Try it: a frame and its holes', task: 'Which part takes 300 ms, and who has to wait for it?', js: "const page = ['<header>', { hole: 'cart' }, '</header>', '<h1>Bag</h1>'];\n\nconst prelude = page.map(p => typeof p === 'string' ? p : '<i>…</i>').join('');            // while building\nconst postponed = page.filter(p => typeof p !== 'string').map(p => p.hole);\n\nconsole.log('from the CDN, at once:', prelude);\nconst resume = async holes => { await new Promise(done => setTimeout(done, 30)); return holes.map(h => h + ' = 3 things'); };\nresume(postponed).then(rest => console.log('later, from the server:', rest.join()));" } },
           'You will hardly ever call these functions yourself. They are the ground on which Next.js builds: this is how partial prerendering with Cache Components works. But now you can explain what happens there.',
-          { think: { q: 'Why must the frame not contain anything about the visitor?', a: 'It is drawn once and sent to everybody. That is why Next.js stops the build if somebody reads a cookie outside of a `Suspense`.' } }
+          { think: { q: 'Why must the frame not contain anything about the visitor?', a: 'It is drawn once and sent to everybody. That is why Next.js stops the build if someone reads a cookie outside of a `Suspense`.' } }
         ]
       },
       {
@@ -171,7 +171,7 @@
       { lines: { title: 'What happens when?', lang: 'text', rows: [
         ['Mute', 'No new connection. The next message stays silent.'],
         ['Tab "Write"', 'The room is hidden, and its connection closed.'],
-        ['back to "Room"', 'Connects anew.'],
+        ['back to "Room"', 'Connects again.'],
         ['"Write" again', 'The text is still there.']
       ] } },
       'And how the compiler is switched on, here in Next.js:',
@@ -187,14 +187,14 @@
     ],
     say: [
       '`Activity` hides a part, keeps its state and stops its effects. I use it for tabs with half-written inputs, and to prepare the next step.',
-      '`useEffectEvent` is for values that an effect reads but that should not restart it. Test question: should it start anew if this changes?',
+      '`useEffectEvent` is for values that an effect reads but that should not restart it. Test question: should it start again if this changes?',
       'The compiler adds memoisation at build time. It relies on pure components, silently skips code that breaks the rules, and does not see mutated objects.',
       'I introduce it folder by folder: first the linter, then tests, then measure.'
     ],
     follow: [
       ['How do you find out whether a component was compiled?', 'In the React DevTools it has a small "Memo" with a star. In addition the build can list the skipped ones.'],
       ['What would you check with a table library before switching on the compiler?', 'Whether it hands out objects that change inside while staying the same. Then the table no longer updates. For the time being I exclude these components.'],
-      ['Can `Activity` harm the speed?', 'Hidden parts are still updated when their props change, only with low priority. With large parts one can notice this.'],
+      ['Can `Activity` harm the speed?', 'Hidden parts are still updated when their props change, only with low priority. With large parts you can notice this.'],
       ['Is a ref with the newest function now wrong?', 'It works, if it is set in a layout effect. `useEffectEvent` is the finished and checked form of it.'],
       ['What do `prerender` and `resume` do?', '`prerender` draws the page in advance and stops at open `Suspense` parts. `resume` fills in these parts later, at the visit. This is the basis of partial prerendering.'],
       ['What is `cacheSignal` for?', 'On the server it tells a running request that the drawing is over, so that it can be cancelled.']
@@ -202,8 +202,8 @@
     quiz: [
       ['What does Activity do with effects?', 'It cleans them up when hiding and starts them when showing.'],
       ['Are hidden form fields sent along?', 'Yes.'],
-      ['From where may one call an Effect Event?', 'Only from effects.'],
-      ['Which question decides about dependencies?', 'Should the effect start anew if this changes?'],
+      ['From where may you call an Effect Event?', 'Only from effects.'],
+      ['Which question decides about dependencies?', 'Should the effect start again if this changes?'],
       ['When does the compiler work?', 'While building.'],
       ['What does the compiler do with a component that breaks a rule?', 'It silently leaves it as it is.'],
       ['What is `postponed`?', 'The note about the places that were still open when the prerendering stopped.']
@@ -227,7 +227,7 @@
       {
         id: 'event', viewBox: '0 0 360 160', title: 'What restarts the connection?',
         desc: 'Room general connected. Mute: connection stays, function sees muted. Room changes: reconnect.',
-        svg: frames([['general', 'connected', 'beep', 'f-green', 'The effect has connected. A message makes a sound.'], ['general', 'still the same', 'silent', 'f-green', 'Mute: the connection stays. Only the Effect Event sees the new value.'], ['offers', 'connected anew', 'silent', 'f-yellow', 'Another room: this is in the list, so the effect starts anew. Rightly.']].map(([r, s, b, c, t]) => [t, `${B(20, 40, 150, 60, c, 'room ' + r, s)}${A('M170 70 H214')}${B(220, 40, 120, 60, b === 'beep' ? 'f-blue' : 'f-grey', b, 'on message')}`]))
+        svg: frames([['general', 'connected', 'beep', 'f-green', 'The effect has connected. A message makes a sound.'], ['general', 'still the same', 'silent', 'f-green', 'Mute: the connection stays. Only the Effect Event sees the new value.'], ['offers', 'connected again', 'silent', 'f-yellow', 'Another room: this is in the list, so the effect starts again. Rightly.']].map(([r, s, b, c, t]) => [t, `${B(20, 40, 150, 60, c, 'room ' + r, s)}${A('M170 70 H214')}${B(220, 40, 120, 60, b === 'beep' ? 'f-blue' : 'f-grey', b, 'on message')}`]))
       }
     ],
     demos: [
@@ -251,15 +251,15 @@
         markup: `<div class="demo-stage"><b class="dl-q"></b></div><div class="demo-controls"><button type="button" data-a="0">Dependency</button><button type="button" data-a="1">Effect Event</button><button type="button" class="dl-n">Next</button></div><p class="demo-readout dl-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s); const Q = [['Loads a person. Value: the id', 0, 'Another id, another person: load anew.'], ['Connects to a chat. Value: the theme for the message', 1, 'Nobody wants to reconnect because of a color.'], ['Counts page visits. Value: the address', 0, 'A new address is a new visit.'], ['Counts page visits. Value: things in the cart', 1, 'It is only noted. A change in the cart is no visit.'], ['A timer. Value: the interval in seconds', 0, 'Another interval needs a new timer.'], ['A timer. Value: the step by which it counts', 1, 'The next tick simply takes the newest step.']]; let at = 0;
+          const $ = s => root.querySelector(s); const Q = [['Loads a person. Value: the id', 0, 'Another id, another person: load again.'], ['Connects to a chat. Value: the theme for the message', 1, 'Nobody wants to reconnect because of a color.'], ['Counts page visits. Value: the address', 0, 'A new address is a new visit.'], ['Counts page visits. Value: things in the cart', 1, 'It is only noted. A change in the cart is no visit.'], ['A timer. Value: the interval in seconds', 0, 'Another interval needs a new timer.'], ['A timer. Value: the step by which it counts', 1, 'The next tick simply takes the newest step.']]; let at = 0;
           function draw() { G.put($('.dl-q'), Q[at][0]); G.put($('.dl-r'), 'Case ' + (at + 1) + ' of ' + Q.length); }
           for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => { const [, a, w] = Q[at]; G.put($('.dl-r'), (+b.dataset.a === a ? 'Right. ' : (a ? 'Effect Event. ' : 'Dependency. ')) + w); });
           $('.dl-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();
         },
-        read: 'Always the same question: should it start anew if this changes?'
+        read: 'Always the same question: should it start again if this changes?'
       }
     ],
-    prereqs: [['state', 'state and drawing'], ['choosing-state-management', 'who is drawn anew, and why'], ['use-transition-deferred', 'updates with low priority']],
+    prereqs: [['state', 'state and drawing'], ['choosing-state-management', 'who is drawn again, and why'], ['use-transition-deferred', 'updates with low priority']],
     related: ['choosing-state-management', 'use-transition-deferred', 'react19-forms-actions', 'react-context-rerenders', 'use-hook-suspense'],
     staff: [
       'Print the skipped components in the build, with the reason, and let the number only go down.',
@@ -280,7 +280,7 @@
       ['React Docs: resume', 'https://react.dev/reference/react-dom/server/resume']
     ],
     portal: {
-      good: ['`<Activity mode="hidden">` keeps state and DOM but cleans up the effects. Hidden form fields are still sent. `useEffectEvent` gives an effect the newest values without being a dependency. The test: should the effect start anew if this changes?', 'The compiler is a build step that memoises inside components. It relies on pure components, silently skips rule breakers, and cannot see objects that change inside. Switch it on folder by folder with the linter.'],
+      good: ['`<Activity mode="hidden">` keeps state and DOM but cleans up the effects. Hidden form fields are still sent. `useEffectEvent` gives an effect the newest values without being a dependency. The test: should the effect start again if this changes?', 'The compiler is a build step that memoises inside components. It relies on pure components, silently skips rule breakers, and cannot see objects that change inside. Switch it on folder by folder with the linter.'],
       code: { lang: 'jsx', tags: ['react', 'activity', 'useEffectEvent', 'react compiler'], src: "const onMessage = useEffectEvent(() => { if (!muted) beep(); });     // always the newest muted\nuseEffect(() => {\n  const connection = connect(room, () => onMessage());\n  return () => connection.close();\n}, [room]);                                                          // mute does not reconnect\n\n<Activity mode={tab === 'note' ? 'visible' : 'hidden'}>\n  <Note />                                                           {/* text stays, effects stop */}\n</Activity>" }
     }
   });

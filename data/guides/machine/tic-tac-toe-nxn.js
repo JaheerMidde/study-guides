@@ -19,14 +19,14 @@
     verified: '2026-12-29',
     build: { time: '45 min', needs: ['Any board size', 'Finds winner and draw efficiently', 'Go back to an earlier move', 'Playable with the keyboard'], hints: ['Store the list of moves. Calculate the board, the next player and the winner from it.', 'Only the last move can finish a line. Look in four directions from this cell, each both ways.', 'Going back in time is one number: how many moves of the list count.'] },
     goal: 'After this guide you can build tic-tac-toe for any board size, find the winner quickly, and go back to earlier moves.',
-    ask: ['Build tic-tac-toe for **3 by 3**. Then make it work for **N by N**.', 'How do you find a **winner** without checking the whole board after each move?', 'How do you go **back to an earlier move**?', 'How does somebody play with the **keyboard**?'],
-    plain: 'Two players, X and O. Whoever has a full row first wins. This is a popular interview task, because it can be extended step by step.',
+    ask: ['Build tic-tac-toe for **3 by 3**. Then make it work for **N by N**.', 'How do you find a **winner** without checking the whole board after each move?', 'How do you go **back to an earlier move**?', 'How does someone play with the **keyboard**?'],
+    plain: 'Two players, X and O. Anyone who has a full row first wins. This is a popular interview task, because it can be extended step by step.',
     start: {
       know: 'You know arrays, `useState` and simple loops.',
       need: 'The decisive question: **what** do you store? If you store the moves and not the board, going back is almost free.'
     },
     words: [
-      ['Cell', 'One field of the board.'], ['Index', 'The number of a cell, from 0 to N × N - 1.'], ['Move', 'Somebody puts a mark into a cell.'], ['Derived value', 'Calculated from the state, not stored.'], ['Direction', 'A step as row and column, for example down: 1, 0.'], ['Diagonal', 'A slanting line.'], ['Draw', 'The board is full, and nobody has won.'], ['Time travel', 'Go back to an earlier position.']
+      ['Cell', 'One field of the board.'], ['Index', 'The number of a cell, from 0 to N × N - 1.'], ['Move', 'Someone puts a mark into a cell.'], ['Derived value', 'Calculated from the state, not stored.'], ['Direction', 'A step as row and column, for example down: 1, 0.'], ['Diagonal', 'A slanting line.'], ['Draw', 'The board is full, and nobody has won.'], ['Time travel', 'Go back to an earlier position.']
     ],
     big: [
       { figure: 'numbers' },
@@ -89,8 +89,8 @@
           { table: { title: 'Search or count?', head: ['', 'Search around the last move', 'Count'], rows: [
             ['steps per move', 'up to 4 × N', 'always the same few'],
             ['"four in a row on 10 × 10"', '**works**', 'does not work, because it only knows full lines'],
-            ['which cells have won?', 'known, one can colour them', 'one knows only the line'],
-            ['going back a move', 'calculate anew from the list', 'subtract the last move']
+            ['which cells have won?', 'known, you can colour them', 'you know only the line'],
+            ['going back a move', 'calculate again from the list', 'subtract the last move']
           ] } },
           'For the interview: build the search, because it is more flexible. Then mention counting as an answer to "faster".',
           { think: { q: 'Why is `r + c === n - 1` the other diagonal?', a: 'On a 3 × 3 board its cells are (0,2), (1,1), (2,0). The sum is always 2, so `n - 1`.' } }
@@ -99,7 +99,7 @@
       {
         title: 'Play a move, go back',
         body: [
-          'A move is allowed only if the cell is empty and nobody has won. If somebody has gone back and then plays, the later moves are cut off:',
+          'A move is allowed only if the cell is empty and nobody has won. If someone has gone back and then plays, the later moves are cut off:',
           { code: { label: 'play', lang: 'jsx', src: "function play(cell) {\n  if (winner || board[cell] !== '') return;\n  const next = [...moves.slice(0, at), cell];   // cut off what comes later\n  setMoves(next);\n  setAt(next.length);\n}" } },
           { word: ['Time travel', '"Undo" is `setAt(at - 1)`, "Redo" is `setAt(at + 1)`. The moves stay in the list.'] },
           { word: ['Draw', 'If the board is full and there is no winner. Check for the winner **first**: the last move can win.'] },
@@ -113,7 +113,7 @@
           'Each cell is a `<button>` with a name: "Row 1, column 2, empty". Without a name, a screen reader says only "button".',
           'Do not use `disabled` for full cells. The cell on which you have just played would lose the focus. Better `aria-disabled`, and the function `play` refuses.',
           'With 9 cells Tab is fine. With a large board, arrow keys are better: a "roving tabindex", as in the guide on the keyboard.',
-          { think: { q: 'How does somebody learn whose turn it is?', a: 'With a line in `role="status"`: "Next: O" or "X has won".' } }
+          { think: { q: 'How does someone learn whose turn it is?', a: 'With a line in `role="status"`: "Next: O" or "X has won".' } }
         ]
       },
       {
@@ -141,13 +141,13 @@
         'Checking the whole board takes N × N steps. Around the last move it is at most four lines, so about 4 × N. On a 100 by 100 board, 400 instead of 10,000.'
       ] },
       { title: 'Even faster: count', body: [
-        'Keep a number for each row, column and diagonal: +1 for X, -1 for O. If one reaches N or -N, somebody has won. This is one step per move. But it only works if a whole line is needed, and going back must count backwards.'
+        'Keep a number for each row, column and diagonal: +1 for X, -1 for O. If one reaches N or -N, someone has won. This is one step per move. But it only works if a whole line is needed, and going back must count backwards.'
       ] },
       { title: 'Play against the computer', body: [
         'For 3 by 3 the computer can try all possibilities (minimax). For large boards there are far too many.'
       ] },
       { title: 'Save the game', body: [
-        'The list of moves is enough: `JSON.stringify({ n, moves })`. After loading, everything is calculated anew.'
+        'The list of moves is enough: `JSON.stringify({ n, moves })`. After loading, everything is calculated again.'
       ] }
     ],
     walk: [
@@ -176,7 +176,7 @@
       ['How would you test the winner function?', 'All rows, columns and both diagonals for sizes 3 to 5, each with every cell as the last move. And boards without a winner.'],
       ['What if three people play?', 'The mark is `players[i % players.length]`. Nothing else changes.'],
       ['Would you use `useReducer`?', 'Yes, gladly, as soon as there are more actions. The rules then stand in one function without React.'],
-      ['Can you find the winner in one step per move?', 'With one counter per row, column and diagonal: X plus one, O minus one. If a number is N or minus N, somebody has won. But this works only for full lines.']
+      ['Can you find the winner in one step per move?', 'With one counter per row, column and diagonal: X plus one, O minus one. If a number is N or minus N, someone has won. But this works only for full lines.']
     ],
     quiz: [
       ['Which row and column does cell 5 have on a 3 by 3 board?', 'Row 1, column 2 (counted from 0).'],

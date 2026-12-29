@@ -17,12 +17,12 @@
     title: 'Prioritising and paying down tech debt with the business',
     concepts: ['staff', 'prioritization', 'communication', 'leadership'],
     verified: '2026-12-29',
-    goal: 'After this guide you can decide which old code is worth cleaning up, and explain it in such a way that somebody without technical knowledge says yes.',
+    goal: 'After this guide you can decide which old code is worth cleaning up, and explain it in such a way that someone without technical knowledge says yes.',
     ask: ['Which debt do you pay **first**, and which do you leave **alone**?', 'How do you say it in the language of the **business**?', 'How do you **pay**: on the way, a fixed share, or a project?', 'How do you show **afterwards** that it was worth it?'],
     plain: 'Some code in your project is messy, and each change takes ages. You would like to clean up. Your manager says: "First the new features." How do you decide and argue?',
     start: {
       know: 'You have worked in a codebase that has grown over time.',
-      need: 'The word "debt" is a comparison with money: you got something earlier, and now you pay **interest**. This comparison helps to decide, because one does not repay every debt immediately.'
+      need: 'The word "debt" is a comparison with money: you got something earlier, and now you pay **interest**. This comparison helps to decide, because you do not repay every debt immediately.'
     },
     words: [
       ['Technical debt', 'Code that makes every later change slower or riskier.'], ['Interest', 'The extra time you pay with each change.'], ['Principal', 'The work needed to remove the debt.'], ['Hotspot', 'Code that is changed often **and** is difficult.'], ['Cold code', 'Code that hardly anybody touches.'], ['Payback time', 'After how long the work has paid off.'], ['Steady share', 'A fixed part of the time for such work.'], ['Slice', 'A small part that is already useful on its own.'], ['Baseline', 'The number from before, with which you compare.']
@@ -72,9 +72,9 @@
             ['incidents', 'how many were caused in this module, and hours until they were repaired', 'small numbers, so no percentages'],
             ['asking the team', '"How many days did this cost you in the last sprint?"', 'a guess, say so']
           ] } },
-          { play: { id: 'slow', title: 'Try it: what does one place cost?', task: 'Calculate it for the search module. Is it worth starting there?', js: "const tickets = [                                                  // finished tasks of one quarter\n  { module: 'price', days: 5 }, { module: 'price', days: 6 }, { module: 'price', days: 4 }, { module: 'price', days: 9 },\n  { module: 'profile', days: 2 }, { module: 'profile', days: 1.5 }, { module: 'profile', days: 3 },\n  { module: 'search', days: 3 }, { module: 'search', days: 2 },\n];\nconst middle = list => { const s = [...list].sort((a, b) => a - b), m = s.length / 2; return s.length % 2 ? s[Math.floor(m)] : (s[m - 1] + s[m]) / 2; };\nconst usual = middle(tickets.filter(t => t.module !== 'price').map(t => t.days));\nconst price = tickets.filter(t => t.module === 'price').map(t => t.days);\nconsole.log('usual task:', usual, 'days, in the price module:', middle(price), 'days');\nconsole.log('too much in this quarter:', price.reduce((sum, d) => sum + d - usual, 0), 'days');" } },
-          'Is that exact? No. The tasks differ. But "16 days in one quarter, give or take 5" is a basis on which somebody can decide. "It is terribly slow" is not.',
-          'And say **how** you calculated, in half a sentence: "compared with similar tasks in other modules". Whoever shows their calculation is believed. If somebody finds a mistake in it, you correct it together. Then it is already a common number.',
+          { play: { id: 'slow', title: 'Try it: what do you place cost?', task: 'Calculate it for the search module. Is it worth starting there?', js: "const tickets = [                                                  // finished tasks of one quarter\n  { module: 'price', days: 5 }, { module: 'price', days: 6 }, { module: 'price', days: 4 }, { module: 'price', days: 9 },\n  { module: 'profile', days: 2 }, { module: 'profile', days: 1.5 }, { module: 'profile', days: 3 },\n  { module: 'search', days: 3 }, { module: 'search', days: 2 },\n];\nconst middle = list => { const s = [...list].sort((a, b) => a - b), m = s.length / 2; return s.length % 2 ? s[Math.floor(m)] : (s[m - 1] + s[m]) / 2; };\nconst usual = middle(tickets.filter(t => t.module !== 'price').map(t => t.days));\nconst price = tickets.filter(t => t.module === 'price').map(t => t.days);\nconsole.log('usual task:', usual, 'days, in the price module:', middle(price), 'days');\nconsole.log('too much in this quarter:', price.reduce((sum, d) => sum + d - usual, 0), 'days');" } },
+          'Is that exact? No. The tasks differ. But "16 days in one quarter, give or take 5" is a basis on which someone can decide. "It is terribly slow" is not.',
+          'And say **how** you calculated, in half a sentence: "compared with similar tasks in other modules". Anyone who shows their calculation is believed. If someone finds a mistake in it, you correct it together. Then it is already a common number.',
           { think: { q: 'Your number comes out small: 3 days in a quarter. What do you do?', a: 'Be glad and leave it. The place is ugly, but it costs nearly nothing. This is exactly why one calculates beforehand.' } }
         ]
       },
@@ -93,9 +93,9 @@
         body: [
           { table: { title: 'Choose according to size', head: ['Way', 'For what'], rows: [['**On the way**', 'small things in the file you are changing anyway'], ['**Before the feature**', 'what makes the next feature easier'], ['**Steady share**', 'updates, small repairs, about 10 to 20 percent'], ['**A project**', 'rarely, only for large things, and in slices']] } },
           { word: ['Steady share', 'It works only if it is really kept, even in stressful weeks. Otherwise it is the first thing to be cut.'] },
-          { word: ['Slice', 'Never plan "six weeks of cleaning up". Divide it so that something is better after **each** part, and one could stop after each.'] },
+          { word: ['Slice', 'Never plan "six weeks of cleaning up". Divide it so that something is better after **each** part, and you could stop after each.'] },
           { stepper: 'slices' },
-          { think: { q: 'Why is "we write everything anew" so rarely right?', a: 'It takes longer than thought, and the old one has to be looked after in the meantime. And the new one lacks many small things that nobody remembered.' } }
+          { think: { q: 'Why is "we rewrite everything" so rarely right?', a: 'It takes longer than thought, and the old one has to be looked after in the meantime. And the new one lacks many small things that nobody remembered.' } }
         ]
       },
       {
@@ -120,7 +120,7 @@
             ['"Do it on the side."', 'they think it is small', '"A part of it, yes. This one needs three days in a row. Which task moves for it?"'],
             ['"We will do it next year in the new system."', 'a large plan is in the air', '"Then I only repair what costs us something until then."']
           ] } },
-          'Notice what is **not** in any answer: "best practice", "clean", "that is how one does it". And no threat.',
+          'Notice what is **not** in any answer: "best practice", "clean", "that is how you do it". And no threat.',
           'Sometimes the no is right. Perhaps the company needs a customer in the next eight weeks, otherwise there is no next year. Then debt is a sensible loan. Your job then is to keep the list and to remember it when the moment comes.',
           { think: { q: 'You have received a yes for two weeks, and after one week you see that it takes four. What do you do?', a: 'Say so on that day, with a choice: stop after the first slice, which is already useful, or two more weeks. That is why slices must each be useful by themselves.' } }
         ]
@@ -144,7 +144,7 @@
       'A complete request, as a message to a product manager. The example is invented:',
       { code: { label: 'the request', lang: 'text', src: "PRICE CHANGES IN 2 DAYS INSTEAD OF 5\n\nToday      A price change takes about 5 days. In the last three months there\n           were 6 of them, and 4 wrong prices reached customers.\n\nProposal   Three slices of about one week each:\n           1  Tests for all prices     -> wrong prices are noticed before\n           2  One place for discounts  -> a new discount takes 1 day\n           3  Delete the old way       -> 2 days for a price change\n\nCosts      3 weeks for one person. The new filter moves to February.\n\nYou get    The spring offers can start two weeks later than planned\n           and still be finished in time.\n\nIf not     We need about 18 extra days until summer. Nothing collapses.\n\nMy wish    Can we start with slice 1 on Monday? After that you decide again." } },
       { lines: { title: 'Why is this easy to approve?', lang: 'text', rows: [
-        ['The title', 'It says what one gets, not what is being rebuilt.'],
+        ['The title', 'It says what you get, not what is being rebuilt.'],
         ['Costs … moves to February', 'Honest. Nobody has to ask.'],
         ['Nothing collapses.', 'No threat, so one believes the rest.'],
         ['start with slice 1', 'Only a small yes is needed today.']
@@ -155,7 +155,7 @@
       { wrong: '"We need six weeks for technical debt."', right: '"A price change takes 5 days instead of 2. Three slices change that."' },
       { wrong: 'Starting with the ugliest file.', right: 'With the one that you change often and that costs time.' },
       { wrong: 'Cleaning up secretly.', right: 'Say it openly, in the estimate.' },
-      { wrong: 'Building everything anew and switching over at the end.', right: 'Slices after which one could stop.' },
+      { wrong: 'Building everything from scratch and switching over at the end.', right: 'Slices after which one could stop.' },
       { wrong: 'Finishing and saying nothing.', right: 'Show the number before and after.' }
     ],
     say: [
@@ -198,7 +198,7 @@
       {
         id: 'slices', viewBox: '0 0 360 150', title: 'After each slice something is better',
         desc: 'At the start 5 days and 4 errors. After slice 1: 5 days, 0 errors. After slice 2: 3 days. After slice 3: 2 days.',
-        svg: frames([[0, '5 days', '4 errors', 'Today: a price change takes 5 days, and there were 4 wrong prices.'], [1, '5 days', '0 errors', 'Slice 1: tests. It is not faster yet, but errors are noticed.'], [2, '3 days', '0 errors', 'Slice 2: one place for discounts. Now it is faster.'], [3, '2 days', '0 errors', 'Slice 3: the old way is deleted. One could also have stopped before.']].map(([k, d, e, t]) => [t, `${['today', '1', '2', '3'].map((n, i) => B(6 + i * 90, 10, 78, 40, i === k ? 'f-yellow' : i < k ? 'f-green' : 'f-grey', n)).join('')}${B(50, 78, 120, 52, 'f-blue', d, 'per change')}${B(190, 78, 120, 52, e[0] === '0' ? 'f-green' : 'f-red', e, 'in 3 months')}`]))
+        svg: frames([[0, '5 days', '4 errors', 'Today: a price change takes 5 days, and there were 4 wrong prices.'], [1, '5 days', '0 errors', 'Slice 1: tests. It is not faster yet, but errors are noticed.'], [2, '3 days', '0 errors', 'Slice 2: one place for discounts. Now it is faster.'], [3, '2 days', '0 errors', 'Slice 3: the old way is deleted. You could also have stopped before.']].map(([k, d, e, t]) => [t, `${['today', '1', '2', '3'].map((n, i) => B(6 + i * 90, 10, 78, 40, i === k ? 'f-yellow' : i < k ? 'f-green' : 'f-grey', n)).join('')}${B(50, 78, 120, 52, 'f-blue', d, 'per change')}${B(190, 78, 120, 52, e[0] === '0' ? 'f-green' : 'f-red', e, 'in 3 months')}`]))
       }
     ],
     demos: [

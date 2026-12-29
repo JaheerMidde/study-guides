@@ -22,7 +22,7 @@
     plain: 'You want to test what the page shows when the server answers with an error. The real server does not do this on command. So the test itself must answer in its place. How does this work, and why does it sometimes not work although the code looks right?',
     start: {
       know: 'You have seen a test, and you know that a page asks a server with `fetch`.',
-      need: 'Playwright controls a real browser. It can put itself **between** the page and the network, like somebody at the door who answers certain questions himself.'
+      need: 'Playwright controls a real browser. It can put itself **between** the page and the network, like someone at the door who answers certain questions himself.'
     },
     words: [
       ['Playwright', 'Controls a real browser from a test.'], ['Mock', 'A replacement for the real answer.'], ['Route', 'A rule: requests to this address go to me.'], ['Handler', 'The function that decides about the request.'], ['fulfill', 'Answer it yourself.'], ['fallback', 'Pass it on to the next rule.'], ['Browser context', 'A fresh browser window for one test.'], ['Service worker', 'A script of the page that can answer requests itself.'], ['HAR file', 'A recording of real answers.'], ['Race', 'The result depends on who is quicker.'],
@@ -118,7 +118,20 @@
         title: 'Notice forgotten requests',
         body: [
           'Put one rule at the very bottom that catches everything nobody has answered. It is registered **first** and is therefore asked last:',
-          { code: { label: 'fixtures.js', lang: 'js', src: "import { test as base, expect } from '@playwright/test';\n\nexport const test = base.extend({\n  context: async ({ context }, use) => {\n    const forgotten = [];\n    await context.route('**/api/**', route => {\n      forgotten.push(route.request().method() + ' ' + route.request().url());\n      return route.fulfill({ status: 501, json: { error: 'no mock' } });\n    });\n    await use(context);                       // here the test runs\n    expect(forgotten, 'requests without a mock').toEqual([]);\n  },\n});" } },
+          { lines: { title: 'fixtures.js', lang: 'js', rows: [
+            ['import { test as base, expect } from \'@playwright/test\';', 'We import `test` under the name `base`, because we are going to export a `test` of our own.'],
+            ['export const test = base.extend({', '`extend` makes a new `test` with changed equipment. Such a piece of equipment is called a fixture.'],
+            ['  context: async ({ context }, use) => {', 'We change `context`, the browser window of the test. `use` hands it to the test.'],
+            ['    const forgotten = [];', 'Here we collect requests without a mock.'],
+            ['    await context.route(\'**/api/**\', route => {', 'A net under everything. Routes that a test registers later come first, so only the forgotten ones land here.'],
+            ['      forgotten.push(route.request().method() + \' \' + route.request().url());', 'Note the method and the address, for example `GET /api/cart`.'],
+            ['      return route.fulfill({ status: 501, json: { error: \'no mock\' } });', 'Answer at once with 501 ("not implemented"). So the request never reaches a real server.'],
+            ['    });', ''],
+            ['    await use(context);', 'Here the test itself runs. The code below runs after it.'],
+            ['    expect(forgotten, \'requests without a mock\').toEqual([]);', 'The list must be empty. Otherwise the test fails and shows what was forgotten.'],
+            ['  },', ''],
+            ['});', '']
+          ] } },
           'Now a test fails with a clear message if the page asks for something you have not thought of. And it never touches a real server by accident.',
           { think: { q: 'Why 501 and not simply `abort()`?', a: 'The page receives an answer at once and goes on. And in the recording it is easy to see: 501 is not used by our server.' } }
         ]
@@ -163,8 +176,17 @@
           'Almost all tests need a signed-in user. If each test fills in the sign-in form, this costs a few seconds every time. With 200 tests, that is many minutes for something that you check only once.',
           { word: ['Storage state', 'A sign-in is in the end only a cookie or an entry in the store of the browser. Playwright can write both into a file and start each new context with it.'] },
           { code: { label: 'auth.setup.js', lang: 'js', src: "import { test as setup, expect } from '@playwright/test';\n\nsetup('sign in', async ({ page }) => {\n  await page.goto('/login');\n  await page.getByLabel('Email').fill('asha@example.com');\n  await page.getByLabel('Password').fill(process.env.TEST_PASSWORD);\n  await page.getByRole('button', { name: 'Sign in' }).click();\n  await expect(page.getByText('Hello Asha')).toBeVisible();   // really signed in?\n  await page.context().storageState({ path: 'playwright/.auth/asha.json' });\n});", notes: ['**`setup`** is an ordinary test that runs before all the others.', '**The check before saving** matters. Without it you may save the state before the cookie has arrived.', '**`storageState`** writes cookies and local storage into the file.'] } },
-          { code: { label: 'playwright.config.js', lang: 'js', src: "projects: [\n  { name: 'setup', testMatch: /.*\\.setup\\.js/ },\n  {\n    name: 'chromium',\n    use: { storageState: 'playwright/.auth/asha.json' },\n    dependencies: ['setup'],        // first sign in, then test\n  },\n]" } },
-          { table: { title: 'Three rules for this file', head: ['Rule', 'Why'], rows: [['Into `.gitignore`', 'It contains a valid sign-in. Whoever has it **is** this user.'], ['One user per worker, if tests change data', 'Otherwise they disturb each other on the server'], ['Make it new in each run', 'Sign-ins expire. An old file makes all tests red at once.']] } },
+          { lines: { title: 'playwright.config.js', lang: 'js', rows: [
+            ['projects: [', 'A project is a group of tests with settings of its own.'],
+            ['  { name: \'setup\', testMatch: /.*\\.setup\\.js/ },', 'The first group only signs in. It consists of all files that end in `.setup.js`.'],
+            ['  {', ''],
+            ['    name: \'chromium\',', 'The second group contains the real tests.'],
+            ['    use: { storageState: \'playwright/.auth/asha.json\' },', 'They start with the stored cookies of Asha. So they are signed in from the beginning.'],
+            ['    dependencies: [\'setup\'],', 'Run the group `setup` first, and these tests only if it was successful.'],
+            ['  },', ''],
+            [']', '']
+          ] } },
+          { table: { title: 'Three rules for this file', head: ['Rule', 'Why'], rows: [['Into `.gitignore`', 'It contains a valid sign-in. Anyone who has it **is** this user.'], ['One user per worker, if tests change data', 'Otherwise they disturb each other on the server'], ['Make it new in each run', 'Sign-ins expire. An old file makes all tests red at once.']] } },
           'For the tests of the sign-in itself, switch it off: `test.use({ storageState: { cookies: [], origins: [] } })`.',
           { think: { q: 'The app keeps its token in `sessionStorage`. The saved file does not help. Why?', a: '`storageState` holds cookies and local storage, but not `sessionStorage`. You would have to save this part yourself and put it back with `addInitScript`.' } }
         ]
@@ -197,7 +219,7 @@
         'The server changes a field, and your replacement does not know it. Types that are made from the description of the server (OpenAPI) reveal this when translating.'
       ] },
       { title: 'Requests of the server', body: [
-        'With Next.js the server also asks for data. Playwright does not see these requests, because they do not go through the browser. There one needs a small replacement server.'
+        'With Next.js the server also asks for data. Playwright does not see these requests, because they do not go through the browser. There you need a small replacement server.'
       ] }
     ],
     walk: [
@@ -212,7 +234,7 @@
     ],
     mistakes: [
       { wrong: 'Setting up `route` after `goto`.', right: 'Before it.' },
-      { wrong: '`continue()` when you mean "somebody else shall answer".', right: '`fallback()`' },
+      { wrong: '`continue()` when you mean "someone else shall answer".', right: '`fallback()`' },
       { wrong: 'Forgetting the part after the question mark.', right: '`?*` or a regular expression.' },
       { wrong: 'Leaving the service worker switched on.', right: '`serviceWorkers: \'block\'`' },
       { wrong: 'Click, then `await page.waitForResponse(…)`.', right: 'Begin to listen before the click.' },
@@ -240,7 +262,7 @@
       ['`fallback` or `continue`: which one asks the next rule?', '`fallback`.'],
       ['Does `**/api/orders` fit `/api/orders?day=1`?', 'No.'],
       ['Why can a mock do nothing?', 'A service worker answers first, or the address does not fit.'],
-      ['When does one begin with `waitForResponse`?', 'Before the click.'],
+      ['When do you begin with `waitForResponse`?', 'Before the click.'],
       ['What do mocked tests not prove?', 'That the real server answers like this.'],
       ['Does `page.route` see the messages of a WebSocket?', 'No. For this there is `page.routeWebSocket`.'],
       ['By what do you distinguish two GraphQL requests?', 'By `operationName` in the content, because the address is the same.'],

@@ -55,7 +55,7 @@
         body: [
           { word: ['IntersectionObserver', 'It reports when an element comes into the visible area or leaves it.'] },
           { play: { id: 'inter', title: 'Try it: scroll in the box', height: 230, run: true, html: "<style>\n  #box { height: 120px; overflow: auto; border: 1px solid #888; }\n  .space { height: 160px; padding: 8px; }\n  #target { background: gold; color: black; padding: 8px; }\n</style>\n<p>Yellow box: <b id=\"out\">?</b></p>\n<div id=\"box\" tabindex=\"0\">\n  <div class=\"space\">Scroll down …</div>\n  <div id=\"target\">Here I am</div>\n  <div class=\"space\">… and on</div>\n</div>\n<script>\n  const observer = new IntersectionObserver(([entry]) => {\n    out.textContent = entry.isIntersecting ? 'visible' : 'not visible';\n  }, { root: box });\n  observer.observe(target);\n</script>", task: 'Add `rootMargin: \'100px\'` after `root: box,`. When does it report now?' } },
-          'With `rootMargin: \'200px\'` it reports 200 pixels **earlier**. So a picture is there before one sees it.',
+          'With `rootMargin: \'200px\'` it reports 200 pixels **earlier**. So a picture is there before you see it.',
           '**The trap:** the first call always comes immediately, also for elements that are not visible. So check `entry.isIntersecting`.',
           { think: { q: 'For loading pictures late, do you need this observer at all?', a: 'No. `<img loading="lazy">` does it without JavaScript. The observer is for everything else: loading more entries, counting what was seen, starting animations.' } }
         ]
@@ -67,7 +67,7 @@
           'The event `resize` only reports a change of the **window**. But a card also becomes narrower when a menu opens beside it, or when a longer text comes in.',
           { play: { id: 'size', title: 'Try it: change the size', height: 210, run: true, html: "<style>\n  #card { resize: horizontal; overflow: auto; width: 220px; max-width: 100%; border: 2px solid teal; padding: 10px; }\n</style>\n<div id=\"card\">Drag me at the lower right corner</div>\n<button id=\"b\">or make me narrower</button>\n<p id=\"out\"></p>\n<script>\n  const observer = new ResizeObserver(([entry]) => {\n    const width = Math.round(entry.contentRect.width);\n    out.textContent = width + ' px wide: ' + (width > 150 ? 'wide layout' : 'narrow layout');\n  });\n  observer.observe(card);\n  b.onclick = () => { card.style.width = card.clientWidth > 150 ? '120px' : '260px'; };\n</script>", task: 'At which width does the text change? Move the limit to 200.' } },
           '**The trap:** if your function changes the size of the **same** box, it is called again, and so on. The browser stops this with an error. So watch the outer box, and only change what is inside.',
-          { think: { q: 'You only want to switch from one to two columns. Do you need JavaScript?', a: 'No. A container query in CSS does exactly that. The observer is for things CSS cannot do, for example drawing a chart anew.' } }
+          { think: { q: 'You only want to switch from one to two columns. Do you need JavaScript?', a: 'No. A container query in CSS does exactly that. The observer is for things CSS cannot do, for example drawing a chart again.' } }
         ]
       },
       {
@@ -100,7 +100,7 @@
           { play: { id: 'mutation', title: 'Try it: watch a list', height: 200, run: true, html: "<ul id=\"list\"><li>Pen</li></ul>\n<button id=\"add\">Add 3</button>\n<p id=\"out\">No change yet</p>\n<script>\n  let calls = 0;\n  const observer = new MutationObserver(records => {\n    calls++;\n    const added = records.flatMap(r => [...r.addedNodes]).length;\n    out.textContent = 'call ' + calls + ': ' + added + ' new entries at once';\n  });\n  observer.observe(list, { childList: true });\n\n  add.onclick = () => {\n    for (const name of ['Bag', 'Book', 'Cup']) {\n      const li = document.createElement('li');\n      li.textContent = name;\n      list.append(li);\n    }\n  };\n</script>", task: 'Three changes, but only one call. What would happen if you add an `<li>` in the callback itself? (Better only think about it.)' } },
           '**The trap:** if you change in the callback what you are watching, it calls itself again for ever, and the page freezes.',
           'And the most important question: do you need it? In your **own** app you know when something changes, because you change the state. The observer is for **foreign** code, for example a widget that you cannot influence.',
-          { think: { q: 'Somebody types into an `<input>`. Does the `MutationObserver` report it?', a: 'No. The value is no part of the HTML tree. For this there is the event `input`.' } }
+          { think: { q: 'Someone types into an `<input>`. Does the `MutationObserver` report it?', a: 'No. The value is no part of the HTML tree. For this there is the event `input`.' } }
         ]
       },
       {
@@ -151,7 +151,7 @@
         '`threshold: 0.5` reports when half is visible, `threshold: [0, 0.5, 1]` at three points. Useful for "at least half was visible for one second".'
       ] },
       { title: 'Do not render for every pixel', body: [
-        'If you put the width into the state while somebody drags, React renders with every pixel. Better store the **meaning**: `narrow` or `wide`. Then it only changes at the border.'
+        'If you put the width into the state while someone drags, React renders with every pixel. Better store the **meaning**: `narrow` or `wide`. Then it only changes at the border.'
       ] },
       { title: 'Not lost before stopping', body: [
         '`observer.takeRecords()` gives you reports that have been collected but not yet delivered. Call it before `disconnect()` if every change matters.'
@@ -225,7 +225,7 @@
       {
         title: 'Which one do you take?',
         intro: 'Choose a task.',
-        markup: `<div class="demo-controls"><label>Task <select class="wo-t"><option value="0">load a picture only when it comes near</option><option value="1">start a video when half of it is visible</option><option value="2">two columns if the card is wide</option><option value="3">draw a chart anew if its box changes</option><option value="4">notice when a foreign widget has finished</option><option value="5">send the loading time of real visitors</option></select></label></div><div class="demo-stage"><b class="wo-o"></b></div><p class="demo-readout wo-r" aria-live="polite"></p>`,
+        markup: `<div class="demo-controls"><label>Task <select class="wo-t"><option value="0">load a picture only when it comes near</option><option value="1">start a video when half of it is visible</option><option value="2">two columns if the card is wide</option><option value="3">draw a chart again if its box changes</option><option value="4">notice when a foreign widget has finished</option><option value="5">send the loading time of real visitors</option></select></label></div><div class="demo-stage"><b class="wo-o"></b></div><p class="demo-readout wo-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {
           const $ = s => root.querySelector(s); const D = [['No observer: loading="lazy"', 'HTML can do this by itself.'], ['IntersectionObserver, threshold 0.5', 'And stop it again when it leaves.'], ['No observer: a container query', 'CSS can do this by itself.'], ['ResizeObserver', 'CSS cannot draw a chart.'], ['MutationObserver', 'You cannot influence foreign code, so you watch it.'], ['PerformanceObserver', 'Or the library web-vitals, which uses it.']];

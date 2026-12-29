@@ -18,7 +18,7 @@
     concepts: ['nextjs', 'server actions', 'route handlers', 'forms', 'validation', 'security'],
     verified: '2026-12-29',
     goal: 'After this guide you can save data from a form with a Server Action, protect it, and say when you need a Route Handler instead.',
-    ask: ['What **is** a Server Action when you look at the network?', 'How do you show **errors** without losing what somebody has typed?', 'Why must an action check the **login and the input** again?', 'When do you write a **Route Handler** instead?'],
+    ask: ['What **is** a Server Action when you look at the network?', 'How do you show **errors** without losing what someone has typed?', 'Why must an action check the **login and the input** again?', 'When do you write a **Route Handler** instead?'],
     plain: 'A form in the browser should change something in the database. How does the click get there, and who makes sure that nobody abuses it?',
     start: {
       know: 'You know forms with `useActionState`, and that server components run on the server.',
@@ -36,7 +36,7 @@
       {
         title: 'The simplest Server Action',
         body: [
-          { word: ['Mutation', 'Somebody adds a note. For this the browser must reach the server.'] },
+          { word: ['Mutation', 'Someone adds a note. For this the browser must reach the server.'] },
           { word: ['Server Action', 'You write a function with `\'use server\'` and give it to the form. Next.js does the request.'] },
           { code: { label: 'app/notes/actions.js', lang: 'js', src: "'use server';\nimport { updateTag } from 'next/cache';\n\nexport async function addNote(formData) {\n  const text = formData.get('text');\n  await db.notes.create({ text });\n  updateTag('notes');            // the stored list is outdated now\n}" } },
           { code: { label: 'app/notes/page.jsx', lang: 'jsx', src: "<form action={addNote}>\n  <label>Note <input name=\"text\" required /></label>\n  <button>Add</button>\n</form>" } },
@@ -51,8 +51,18 @@
           { stepper: 'three' },
           { word: ['Validation', 'Never trust the input. `required` in the HTML helps honest users, but it can be bypassed. Many use a library such as Zod.'] },
           { word: ['Authorisation', 'Logged in is not enough. Is it **their** note? The user comes from the session, never from a hidden field.'] },
-          { code: { label: 'with all three', lang: 'js', src: "export async function deleteNote(formData) {\n  const user = await getUser();                          // 1 who?\n  if (!user) throw new Error('Not logged in');\n\n  const id = Number(formData.get('id'));                 // 2 what?\n  if (!Number.isInteger(id)) throw new Error('Wrong id');\n\n  const count = await db.notes.deleteMany({ id, userId: user.id });   // 3 may they?\n  if (count === 0) throw new Error('Not found');\n  updateTag('notes');\n}" } },
-          { think: { q: 'Why does `userId: user.id` stand directly in the database command?', a: 'Then it is impossible to delete somebody else\'s note, even if one forgets a check. And between checking and deleting nothing can change.' } }
+          { lines: { title: 'with all three', lang: 'js', rows: [
+            ['export async function deleteNote(formData) {', 'A server action. Anybody can call it from outside, so it has to check everything itself.'],
+            ['  const user = await getUser();', 'The first question: who is asking?'],
+            ['  if (!user) throw new Error(\'Not logged in\');', 'Nobody is signed in: stop.'],
+            ['  const id = Number(formData.get(\'id\'));', 'The second question: what is wanted? Everything in a form is text, so turn it into a number.'],
+            ['  if (!Number.isInteger(id)) throw new Error(\'Wrong id\');', 'If it is not a whole number, someone is playing with the form.'],
+            ['  const count = await db.notes.deleteMany({ id, userId: user.id });', 'The third question: may they? The command deletes only a note that has this id **and** belongs to this user.'],
+            ['  if (count === 0) throw new Error(\'Not found\');', 'Nothing was deleted: the note does not exist or belongs to someone else. The message does not say which.'],
+            ['  updateTag(\'notes\');', 'Throw away the stored list, so that the page shows the new state.'],
+            ['}', '']
+          ] } },
+          { think: { q: 'Why does `userId: user.id` stand directly in the database command?', a: 'Then it is impossible to delete someone else\'s note, even if you forget a check. And between checking and deleting nothing can change.' } }
         ]
       },
       {
@@ -60,7 +70,18 @@
         body: [
           'Distinguish: "The text is too long" is **expected**. "The database is gone" is not.',
           { table: { title: 'Return or throw?', head: ['Case', 'What to do', 'What the user sees'], rows: [['expected', '`return { error, text }`', 'the message at the field, their text is still there'], ['unexpected', '`throw`', 'the page of `error.jsx`']] } },
-          { code: { label: 'with useActionState', lang: 'js', src: "export async function addNote(previous, formData) {\n  const user = await getUser();\n  if (!user) return { error: 'Please log in.', text: '' };\n\n  const text = String(formData.get('text') ?? '').trim();\n  if (text === '') return { error: 'Please write something.', text };\n  if (text.length > 200) return { error: 'At most 200 characters.', text };\n\n  await db.notes.create({ text, userId: user.id });\n  updateTag('notes');\n  return { error: '', text: '' };\n}" } },
+          { lines: { title: 'with useActionState', lang: 'js', rows: [
+            ['export async function addNote(previous, formData) {', 'With `useActionState`, the action gets its last answer as the first argument.'],
+            ['  const user = await getUser();', 'Who is asking?'],
+            ['  if (!user) return { error: \'Please log in.\', text: \'\' };', 'Not signed in is something we expect. So we give back a message and do not throw an error.'],
+            ['  const text = String(formData.get(\'text\') ?? \'\').trim();', '`?? \'\'` helps if the field is missing, and `trim` removes spaces at both ends.'],
+            ['  if (text === \'\') return { error: \'Please write something.\', text };', 'An empty note. We send the text back, so that the field can keep it.'],
+            ['  if (text.length > 200) return { error: \'At most 200 characters.\', text };', 'Too long. The text goes back here too, because retyping 200 characters is annoying.'],
+            ['  await db.notes.create({ text, userId: user.id });', 'Everything is in order: save it.'],
+            ['  updateTag(\'notes\');', 'Throw away the stored list.'],
+            ['  return { error: \'\', text: \'\' };', 'No error, and an empty field for the next note.'],
+            ['}', '']
+          ] } },
           'With `throw` the user would see only a general text in production. Next.js hides the message on purpose, because it could contain secrets.',
           { think: { q: 'Why do we return `text` as well?', a: 'React empties the form after the action. With `defaultValue={state.text}` the typed text comes back.' } }
         ]
@@ -126,7 +147,19 @@
           { word: ['Signature', 'So the service calculates a value out of the message and a **common secret**, and sends it along. You calculate the same. If they are equal, the message is genuine.'] },
           { play: { id: 'sign', title: 'Try it: check a signature', wait: 100, js: "// a toy calculation, only to show the idea\nfunction sign(text, secret) {\n  let sum = 7;\n  for (const char of text + secret) sum = (sum * 31 + char.charCodeAt(0)) % 1000003;\n  return sum;\n}\n\nconst secret = 'our-common-secret';\nconst body = '{\"order\":7,\"paid\":true}';\nconst signature = sign(body, secret);        // the service sends this along\n\nconsole.log('genuine?', sign(body, secret) === signature);\nconsole.log('changed?', sign('{\"order\":8,\"paid\":true}', secret) === signature);\nconsole.log('with a space?', sign('{\"order\": 7,\"paid\":true}', secret) === signature);", task: 'The third message has the same content. Why is it refused all the same?' } },
           'In real code, never invent your own calculation. Node has the right one:',
-          { code: { label: 'app/api/payments/route.js', lang: 'js', src: "import { createHmac, timingSafeEqual } from 'node:crypto';\n\nexport async function POST(request) {\n  const body = await request.text();\n  const sent = Buffer.from(request.headers.get('x-signature') ?? '', 'hex');\n  const own = createHmac('sha256', process.env.PAY_SECRET).update(body).digest();\n\n  if (sent.length !== own.length || !timingSafeEqual(sent, own)) {\n    return new Response('Wrong signature', { status: 401 });\n  }\n  await saveOnce(JSON.parse(body));     // does nothing if the id is already known\n  return new Response('ok');\n}" } },
+          { lines: { title: 'app/api/payments/route.js', lang: 'js', rows: [
+            ['import { createHmac, timingSafeEqual } from \'node:crypto\';', 'Two functions for signatures from Node.'],
+            ['export async function POST(request) {', 'The payment service calls this address.'],
+            ['  const body = await request.text();', 'Read the text exactly as it was sent. The signature was calculated from it.'],
+            ['  const sent = Buffer.from(request.headers.get(\'x-signature\') ?? \'\', \'hex\');', 'The signature that came along. It is written in hexadecimal, so turn it into bytes.'],
+            ['  const own = createHmac(\'sha256\', process.env.PAY_SECRET).update(body).digest();', 'Calculate the signature ourselves, from the same text and the shared secret.'],
+            ['  if (sent.length !== own.length || !timingSafeEqual(sent, own)) {', '`timingSafeEqual` always takes the same time, so nobody can guess the signature step by step. It needs equal lengths, so check this first.'],
+            ['    return new Response(\'Wrong signature\', { status: 401 });', 'Not genuine: refuse.'],
+            ['  }', ''],
+            ['  await saveOnce(JSON.parse(body));', 'Only now turn the text into an object and save it. A message that arrives twice is saved once.'],
+            ['  return new Response(\'ok\');', 'A quick "ok". Without it, the service would send the message again.'],
+            ['}', '']
+          ] } },
           { ordered: ['Read the body with `await request.text()`, **not** with `json()`. Every character counts.', 'Compare with `timingSafeEqual`, not with `===`.', 'Check the time in the message, so that nobody sends an old one again.', 'Store the id of the message. If it arrives twice, answer 200 and do nothing.'] },
           { demo: 1 },
           { think: { q: 'Why do you answer 200 if the message arrives a second time?', a: 'With an error the service would send it again and again. You have already dealt with it, so everything is fine.' } }

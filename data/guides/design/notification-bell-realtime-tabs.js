@@ -18,7 +18,7 @@
     concepts: ['realtime', 'architecture', 'state', 'accessibility'],
     verified: '2026-12-29',
     goal: 'After this guide you can design a bell with a number that is always right: live, in all tabs, and after a break.',
-    ask: ['A bell in the header shows a **number**, a press opens a **list**. What does the page load, and when?', 'What does the number **mean**? When does it go down?', 'Somebody has **ten tabs** open. How many connections are there?', 'The laptop was asleep for an hour. What happens when it **wakes up**?'],
+    ask: ['A bell in the header shows a **number**, a press opens a **list**. What does the page load, and when?', 'What does the number **mean**? When does it go down?', 'Someone has **ten tabs** open. How many connections are there?', 'The laptop was asleep for an hour. What happens when it **wakes up**?'],
     plain: 'You have all seen it: a red 3 at the bell, and when you open the list, nothing is new. How do you build a bell that you can trust?',
     start: {
       know: 'You know React or simple JavaScript, and that a server can also send messages by itself (SSE, WebSocket).',
@@ -81,7 +81,18 @@
           { word: ['Web Lock', 'All tabs ask for the same lock. Only one gets it, and this one opens the connection. If it is closed, the browser gives the lock to the next tab.'] },
           { word: ['BroadcastChannel', 'The tab with the connection passes every message on to all others. "Seen up to 7" also travels this way, so all bells go to 0 at the same time.'] },
           { stepper: 'tabs' },
-          { code: { label: 'one connection for all', lang: 'js', src: "const channel = new BroadcastChannel('bell');\nchannel.onmessage = event => receive(event.data);\n\nnavigator.locks.request('bell', () => new Promise(() => {   // hold the lock until the tab is closed\n  const source = new EventSource('/api/bell/stream?after=' + last);\n  source.onmessage = event => {\n    const message = JSON.parse(event.data);\n    receive(message);              // this tab\n    channel.postMessage(message);  // the others\n  };\n}));" } },
+          { lines: { title: 'one connection for all', lang: 'js', rows: [
+            ['const channel = new BroadcastChannel(\'bell\');', 'A channel over which tabs of the same website can send each other messages.'],
+            ['channel.onmessage = event => receive(event.data);', 'This tab receives a message from the tab that has the connection.'],
+            ['navigator.locks.request(\'bell\', () => new Promise(() => {', 'Only one tab at a time gets the lock `bell`. The others wait in line. The promise never ends, so the lock is held until the tab is closed.'],
+            ['  const source = new EventSource(\'/api/bell/stream?after=\' + last);', 'Only this tab opens the connection. `after` tells the server which message we have seen last.'],
+            ['  source.onmessage = event => {', 'Called for each message from the server.'],
+            ['    const message = JSON.parse(event.data);', 'The message arrives as text, so turn it into an object.'],
+            ['    receive(message);', 'Show it in this tab. A channel does not deliver to its own sender.'],
+            ['    channel.postMessage(message);', 'And pass it on to all other tabs.'],
+            ['  };', ''],
+            ['}));', '']
+          ] } },
           { think: { q: 'Why does the promise in the lock never end?', a: 'As soon as it ends, the lock is free. We want to keep it as long as the tab exists.' } }
         ]
       },
@@ -122,7 +133,7 @@
           ] } },
           "So for most projects the lock is the better answer. Name the SharedWorker as an alternative, and give the reason. If you take it, check `'SharedWorker' in window` and fall back to the first way.",
           'Do not confuse it with the **service worker**. This one also exists only once, but it is made for requests and pushes. The browser stops it after some seconds without work. It cannot hold a connection open.',
-          { think: { q: 'A tab crashes and never sends "bye". What happens?', a: 'Its port stays in the list, and messages go nowhere. This does little harm. Whoever wants it clean sends a sign of life from each tab, and removes ports that are silent.' } }
+          { think: { q: 'A tab crashes and never sends "bye". What happens?', a: 'Its port stays in the list, and messages go nowhere. This does little harm. Anyone who wants it clean sends a sign of life from each tab, and removes ports that are silent.' } }
         ]
       },
       {
@@ -144,7 +155,7 @@
         '`document.title = count ? \'(3) Shop\' : \'Shop\'` helps when many tabs are open. It is a second listener to the same state, not a second counter.'
       ] },
       { title: 'When the website is closed', body: [
-        'For this there are push messages with a service worker. Ask for permission only when somebody presses a button for it, never at the first visit.'
+        'For this there are push messages with a service worker. Ask for permission only when someone presses a button for it, never at the first visit.'
       ] },
       { title: 'Combine messages', body: [
         '"Asha and 11 others have replied" is better than twelve lines. The server should do this, because it knows all of them.'

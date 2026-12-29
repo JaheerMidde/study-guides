@@ -53,7 +53,7 @@
           'Imagine there were no such rule. Asha is logged in at her bank. In another tab she opens a harmful page. A script there runs `fetch(\'https://bank.example/account\')`, the browser sends her cookies along, and the script could read her balance.',
           'The rule prevents exactly this reading. But it does not forbid everything:',
           { table: { title: 'What is allowed to other origins?', head: ['Action', 'Allowed?'], rows: [['Show pictures, load scripts and CSS', 'Yes'], ['Send a form', 'Yes'], ['Send a simple request', 'Yes, it arrives'], ['**Read** the answer with a script', '**No**, only with permission']] } },
-          { think: { q: 'Why does the same request work with `curl` or in Postman?', a: 'These are not browsers. They have no logged-in user whom somebody could harm. The rule exists only in the browser.' } }
+          { think: { q: 'Why does the same request work with `curl` or in Postman?', a: 'These are not browsers. They have no logged-in user whom someone could harm. The rule exists only in the browser.' } }
         ]
       },
       {
@@ -102,7 +102,7 @@
         body: [
           'In the log of your server you sometimes find `Origin: null`. This is not an empty value but the **word** `null`. The browser uses it when it cannot or will not name the origin:',
           { list: ['a file opened from the disk (`file://…`)', 'a frame with the attribute `sandbox`, as in the "Try it" boxes of this site', 'some redirects from one origin to another'] },
-          'Now the trap. You open your test page from the disk, it does not work, and somebody advises: "Just allow `null`." That works, but it is a hole.',
+          'Now the trap. You open your test page from the disk, it does not work, and someone advises: "Just allow `null`." That works, but it is a hole.',
           'Everybody can produce the origin `null`: an attacker puts their script into a frame with `sandbox`, and it sends exactly this word. With `Access-Control-Allow-Credentials: true` it could then read the data of the logged-in user.',
           { play: { id: 'nullorigin', title: 'Try it: check the origin', task: "Which line is the hole? Remove the entry `'null'`.", js: "const allowed = ['https://example.com', 'null'];\nconst check = origin => allowed.includes(origin) ? 'may read' : 'refused';\n\nconsole.log('own page:        ', check(new URL('https://example.com/cart').origin));\nconsole.log('file on the disk:', check(new URL('file:///home/asha/test.html').origin));\nconsole.log('evil, in a sandbox:', check('null'));" } },
           'So never put `null` into the list. For testing, start a small server on your computer, for example with `npx serve`. Then the page has a real origin such as `http://localhost:3000`.',
@@ -137,7 +137,7 @@
           ] } },
           "The two frequent mistakes are the two missing checks. With `'*'` as the receiver, every page that embeds the frame can read the message. And without a look at `event.origin`, any page can claim \"paid\".",
           'Therefore the shop should not believe the message alone. It asks **its own server** whether the payment has really arrived.',
-          { think: { q: "Somebody writes `if (event.origin.includes('pay.example'))`. Is that enough?", a: 'No. `https://pay.example.evil.com` also contains this text. Always compare the whole origin with `===`.' } }
+          { think: { q: "Someone writes `if (event.origin.includes('pay.example'))`. Is that enough?", a: 'No. `https://pay.example.evil.com` also contains this text. Always compare the whole origin with `===`.' } }
         ]
       },
       {

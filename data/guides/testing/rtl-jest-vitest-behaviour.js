@@ -39,7 +39,17 @@
         body: [
           { word: ['Vitest, Jest', 'You write files that end in `.test.jsx`. With `npx vitest` they run, and again with every change.'] },
           { word: ['React Testing Library', '`render` shows the component, `screen` looks around on it.'] },
-          { code: { label: 'Counter.test.jsx', lang: 'jsx', src: "import { render, screen } from '@testing-library/react';\nimport userEvent from '@testing-library/user-event';\nimport { expect, test } from 'vitest';\nimport { Counter } from './Counter';\n\ntest('counts up', async () => {\n  render(<Counter />);                                                  // 1. show\n  await userEvent.click(screen.getByRole('button', { name: 'More' }));   // 2. operate\n  expect(screen.getByRole('status')).toHaveTextContent('1');            // 3. check\n});" } },
+          { lines: { title: 'Counter.test.jsx', lang: 'jsx', rows: [
+            ['import { render, screen } from \'@testing-library/react\';', '`render` shows a component, and `screen` finds things on the page.'],
+            ['import userEvent from \'@testing-library/user-event\';', 'A helper that clicks and types like a person.'],
+            ['import { expect, test } from \'vitest\';', 'The test function and the check.'],
+            ['import { Counter } from \'./Counter\';', 'The component that we test.'],
+            ['test(\'counts up\', async () => {', 'The name says what the user can expect.'],
+            ['  render(<Counter />);', 'First step: show it.'],
+            ['  await userEvent.click(screen.getByRole(\'button\', { name: \'More\' }));', 'Second step: click on the button that is called "More".'],
+            ['  expect(screen.getByRole(\'status\')).toHaveTextContent(\'1\');', 'Third step: the display must show 1.'],
+            ['});', '']
+          ] } },
           { word: ['jsdom', 'No real browser opens. jsdom copies the DOM, but has **no layout**: it does not know where something is, or whether it is covered.'] },
           { think: { q: 'Why does the test not say `expect(state).toBe(1)`?', a: 'A person does not see the state. If you later use `useReducer` instead of `useState`, the test should stay green.' } }
         ]
@@ -77,7 +87,7 @@
             ["expect(screen.getAllByRole('row')).toHaveLength(3);", '`getAll` gives a list. Here: the heading and two orders.']
           ] } },
           'This is how a person does it too: first find the line, then the button in it.',
-          "What you should **not** do: `getAllByRole('button')[7]`. If somebody adds a column with another button, the test presses the wrong one, and nobody sees why.",
+          "What you should **not** do: `getAllByRole('button')[7]`. If someone adds a column with another button, the test presses the wrong one, and nobody sees why.",
           'And think about it for a moment: if ten buttons are all called "Delete", a blind person hears "Delete, Delete, Delete …". With `aria-label="Delete order 8"` both are solved, and you do not even need `within`.',
           { table: { title: 'Which one, if there are several?', head: ['You want', 'Use'], rows: [
             ['exactly one in a part of the page', '`within(part).getByRole(…)`'],
@@ -139,7 +149,17 @@
         body: [
           { word: ['Fake timers', 'Nobody wants to wait 30 seconds in a test. With `vi.useFakeTimers()` you move the time yourself.'] },
           'But `userEvent` and `findBy…` also use timers inside. If the time stands still, they wait for ever: **the test hangs**. The solution: let the pretend clock run along.',
-          { code: { label: 'fake timers without hanging', lang: 'jsx', src: "beforeEach(() => { vi.useFakeTimers({ shouldAdvanceTime: true }); });\nafterEach(() => { vi.useRealTimers(); });\n\ntest('the message disappears after 5 seconds', async () => {\n  render(<SaveForm />);\n  await userEvent.click(screen.getByRole('button', { name: 'Save' }));\n  expect(await screen.findByText('Saved')).toBeVisible();\n\n  await act(() => vi.advanceTimersByTimeAsync(5000));\n  expect(screen.queryByText('Saved')).not.toBeInTheDocument();\n});" } },
+          { lines: { title: 'fake timers without hanging', lang: 'jsx', rows: [
+            ['beforeEach(() => { vi.useFakeTimers({ shouldAdvanceTime: true }); });', 'Before each test, use a clock that we can turn. With `shouldAdvanceTime` it also runs on slowly by itself, so waiting functions do not hang.'],
+            ['afterEach(() => { vi.useRealTimers(); });', 'Afterwards the real clock comes back.'],
+            ['test(\'the message disappears after 5 seconds\', async () => {', 'The name of the test.'],
+            ['  render(<SaveForm />);', 'Show the form.'],
+            ['  await userEvent.click(screen.getByRole(\'button\', { name: \'Save\' }));', 'Click on "Save".'],
+            ['  expect(await screen.findByText(\'Saved\')).toBeVisible();', 'The message appears.'],
+            ['  await act(() => vi.advanceTimersByTimeAsync(5000));', 'Turn the clock forward by 5 seconds. `act` waits until React has finished drawing.'],
+            ['  expect(screen.queryByText(\'Saved\')).not.toBeInTheDocument();', 'The message must be gone. `queryBy…` gives `null` if there is nothing, while `getBy…` would throw an error.'],
+            ['});', '']
+          ] } },
           { think: { q: 'Why `useRealTimers` afterwards?', a: 'Otherwise the next test runs with the pretend clock. Tests must not influence each other.' } }
         ]
       }
@@ -186,7 +206,7 @@
     ],
     follow: [
       ['How do you test a hook of your own?', 'Best through a component that uses it. For a general hook there is `renderHook`.'],
-      ['The text of the button often changes. Do the tests break?', 'Yes, and that is right: somebody has changed what people read. Put frequent names in one place, so there is little to change.'],
+      ['The text of the button often changes. Do the tests break?', 'Yes, and that is right: someone has changed what people read. Put frequent names in one place, so there is little to change.'],
       ['How do you find out why a test fails?', '`screen.debug()` prints the HTML. And the error message of `getByRole` lists all roles with their names.'],
       ['A test only fails on the server. Why?', 'Often time or time zone, a slow computer with a fixed waiting time, or tests that depend on each other.'],
       ['How do you press the button of a certain row?', "I find the row by its text and search in it: `within(row).getByRole('button', { name: 'Delete' })`."],

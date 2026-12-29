@@ -71,7 +71,7 @@
           'JavaScript has two clocks. Both give milliseconds, but they are made for different things.',
           { table: { title: 'Two clocks', head: ['', '`Date.now()`', '`performance.now()`'], rows: [
             ['counts from', '1 January 1970', 'the opening of the page'],
-            ['can jump', '**yes**: if somebody changes the time, or the computer corrects its clock over the internet', 'no, it only runs forwards'],
+            ['can jump', '**yes**: if someone changes the time, or the computer corrects its clock over the internet', 'no, it only runs forwards'],
             ['after a reload', 'goes on', 'begins at 0 again'],
             ['precision', 'whole milliseconds', 'parts of a millisecond'],
             ['good for', 'dates, "when did it happen?"', 'measuring, "how long did it take?"']

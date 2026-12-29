@@ -25,7 +25,7 @@
       need: 'The simple version works as long as nothing special happens. Here it is about the special cases. For each one there are several correct answers. What counts is that you **notice** and **decide**.'
     },
     words: [
-      ['Low-level design', 'Designing one small part in detail: data, functions, special cases.'], ['Event', 'The message that something has happened.'], ['Listener', 'A function that is called at an event.'], ['Emit', 'To send out an event.'], ['Observer pattern', 'The general name for this idea: one tells, many listen.'], ['Coupling', 'How much one part must know about another.'], ['Entry', 'Our record of one single subscription.'], ['Isolation', 'The error of one listener does not hit the others.'], ['Nested event', 'An event that is triggered during another one.'], ['Memory leak', 'Memory that is never freed.'], ['AbortSignal', 'A sign with which one can end many things at once.']
+      ['Low-level design', 'Designing one small part in detail: data, functions, special cases.'], ['Event', 'The message that something has happened.'], ['Listener', 'A function that is called at an event.'], ['Emit', 'To send out an event.'], ['Observer pattern', 'The general name for this idea: one tells, many listen.'], ['Coupling', 'How much one part must know about another.'], ['Entry', 'Our record of one single subscription.'], ['Isolation', 'The error of one listener does not hit the others.'], ['Nested event', 'An event that is triggered during another one.'], ['Memory leak', 'Memory that is never freed.'], ['AbortSignal', 'A sign with which you can end many things at once.']
     ],
     big: [
       { figure: 'coupling' },
@@ -39,7 +39,7 @@
         body: [
           { word: ['Low-level design', 'Do not start to type. Ask, and write the answers down. This takes two minutes and shows most of what the interviewer wants to see.'] },
           { word: ['Emit', 'Almost all questions are about this one moment: `emit` is running, and something special happens.'] },
-          { table: { title: 'The questions', head: ['Question', 'Our decision'], rows: [['May the same function be there twice?', 'Yes, each subscription counts by itself.'], ['Is the order promised?', 'Yes, in the order of subscribing.'], ['What if one throws?', 'The others go on, the error is reported.'], ['What if somebody comes or goes during the call?', 'New ones wait for the next event, gone ones hear nothing more.'], ['Who lives longer, the emitter or the listener?', 'The emitter. So one must be able to clean up.']] } },
+          { table: { title: 'The questions', head: ['Question', 'Our decision'], rows: [['May the same function be there twice?', 'Yes, each subscription counts by itself.'], ['Is the order promised?', 'Yes, in the order of subscribing.'], ['What if one throws?', 'The others go on, the error is reported.'], ['What if someone comes or goes during the call?', 'New ones wait for the next event, gone ones hear nothing more.'], ['Who lives longer, the emitter or the listener?', 'The emitter. So one must be able to clean up.']] } },
           { think: { q: 'The interviewer says: "Decide yourself." Was the question wrong?', a: 'No. Decide aloud, give one reason, and go on. That is exactly what they wanted to see.' } }
         ]
       },
@@ -62,10 +62,10 @@
           { table: { title: 'Which structure for the lists?', head: ['Structure', 'Good', 'Not so good'], rows: [
             ['`{ added: [ … ] }`', 'easy to read', 'names such as `constructor` are already there. Removing from an array while going through it skips one.'],
             ['`Map` with arrays', 'any name', 'removing must search'],
-            ['`Map` with `Set`', 'removing in one step, the order is kept', 'the same function only once, unless one uses entries']
+            ['`Map` with `Set`', 'removing in one step, the order is kept', 'the same function only once, unless you use entries']
           ] } },
           'Say these three aloud, and why you take the last one. Then go on to the difficult questions.',
-          { think: { q: 'What does `emit` return?', a: 'Nothing, or how many listeners were called. Never the answers of the listeners: then somebody would begin to rely on them, and the parts would be tied together again.' } }
+          { think: { q: 'What does `emit` return?', a: 'Nothing, or how many listeners were called. Never the answers of the listeners: then someone would begin to rely on them, and the parts would be tied together again.' } }
         ]
       },
       {
@@ -74,8 +74,8 @@
           { word: ['Event', 'While `emit` walks through the list, a listener may unsubscribe another one, or subscribe a new one. What then?'] },
           'We decide: **the event goes to those who were there when it began, and who are still there**. In code these are two small things:',
           { lines: { title: 'emit', lang: 'js', rows: [
-            ['for (const entry of [...list]) {', 'A **copy**: whoever comes now waits for the next event.'],
-            ['  if (!entry.live) continue;', 'Whoever has left in the meantime is skipped.'],
+            ['for (const entry of [...list]) {', 'A **copy**: anyone who comes now waits for the next event.'],
+            ['  if (!entry.live) continue;', 'Anyone who has left in the meantime is skipped.'],
             ['  entry.fn(data);', 'Call the listener with the data of the event.'],
             ['}', 'The end of `for (const entry of [...list])`.']
           ] } },
@@ -88,8 +88,8 @@
         body: [
           { word: ['Isolation', 'Without protection, the first listener that throws ends the whole loop. Then the cart does not update because the statistics are broken.'] },
           { play: { id: 'iso', title: 'Try it: one falls, the others go on', js: "const listeners = [\n  () => { throw new Error('statistics are broken'); },\n  name => console.log('cart shows', name),\n];\n\nfunction emit(data, onError) {\n  for (const fn of listeners) {\n    try {\n      fn(data);\n    } catch (error) {\n      onError(error);\n    }\n  }\n}\n\nemit('Pen', error => console.log('REPORTED:', error.message));", task: 'Replace `onError(error)` by nothing. Everything seems fine now. Why is this the worst version?' } },
-          'So: catch, but **never swallow**. Whoever creates the emitter may hand in `onError`. If nobody does, we throw the error again a moment later with `setTimeout(() => { throw error; })`. Then it appears in the console and in the error monitoring, but does not disturb the others.',
-          { think: { q: 'Node does it differently: there an error ends the loop. Is that wrong?', a: 'No, just another decision. It is stricter, one notices errors at once. In an interface it matters more that the rest goes on working.' } }
+          'So: catch, but **never swallow**. Anyone who creates the emitter may hand in `onError`. If nobody does, we throw the error again a moment later with `setTimeout(() => { throw error; })`. Then it appears in the console and in the error monitoring, but does not disturb the others.',
+          { think: { q: 'Node does it differently: there an error ends the loop. Is that wrong?', a: 'No, just another decision. It is stricter, you notice errors at once. In an interface it matters more that the rest goes on working.' } }
         ]
       },
       {
@@ -97,7 +97,7 @@
         body: [
           { word: ['Nested event', 'A listener for "item added" emits "discount reached". When do the others hear it?'] },
           'If `emit` calls directly, the inner event runs **in the middle** of the outer one. The second listener hears first of the discount and only then of the article:',
-          { play: { id: 'order', title: 'Try it: in which order?', js: "function createHub({ queued }) {\n  const map = new Map(), queue = [];\n  let running = false;\n  const call = (name, data) => (map.get(name) ?? []).forEach(fn => fn(data));\n  return {\n    on(name, fn) { map.set(name, [...(map.get(name) ?? []), fn]); },\n    emit(name, data) {\n      if (!queued) return call(name, data);\n      queue.push([name, data]);\n      if (running) return;                  // somebody is already working through the queue\n      running = true;\n      while (queue.length) call(...queue.shift());\n      running = false;\n    },\n  };\n}\n\nfor (const queued of [false, true]) {\n  const hub = createHub({ queued });\n  hub.on('added', () => hub.emit('discount', '10 %'));\n  hub.on('added', name => console.log('  log: added', name));\n  hub.on('discount', d => console.log('  log: discount', d));\n  console.log(queued ? 'with a queue' : 'direct');\n  hub.emit('added', 'Pen');\n}", task: 'Which order would you expect in a log? What is the disadvantage of the queue for the one who calls `emit`?' } },
+          { play: { id: 'order', title: 'Try it: in which order?', js: "function createHub({ queued }) {\n  const map = new Map(), queue = [];\n  let running = false;\n  const call = (name, data) => (map.get(name) ?? []).forEach(fn => fn(data));\n  return {\n    on(name, fn) { map.set(name, [...(map.get(name) ?? []), fn]); },\n    emit(name, data) {\n      if (!queued) return call(name, data);\n      queue.push([name, data]);\n      if (running) return;                  // someone is already working through the queue\n      running = true;\n      while (queue.length) call(...queue.shift());\n      running = false;\n    },\n  };\n}\n\nfor (const queued of [false, true]) {\n  const hub = createHub({ queued });\n  hub.on('added', () => hub.emit('discount', '10 %'));\n  hub.on('added', name => console.log('  log: added', name));\n  hub.on('discount', d => console.log('  log: discount', d));\n  console.log(queued ? 'with a queue' : 'direct');\n  hub.emit('added', 'Pen');\n}", task: 'Which order would you expect in a log? What is the disadvantage of the queue for the one who calls `emit`?' } },
           'Both are allowed. **Direct** is simple, and after `emit` everything is done. **With a queue** the order is right for everybody. Say which one you choose.',
           { think: { q: 'Two events trigger each other. What happens?', a: 'It never ends: when called directly until the memory for calls is full, with a queue without an end. No design protects against this. Such circles should not exist.' } }
         ]
@@ -132,7 +132,7 @@
       { lines: { title: 'Each line is a decision', lang: 'ts', rows: [
         ['Set<Entry>', 'Entries: the same function may be there twice.'],
         ['[...(lists.get(name) ?? [])]', 'A copy: new ones wait for the next event.'],
-        ['if (!entry.live) continue;', 'Whoever leaves hears nothing more, not even this event.'],
+        ['if (!entry.live) continue;', 'Anyone who leaves hears nothing more, not even this event.'],
         ['if (entry.once) entry.off();', '**First** unsubscribe, then call. Otherwise it could be called twice.'],
         ['onError(error, name);', 'Isolated, but reported, and with the name.'],
         ['signal?.addEventListener(…)', 'Many subscriptions end with one sign.']
@@ -148,7 +148,7 @@
     ],
     say: [
       'First I would like to clarify: may the same function be there twice, is the order promised, what happens if one throws, what applies during a call, and who lives longer?',
-      'I take a Map from the name to entries. Each subscription is an entry of its own. I emit over a copy, so new ones wait for the next event, and whoever has left is skipped.',
+      'I take a Map from the name to entries. Each subscription is an entry of its own. I emit over a copy, so new ones wait for the next event, and anyone who has left is skipped.',
       'Each listener has its own try. Errors go to a handler, and without one they are thrown again a little later. They are never swallowed.',
       'For cleaning up there is a returned function and an AbortSignal. And I would ask whether it has to be an event at all.'
     ],
@@ -173,7 +173,7 @@
       'One entry for each subscription.',
       'Copy and `live` settle the call.',
       'Isolate errors, but never swallow them.',
-      'An event tells. Whoever needs an answer calls a function.'
+      'An event tells. Anyone who needs an answer calls a function.'
     ],
     figures: [
       {
@@ -197,7 +197,7 @@
         markup: `<div class="demo-stage"><b class="ec-q"></b></div><div class="demo-controls"><button type="button" data-a="0">Event</button><button type="button" data-a="1">Function call</button><button type="button" data-a="2">State</button><button type="button" class="ec-n">Next</button></div><p class="demo-readout ec-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s); const N = ['an event', 'a function call', 'state']; const Q = [['"Tell the statistics that an article was added."', 0, 'The cart does not care whether anybody listens.'], ['"Calculate the shipping costs for this address."', 1, 'You need the answer now.'], ['"How many articles are in the cart?"', 2, 'Whoever comes later must also be able to see it. An event would be over by then.'], ['"First pay, then create the order, then send the mail."', 1, 'A fixed order belongs in one function.'], ['"The user has signed out, several parts must tidy up."', 0, 'It has happened, and each part knows by itself what to do.']]; let at = 0;
+          const $ = s => root.querySelector(s); const N = ['an event', 'a function call', 'state']; const Q = [['"Tell the statistics that an article was added."', 0, 'The cart does not care whether anybody listens.'], ['"Calculate the shipping costs for this address."', 1, 'You need the answer now.'], ['"How many articles are in the cart?"', 2, 'Anyone who comes later must also be able to see it. An event would be over by then.'], ['"First pay, then create the order, then send the mail."', 1, 'A fixed order belongs in one function.'], ['"The user has signed out, several parts must tidy up."', 0, 'It has happened, and each part knows by itself what to do.']]; let at = 0;
           function draw() { G.put($('.ec-q'), Q[at][0]); G.put($('.ec-r'), 'Case ' + (at + 1) + ' of ' + Q.length); }
           for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => { const [, a, w] = Q[at]; G.put($('.ec-r'), (+b.dataset.a === a ? 'Yes, ' : 'I would take ') + N[a] + '. ' + w); });
           $('.ec-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();

@@ -18,7 +18,7 @@
     concepts: ['architecture', 'performance', 'caching', 'accessibility'],
     verified: '2026-12-29',
     goal: 'After this guide you can plan an endless news feed: what you ask first, what the server returns, and how the page stays fast and calm.',
-    ask: ['Design a **news feed** that one can scroll for a long time. Where do you begin?', 'What does **one request** look like, and what is in the answer?', 'How does the page stay **smooth** after 500 posts?', 'What happens when **new posts** arrive, or when somebody goes **back**?'],
+    ask: ['Design a **news feed** that you can scroll for a long time. Where do you begin?', 'What does **one request** look like, and what is in the answer?', 'How does the page stay **smooth** after 500 posts?', 'What happens when **new posts** arrive, or when someone goes **back**?'],
     plain: 'A list of posts that never ends, as in every social network. How would you plan it before you write code?',
     start: {
       know: 'You know lists in React, `fetch`, and pages with a cursor. You have built the scrolling itself. New here is the design around it: data, pictures, new posts and going back.',
@@ -36,7 +36,7 @@
         title: 'Ask before you draw',
         body: [
           { word: ['Feed', 'There are two kinds, and they lead to different solutions.'] },
-          { table: { title: 'Good questions', head: ['Question', 'Why it matters'], rows: [['Sorted by time or by score?', 'decides how the pages are cut'], ['What is in a post? Text, pictures, video?', 'decides the weight of the page'], ['How many posts does somebody see per visit?', '20 or 500 is a great difference'], ['Phone or computer? Slow networks?', 'decides the budget'], ['Can one like and comment?', 'then you need changes, too']] } },
+          { table: { title: 'Good questions', head: ['Question', 'Why it matters'], rows: [['Sorted by time or by score?', 'decides how the pages are cut'], ['What is in a post? Text, pictures, video?', 'decides the weight of the page'], ['How many posts does someone see per visit?', '20 or 500 is a great difference'], ['Phone or computer? Slow networks?', 'decides the budget'], ['Can you like and comment?', 'then you need changes, too']] } },
           'Say your assumptions aloud: "I assume a phone, pictures, sorted by score, about 100 posts per visit."',
           { think: { q: 'Why not start with "I take React with virtualisation"?', a: 'You do not know yet whether anybody sees so many posts. First the problem, then the tool.' } }
         ]
@@ -45,7 +45,22 @@
         title: 'The contract with the server',
         body: [
           { word: ['Contract', 'Write down one request and one answer. Everybody understands this at once.'] },
-          { code: { label: 'request and answer', lang: 'json', src: "GET /api/feed?after=c_81&limit=20\n\n{\n  \"posts\": [\n    {\n      \"id\": \"p_82\",\n      \"author\": { \"id\": \"u_7\", \"name\": \"Asha\" },\n      \"text\": \"A new book.\",\n      \"image\": { \"src\": \"/img/82.webp\", \"width\": 800, \"height\": 600, \"alt\": \"A blue book\" },\n      \"likes\": 12,\n      \"liked\": false\n    }\n  ],\n  \"next\": \"c_101\"\n}" } },
+          { lines: { title: 'request and answer', lang: 'json', rows: [
+            ['GET /api/feed?after=c_81&limit=20', 'The request: "Give me 20 posts that come after `c_81`".'],
+            ['{', ''],
+            ['  "posts": [', 'The answer contains a list of posts.'],
+            ['    {', ''],
+            ['      "id": "p_82",', 'The id of the post. It serves as the `key` and for avoiding duplicates.'],
+            ['      "author": { "id": "u_7", "name": "Asha" },', 'The author comes along, so the page needs no second request per post.'],
+            ['      "text": "A new book.",', 'The text of the post.'],
+            ['      "image": { "src": "/img/82.webp", "width": 800, "height": 600, "alt": "A blue book" },', 'Width and height are included. So the browser can reserve the space before the image is loaded. `alt` is for screen readers.'],
+            ['      "likes": 12,', 'The number of likes.'],
+            ['      "liked": false', 'Whether **you** have liked it. The heart needs this for its colour.'],
+            ['    }', ''],
+            ['  ],', ''],
+            ['  "next": "c_101"', 'Send this cursor with the next request.'],
+            ['}', '']
+          ] } },
           { word: ['Cursor', '`next` says where it goes on. Not `page=2`: if a new post appears at the top in the meantime, everything moves by one, and you see a post twice.'] },
           'Everything for one card is in **one** answer. The size of the picture is included, so that the space can be reserved.',
           { think: { q: 'How does the client know that the feed has ended?', a: '`next` is `null`.' } }
@@ -89,9 +104,9 @@
         body: [
           'An endless list is difficult for people who do not see it. How many posts are there? Where am I? How do I get past it, to the footer? For this there is a role of its own:',
           { lines: { title: 'a feed that explains itself', lang: 'html', rows: [
-            ['<h2 id="news">News</h2>', 'A heading. One can jump to it.'],
+            ['<h2 id="news">News</h2>', 'A heading. You can jump to it.'],
             ['<div role="feed" aria-labelledby="news" aria-busy="false">', '"This is a list that grows." While loading, `aria-busy="true"`: please wait, it is being changed.'],
-            ['  <article aria-posinset="1" aria-setsize="-1" aria-labelledby="p82-t" tabindex="0">', 'Post 1 of … **-1 means: nobody knows the total.** `tabindex="0"`, so that one can jump from post to post.'],
+            ['  <article aria-posinset="1" aria-setsize="-1" aria-labelledby="p82-t" tabindex="0">', 'Post 1 of … **-1 means: nobody knows the total.** `tabindex="0"`, so that you can jump from post to post.'],
             ['    <h3 id="p82-t">Asha: a new book</h3>', 'The name of the post. This is what is read first.'],
             ['    <p>…</p>', 'The content.'],
             ['  </article>', 'The end of the post.'],
@@ -228,7 +243,7 @@
           $('.np-n').addEventListener('click', () => { if ($('.np-w').value === 'j') { total += 2; draw('Everything has moved by two places. You have lost your line.'); } else { wait += 2; draw('Nothing moves. You decide when you want to see them.'); } });
           $('.np-p').addEventListener('click', () => { total += wait; top = 0; wait = 0; draw('Now the page goes to the top, because you wanted it.'); }); $('.np-x').addEventListener('click', reset); $('.np-w').addEventListener('change', reset); reset();
         },
-        read: 'Whoever is reading must never lose their place.'
+        read: 'Anyone who is reading must never lose their place.'
       }
     ],
     prereqs: [['offset-vs-cursor-pagination', 'why a page number is wrong here'], ['virtualisation', 'only the visible rows'], ['performance-basics', 'LCP, CLS and INP']],

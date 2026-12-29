@@ -70,7 +70,7 @@
         body: [
           'You think of five cases. But mistakes like to hide where nobody has thought of. There is a kind of test that invents hundreds of inputs itself:',
           { word: ['Property-based test', 'You do not write "input 3 gives 6" but a **rule** that must hold for **all** inputs: "sorting never loses an entry". The tool invents 100 or more random inputs and checks the rule for each.'] },
-          'Which rules can one find? Four questions help nearly always:',
+          'Which rules can you find? Four questions help nearly always:',
           { table: { title: 'Four kinds of rules', head: ['Question', 'Example'], rows: [
             ['does something stay the same?', 'sorting: as many entries as before'],
             ['is there and back the beginning again?', '`decode(encode(x))` is `x`'],
@@ -84,7 +84,7 @@
           'And it prints a number, the **seed**. With it you can repeat exactly the same random run. Without it, such a test would be flaky.',
           { code: { label: 'with fast-check', lang: 'js', src: "import fc from 'fast-check';\n\ntest('chunk loses nothing', () => {\n  fc.assert(fc.property(fc.array(fc.integer()), fc.integer({ min: 1, max: 10 }), (list, size) => {\n    expect(chunk(list, size).flat()).toEqual(list);\n  }));\n});", notes: ['`fc.array(fc.integer())` means: invent lists of whole numbers, also the empty one.'] } },
           'Use it for functions with many possible inputs: reading text, dates, money, sorting. For a button that opens a menu it brings nothing.',
-          { think: { q: 'Why not only such tests, and no examples at all?', a: 'An example also explains: "2 times 90 is 180". One reads it and understands the function. A rule finds mistakes, but it often does not say what the result should be. Take both.' } }
+          { think: { q: 'Why not only such tests, and no examples at all?', a: 'An example also explains: "2 times 90 is 180". You read it and understands the function. A rule finds mistakes, but it often does not say what the result should be. Take both.' } }
         ]
       },
       {
@@ -117,13 +117,13 @@
           { word: ['Flaky test', 'Today green, tomorrow red, then green again.'] },
           { table: { title: 'Causes', head: ['Cause', 'Repair'], rows: [['Waiting for a fixed time', 'Wait for something visible: `findByText`'], ['The real time or date', 'Set the clock in the test'], ['One test leaves something behind for the next', 'Clean up after each one'], ['The real network', 'Use a pretend answer']] } },
           { demo: 1 },
-          { think: { q: 'A colleague says: "It is always red the first time, just run it again." What do you answer?', a: 'Then soon nobody believes red tests any more, not even the real ones. It has to be repaired, or taken out until somebody repairs it.' } }
+          { think: { q: 'A colleague says: "It is always red the first time, just run it again." What do you answer?', a: 'Then soon nobody believes red tests any more, not even the real ones. It has to be repaired, or taken out until someone repairs it.' } }
         ]
       },
       {
         title: 'What does a good test look like?',
         body: [
-          'A test is read when it is **red**, often by somebody who did not write it, at an inconvenient moment. So it must explain itself. The usual shape has three parts:',
+          'A test is read when it is **red**, often by someone who did not write it, at an inconvenient moment. So it must explain itself. The usual shape has three parts:',
           { lines: { title: 'three parts', lang: 'js', rows: [
             ["test('gives 10 percent from three pieces on', () => {", 'The name says the rule, not the name of the function. If it is red, one already knows what is broken.'],
             ['  const cart = { price: 100, count: 3 };', '**Prepare:** only what matters for this rule.'],
@@ -236,7 +236,7 @@
         css: '',
         js(root, G) {
           const $ = s => root.querySelector(s), K = ['TypeScript or lint', 'Unit', 'Integration', 'End-to-end', 'No test'];
-          const Q = [['Exactly at 500 the delivery is not free', 1, 'A calculation at a boundary.'], ['The error message does not appear when the server fails', 2, 'Form, state and message work together.'], ['usr.nmae instead of user.name', 0, 'The editor underlines it at once.'], ['After the login, buying does not work any more', 3, 'Several pages and the real server.'], ['The blue is a little too light', 4, 'Somebody looks at it. A test would only be a nuisance.'], ['A double click sends the order twice', 2, 'Click twice, and check that it was sent once.']];
+          const Q = [['Exactly at 500 the delivery is not free', 1, 'A calculation at a boundary.'], ['The error message does not appear when the server fails', 2, 'Form, state and message work together.'], ['usr.nmae instead of user.name', 0, 'The editor underlines it at once.'], ['After the login, buying does not work any more', 3, 'Several pages and the real server.'], ['The blue is a little too light', 4, 'Someone looks at it. A test would only be a nuisance.'], ['A double click sends the order twice', 2, 'Click twice, and check that it was sent once.']];
           let at = 0;
           function draw() { G.put($('.tk-q'), Q[at][0]); G.put($('.tk-r'), 'Question ' + (at + 1) + ' of ' + Q.length); }
           for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => { const [, a, w] = Q[at]; G.put($('.tk-r'), (+b.dataset.a === a ? 'Right. ' : 'Cheaper or better: ' + K[a] + '. ') + w); });

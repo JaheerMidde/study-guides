@@ -65,7 +65,7 @@
           { word: ['Intl.Collator', 'And sort as people count: folders first, and `file 2` before `file 10`.'] },
           { play: { id: 'rows', title: 'Try it: the flat list', js: "const files = [\n  { id: 1, name: 'src', parent: null, folder: true }, { id: 2, name: 'file 10.js', parent: 1 },\n  { id: 3, name: 'file 2.js', parent: 1 }, { id: 4, name: 'docs', parent: null, folder: true },\n  { id: 5, name: 'plan.md', parent: 4 }, { id: 6, name: 'a.txt', parent: null },\n];\nconst byName = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });\nfunction rowsOf(open) {\n  const inside = Map.groupBy(files, f => f.parent), rows = [];\n  const walk = (parent, level) => {\n    const list = (inside.get(parent) ?? []).toSorted((a, b) => !!b.folder - !!a.folder || byName.compare(a.name, b.name));\n    for (const f of list) { rows.push({ ...f, level }); if (open.has(f.id)) walk(f.id, level + 1); }\n  };\n  walk(null, 1);\n  return rows;\n}\nfor (const r of rowsOf(new Set([1]))) console.log('  '.repeat(r.level - 1) + r.name);", task: 'Open 4 as well. Then sort with a plain `.sort()` and compare.' } },
           'Even with 10,000 files this takes only a few milliseconds. So simply calculate it, and do not store it.',
-          { think: { q: 'Why does a flat list also help with drawing?', a: 'Only a few dozen rows are visible at a time. With a flat list one can draw only these (virtual list). With nested components that is hard.' } }
+          { think: { q: 'Why does a flat list also help with drawing?', a: 'Only a few dozen rows are visible at a time. With a flat list you can draw only these (virtual list). With nested components that is hard.' } }
         ]
       },
       {
@@ -81,7 +81,7 @@
           'Write this as a **pure function**: rows, place and key go in, an answer comes out. It can be tested without any page.',
           { stepper: 'walk' },
           { play: { id: 'keys', title: 'Try it: ask the function', js: "const rows = [\n  { id: 'src', level: 1, folder: true, open: true, parent: null }, { id: 'cart', level: 2, folder: true, open: false, parent: 'src' },\n  { id: 'app.js', level: 2, parent: 'src' }, { id: 'docs', level: 1, folder: true, open: false, parent: null },\n];\nfunction answer(rows, id, key) {\n  const at = rows.findIndex(r => r.id === id), row = rows[at];\n  switch (key) {\n    case 'ArrowDown': return { go: rows[at + 1]?.id ?? id };\n    case 'ArrowUp': return { go: rows[at - 1]?.id ?? id };\n    case 'ArrowRight': return !row.folder ? null : !row.open ? { open: id } : { go: rows[at + 1]?.level > row.level ? rows[at + 1].id : id };\n    case 'ArrowLeft': return row.open ? { close: id } : row.parent && { go: row.parent };\n  }\n}\nconsole.log(answer(rows, 'cart', 'ArrowRight'));\nconsole.log(answer(rows, 'src', 'ArrowRight'));\nconsole.log(answer(rows, 'app.js', 'ArrowLeft'));\nconsole.log(answer(rows, 'app.js', 'ArrowDown'));", task: 'What does "right" answer for an open folder without contents?' } },
-          { word: ['Type-ahead', 'And letters: whoever types "p", "l" lands at the next name that begins with "pl". After half a second it begins anew.'] },
+          { word: ['Type-ahead', 'And letters: anyone who types "p", "l" lands at the next name that begins with "pl". After half a second it begins again.'] },
           { think: { q: 'Why does "right" not open and go in at the same time?', a: 'Then nobody could only open a folder and look into it. One press, one thing.' } }
         ]
       },
@@ -97,7 +97,7 @@
             ['aria-setsize={row.of} aria-posinset={row.place}', '"2 of 5" in this folder.'],
             ['tabIndex={row.id === active ? 0 : -1}', 'One stop.']
           ] } },
-          'What if the active row disappears, because somebody closes a folder above it? Then **no** row has the 0, and Tab no longer finds the tree. So calculate: if it is not visible, take its nearest visible parent.',
+          'What if the active row disappears, because someone closes a folder above it? Then **no** row has the 0, and Tab no longer finds the tree. So calculate: if it is not visible, take its nearest visible parent.',
           { demo: 0 },
           { think: { q: 'Should `active` be a number in the list, or an id?', a: 'An id. When folders open or close, all numbers shift.' } }
         ]
@@ -115,11 +115,11 @@
       {
         title: 'Which names are allowed?',
         body: [
-          '"Not empty, no `/`" is only the beginning. A name that works on a Mac can be impossible on Windows. If the files are later downloaded, one notices it too late.',
+          '"Not empty, no `/`" is only the beginning. A name that works on a Mac can be impossible on Windows. If the files are later downloaded, you notice it too late.',
           { play: { id: 'names', title: 'Try it: check a name', task: 'Add: at most 255 letters. And what about a name that consists only of dots?', js: "function problemWith(name, others) {\n  const clean = name.trim();\n  if (clean === '') return 'Please enter a name.';\n  const bad = clean.match(/[\\\\/:*?\"<>|]/);                                 // forbidden on Windows\n  if (bad) return `\"${bad[0]}\" is not allowed in a name.`;\n  if (/^(con|prn|aux|nul|com\\d|lpt\\d)(\\.|$)/i.test(clean)) return 'Windows reserves this name.';\n  if (clean.endsWith('.')) return 'A name may not end with a dot.';\n  if (others.some(o => o.toLowerCase() === clean.toLowerCase())) return `\"${clean}\" already exists here.`;\n  return null;                                                              // everything is fine\n}\nfor (const name of ['list.js', 'LIST.js', '', 'a/b', 'nul.txt', 'new.js'])\n  console.log(JSON.stringify(name).padEnd(10), problemWith(name, ['list.js', 'app.js']) ?? 'ok');" } },
-          'Why ignore capital letters? On Windows and usually on a Mac, `List.js` and `list.js` are the same file. On Linux they are two. If your tree allows both and somebody downloads the folder, one overwrites the other.',
+          'Why ignore capital letters? On Windows and usually on a Mac, `List.js` and `list.js` are the same file. On Linux they are two. If your tree allows both and someone downloads the folder, one overwrites the other.',
           'Show the message **below the field**, with `aria-describedby` and `aria-invalid`, and leave the field open. Never simply throw the typed name away.',
-          'And the server checks again, because somebody else may have created the same name in the meantime. Then the message comes a moment later, at the same place.',
+          'And the server checks again, because someone else may have created the same name in the meantime. Then the message comes a moment later, at the same place.',
           { think: { q: '"Copy" of `list.js` in the same folder: which name does it get?', a: '`list copy.js`, then `list copy 2.js`. Try numbers until `problemWith` finds nothing any more.' } }
         ]
       },
@@ -140,13 +140,13 @@
         'With hundreds of thousands of files, the server gives only one level. When a folder is opened, load its contents, and meanwhile show a row "Loading …". The flat map simply gets more entries.'
       ] },
       { title: 'Several files', body: [
-        'A set of ids and an anchor. Shift + arrow selects from the anchor up to here. For the range one needs the visible rows again. The tree then gets `aria-multiselectable`.'
+        'A set of ids and an anchor. Shift + arrow selects from the anchor up to here. For the range you need the visible rows again. The tree then gets `aria-multiselectable`.'
       ] },
       { title: 'Searching', body: [
         'Show the hits and all their parents, open. Remember which folders were open before, and restore this after the search.'
       ] },
       { title: 'Why not nested lists?', body: [
-        'One can build it with `<ul>` in `<ul>` with `role="group"`. That is also right. Flat is easier for the keys, for virtual lists and for sorting.'
+        'You can build it with `<ul>` in `<ul>` with `role="group"`. That is also right. Flat is easier for the keys, for virtual lists and for sorting.'
       ] }
     ],
     walk: [
@@ -175,7 +175,7 @@
     ],
     follow: [
       ['What if there are 100,000 files?', 'Load per folder, and draw only the rows in the window. Both fit the flat list. The level and place for screen readers are already on each row.'],
-      ['How do you move by dragging?', 'As with a board: a move is `{ id, to }`. Forbid moving into oneself. For the keyboard there is "Cut" and "Paste" or a "Move to" list.'],
+      ['How do you move by dragging?', 'As with a board: a move is `{ id, to }`. Forbid moving into yourself. For the keyboard there is "Cut" and "Paste" or a "Move to" list.'],
       ['How do you keep the open folders after a reload?', 'Store the ids of the open ones. When loading, ignore those that no longer exist.'],
       ['What about `role="treeitem"` and buttons in the row?', 'Better none in it, because the arrows then have two jobs. Put actions into a menu that opens with Shift + F10 or a right click.'],
       ['Nested or flat: how do you store the files?', 'Flat, with `id` and `parent`. Renaming or moving is then one changed entry. For drawing I calculate the visible rows from it.']
@@ -200,7 +200,7 @@
       {
         id: 'rows', viewBox: '0 0 360 190', title: 'From two things to one list',
         desc: 'Entries with parent, open set, yield visible rows with levels.',
-        caption: 'The rows are never stored. If something changes, the list is calculated anew.',
+        caption: 'The rows are never stored. If something changes, the list is calculated again.',
         svg: `${B(4, 14, 130, 74, 'f-blue', 'entries', 'id, name, parent')}${B(4, 110, 130, 60, 'f-yellow', 'open', 'ids of folders')}${A('M136 54 L172 78')}${A('M136 138 L172 114')}${[['src', 1], ['cart', 2], ['total.js', 3], ['docs', 1]].map(([t, l], i) => B(180 + (l - 1) * 22, 14 + i * 42, 172 - (l - 1) * 22, 34, 'f-green', t)).join('')}`
       }
     ],

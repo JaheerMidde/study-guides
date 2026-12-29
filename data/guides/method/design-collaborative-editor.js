@@ -22,7 +22,7 @@
     plain: 'Two people write in the same document. Both see each other\'s letters appear. It looks simple: "send each change to the others". You try it, and after a minute the two have **different** texts, although every change has arrived. Nobody gets an error. What happened?',
     start: {
       know: 'You know WebSocket, and have seen how a change to a text can be described: place, what went, what came.',
-      need: 'The culprit is the **place as a number**. "Delete letter 3" means something else as soon as somebody has inserted something in front. Either one **corrects** the numbers (OT), or one gives each letter a **name** of its own that never changes (CRDT).'
+      need: 'The culprit is the **place as a number**. "Delete letter 3" means something else as soon as someone has inserted something in front. Either one **corrects** the numbers (OT), or one gives each letter a **name** of its own that never changes (CRDT).'
     },
     words: [
       ['Position', 'A place as a number: "at 3".'], ['Concurrent', 'Neither knew of the other\'s change.'], ['Converge', 'In the end all have the same text.'], ['OT', 'Operational transformation: correct the numbers.'], ['CRDT', 'A data type whose copies always end up the same.'], ['Letter id', 'A name for a single letter, for ever.'], ['Tombstone', 'A deleted letter that remains invisibly.'], ['Presence', 'Who is there, and where is their cursor?'], ['Snapshot', 'The whole state in one file.'], ['Yjs', 'A widespread CRDT library.']
@@ -39,13 +39,13 @@
           { word: ['Concurrent', 'Both see their own change at once. Then the change of the other arrives:'] },
           { play: { id: 'drift', title: 'Try it: different texts', js: "const insert = (t, at, c) => t.slice(0, at) + c + t.slice(at);\nconst erase = (t, at) => t.slice(0, at) + t.slice(at + 1);\n\nlet asha = insert('rown', 0, 'c');      // crown\nlet ravi = erase('rown', 3);            // row\nconsole.log('own change:', asha, '|', ravi);\n\nasha = erase(asha, 3);                  // \"delete 3\" arrives\nravi = insert(ravi, 0, 'c');            // \"at 0, c\" arrives\nconsole.log('both:      ', asha, '|', ravi);", task: 'Which letter did Asha\'s window delete, and which one did Ravi mean?' } },
           { word: ['Converge', 'The least one must demand: if all changes have arrived everywhere, all have the same text. That does not yet say that it is the **desired** text. But without it nothing goes.'] },
-          { think: { q: 'Why not simply lock the document while somebody types?', a: 'Then the others wait. And if the network of this person breaks, the lock hangs. For forms with one field each, a lock can be all right.' } }
+          { think: { q: 'Why not simply lock the document while someone types?', a: 'Then the others wait. And if the network of this person breaks, the lock hangs. For forms with one field each, a lock can be all right.' } }
         ]
       },
       {
         title: 'Solution 1: correct the numbers',
         body: [
-          { word: ['OT', 'Operational transformation. Before a foreign change is carried out, one asks: what has happened here in the meantime, and by how much does this move the place?'] },
+          { word: ['OT', 'Operational transformation. Before a foreign change is carried out, you ask: what has happened here in the meantime, and by how much does this move the place?'] },
           { play: { id: 'ot', title: 'Try it: move the number', js: "const insert = (t, at, c) => t.slice(0, at) + c + t.slice(at);\nconst erase = (t, at) => t.slice(0, at) + t.slice(at + 1);\n\n// change a, if b has already been carried out here\nfunction adjust(a, b) {\n  if (b.kind === 'insert' && b.at <= a.at) return { ...a, at: a.at + 1 };\n  if (b.kind === 'erase' && b.at < a.at) return { ...a, at: a.at - 1 };\n  return a;\n}\nconst A = { kind: 'insert', at: 0, c: 'c' }, B = { kind: 'erase', at: 3 };\nconst b2 = adjust(B, A), a2 = adjust(A, B);\nconsole.log('for Asha: erase', b2.at, '->', erase(insert('rown', 0, 'c'), b2.at));\nconsole.log('for Ravi: insert', a2.at, '->', insert(erase('rown', 3), a2.at, 'c'));", task: 'Both insert at the same place 0. What goes wrong with this simple function?' } },
           'With two people it is manageable. With three and many changes on the way it becomes very difficult. Therefore OT needs a **server** that fixes one order for all. Google Docs works this way.',
           { think: { q: 'Both insert at the same place. How do you decide?', a: 'By some fixed rule that is the same for all, for example the smaller name of the person goes first. Which one does not matter. It only has to be the same everywhere.' } }
@@ -57,7 +57,7 @@
           { word: ['Letter id', 'Each letter gets a name when it is typed: the person and a counter, for example `asha:7`. It keeps it for ever, no matter where it moves.'] },
           { word: ['CRDT', 'Changes then speak of names: "`c` goes behind the beginning", "delete `r:4`". No number, so nothing can be shifted.'] },
           { stepper: 'ids' },
-          { word: ['Tombstone', 'Deleted letters stay, only invisible. Perhaps somebody without network has just inserted something behind this letter. Then the place still has to be known.'] },
+          { word: ['Tombstone', 'Deleted letters stay, only invisible. Perhaps someone without network has just inserted something behind this letter. Then the place still has to be known.'] },
           'Only one case remains: two people insert at the **same** place. There the greater id goes first. All do the same, so all get the same.',
           { play: { id: 'crdt', title: 'Try it: a small CRDT', js: "const greater = (a, b) => a[0] - b[0] || (a[1] > b[1] ? 1 : -1);            // [counter, person]\nfunction doc() {\n  const list = [];                                                          // { id, c, gone }\n  const at = id => list.findIndex(l => l.id.join() === id.join());\n  return {\n    insert({ id, left, c }) {\n      let i = left ? at(left) + 1 : 0;\n      while (i < list.length && greater(list[i].id, id) > 0) i++;            // same place: greater one first\n      list.splice(i, 0, { id, c, gone: false });\n    },\n    erase(id) { list[at(id)].gone = true; },\n    text: () => list.filter(l => !l.gone).map(l => l.c).join(''),\n  };\n}\nconst asha = doc(), ravi = doc();\n[...'rown'].forEach((c, i) => { for (const d of [asha, ravi]) d.insert({ id: [i + 1, 's'], left: i ? [i, 's'] : null, c }); });\n\nconst A = d => d.insert({ id: [5, 'asha'], left: null, c: 'c' }), B = d => d.erase([4, 's']);\nA(asha); B(asha);\nB(ravi); A(ravi);                                                          // other order\nconsole.log(asha.text(), '|', ravi.text());", task: 'Let Ravi also insert a letter at the beginning, at the same time. Do both still agree?' } },
           { think: { q: 'What does this cost?', a: 'Memory: a name for each letter, also for deleted ones. Good libraries store runs together ("asha:7 to asha:42"), so that it is only a little more than the text.' } }
@@ -73,7 +73,7 @@
             ['price', 'complicated rules', 'more memory']
           ] } },
           { word: ['Yjs', 'Today most people begin with a CRDT library such as Yjs or Automerge. It fits finished editors such as ProseMirror, Tiptap or Monaco. Never write this yourself for a real product.'] },
-          'And ask first whether one needs it at all. In a **form**, "the last one counts per field" is enough. In a **drawing**, too: Figma stores for each shape and each property the last value.',
+          'And ask first whether you need it at all. In a **form**, "the last one counts per field" is enough. In a **drawing**, too: Figma stores for each shape and each property the last value.',
           { demo: 0 },
           { think: { q: 'In the interview you say "Yjs". What must you still be able to explain?', a: 'Why positions fail, what a letter id is, why deleted ones stay, and what the server still has to do.' } }
         ]
@@ -83,7 +83,7 @@
         body: [
           { word: ['Presence', 'Who is there, and where are they? This is something quite different from the text: it changes ten times a second and is worthless after ten seconds.'] },
           { list: ['A channel of its own on the same connection.', 'Sent at most ten times a second.', 'Never stored.', 'It disappears if nothing has been heard for 30 seconds.'] },
-          'And the place? If a cursor is a number, it slips when somebody inserts something in front. So it also hangs on a **letter**: "behind `r:2`".',
+          'And the place? If a cursor is a number, it slips when someone inserts something in front. So it also hangs on a **letter**: "behind `r:2`".',
           { play: { id: 'cursor', title: 'Try it: number or letter', js: "let letters = [...'Pen and Bag'].map((c, i) => ({ id: i, c }));\nconst byNumber = 8;                               // Ravi's cursor before \"Bag\"\nconst byLetter = letters[8].id;                   // before the letter with this id\nconst show = i => letters.map(l => l.c).toSpliced(i, 0, '|').join('');\n\nletters = [...'Red ', ...letters].map((l, i) => l.id === undefined ? { id: 'n' + i, c: l } : l);\nconsole.log('number:', show(byNumber));\nconsole.log('letter:', show(letters.findIndex(l => l.id === byLetter)));", task: 'What should happen if just this letter is deleted?' } },
           { think: { q: 'How do you show whose cursor it is, apart from the colour?', a: 'With the name on it. Many people cannot tell colours apart, and with twenty people no colours are left anyway.' } }
         ]
@@ -103,13 +103,13 @@
           'And after a break? Both sides say **what they already have**: "from Asha up to 41, from Ravi up to 17". Then each sends what the other lacks. No comparison of whole texts is necessary:',
           { play: { id: 'missing', title: 'Try it: only what is missing', task: 'Let the server know nothing at all, `{}`. What is sent then?', js: "const device = [['asha', 40], ['asha', 41], ['asha', 42], ['ravi', 17]];           // changes that lie on the device\nconst server = [['asha', 40], ['ravi', 17], ['ravi', 18], ['ravi', 19]];\n\nconst known = list => list.reduce((have, [who, n]) => ({ ...have, [who]: Math.max(have[who] ?? 0, n) }), {});\nconst lacking = (list, have) => list.filter(([who, n]) => n > (have[who] ?? 0));\n\nconsole.log('the device has:', known(device));\nconsole.log('the server has:', known(server));\nconsole.log('device sends:  ', lacking(device, known(server)).map(x => x.join(':')));\nconsole.log('server sends:  ', lacking(server, known(device)).map(x => x.join(':')));" } },
           'This small list of numbers is called a **state vector**. In Yjs, exactly this is sent first after each connection.',
-          { think: { q: 'Why may one conclude "up to 42" from the highest number?', a: 'Because each person numbers their own changes without a gap and sends them in order. If 41 were missing, 42 would have to wait until it arrives.' } }
+          { think: { q: 'Why may you conclude "up to 42" from the highest number?', a: 'Because each person numbers their own changes without a gap and sends them in order. If 41 were missing, 42 would have to wait until it arrives.' } }
         ]
       },
       {
         title: 'Undo, storing, rights',
         body: [
-          '**Undo:** whoever presses Ctrl + Z means **their own** last change, not the sentence that somebody else has just written. And taking back is a new change that is sent to all.',
+          '**Undo:** anyone who presses Ctrl + Z means **their own** last change, not the sentence that someone else has just written. And taking back is a new change that is sent to all.',
           { play: { id: 'undo', title: 'Try it: whose change?', js: "const log = [{ who: 'Asha', did: 'title' }, { who: 'Ravi', did: 'price' }, { who: 'Asha', did: 'colour' }, { who: 'Ravi', did: 'size' }];\nconst undo = who => {\n  const last = log.findLast(e => e.who === who && !e.undone && !e.undoes);\n  last.undone = true;\n  log.push({ who, undoes: last.did });\n  return who + ' takes back: ' + last.did;\n};\nconsole.log(undo('Asha'));\nconsole.log(undo('Asha'));\nconsole.log(undo('Ravi'));", task: 'With one common list: what would Asha\'s first undo have taken back?' } },
           { word: ['Snapshot', '**Storing:** the server stores each small change. After a year there are a million. So now and then it makes one file of the whole state. Opening means: load the last snapshot and the few changes since.'] },
           '**Rights:** the server checks each change: may this person write? A viewer could otherwise send changes by hand.',
@@ -149,13 +149,13 @@
       { wrong: 'A letter only appears after the server has answered.', right: 'At once. Put it together afterwards.' },
       { wrong: '"The last one wins" for the whole text.', right: 'Then one of them has written for nothing. Only good per field.' },
       { wrong: 'Storing cursors.', right: 'Only pass them on. They hang on letters.' },
-      { wrong: 'One undo list for all.', right: 'Only one\'s own changes, as a new change.' }
+      { wrong: 'One undo list for all.', right: 'Only your own changes, as a new change.' }
     ],
     say: [
       'I show the problem with "rown": one person puts a c in front, the other deletes the last letter. With positions one gets "cron" and the other "crow". The number 3 means something different for each of them.',
       'There are two solutions. OT corrects the positions and needs a server for the order. A CRDT gives each letter a name for ever, and changes speak of names.',
       'I would take a CRDT library such as Yjs, since it also works without network and the server stays simple. The price is memory for names and tombstones.',
-      'Cursors go over a channel of their own and are never stored. Undo only takes back one\'s own changes. The server makes snapshots and checks the rights for each change.'
+      'Cursors go over a channel of their own and are never stored. Undo only takes back your own changes. The server makes snapshots and checks the rights for each change.'
     ],
     follow: [
       ['How does Figma do it?', 'It is not a text but a tree of shapes. Per shape and property the last value at the server counts. If two change different properties, both apply. This is much simpler than a text CRDT.'],
@@ -168,7 +168,7 @@
       ['Why do the texts drift apart?', 'A position means something else after a foreign change.'],
       ['What does OT do?', 'It corrects the position of foreign changes.'],
       ['What does a CRDT give each letter?', 'A name that never changes.'],
-      ['Why do deleted letters stay?', 'Somebody may have inserted something behind them.'],
+      ['Why do deleted letters stay?', 'Someone may have inserted something behind them.'],
       ['What about cursors?', 'A channel of their own, not stored, hanging on letters.'],
       ['What does undo take back?', 'One\'s own last change.'],
       ['Does Asha have to wait for the server before her letter appears?', 'No. It appears at once and is sent afterwards.']
@@ -184,7 +184,7 @@
       {
         id: 'drift', viewBox: '0 0 360 200', title: 'Two windows drift apart',
         desc: 'rown; Asha crown, Ravi row; after exchange cron and crow.',
-        caption: 'All changes have arrived, and nevertheless the texts differ.',
+        caption: 'All changes have arrived, and the texts still differ.',
         svg: `${B(130, 4, 100, 38, 'f-grey', 'rown')}${A('M150 44 L100 64')}${A('M210 44 L260 64')}${T(92, 50, 'at 0: c', 'd-dim d-small d-mid')}${T(272, 50, 'delete 3', 'd-dim d-small d-mid')}${B(30, 68, 110, 38, 'f-blue', 'crown')}${B(220, 68, 110, 38, 'f-blue', 'row')}${A('M85 108 V150')}${A('M275 108 V150')}${T(92, 134, 'delete 3', 'd-dim d-small')}${T(268, 134, 'at 0: c', 'd-dim d-small').replace('<text', '<text text-anchor="end"')}${B(30, 154, 110, 38, 'f-red', 'cron')}${B(220, 154, 110, 38, 'f-red', 'crow')}`
       }
     ],
@@ -226,7 +226,7 @@
           for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => { const [, a, w] = Q[at]; G.put($('.ps-r'), (+b.dataset.a === a ? 'Right. ' : (a ? 'A signal. ' : 'A change. ')) + w); });
           $('.ps-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();
         },
-        read: 'The question is always: would somebody miss it tomorrow?'
+        read: 'The question is always: would someone miss it tomorrow?'
       }
     ],
     prereqs: [['design-chat-app', 'numbers, gaps and repeats'], ['text-editor-undo-redo', 'describing a change to a text'], ['design-offline-first-app', 'why one stores what was meant']],
@@ -247,7 +247,7 @@
       ['crdt.tech: resources and papers', 'https://crdt.tech/']
     ],
     portal: {
-      good: ['Show it with "rown": insert c at 0 and delete 3 at the same time give "cron" and "crow". OT corrects positions and needs a server for the order. A CRDT gives each letter a permanent id, works without network, and pays with memory for ids and tombstones.', 'One\'s own letters appear at once. Take a library such as Yjs. Cursors go over their own channel, slowed down, never stored, and hang on letters. Undo is a new change and only for one\'s own. Snapshots, rights per change, checksums against silent drifting.'],
+      good: ['Show it with "rown": insert c at 0 and delete 3 at the same time give "cron" and "crow". OT corrects positions and needs a server for the order. A CRDT gives each letter a permanent id, works without network, and pays with memory for ids and tombstones.', 'One\'s own letters appear at once. Take a library such as Yjs. Cursors go over their own channel, slowed down, never stored, and hang on letters. Undo is a new change and only for your own. Snapshots, rights per change, checksums against silent drifting.'],
       code: { lang: 'js', tags: ['crdt', 'ot', 'collaboration', 'undo'], src: "// insert behind `left`; at the same place the greater id goes first\nfunction insert({ id, left, char }) {\n  let i = left ? list.indexOf(known.get(key(left))) + 1 : 0;\n  while (i < list.length && greater(list[i].id, id) > 0) i++;\n  const letter = { id, char, gone: false };\n  list.splice(i, 0, letter);\n  known.set(key(id), letter);\n  counter = Math.max(counter, id[0]);            // later letters get greater numbers\n}\nconst erase = id => { known.get(key(id)).gone = true; };     // a tombstone stays" }
     }
   });

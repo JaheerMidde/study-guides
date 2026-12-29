@@ -19,7 +19,7 @@
     verified: '2026-12-29',
     goal: 'After this guide you can animate changes on a page so that they stay smooth, can be interrupted, and disturb nobody.',
     ask: ['Why is `transform` cheap and `top` expensive?', 'How does a row slide if the browser has already put it in its new place?', 'What happens if the list changes **again** on the way?', 'Who does not want any movement, and what do these people see instead?'],
-    plain: 'You press "Up", and a row in a list jumps to its new place. It works, but the eye does not see **what** has moved. If the row slides there in a quarter of a second, everybody understands it at once. This guide shows how to build such movements. The difficult part is not to start them. It is to make them cheap for the browser, and to cope when somebody presses again in the middle.',
+    plain: 'You press "Up", and a row in a list jumps to its new place. It works, but the eye does not see **what** has moved. If the row slides there in a quarter of a second, everybody understands it at once. This guide shows how to build such movements. The difficult part is not to start them. It is to make them cheap for the browser, and to cope when someone presses again in the middle.',
     start: {
       know: 'You know how to style an element with CSS, and how to react to a click with JavaScript.',
       need: 'One idea: a screen shows about 60 pictures per second. Each picture is called a frame. The browser has about 16 milliseconds to prepare the next one. A movement looks smooth only if it manages this **every** time.'
@@ -49,7 +49,7 @@
           { word: ['Easing', 'Nothing in it has to run evenly. `ease-out` begins fast and brakes gently. That fits most reactions to a click, because something happens at once.'] },
           { play: { id: 'two', title: 'Try it: both ways', height: 220, html: "<style>\n  .box, .dot { width: 60px; height: 40px; background: seagreen; border-radius: 8px; margin: 12px 0; }\n  .box { transition: transform 200ms ease-out; }\n  .box.open { transform: translateX(120px); }\n\n  @keyframes breathe { 50% { transform: scale(0.7); } }\n  .dot { width: 40px; border-radius: 50%; background: steelblue; animation: breathe 1.2s ease-in-out infinite; }\n</style>\n\n<button onclick=\"document.querySelector('.box').classList.toggle('open')\">Move</button>\n<div class=\"box\"></div>\n<div class=\"dot\"></div>", task: 'Press the button quickly twice. The green box turns round on the way. Then change `200ms` to `1500ms` and try once more.' } },
           'How long? For reactions to a click, 150 to 250 milliseconds are usually good. Below that one hardly sees anything, above that one waits.',
-          { think: { q: 'A menu opens and closes at a click. Transition or keyframes?', a: 'A transition. If somebody closes it half-way, it turns round where it is at the moment. A keyframe animation would begin again from its first step, and one would see a jump.' } }
+          { think: { q: 'A menu opens and closes at a click. Transition or keyframes?', a: 'A transition. If someone closes it half-way, it turns round where it is at the moment. A keyframe animation would begin again from its first step, and you would see a jump.' } }
         ]
       },
       {
@@ -119,13 +119,13 @@
           ] } },
           { play: { id: 'flip', title: 'Try it: rows that slide', height: 250, html: "<style>\n  li { background: #dbe9ff; color: #111; margin: 6px 0; padding: 10px; border-radius: 8px; list-style: none; }\n  ul { padding: 0; }\n</style>\n<button id=\"go\">Last one to the top</button>\n<ul><li>Pen</li><li>Bag</li><li>Book</li></ul>\n<script>\n  const list = document.querySelector('ul');\n  document.querySelector('#go').onclick = () => {\n    const rows = [...list.children];\n    const before = rows.map(el => el.getBoundingClientRect().top);   // first: read everything\n    list.prepend(list.lastElementChild);                              // change once\n    const after = rows.map(el => el.getBoundingClientRect().top);    // last: read everything\n    rows.forEach((el, i) => {\n      const way = before[i] - after[i];\n      if (way) el.animate({ transform: ['translateY(' + way + 'px)', 'none'] }, { duration: 400, easing: 'ease-out' });\n    });\n  };\n</script>", task: 'Press quickly several times. When does a row jump? The next step explains it.' } },
           'Notice the order: first read **all** places, then write. If you read and write alternately, the browser has to calculate the layout again for each row.',
-          { think: { q: 'With 1,000 rows, does one have to animate all of them?', a: 'No. Only those that can be seen. Whoever is outside the window before and after needs no movement.' } }
+          { think: { q: 'With 1,000 rows, do you have to animate all of them?', a: 'No. Only those that can be seen. Anyone who is outside the window before and after needs no movement.' } }
         ]
       },
       {
         title: 'Being interrupted',
         body: [
-          'In the example, the row is on its way, and somebody presses again. Two things have to be right:',
+          'In the example, the row is on its way, and someone presses again. Two things have to be right:',
           { ordered: ['**Read the visible place.** `getBoundingClientRect()` includes a running `transform`. So it tells you where the row is on the screen, and not where it would be at the end. That is just what you need.', '**Then stop the old movement**, before you measure the new place. Otherwise the old push is still in the measurement, and the row jumps.'] },
           { lines: { title: 'The right order', lang: 'js', rows: [
             ['const before = rows.map(place);', 'Where one **sees** them, in the middle of a movement.'],
@@ -186,7 +186,7 @@
     ],
     walk: [
       'One function for lists. It can be interrupted, handles new rows, and respects the setting for less movement:',
-      { code: { label: 'flip.js', lang: 'js', src: "const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;\nconst place = el => el.getBoundingClientRect();\n\n// change: a function that rearranges, adds or removes children of `list`\nexport function flip(list, change, duration = 200) {\n  const before = new Map([...list.children].map(el => [el, place(el)]));   // what one sees now\n\n  for (const el of before.keys()) for (const a of el.getAnimations()) a.cancel();\n  change();                                                                // the state is right from here on\n\n  const rows = [...list.children];\n  const after = rows.map(place);                                           // read everything ...\n  const less = calm();\n\n  rows.forEach((el, i) => {                                                // ... then write\n    const from = before.get(el);\n    if (!from) return void el.animate({ opacity: [0, 1] }, duration);      // new: fade in\n    if (less) return;                                                      // no sliding\n    const x = from.left - after[i].left, y = from.top - after[i].top;\n    if (x || y) el.animate({ transform: [`translate(${x}px, ${y}px)`, 'none'] }, { duration, easing: 'ease-out' });\n  });\n}" } },
+      { code: { label: 'flip.js', lang: 'js', src: "const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;\nconst place = el => el.getBoundingClientRect();\n\n// change: a function that rearranges, adds or removes children of `list`\nexport function flip(list, change, duration = 200) {\n  const before = new Map([...list.children].map(el => [el, place(el)]));   // what you see now\n\n  for (const el of before.keys()) for (const a of el.getAnimations()) a.cancel();\n  change();                                                                // the state is right from here on\n\n  const rows = [...list.children];\n  const after = rows.map(place);                                           // read everything ...\n  const less = calm();\n\n  rows.forEach((el, i) => {                                                // ... then write\n    const from = before.get(el);\n    if (!from) return void el.animate({ opacity: [0, 1] }, duration);      // new: fade in\n    if (less) return;                                                      // no sliding\n    const x = from.left - after[i].left, y = from.top - after[i].top;\n    if (x || y) el.animate({ transform: [`translate(${x}px, ${y}px)`, 'none'] }, { duration, easing: 'ease-out' });\n  });\n}" } },
       { code: { label: 'using it', lang: 'js', src: "document.querySelector('#sort').addEventListener('click', () => {\n  flip(list, () => {\n    const rows = [...list.children].sort((a, b) => a.textContent.localeCompare(b.textContent));\n    list.append(...rows);            // append moves existing elements\n  });\n});" } },
       { lines: { title: 'What to notice', lang: 'js', rows: [
         ['new Map(… [el, place(el)])', 'Remembers each element itself, not its number. The number changes.'],
@@ -221,7 +221,7 @@
       ['Which two properties are cheap to animate?', '`transform` and `opacity`.'],
       ['What does FLIP stand for?', 'First, Last, Invert, Play.'],
       ['Why first read everything and then write?', 'Otherwise the browser calculates the layout again and again.'],
-      ['What does `getBoundingClientRect()` say in the middle of a movement?', 'The place that one sees at the moment.'],
+      ['What does `getBoundingClientRect()` say in the middle of a movement?', 'The place that you see at the moment.'],
       ['What happens with two elements that have the same view transition name?', 'The movement is skipped, the change takes place.'],
       ['Does `el.animate()` respect `prefers-reduced-motion` by itself?', 'No. You have to ask.'],
       ['How much time does a frame have at 60 pictures per second?', '16.7 milliseconds.']
@@ -276,14 +276,14 @@
           const $ = s => root.querySelector(s), b = $('.cb-b'); let at = 0;
           $('.cb-g').addEventListener('click', () => { const run = b.getAnimations(), base = b.parentNode.getBoundingClientRect().left + parseFloat(getComputedStyle(b.parentNode).paddingLeft || 0), seen = Math.round(b.getBoundingClientRect().left - base), old = at, on = run.length > 0; run.forEach(a => a.cancel()); at = at ? 0 : 160; const from = $('.cb-w').value === '0' ? seen : old; b.style.transform = `translateX(${at}px)`; b.animate({ transform: [`translateX(${from}px)`, `translateX(${at}px)`] }, { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 1200, easing: 'ease-out' }); const jump = Math.abs(seen - from); G.put($('.cb-r'), !on ? 'It is on its way. Press again now.' : jump > 3 ? `It was at ${seen}, but started at ${from}: a jump of ${jump} pixels.` : `It turned round at ${seen}. No jump.`); });
         },
-        read: 'Whoever starts from the visible place never jumps.'
+        read: 'Anyone who starts from the visible place never jumps.'
       }
     ],
     prereqs: [['event-loop', 'when the browser gets round to painting'], ['kanban-board', 'another list whose rows move'], ['custom-properties-tokens', 'where names for times and curves belong']],
     related: ['kanban-board', 'modern-css-production', 'custom-properties-tokens', 'event-loop', 'vitals'],
     staff: [
       'Three times and two curves with names, in one place.',
-      'Never set times to 0 if somebody is waiting for transitionend.',
+      'Never set times to 0 if someone is waiting for transitionend.',
       'One movement for each action.',
       'Go through the product once with less movement before each release.'
     ],

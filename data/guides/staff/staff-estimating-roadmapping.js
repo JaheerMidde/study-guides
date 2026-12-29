@@ -19,10 +19,10 @@
     verified: '2026-12-29',
     goal: 'After this guide you can answer "How long will it take?" honestly and usefully, even if much is still unclear.',
     ask: ['What is the date for?', 'What has to work on that day, and what may come later?', 'What do we not know yet?', 'Who else has to deliver something?'],
-    plain: 'In the corridor somebody asks: "The new checkout, how long will that take? Just roughly." You say: "About six weeks." On the same evening it stands in a plan: "Checkout finished on 15 March." In April it is still not finished. Everybody worked hard, nobody made a big mistake. What went wrong? The number was a guess, it was heard as a **promise**, and half of the work had not occurred to anybody.',
+    plain: 'In the corridor someone asks: "The new checkout, how long will that take? Just roughly." You say: "About six weeks." On the same evening it stands in a plan: "Checkout finished on 15 March." In April it is still not finished. Everybody worked hard, nobody made a big mistake. What went wrong? The number was a guess, it was heard as a **promise**, and half of the work had not occurred to anybody.',
     start: {
-      know: 'You know how a proposal is written, and that one can leave out part of a task.',
-      need: 'Three words that are often mixed up. A **goal** is what somebody wishes. An **estimate** is what you believe. A **promise** is what you stand by. If you say each time which of the three it is, half of the trouble is already gone.'
+      know: 'You know how a proposal is written, and that you can leave out part of a task.',
+      need: 'Three words that are often mixed up. A **goal** is what someone wishes. An **estimate** is what you believe. A **promise** is what you stand by. If you say each time which of the three it is, half of the trouble is already gone.'
     },
     words: [
       ['Estimate', 'What you believe, with all uncertainty.'], ['Promise', 'What others may rely on.'], ['Range', '"9 to 14 weeks" instead of one number.'], ['Assumption', 'What has to be true for the estimate to hold.'], ['Spike', 'A short trial to find out something.'], ['Scope', 'What belongs to it and what does not.'], ['Slice', 'A thin piece that goes through everything and works.'], ['Planning fallacy', 'Everybody believes that this time it will go smoothly.'], ['Velocity', 'How much a team really finishes per week.'],
@@ -55,7 +55,7 @@
           { word: ['Planning fallacy', 'We estimate what we **see**: the form, the button. What we do not see we forget, and each time we believe that this time it will go smoothly.'] },
           'For web pages it is nearly always the same things. Go through this list each time:',
           { list: ['error messages, empty and loading states', 'keyboard and screen reader', 'small phones', 'translations', 'old data that does not fit', 'tests, measuring, a slow release', 'questions, meetings, holidays, other people\'s reviews'] },
-          { play: { id: 'half', title: 'Try it: what one sees and what one forgets', js: "const seen = { form: 5, payment: 6, summary: 3 };\nconst forgotten = { 'errors and empty': 3, keyboard: 2, phone: 2, 'old orders': 3, tests: 3, 'measure and release': 2 };\nconst sum = o => Object.values(o).reduce((a, b) => a + b, 0);\nconsole.log('seen:', sum(seen), 'days');\nconsole.log('forgotten:', sum(forgotten), 'days');\nconst perWeek = 3.5;                                      // days a week on which one really gets to it\nconsole.log('in calendar weeks:', (sum(seen) / 5).toFixed(1), 'believed,', ((sum(seen) + sum(forgotten)) / perWeek).toFixed(1), 'real');", task: 'Why 3.5 days a week and not 5? Count your own last week.' } },
+          { play: { id: 'half', title: 'Try it: what you see and what you forget', js: "const seen = { form: 5, payment: 6, summary: 3 };\nconst forgotten = { 'errors and empty': 3, keyboard: 2, phone: 2, 'old orders': 3, tests: 3, 'measure and release': 2 };\nconst sum = o => Object.values(o).reduce((a, b) => a + b, 0);\nconsole.log('seen:', sum(seen), 'days');\nconsole.log('forgotten:', sum(forgotten), 'days');\nconst perWeek = 3.5;                                      // days a week on which you really get to it\nconsole.log('in calendar weeks:', (sum(seen) / 5).toFixed(1), 'believed,', ((sum(seen) + sum(forgotten)) / perWeek).toFixed(1), 'real');", task: 'Why 3.5 days a week and not 5? Count your own last week.' } },
           { think: { q: 'How do you find what is missing in **your** list?', a: 'Take the last finished project and look at what it really consisted of. The surprises of last time are the best list for next time.' } }
         ]
       },
@@ -64,10 +64,10 @@
         body: [
           { word: ['Range', 'Ask yourself for each part: how long if it goes well, how long normally, how long if it goes badly?'] },
           'Payment: 5, 8, 18 days. Notice: upwards there is much more room than downwards. Good luck saves three days, bad luck costs ten.',
-          'So one must **not** add up the normal numbers. The sum is nearly always too small. Let the computer play the project through 10,000 times:',
+          'So you must **not** add up the normal numbers. The sum is nearly always too small. Let the computer play the project through 10,000 times:',
           { play: { id: 'monte', title: 'Try it: play it through 10,000 times', js: "const parts = { seats: [6, 10, 20], payment: [5, 8, 18], errors: [3, 5, 9], phone: [2, 4, 9], release: [2, 3, 8] };\nfunction draw([good, normal, bad]) {\n  const u = Math.random(), turn = (normal - good) / (bad - good);\n  return u < turn ? good + Math.sqrt(u * (bad - good) * (normal - good)) : bad - Math.sqrt((1 - u) * (bad - good) * (bad - normal));\n}\nconst runs = Array.from({ length: 10000 }, () => Object.values(parts).reduce((s, p) => s + draw(p), 0)).sort((a, b) => a - b);\nconst normal = Object.values(parts).reduce((s, p) => s + p[1], 0);\nconsole.log('normal ones added up:', normal, 'days. Holds in', Math.round(runs.filter(r => r <= normal).length / 100), '% of cases');\nconsole.log('holds in 50 %:', Math.round(runs[5000]), ' in 85 %:', Math.round(runs[8500]), 'days');", task: 'Which of these numbers would you give for a date on which others rely?' } },
           { word: ['Assumption', 'And with the number go the conditions: "9 to 12 weeks, if the bank gives us test access by 10 January." If the condition falls, so does the number, and everybody knew it.'] },
-          { think: { q: 'May one simply double the number secretly?', a: 'No. If it is found out, nobody believes your next one. Name the reserve openly: "one week at the end in which nothing new is built".' } }
+          { think: { q: 'May you simply double the number secretly?', a: 'No. If it is found out, nobody believes your next one. Name the reserve openly: "one week at the end in which nothing new is built".' } }
         ]
       },
       {
@@ -84,8 +84,8 @@
           'Always say both sentences: "Probably 1 March. If you want to print it, 22 March." The other person can then choose what risk they carry. If you give only the first date, they print it. And if you give only the second one, they think you are lazy.',
           'How do you become better at it? Write down your level each time, and afterwards what happened:',
           { play: { id: 'sure', title: 'Try it: are your 80 percent really 80?', task: 'Add ten estimates of your own. Are you too optimistic?', js: "const past = [                       // \"I am 80 percent sure that it takes at most … days\", and what it was\n  [5, 4], [3, 6], [8, 7], [2, 2], [10, 15], [4, 3], [6, 9], [5, 5], [3, 3], [7, 12],\n];\nconst right = past.filter(([said, was]) => was <= said).length;\nconsole.log('said: 80 % sure. Right in', right, 'of', past.length, 'cases');\nconst factors = past.map(([said, was]) => was / said).sort((a, b) => a - b);\nconsole.log('for real 80 percent, multiply your numbers by', factors[Math.ceil(factors.length * 0.8) - 1].toFixed(1));" } },
-          'Nearly everybody is right in 6 of 10 cases when they say "80 percent". This is no lack of ability. One simply does not see the surprises beforehand. Whoever knows their factor calculates it in.',
-          { think: { q: 'Somebody asks: "Is 85 percent not simply a buffer?"', a: 'It is an honest buffer: visible, calculated, and with a reason. A secret buffer is the opposite. It is discovered at some time, and then every number is cut.' } }
+          'Nearly everybody is right in 6 of 10 cases when they say "80 percent". This is no lack of ability. One simply does not see the surprises beforehand. Anyone who knows their factor calculates it in.',
+          { think: { q: 'Someone asks: "Is 85 percent not simply a buffer?"', a: 'It is an honest buffer: visible, calculated, and with a reason. A secret buffer is the opposite. It is discovered at some time, and then every number is cut.' } }
         ]
       },
       {
@@ -105,7 +105,7 @@
           { word: ['Dependency map', 'Draw each task as a box, and an arrow to everything that has to wait for it. A sheet of paper is enough.'] },
           { word: ['Critical path', 'The longest chain of arrows. If one task in it takes a day longer, the whole project takes a day longer. Everything else has some air.'] },
           { play: { id: 'path', title: 'Try it: find the longest chain', task: 'Shorten `form` by three days. Does the project become quicker? And `api`?', js: "const tasks = {\n  contract: { days: 4, needs: [] },\n  design:   { days: 5, needs: [] },\n  api:      { days: 8, needs: ['contract'] },\n  form:     { days: 6, needs: ['design'] },\n  payment:  { days: 6, needs: ['api', 'form'] },\n  texts:    { days: 3, needs: ['design'] },\n  test:     { days: 4, needs: ['payment', 'texts'] },\n};\nconst end = {};\nconst finish = name => end[name] ??= Math.max(0, ...tasks[name].needs.map(finish)) + tasks[name].days;\nconst last = Object.keys(tasks).reduce((a, b) => (finish(a) >= finish(b) ? a : b));\nconst path = [last];\nwhile (tasks[path[0]].needs.length) path.unshift(tasks[path[0]].needs.reduce((a, b) => (finish(a) >= finish(b) ? a : b)));\nfor (const name in tasks) console.log(name.padEnd(9), ' '.repeat(finish(name) - tasks[name].days) + '='.repeat(tasks[name].days), path.includes(name) ? '<- on the path' : '');\nconsole.log('altogether', finish(last), 'days:', path.join(' -> '));" } },
-          'Three things that one sees only here:',
+          'Three things that you see only here:',
           { ordered: ['More people on `form` bring nothing. It has a day of air anyway.', 'The most valuable step is to loosen an arrow. If the team agrees on the form of the answer, `payment` can begin with an invented answer and does not have to wait for `api`.', 'Arrows to **other teams** are the most dangerous ones. Mark them in red and ask about them each week.'] },
           { think: { q: 'A task is not on the longest chain. May it be late?', a: 'As long as it has air. If it takes longer than its air, it becomes part of the longest chain itself. So look at the map again each week.' } }
         ]
@@ -129,7 +129,7 @@
           { ordered: ['**What**: "The access comes three weeks later."', '**What it means**: "With everything, it will be 22 March instead of 1 March."', '**The choice**: "Either postpone. Or begin on 1 March without instalments. Or with the old payment page."', '**Your suggestion**: "I would begin without instalments. Only 4 percent use them."'] },
           'Notice: the estimate is not talked down. What moves is the **scope**.',
           { demo: 1 },
-          { think: { q: 'Somebody suggests: "Then we will give you three more people." Does this help?', a: 'Three weeks before the end hardly ever. They have to be trained, and those who train them are the very ones who are missing then. Leaving something out works at once.' } }
+          { think: { q: 'Someone suggests: "Then we will give you three more people." Does this help?', a: 'Three weeks before the end hardly ever. They have to be trained, and those who train them are the very ones who are missing then. Leaving something out works at once.' } }
         ]
       }
     ],
@@ -141,10 +141,10 @@
         'If nobody has ever done it, do not estimate the whole, but the next step: "In three weeks I can say whether it works. That costs so much. Then we decide."'
       ] },
       { title: 'Afterwards', body: [
-        'Compare what you believed with what it was, for each part. Not in order to find somebody to blame, but to get to know your own factor. Many people are always wrong by the same amount.'
+        'Compare what you believed with what it was, for each part. Not in order to find someone to blame, but to get to know your own factor. Many people are always wrong by the same amount.'
       ] },
       { title: 'Everything is important', body: [
-        'Put all parts in one row, and draw a line where the time ends. Then nobody has to call anything unimportant. One only has to say what comes before what.'
+        'Put all parts in one row, and draw a line where the time ends. Then nobody has to call anything unimportant. You only have to say what comes before what.'
       ] }
     ],
     walk: [
@@ -169,7 +169,7 @@
     mistakes: [
       { wrong: 'A number in the corridor.', right: '"On Thursday. What do you need it for?"' },
       { wrong: 'Adding up the normal values.', right: 'Bad luck costs more than good luck saves. Play it through.' },
-      { wrong: 'Estimating only what one sees on the design.', right: 'Go through the list of forgotten things each time.' },
+      { wrong: 'Estimating only what you see on the design.', right: 'Go through the list of forgotten things each time.' },
       { wrong: 'The easy parts first.', right: 'Two days for the most dangerous part.' },
       { wrong: 'Hoping until the last week.', right: 'Say it on the same day, with a choice.' },
       { wrong: 'Adding up all tasks and dividing by the number of people.', right: 'Tasks wait for each other. Draw the dependencies. The longest chain gives the earliest end.' },
@@ -217,7 +217,7 @@
       {
         id: 'order', viewBox: '0 0 360 130', title: 'Easy first, or dangerous first',
         desc: 'Easy first: surprise week 8; dangerous first: surprise week 1.',
-        svg: frames([[[['form', 90, 'f-green'], ['summary', 80, 'f-green'], ['', 90, 'f-grey'], ['', 70, 'f-grey']], '"80 percent finished"', 'Easy things first. Everybody is pleased.'], [[['form', 90, 'f-green'], ['summary', 80, 'f-green'], ['bank', 90, 'f-red'], ['', 70, 'f-grey']], 'surprise in week 8', 'Then comes the bank, and it is quite different. There is no time left to react.'], [[['bank', 90, 'f-yellow'], ['', 90, 'f-grey'], ['', 80, 'f-grey'], ['', 70, 'f-grey']], 'surprise in week 1', 'The dangerous part first. The same surprise, but now one can still choose another way.']].map(([p, r, t]) => { let x = 6; return [t, `${p.map(([n, w, c]) => { const s = B(x, 28, w, 48, c, n || ' '); x += w + 5; return s; }).join('')}${T(180, 110, r, 'd-bold d-mid')}`]; }))
+        svg: frames([[[['form', 90, 'f-green'], ['summary', 80, 'f-green'], ['', 90, 'f-grey'], ['', 70, 'f-grey']], '"80 percent finished"', 'Easy things first. Everybody is pleased.'], [[['form', 90, 'f-green'], ['summary', 80, 'f-green'], ['bank', 90, 'f-red'], ['', 70, 'f-grey']], 'surprise in week 8', 'Then comes the bank, and it is quite different. There is no time left to react.'], [[['bank', 90, 'f-yellow'], ['', 90, 'f-grey'], ['', 80, 'f-grey'], ['', 70, 'f-grey']], 'surprise in week 1', 'The dangerous part first. The same surprise, but now you can still choose another way.']].map(([p, r, t]) => { let x = 6; return [t, `${p.map(([n, w, c]) => { const s = B(x, 28, w, 48, c, n || ' '); x += w + 5; return s; }).join('')}${T(180, 110, r, 'd-bold d-mid')}`]; }))
       }
     ],
     demos: [

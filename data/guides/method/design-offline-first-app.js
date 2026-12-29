@@ -19,7 +19,7 @@
     verified: '2026-12-29',
     goal: 'After this guide you can design an app that works without network exactly as with it, and that brings together the changes of several people without losing any.',
     ask: ['Who works without network, and for how long?', 'Do several people change the same things?', 'What must never get lost?', 'Are there large files such as photos?'],
-    plain: 'Somebody counts goods in a cellar, without network. They enter 40 rows, and upstairs everything should reach the server. "We have a service worker, so it works offline." It does **open**. But where do the 40 rows go? What if a colleague has changed the same row meanwhile? And if the server says "please sign in again", are they gone?',
+    plain: 'Someone counts goods in a cellar, without network. They enter 40 rows, and upstairs everything should reach the server. "We have a service worker, so it works offline." It does **open**. But where do the 40 rows go? What if a colleague has changed the same row meanwhile? And if the server says "please sign in again", are they gone?',
     start: {
       know: 'You know IndexedDB as a storage in the browser, and what a service worker does.',
       need: 'Turn it round: the app **always** reads from the device and writes to the device, even with a good network. The network only compares both sides in the background. The device stores two things: what the server said last, and what you have done since.'
@@ -66,7 +66,7 @@
             ['network is back', 'the signs disappear quietly', 'a message for each change'],
             ['a change was refused', 'at the row: what, why, and a button', 'a message that disappears after 5 seconds']
           ] } },
-          'Never lock the page. Whoever is offline can still read, search and write. Only a few things really need the network. Say this at the button itself: "Paying needs a connection".',
+          'Never lock the page. Anyone who is offline can still read, search and write. Only a few things really need the network. Say this at the button itself: "Paying needs a connection".',
           'How do you find out whether there is a network? `navigator.onLine` is not reliable. `false` is right, but `true` only means "connected to **something**", perhaps to a hotel whose login page blocks everything.',
           { play: { id: 'online', title: 'Try it: believe your own requests', task: 'In which line does `navigator.onLine` alone mislead?', js: "let state = 'online', failed = 0;\nfunction report(result, browserSays) {\n  if (browserSays === false) { state = 'offline'; failed = 3; }      // if the browser says \"no\", it is right\n  else if (result === 'ok') { state = 'online'; failed = 0; }        // something has really worked\n  else if (++failed >= 2) state = 'offline';                         // twice in a row nothing: do not believe it\n  console.log('request:', String(result).padEnd(5), '| onLine:', String(browserSays).padEnd(5), '->', state);\n}\nreport('ok', true);\nreport('fail', true);          // once can happen\nreport('fail', true);          // the hotel network: connected, but nothing gets through\nreport(null, false);\nreport('ok', true);" } },
           { think: { q: 'Do you need a button "Synchronise now"?', a: 'Technically no, it happens by itself. But many people feel safer with it. It also helps when a pause between two attempts is long at the moment.' } }
@@ -80,7 +80,7 @@
           { play: { id: 'meant', title: 'Try it: result or intention', js: "function apply(row, c) {\n  if (c.kind === 'set') return { ...row, [c.field]: c.value };\n  if (c.kind === 'add') return { ...row, [c.field]: row[c.field] + c.by };\n  if (c.kind === 'append') return { ...row, [c.field]: [...row[c.field], c.text] };\n}\nconst server = { pens: 3, notes: [] };\nconst results = [{ kind: 'set', field: 'pens', value: 2 }, { kind: 'set', field: 'pens', value: 2 }];\nconst meant = [{ kind: 'add', field: 'pens', by: -1 }, { kind: 'add', field: 'pens', by: -1 }];\nconsole.log('results:   ', results.reduce(apply, server));\nconsole.log('intentions:', meant.reduce(apply, server));", task: 'Add two notes from two people. Which kind do you use so that both are kept?' } },
           { word: ['Outbox', 'These changes go into the outbox in IndexedDB. The screen shows the last word of the server **plus** the outbox:'] },
           { code: { label: 'The screen', lang: 'js', src: "const shown = outbox.filter(c => c.row === id).reduce(apply, fromServer.get(id));" } },
-          { think: { q: 'Why keep the state of the server separately and not simply overwrite it?', a: 'When news comes from the server, one can replace the lower part and lay one\'s own changes over it again. Otherwise nobody knows any more what belongs to whom.' } }
+          { think: { q: 'Why keep the state of the server separately and not simply overwrite it?', a: 'When news comes from the server, you can replace the lower part and lay your own changes over it again. Otherwise nobody knows any more what belongs to whom.' } }
         ]
       },
       {
@@ -105,7 +105,7 @@
           { word: ['Tombstone', 'And if a row was deleted? Then it is simply no longer there, and nobody could tell the device. So the server leaves a mark: "row 7 deleted", with a number like any other change.'] },
           { stepper: 'news' },
           'One detail against flickering: when your own change has been accepted, it is in the outbox **and** comes back in the news. So put the news in and take the change out in **one** transaction. Otherwise "1 less" briefly counts twice, or not at all.',
-          { think: { q: 'How long does the server keep the tombstones?', a: 'For example 90 days. Whoever was away longer has to load everything anew. The outbox stays nevertheless and is sent first.' } }
+          { think: { q: 'How long does the server keep the tombstones?', a: 'For example 90 days. Anyone who was away longer has to load everything again. The outbox stays anyway and is sent first.' } }
         ]
       },
       {
@@ -117,7 +117,7 @@
           { word: ['Eviction', 'And the device itself: browsers may delete stored data, Safari for example after seven days without a visit. So ask for `navigator.storage.persist()`, and always show how much has not been sent: "3 changes only on this device".'] },
           { demo: 0 },
           { demo: 1 },
-          { think: { q: 'Somebody presses "Sign out" with 3 unsent changes. What do you do?', a: 'Tell them and offer to send first. If they sign out nevertheless, keep the changes locked for this account. Never simply empty the storage.' } }
+          { think: { q: 'Someone presses "Sign out" with 3 unsent changes. What do you do?', a: 'Tell them and offer to send first. If they sign out anyway, keep the changes locked for this account. Never simply empty the storage.' } }
         ]
       }
     ],
@@ -143,7 +143,7 @@
       { lines: { title: 'What to notice', lang: 'js', rows: [
         ['reduce(apply, db.rows.get(id))', 'The screen: server plus outbox.'],
         ['status === 401: return', 'Nothing is thrown away.'],
-        ['pull(c.id)', 'Put the news in and take one\'s own out together.'],
+        ['pull(c.id)', 'Put the news in and take your own out together.'],
         ['old[c.field] !== c.saw', 'A conflict per field, not per row.']
       ] } }
     ],
@@ -155,7 +155,7 @@
       { wrong: 'The clock of the device decides who wins.', right: 'The order in which the server gets it.' }
     ],
     say: [
-      'Offline-first means: the device is always the place where one reads and writes. There I store the last word of the server and an outbox with my own changes. The screen is calculated from both.',
+      'Offline-first means: the device is always the place where you read and write. There I store the last word of the server and an outbox with my own changes. The screen is calculated from both.',
       'In the outbox lies what was meant, "1 less", and not the result. Such changes can be put together in any order. Only with choices can two really clash.',
       'I send one after the other, each with its own id, so that a repeat is recognised. The server numbers all changes, and the device asks for everything since its position. Deleting leaves a mark.',
       'With a conflict, the later one at the server counts, and the other person is told. At 401 nothing is thrown away. The app always shows how much is only on this device.'
@@ -164,7 +164,7 @@
       ['How do you show the state to the person?', 'Quietly: "Compared 5 minutes ago" and "3 changes only on this device". A red bar for missing network is not necessary, since everything works.'],
       ['When does it compare?', 'After each change, when the network returns, when the page becomes visible, and every few minutes. Background Sync only exists in some browsers, so it is an extra.'],
       ['How do you test it?', 'Three pretended devices, chance, and a network that loses answers. After a thousand rounds all must be equal **and** the sums must fit what the people did. Only "all are equal" would also be true if all were wrong.'],
-      ['How does somebody new get the first data?', 'As one packet with a position: "This is the state at number 9,120". After that only the news. Load only what this person needs.'],
+      ['How does someone new get the first data?', 'As one packet with a position: "This is the state at number 9,120". After that only the news. Load only what this person needs.'],
       ['How do you notice that there is no network?', '`navigator.onLine === false` is reliable, `true` is not. So I go by my own requests: two failures in a row mean offline, one success means online.']
     ],
     quiz: [

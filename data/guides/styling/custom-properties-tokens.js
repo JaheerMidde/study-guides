@@ -76,13 +76,13 @@
       {
         title: 'The trap at :root',
         body: [
-          'This is the question with which interviewers like to test whether somebody has really used it:',
+          'This is the question with which interviewers like to test whether someone has really used it:',
           { code: { label: 'does not work as one hopes', lang: 'css', src: ":root {\n  --color-action: blue;\n  --button-background: var(--color-action);   /* calculated HERE: blue */\n}\n.sale { --color-action: red; }\n.button { background: var(--button-background); }   /* stays blue in .sale */" } },
           'A `var()` is resolved on the element **on which the line stands**. At `:root`, `--color-action` is blue. What the children inherit is the finished value "blue", and no longer the reference.',
           { stepper: 'trap' },
           { word: ['Fallback', 'The solution: do not set the component token at `:root`. Read it in the component, with the task as the replacement:'] },
           { code: { label: 'works', lang: 'css', src: ".button { background: var(--button-background, var(--color-action)); }" } },
-          'Now everything is resolved on the button itself. And whoever wants to change just one button sets `--button-background` there.',
+          'Now everything is resolved on the button itself. And anyone who wants to change just one button sets `--button-background` there.',
           { think: { q: '`color: var(--size, black)`, and `--size` is `12px`. Is the text black?', a: 'No. The fallback helps only if the variable is **missing**. Here it exists, but does not fit. Then the inherited value applies, as if the line were `unset`.' } }
         ]
       },
@@ -98,7 +98,7 @@
             ['`background`, `width`, `margin`', 'no', 'initial value: transparent, `auto`, 0']
           ] } },
           { play: { id: 'invalid', title: 'Try it: three cases, one look', task: 'Which box has a border, and why? Then define `--accent: red` for all.', html: "<style>\n  main { color: seagreen; }\n  .a { --accent: 12px; color: red; color: var(--accent); }\n  .b { background: gold; background: var(--missing); }\n  .c { border: 2px solid var(--missing, hotpink); }\n</style>\n<main>\n  <p class=\"a\">a: \"red\" was not kept, the colour is inherited</p>\n  <p class=\"b\">b: gold was not kept either</p>\n  <p class=\"c\">c: the fallback inside var() works</p>\n</main>" } },
-          'From this follow three rules. The safety net belongs **into** the `var()`: `var(--accent, black)`. But it only helps if the variable is **missing**, not if there is nonsense in it. And whoever wants protection against nonsense takes `@property` with a type.',
+          'From this follow three rules. The safety net belongs **into** the `var()`: `var(--accent, black)`. But it only helps if the variable is **missing**, not if there is nonsense in it. And anyone who wants protection against nonsense takes `@property` with a type.',
           'An empty value is a trap too. `--gap: ;` is valid and means "nothing". The fallback does not apply then. To really "delete" a variable, write `--gap: initial`.',
           { think: { q: 'In the developer tools the line is not crossed out, and yet it has no effect. What do you look at?', a: 'The computed value of the variable, for example in the "Computed" tab. There you see that it is empty or has a value of the wrong kind.' } }
         ]
@@ -109,7 +109,7 @@
           { word: ['@property', 'For the browser a variable is only text. So it cannot be animated. With a type it can:'] },
           { play: { id: 'typed', title: 'Try it: animate a variable', height: 130, html: "<style>\n  @property --filled {\n    syntax: \"<percentage>\";\n    inherits: false;\n    initial-value: 0%;\n  }\n  .bar { height: 26px; border-radius: 8px; border: 1px solid #888;\n         background: linear-gradient(to right, seagreen var(--filled), transparent var(--filled));\n         transition: --filled 600ms; }\n  .box:hover .bar, .box:focus-within .bar { --filled: 80%; }\n</style>\n\n<div class=\"box\"><p><button>Move here or press Tab</button></p><div class=\"bar\"></div></div>", task: 'Delete the whole `@property` block. What happens to the movement?' } },
           'All three lines must be there, otherwise the browser ignores the block. You need it only for a few variables: those that you want to animate, or that should be protected from wrong values.',
-          { think: { q: 'Why not `@media (min-width: var(--tablet))`?', a: 'That does not work. The conditions of media queries do not belong to any element, so there is nothing there from which one could read a variable. Write a fixed number.' } }
+          { think: { q: 'Why not `@media (min-width: var(--tablet))`?', a: 'That does not work. The conditions of media queries do not belong to any element, so there is nothing there from which you could read a variable. Write a fixed number.' } }
         ]
       },
       {
@@ -149,7 +149,7 @@
         ['.danger-zone .button { --button-background: … }', 'An exception without a new rule for `background`.']
       ] } },
       { code: { label: 'theme.js', lang: 'js', src: "const saved = localStorage.getItem('theme');\nconst wanted = saved ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');\ndocument.documentElement.dataset.theme = wanted;\n\nexport function setTheme(theme) {\n  document.documentElement.dataset.theme = theme;\n  localStorage.setItem('theme', theme);\n}" } },
-      'The first three lines belong in the `<head>`. If somebody has not chosen anything, the setting of the computer applies.'
+      'The first three lines belong in the `<head>`. If someone has not chosen anything, the setting of the computer applies.'
     ],
     mistakes: [
       { wrong: '`.button { background: var(--blue-600) }`', right: '`background: var(--color-action)`' },

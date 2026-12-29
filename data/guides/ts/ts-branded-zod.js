@@ -19,7 +19,7 @@
     verified: '2026-12-29',
     goal: 'After this guide you can check data from outside with one description, get the type from it for free, and stop two ids from being mixed up.',
     ask: ['Which data come from outside: server, form, address, storage?', 'What should happen if they are wrong?', 'Which texts look the same but mean different things?', 'How important is the size of the JavaScript?'],
-    plain: 'TypeScript shows no error. Nevertheless the page says: "Total: 205" instead of 25. The server had sent the price as text, `"20"`, and `"20" + 5` is `"205"`. Why did TypeScript not notice anything?',
+    plain: 'TypeScript shows no error. Still, the page says: "Total: 205" instead of 25. The server had sent the price as text, `"20"`, and `"20" + 5` is `"205"`. Why did TypeScript not notice anything?',
     start: {
       know: 'You know types such as `{ name: string }`, and that `response.json()` brings data from the server.',
       need: 'TypeScript checks your **code**, not your **data**. Before the program runs, all types are removed. So for data from outside you need a second check, one that really runs. Zod does this, and gives you the type in addition.'
@@ -48,17 +48,38 @@
         body: [
           { word: ['Schema', 'A description of the data that exists **while the program is running**:'] },
           { word: ['z.infer', 'And from the same description you get the type. So the two can never drift apart:'] },
-          { code: { label: 'product.ts', lang: 'ts', src: "import { z } from 'zod';\n\nexport const Product = z.object({\n  id: z.string().min(1),\n  name: z.string(),\n  price: z.number().nonnegative(),\n  color: z.enum(['red', 'blue']).optional(),\n});\nexport type Product = z.infer<typeof Product>;\n// { id: string; name: string; price: number; color?: 'red' | 'blue' }" } },
-          'What does such a schema do inside? It is less than one thinks:',
+          { lines: { title: 'product.ts', lang: 'ts', rows: [
+            ['import { z } from \'zod\';', 'The library that checks data while the program runs.'],
+            ['export const Product = z.object({', 'The description of a product. It exists while the program runs.'],
+            ['  id: z.string().min(1),', 'A text with at least one character.'],
+            ['  name: z.string(),', 'Any text.'],
+            ['  price: z.number().nonnegative(),', 'A number that is not negative.'],
+            ['  color: z.enum([\'red\', \'blue\']).optional(),', 'One of two texts. `optional` means that it may be missing.'],
+            ['});', ''],
+            ['export type Product = z.infer<typeof Product>;', 'Derive the TypeScript type from the description. So you write it only once.'],
+            ['// { id: string; name: string; price: number; color?: \'red\' | \'blue\' }', 'This is what comes out.']
+          ] } },
+          'What does such a schema do inside? It is less than you think:',
           { play: { id: 'mini', title: 'Try it: a tiny Zod', js: "const string = v => typeof v === 'string' ? [] : ['is no text'];\nconst number = v => typeof v === 'number' ? [] : ['is no number'];\nconst object = shape => v => v === null || typeof v !== 'object' ? ['is no object']\n  : Object.entries(shape).flatMap(([key, check]) => check(v[key]).map(problem => key + ' ' + problem));\n\nconst Product = object({ name: string, price: number, maker: object({ city: string }) });\n\nconsole.log(Product({ name: 'Pen', price: 20, maker: { city: 'Pune' } }));\nconsole.log(Product({ name: 'Pen', price: '20', maker: {} }));\nconsole.log(Product(null));", task: 'Add `list(check)`: every element must pass, and the problem should name its number.' } },
-          { think: { q: 'Somebody keeps an `interface Product` beside the schema. What will happen?', a: 'One day only one of the two is changed. Then the type claims something other than what is checked. Always take `z.infer`.' } }
+          { think: { q: 'Someone keeps an `interface Product` beside the schema. What will happen?', a: 'One day only one of the two is changed. Then the type claims something other than what is checked. Always take `z.infer`.' } }
         ]
       },
       {
         title: 'Shapes in shapes, and either-or',
         body: [
           'Real data are nested. A schema can contain others, as an object can contain others:',
-          { code: { label: 'order.ts', lang: 'ts', src: "const Address = z.object({ street: z.string(), city: z.string() });\n\nconst Order = z.object({\n  id: z.string(),\n  to: Address,                                   // a schema in a schema\n  lines: z.array(z.object({\n    product: z.string(),\n    amount: z.number().int().positive(),\n  })).min(1),                                    // at least one line\n  note: z.string().nullable(),                   // text or null\n});" } },
+          { lines: { title: 'order.ts', lang: 'ts', rows: [
+            ['const Address = z.object({ street: z.string(), city: z.string() });', 'A small description for an address.'],
+            ['const Order = z.object({', 'The description of an order.'],
+            ['  id: z.string(),', 'The id is a text.'],
+            ['  to: Address,', 'One description inside another.'],
+            ['  lines: z.array(z.object({', 'A list of objects.'],
+            ['    product: z.string(),', 'Each line has a product …'],
+            ['    amount: z.number().int().positive(),', '… and an amount: a whole number above zero.'],
+            ['  })).min(1),', 'There must be at least one line.'],
+            ['  note: z.string().nullable(),', 'A text or `null`. The field itself must exist.'],
+            ['});', '']
+          ] } },
           "If something is wrong deep inside, the message contains the **way** to it: `path: ['lines', 2, 'amount']`. So you can show it at the third line of the form.",
           'Now either-or. A payment is a card **or** a bank transfer, and each has other fields:',
           { word: ['Discriminated union (Zod)', 'You name the field that decides. Zod looks there first and then checks only the fitting shape.'] },
@@ -80,7 +101,20 @@
         body: [
           { word: ['parse', 'Gives the checked data or **throws**. Right where a mistake is a surprise: the answer of a server.'] },
           { word: ['safeParse', 'Gives an object with `success`. Right where a mistake is **normal**: a form.'] },
-          { code: { label: 'both', lang: 'ts', src: "// server: surprise. Throw, report, show the error page\nexport async function loadProduct(id: string): Promise<Product> {\n  const response = await fetch('/api/products/' + id);\n  if (!response.ok) throw new Error('server answered ' + response.status);\n  const data: unknown = await response.json();\n  return Product.parse(data);\n}\n\n// form: normal. Show the messages at the fields\nconst result = Product.safeParse(input);\nif (!result.success) {\n  const messages = z.flattenError(result.error).fieldErrors;     // { price: ['…'] }\n}" } },
+          { lines: { title: 'both', lang: 'ts', rows: [
+            ['// server: surprise. Throw, report, show the error page', 'The first case: data from your own server. If it is wrong, something is broken.'],
+            ['export async function loadProduct(id: string): Promise<Product> {', 'The function promises a real `Product`.'],
+            ['  const response = await fetch(\'/api/products/\' + id);', 'Ask the server and wait for the answer.'],
+            ['  if (!response.ok) throw new Error(\'server answered \' + response.status);', 'A bad status is an error.'],
+            ['  const data: unknown = await response.json();', 'We do not know yet what this is, so its type is `unknown`.'],
+            ['  return Product.parse(data);', 'Check it. If something is wrong, `parse` throws an error.'],
+            ['}', ''],
+            ['// form: normal. Show the messages at the fields', 'The second case: input from a person. Mistakes are normal here.'],
+            ['const result = Product.safeParse(input);', '`safeParse` never throws. It gives back a result object.'],
+            ['if (!result.success) {', 'Ask whether it went well.'],
+            ['  const messages = z.flattenError(result.error).fieldErrors;', 'Get the messages, sorted by field.'],
+            ['}', '']
+          ] } },
           { demo: 0 },
           { think: { q: 'In a list of 50 products a single one is broken. Should the page show nothing?', a: 'That is a decision. Often better: check each one separately, show the 49 good ones, and report the broken one.' } }
         ]
@@ -104,7 +138,16 @@
             ['cancelOrder(product.id);', 'Wrong! But string is string.']
           ] } },
           { word: ['Branded type', 'Stick a label on it that exists only for TypeScript. Only the check may give it:'] },
-          { code: { label: 'ids.ts', lang: 'ts', src: "export const ProductId = z.string().regex(/^P-\\d+$/).brand<'ProductId'>();\nexport const OrderId = z.string().regex(/^O-\\d+$/).brand<'OrderId'>();\nexport type ProductId = z.infer<typeof ProductId>;\nexport type OrderId = z.infer<typeof OrderId>;\n\nfunction cancelOrder(id: OrderId) { /* … */ }\n\ncancelOrder(OrderId.parse('O-7'));             // fine\n// cancelOrder(ProductId.parse('P-7'));        // error: another label\n// cancelOrder('O-7');                         // error: no label, so not checked" } },
+          { lines: { title: 'ids.ts', lang: 'ts', rows: [
+            ['export const ProductId = z.string().regex(/^P-\\d+$/).brand<\'ProductId\'>();', 'A product number begins with `P-`. `brand` puts an invisible label on the type.'],
+            ['export const OrderId = z.string().regex(/^O-\\d+$/).brand<\'OrderId\'>();', 'An order number begins with `O-` and has another label.'],
+            ['export type ProductId = z.infer<typeof ProductId>;', 'The type for product numbers.'],
+            ['export type OrderId = z.infer<typeof OrderId>;', 'The type for order numbers.'],
+            ['function cancelOrder(id: OrderId) { /* … */ }', 'This function accepts only order numbers.'],
+            ['cancelOrder(OrderId.parse(\'O-7\'));', 'Correct: checked and labelled.'],
+            ['// cancelOrder(ProductId.parse(\'P-7\'));', 'An error, because the label is a different one. In both cases it is a text, so without the label nobody would notice.'],
+            ['// cancelOrder(\'O-7\');', 'An error, because a bare text was never checked.']
+          ] } },
           { stepper: 'label' },
           'While running, `OrderId` is a completely ordinary text. The label costs nothing.',
           { think: { q: 'Why should nobody write `id as OrderId`?', a: 'Then the label says "checked" although nobody has checked. It is worth something only if it comes from one single place.' } }
@@ -117,7 +160,7 @@
           { demo: 1 },
           'And what does it cost? Computing time hardly matters. The **size** does: the whole of Zod is some dozens of kilobytes in the browser. There is `zod/mini` for a few kilobytes. Or you check on the server only, where size does not matter.',
           'One more thing: describe only the fields you **use**. Then an additional field from the server breaks nothing.',
-          { think: { q: 'Should one also check in every small function, to be on the safe side?', a: 'No. It is slow and long. And it tells the reader that one cannot rely on the types here. One strong border instead of a hundred weak ones.' } }
+          { think: { q: 'Should you also check in every small function, to be on the safe side?', a: 'No. It is slow and long. And it tells the reader that you cannot rely on the types here. One strong border instead of a hundred weak ones.' } }
         ]
       }
     ],
@@ -144,7 +187,7 @@
         ['z.array(z.unknown()).parse(data)', 'It must at least be a list. Otherwise throw.'],
         ['schema.safeParse(entry)', 'Each one for itself.'],
         ['return [result.data] … return []', '`flatMap`: one or none.'],
-        ['report(…)', 'Silently leaving out would be dangerous. Somebody must hear of it.']
+        ['report(…)', 'Silently leaving out would be dangerous. Someone must hear of it.']
       ] } },
       { play: { id: 'list', title: 'The same idea without Zod', js: "const isProduct = v => typeof v?.name === 'string' && typeof v?.price === 'number';\n\nfunction goodOnes(check, data, report) {\n  if (!Array.isArray(data)) throw new Error('is no list');\n  return data.flatMap((entry, i) => check(entry) ? [entry] : (report('entry ' + i + ' is broken'), []));\n}\nconst answer = [{ name: 'Pen', price: 20 }, { name: 'Bag', price: '900' }, { name: 'Book', price: 150 }];\nconsole.log(goodOnes(isProduct, answer, console.log));\ntry { goodOnes(isProduct, { error: 'x' }, console.log); } catch (e) { console.log(e.message); }", task: 'If more than a tenth of the entries are broken, it should throw. Why is this sensible?' } }
     ],
@@ -166,7 +209,7 @@
       ['Why not a type guard written by hand?', 'For two fields, gladly. For twenty it gets long, and TypeScript does not check whether the guard fits the type.'],
       ['How do you treat amounts of money?', 'As an integer in the smallest unit, with a brand such as `Paise`. Then nobody adds rupees and paise.'],
       ['What do you do if the server changes a field?', 'The check reports at the border at once, with the name of the field. With optional new fields nothing happens at all.'],
-      ['Do you use the same schema in the browser and on the server?', 'Yes, for forms. In the browser for quick messages, on the server because one may not trust the browser.'],
+      ['Do you use the same schema in the browser and on the server?', 'Yes, for forms. In the browser for quick messages, on the server because you may not trust the browser.'],
       ['What is the difference between `z.union` and `z.discriminatedUnion`?', '`union` tries all shapes and collects all messages. `discriminatedUnion` looks at one field first and checks only the right shape.']
     ],
     quiz: [
@@ -224,7 +267,7 @@
           for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => { const [, a, w] = Q[at]; G.put($('.bo-r'), (+b.dataset.a === a ? 'Right. ' : (a ? 'Check. ' : 'Not necessary. ')) + w); });
           $('.bo-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();
         },
-        read: 'Question: could somebody other than our own, typed code have written this value?'
+        read: 'Question: could someone other than our own, typed code have written this value?'
       }
     ],
     prereqs: [['unknown', 'any, unknown and guards'], ['ts-types-from-values', 'how a type is made from a value'], ['ts-narrowing-unions', 'narrowing and discriminated unions']],

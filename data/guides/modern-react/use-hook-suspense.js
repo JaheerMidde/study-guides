@@ -74,7 +74,19 @@
         body: [
           { ordered: ['**On the server.** A server component starts the request and hands the promise on.', '**In a cache.** The same id always gives the same promise.', '**In a library,** such as TanStack Query with `useSuspenseQuery`. In a pure browser app this is the normal choice.'] },
           { word: ['Cache', 'The idea in a few lines:'] },
-          { code: { label: 'a small cache', lang: 'js', src: "const cache = new Map();\n\nexport function getReviews(id) {\n  if (!cache.has(id)) {\n    cache.set(id, fetch('/api/reviews/' + id).then(response => {\n      if (!response.ok) throw new Error('Status ' + response.status);\n      return response.json();\n    }));\n  }\n  return cache.get(id);\n}\n\nexport const forgetReviews = id => cache.delete(id);" } },
+          { lines: { title: 'a small cache', lang: 'js', rows: [
+            ['const cache = new Map();', 'A `Map` outside every component. So it survives each render.'],
+            ['export function getReviews(id) {', 'Gives the promise with the reviews of one product.'],
+            ['  if (!cache.has(id)) {', 'Only if we have not asked for this product yet …'],
+            ['    cache.set(id, fetch(\'/api/reviews/\' + id).then(response => {', '… start the request and store the **promise** at once, not the finished data.'],
+            ['      if (!response.ok) throw new Error(\'Status \' + response.status);', '`fetch` does not fail with a status like 500, so we throw the error ourselves.'],
+            ['      return response.json();', 'The promise gives the parsed data at the end.'],
+            ['    }));', ''],
+            ['  }', ''],
+            ['  return cache.get(id);', 'The first and every later call get the same promise.'],
+            ['}', ''],
+            ['export const forgetReviews = id => cache.delete(id);', 'For "Try again" or after a change: forget the entry, so that the next call asks again.']
+          ] } },
           'Now `use(getReviews(id))` is allowed, even while rendering: at the second attempt the **same** promise comes back.',
           { think: { q: 'What is missing in this cache for a real app?', a: 'It never becomes outdated and only ever grows. Libraries also care about refreshing, limits and retries.' } }
         ]
@@ -84,7 +96,20 @@
         body: [
           { word: ['Server component', 'It may be `async` and use `await`. It runs on the server, and its code is never sent to the browser.'] },
           { word: ['Client component', 'It has `\'use client\'` at the top. It may not be `async`, but it can call `use`.'] },
-          { code: { label: 'page.jsx', lang: 'jsx', src: "export default async function ProductPage({ id }) {\n  const reviewsPromise = getReviews(id);     // start, no await!\n  const product = await getProduct(id);      // we need this at once\n\n  return (\n    <main>\n      <h1>{product.name}</h1>\n      <Suspense fallback={<p>Loading reviews…</p>}>\n        <Reviews reviewsPromise={reviewsPromise} />\n      </Suspense>\n    </main>\n  );\n}" } },
+          { lines: { title: 'page.jsx', lang: 'jsx', rows: [
+            ['export default async function ProductPage({ id }) {', 'A server component may be `async`.'],
+            ['  const reviewsPromise = getReviews(id);', 'Start the request and keep the promise. Without `await`, the code goes straight on.'],
+            ['  const product = await getProduct(id);', 'We wait for the product, because the heading needs it at once.'],
+            ['  return (', ''],
+            ['    <main>', ''],
+            ['      <h1>{product.name}</h1>', 'This is sent to the browser immediately.'],
+            ['      <Suspense fallback={<p>Loading reviews…</p>}>', 'The boundary: while something inside is waiting, the visitor sees the `fallback`.'],
+            ['        <Reviews reviewsPromise={reviewsPromise} />', 'Pass the promise on. `Reviews` reads it with `use`.'],
+            ['      </Suspense>', ''],
+            ['    </main>', ''],
+            ['  );', ''],
+            ['}', '']
+          ] } },
           { word: ['Waterfall', 'If you wrote `await getProduct()` first and only then started the reviews, the second request would wait for the first without need.'] },
           { think: { q: 'What would happen with `await reviewsPromise` directly in the page?', a: 'The **whole** page would wait for the reviews, and Suspense could no longer help. An `await` above the boundary holds everything up.' } }
         ]

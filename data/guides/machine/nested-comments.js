@@ -20,13 +20,13 @@
     build: { time: '60 min', needs: ['Reply, edit, delete and collapse', 'Flat storage for a deep tree', 'Deleted parents keep their replies', 'Focus and drafts are not lost'], hints: ['Store the comments flat: a map from id to comment, and each comment knows the id of its parent.', 'Define the `Comment` component at the top level of the file. Inside another component it would be a new type in every render, and React would unmount it.', 'If a deleted comment has replies, keep a placeholder in its place.'] },
     goal: 'After this guide you can build comments with replies to replies, in which no half-written text is lost and no hole appears when something is deleted.',
     ask: ['How deep may replies be nested?', 'What happens to the replies if a comment is deleted?', 'Does a reply appear at once, or only after the answer of the server?', 'How many comments are there?'],
-    plain: 'Under an article there are comments, below them replies, and replies to these. Drawing that is quickly done with a component that calls itself. But then you change a comment five levels down, and have to copy half the tree. You type a reply, somebody else sends one, and your text is **gone**. What went wrong?',
+    plain: 'Under an article there are comments, below them replies, and replies to these. Drawing that is quickly done with a component that calls itself. But then you change a comment five levels down, and have to copy half the tree. You type a reply, someone else sends one, and your text is **gone**. What went wrong?',
     start: {
       know: 'You know components, `key`, and that a tree consists of nodes with children.',
       need: 'The data should lie **flat**, in one table: each comment knows its parent. The **picture** is nested, the data are not. And each reply form keeps its own text, so that nothing around it can destroy it.'
     },
     words: [
-      ['Tree', 'Things that have children, which have children in turn.'], ['Flat map', 'All entries side by side, found by their id.'], ['Parent', 'The comment that is being replied to.'], ['Recursion', 'A component that draws itself inside itself.'], ['Draft', 'A text that has not been sent yet.'], ['Remount', 'React throws a component away and creates it anew.'], ['Optimistic', 'Show it before the server has answered.'], ['Placeholder', '"This comment was deleted."'], ['Idempotent', 'Sending it twice has the same effect as once.'],
+      ['Tree', 'Things that have children, which have children in turn.'], ['Flat map', 'All entries side by side, found by their id.'], ['Parent', 'The comment that is being replied to.'], ['Recursion', 'A component that draws itself inside itself.'], ['Draft', 'A text that has not been sent yet.'], ['Remount', 'React throws a component away and creates it again.'], ['Optimistic', 'Show it before the server has answered.'], ['Placeholder', '"This comment was deleted."'], ['Idempotent', 'Sending it twice has the same effect as once.'],
       ['Mention', 'A name with @ that refers to a person.'],
       ['Token', 'One piece of a text with a kind, for example "bold" or "mention".']
     ],
@@ -57,28 +57,49 @@
           { play: { id: 'depth', title: 'Try it: the change in the tree', task: 'How many lines would the flat version need? Write it.', js: "const tree = { id: 'a', replies: [{ id: 'b', replies: [{ id: 'c', replies: [{ id: 'x', text: 'old', replies: [] }] }] }] };\nlet copied = 0;\nfunction setText(node, id, text) {\n  if (node.id === id) { copied++; return { ...node, text }; }\n  const replies = node.replies.map(r => setText(r, id, text));\n  if (replies.every((r, i) => r === node.replies[i])) return node;      // nothing changed below: the same object\n  copied++;\n  return { ...node, replies };                                          // the parent must become new as well\n}\nconst next = setText(tree, 'x', 'new');\nconsole.log('copied objects:', copied);\nconsole.log('the old one is unharmed:', JSON.stringify(tree).includes('old'));\nconsole.log('the new text:', JSON.stringify(next).match(/\"text\":\"(\\w+)\"/)[1]);" } },
           'The tree still exists, but only **on the page**. In the memory there are two tables: the comments by their id, and for each id the list of its replies. The component puts them together while drawing.',
           'Databases do it in the same way. Each row has an `id` and a `parent_id`. So what the server sends already fits.',
-          { think: { q: 'What do you need if somebody opens a link to comment `x`?', a: 'All its parents. In the flat table one goes upwards: `x`, its parent, the parent of that, until there is none.' } }
+          { think: { q: 'What do you need if someone opens a link to comment `x`?', a: 'All its parents. In the flat table one goes upwards: `x`, its parent, the parent of that, until there is none.' } }
         ]
       },
       {
         title: 'It calls itself',
         body: [
           { word: ['Recursion', 'A comment draws itself, and below it a `<Comment>` for each reply. That is all:'] },
-          { code: { label: 'Comment.jsx, first version', lang: 'jsx', src: "function Comment({ id }) {                        // at the top level of the file!\n  const comment = useComment(id);\n  const replies = useReplies(id);\n  return (\n    <li>\n      <article>{comment.text}</article>\n      {replies.length > 0 && <ul>{replies.map(r => <Comment key={r} id={r} />)}</ul>}\n    </li>\n  );\n}" } },
+          { lines: { title: 'Comment.jsx, first version', lang: 'jsx', rows: [
+            ['function Comment({ id }) {', 'It must stand at the top level of the file. Defined inside another component, it would be a new type at each render.'],
+            ['  const comment = useComment(id);', 'Fetch only this one comment from the store.'],
+            ['  const replies = useReplies(id);', 'And the ids of its replies.'],
+            ['  return (', ''],
+            ['    <li>', 'One list item per comment.'],
+            ['      <article>{comment.text}</article>', 'The text of the comment.'],
+            ['      {replies.length > 0 && <ul>{replies.map(r => <Comment key={r} id={r} />)}</ul>}', 'If there are replies, draw a list inside, with one `Comment` for each id. The component uses itself.'],
+            ['    </li>', ''],
+            ['  );', ''],
+            ['}', '']
+          ] } },
           'It ends by itself: a comment without replies draws no further one.',
           'And now the most expensive mistake: if you write `function Comment` **inside** another component, a new function arises with each drawing. For React this is another component.',
-          { word: ['Remount', 'So it throws everything away and creates it anew: all input fields, texts, the focus.'] },
-          { play: { id: 'inside', title: 'Try it: is it the same component?', js: "let last;\nfunction Outside() {}\nfunction render(which) {\n  function Inside() {}                    // new with each call\n  const type = which === 'inside' ? Inside : Outside;\n  const same = type === last; last = type;\n  return same ? 'keep, the text stays' : 'create anew, the text is gone';\n}\nfor (const which of ['outside', 'inside']) {\n  last = undefined; render(which);\n  console.log('defined ' + which + ':', render(which));\n}", task: 'Think of other places where people define a component inside: tables, tabs, lists.' } },
-          { think: { q: 'Why does one not notice this at once?', a: 'Everything looks right. Only while typing, when something else changes, does the text disappear.' } }
+          { word: ['Remount', 'So it throws everything away and creates it from scratch: all input fields, texts, the focus.'] },
+          { play: { id: 'inside', title: 'Try it: is it the same component?', js: "let last;\nfunction Outside() {}\nfunction render(which) {\n  function Inside() {}                    // new with each call\n  const type = which === 'inside' ? Inside : Outside;\n  const same = type === last; last = type;\n  return same ? 'keep, the text stays' : 'create again, the text is gone';\n}\nfor (const which of ['outside', 'inside']) {\n  last = undefined; render(which);\n  console.log('defined ' + which + ':', render(which));\n}", task: 'Think of other places where people define a component inside: tables, tabs, lists.' } },
+          { think: { q: 'Why do you not notice this at once?', a: 'Everything looks right. Only while typing, when something else changes, does the text disappear.' } }
         ]
       },
       {
         title: 'Protect the drafts',
         body: [
-          { word: ['Draft', 'What somebody is typing right now. It belongs in the small form itself, not in a common state:'] },
-          { code: { label: 'ReplyForm.jsx', lang: 'jsx', src: "function ReplyForm({ onSend, onCancel }) {\n  const [text, setText] = useState('');\n  return (\n    <form onSubmit={e => { e.preventDefault(); if (text.trim()) onSend(text.trim()); }}>\n      <label>Your reply <textarea autoFocus value={text} onChange={e => setText(e.target.value)} /></label>\n      <button>Send</button> <button type=\"button\" onClick={onCancel}>Cancel</button>\n    </form>\n  );\n}" } },
-          'This has two advantages: each key press draws only this form anew and not the whole tree. And two replies can be begun at the same time.',
-          { think: { q: 'Somebody writes a long reply and presses "Collapse" further up by mistake. What happens to the text?', a: 'The form is removed, the text is gone. Either warn, or hide with `hidden` instead of removing, or keep the draft in the store.' } }
+          { word: ['Draft', 'What someone is typing right now. It belongs in the small form itself, not in a common state:'] },
+          { lines: { title: 'ReplyForm.jsx', lang: 'jsx', rows: [
+            ['function ReplyForm({ onSend, onCancel }) {', 'A form of its own, with one function for sending and one for cancelling.'],
+            ['  const [text, setText] = useState(\'\');', 'The draft lives here and not in the big list.'],
+            ['  return (', ''],
+            ['    <form onSubmit={e => { e.preventDefault(); if (text.trim()) onSend(text.trim()); }}>', '`preventDefault` stops the browser from loading the page again. An empty reply is not sent.'],
+            ['      <label>Your reply <textarea autoFocus value={text} onChange={e => setText(e.target.value)} /></label>', '`autoFocus` puts the cursor into the field as soon as the form appears.'],
+            ['      <button>Send</button> <button type="button" onClick={onCancel}>Cancel</button>', '`type="button"` is important. Without it, "Cancel" would also send the form.'],
+            ['    </form>', ''],
+            ['  );', ''],
+            ['}', '']
+          ] } },
+          'This has two advantages: each key press draws only this form again and not the whole tree. And two replies can be begun at the same time.',
+          { think: { q: 'Someone writes a long reply and presses "Collapse" further up by mistake. What happens to the text?', a: 'The form is removed, the text is gone. Either warn, or hide with `hidden` instead of removing, or keep the draft in the store.' } }
         ]
       },
       {
@@ -89,7 +110,7 @@
           { play: { id: 'ids', title: 'Try it: which id is the key?', js: "const comments = new Map();\nconst add = (id, text) => comments.set(id, { id, text, state: 'sending' });\nconst saved = (id, serverId) => comments.set(id, { ...comments.get(id), state: 'saved', serverId });\nconst failed = id => comments.set(id, { ...comments.get(id), state: 'failed' });\n\nadd('local-1', 'Thanks!');\nadd('local-2', 'Why?');\nsaved('local-1', 501);\nfailed('local-2');\nfor (const c of comments.values()) console.log('key', c.id, '|', c.text, '|', c.state, c.serverId ?? '');", task: 'Replace the id by 501 instead. What would React do with the row if its `key` changes?' } },
           'If sending fails, the text **stays**, with "Not sent" and a button "Try again".',
           { word: ['Idempotent', 'Send your own id along. If the first attempt arrived after all, the server recognises it and does not save it twice.'] },
-          { think: { q: 'Why not simply remove the failed reply again?', a: 'Somebody has written three paragraphs. A program must never throw away the text of a person.' } }
+          { think: { q: 'Why not simply remove the failed reply again?', a: 'Someone has written three paragraphs. A program must never throw away the text of a person.' } }
         ]
       },
       {
@@ -100,7 +121,7 @@
           'And if the last reply below a placeholder goes, the placeholder goes as well, and perhaps the one above it:',
           { play: { id: 'remove', title: 'Try it: tidy up upwards', js: "const comments = new Map([['a', { parent: null, text: 'A' }], ['b', { parent: 'a', text: 'B' }], ['c', { parent: 'b', text: 'C' }]]);\nconst hasReplies = id => [...comments.values()].some(c => c.parent === id);\n\nfunction remove(id) {\n  if (hasReplies(id)) { comments.get(id).text = null; return; }     // the place stays\n  const { parent } = comments.get(id);\n  comments.delete(id);\n  if (parent !== null && comments.get(parent).text === null && !hasReplies(parent)) remove(parent);\n}\nconst show = () => [...comments].map(([id, c]) => id + ':' + (c.text ?? 'deleted')).join('  ') || '(empty)';\n\nremove('a'); console.log('a deleted:', show());\nremove('b'); console.log('b deleted:', show());\nremove('c'); console.log('c deleted:', show());", task: 'Why did `a` and `b` disappear in the last step as well?' } },
           { demo: 0 },
-          { think: { q: 'Instead of asking each time "Really delete?", what is friendlier?', a: 'Delete at once and offer "Undo" for some seconds. That is quicker for everybody and protects better, because one sees the result.' } }
+          { think: { q: 'Instead of asking each time "Really delete?", what is friendlier?', a: 'Delete at once and offer "Undo" for some seconds. That is quicker for everybody and protects better, because you see the result.' } }
         ]
       },
       {
@@ -121,9 +142,9 @@
       {
         title: 'Names with @ and bold text',
         body: [
-          '"Can one write `@Asha` and **bold** words?" Now the text is more than text. The most important decision comes first: **what is stored?**',
+          '"Can you write `@Asha` and **bold** words?" Now the text is more than text. The most important decision comes first: **what is stored?**',
           { table: { title: 'What do we store?', head: ['Way', 'Example', 'Judgement'], rows: [
-            ['finished HTML', '`<b>great</b>`', 'dangerous. Somebody could store a `<script>` in it.'],
+            ['finished HTML', '`<b>great</b>`', 'dangerous. Someone could store a `<script>` in it.'],
             ['the typed text with signs', '`**great**, @[u7]`', '**good.** Short, readable, harmless.'],
             ['a tree of data', "`[{ kind: 'bold', … }]`", 'good for large editors']
           ] } },
@@ -139,7 +160,7 @@
             ['  return t.value;', 'Ordinary text.'],
             ['})}', 'The end.']
           ] } },
-          '**The list of names while typing.** Somebody types `@as`, and names appear. This is the autocomplete box again, with the same keys. New is only: when does it open, and what does one search for?',
+          '**The list of names while typing.** Someone types `@as`, and names appear. This is the autocomplete box again, with the same keys. New is only: when does it open, and what do you search for?',
           { play: { id: 'at', title: 'Try it: is a name being typed?', task: 'Try an email address: `asha@exa`. Should the list open?', js: "function mentionAt(text, cursor) {\n  const before = text.slice(0, cursor);\n  const hit = before.match(/(^|\\s)@(\\w*)$/);          // an @ at the beginning or after a space, and we are still in the word\n  return hit ? hit[2] : null;\n}\nconsole.log(mentionAt('Hello @as', 9));               // search for \"as\"\nconsole.log(mentionAt('Hello @as how', 13));          // the word is finished\nconsole.log(mentionAt('@', 1) === '');                // just typed: show the most frequent names\nconsole.log(mentionAt('mail asha@exa', 13));" } },
           'A textarea can only show plain text. So while writing one sees `@Asha`, and only when sending does it become `@[u7]`. Remember for this which name belongs to which id. If names should be coloured **while** writing, you need an editor such as Lexical or TipTap. Do not build that in an interview.',
           { callout: { kind: 'warn', title: 'The server decides', paras: ['It checks again who is mentioned, and sends the notices. Nobody may mention a person who is not allowed to see the discussion, otherwise the notice reveals its content.'] } },
@@ -152,7 +173,7 @@
         'Load only the first level with the number of replies, and the replies when opening. The flat map fits this well: new entries are simply added.'
       ] },
       { title: 'Sorting by "best first"', body: [
-        'Sort each level for itself. But not while somebody is reading: new ratings must not move the texts. Sort when loading or on request.'
+        'Sort each level for itself. But not while someone is reading: new ratings must not move the texts. Sort when loading or on request.'
       ] },
       { title: 'A link to one comment', body: [
         '`#comment-b` needs the comment and all its parents. The server must be able to deliver "this one with everything above it", and collapsed branches must open.'
@@ -182,13 +203,13 @@
     ],
     say: [
       'I normalise the data: a map from id to comment, and for each parent the list of its replies. A change touches one entry, no matter how deep.',
-      'For drawing, `Comment` calls itself. It is at the top level of the file, otherwise React would create everything anew and half-written texts would be lost. Drafts live in the form.',
+      'For drawing, `Comment` calls itself. It is at the top level of the file, otherwise React would create everything again and half-written texts would be lost. Drafts live in the form.',
       'A new reply appears at once with an id of our own, which stays the key. If sending fails, the text stays, with "Try again".',
       'If a comment with replies is deleted, a placeholder remains, and it goes with its last reply. After each action I put the focus somewhere sensible.'
     ],
     follow: [
       ['How do you count all replies, not only the direct ones?', 'With a small recursive function over the second table, or the server delivers the number. With many comments I would store it.'],
-      ['What about two tabs in which somebody edits the same comment?', 'Send a version number along. If it is no longer the current one, the server refuses, and the person sees both versions.'],
+      ['What about two tabs in which someone edits the same comment?', 'Send a version number along. If it is no longer the current one, the server refuses, and the person sees both versions.'],
       ['Is this a `role="tree"`?', 'No. That role is for things like a folder tree and demands arrow keys. Nested lists are right for comments.'],
       ['How would you show new comments live?', 'Not insert them at once, that would move the text. A button "2 new replies" at the right place.'],
       ['How do you store "@Asha"?', 'As the id of the person, `@[u7]`. The name is looked up when drawing. So a new name is shown everywhere at once.'],
@@ -244,11 +265,11 @@
       },
       {
         title: 'Is the draft lost?',
-        intro: 'Somebody has typed half a reply. Then this happens.',
+        intro: 'Someone has typed half a reply. Then this happens.',
         markup: `<div class="demo-stage"><b class="dl-q"></b></div><div class="demo-controls"><button type="button" data-a="0">Text stays</button><button type="button" data-a="1">Text is lost</button><button type="button" class="dl-n">Next</button></div><p class="demo-readout dl-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s); const Q = [['Another comment arrives further up. The key is the id.', 0, 'React recognises the form by its key and leaves it alone.'], ['The same, but the key is the position in the list', 1, 'All positions shift. The form belongs to another comment now.'], ['Comment is defined inside of Comments, and something changes', 1, 'A new component each time: everything is created anew.'], ['The branch is collapsed with "closed ? null : …"', 1, 'What is not drawn has no state.'], ['The branch is collapsed with the attribute hidden', 0, 'It is still there, only invisible.']]; let at = 0;
+          const $ = s => root.querySelector(s); const Q = [['Another comment arrives further up. The key is the id.', 0, 'React recognises the form by its key and leaves it alone.'], ['The same, but the key is the position in the list', 1, 'All positions shift. The form belongs to another comment now.'], ['Comment is defined inside of Comments, and something changes', 1, 'A new component each time: everything is created again.'], ['The branch is collapsed with "closed ? null : …"', 1, 'What is not drawn has no state.'], ['The branch is collapsed with the attribute hidden', 0, 'It is still there, only invisible.']]; let at = 0;
           function draw() { G.put($('.dl-q'), Q[at][0]); G.put($('.dl-r'), 'Case ' + (at + 1) + ' of ' + Q.length); }
           for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => { const [, a, w] = Q[at]; G.put($('.dl-r'), (+b.dataset.a === a ? 'Right. ' : (a ? 'It is lost. ' : 'It stays. ')) + w); });
           $('.dl-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();
@@ -260,7 +281,7 @@
     related: ['choosing-state-management', 'virtual-dom-reconciliation-keys', 'nested-checkbox-tree', 'optimistic-add-to-cart-server-actions', 'infinite-scroll-feed'],
     staff: [
       'Load the first replies and the number of the rest.',
-      'Freeze the order while somebody is reading.',
+      'Freeze the order while someone is reading.',
       'Rights, length and depth are checked by the server.',
       'Never put comments into the page as HTML.'
     ],
@@ -274,7 +295,7 @@
       ['OWASP: Cross Site Scripting Prevention', 'https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html']
     ],
     portal: {
-      good: ['Flat `Map` from id to comment with `parent`, and for each parent the list of its replies. `Comment` calls itself and is defined at the top level of the file: defined inside another component it is created anew with each change, and drafts and focus are lost.', 'A new reply appears at once with your own id, which stays the `key`. Note the id of the server beside it. Failed text stays, with "Try again". Deleting with replies leaves a placeholder, which goes with its last reply. The focus always gets a place.'],
+      good: ['Flat `Map` from id to comment with `parent`, and for each parent the list of its replies. `Comment` calls itself and is defined at the top level of the file: defined inside another component it is created again with each change, and drafts and focus are lost.', 'A new reply appears at once with your own id, which stays the `key`. Note the id of the server beside it. Failed text stays, with "Try again". Deleting with replies leaves a placeholder, which goes with its last reply. The focus always gets a place.'],
       code: { lang: 'jsx', tags: ['react', 'recursion', 'normalized state', 'machine coding'], src: "const Comment = memo(function Comment({ store, id, depth }) {        // top level of the file!\n  const c = useSyncExternalStore(store.subscribe, () => store.get(id));\n  const replies = useSyncExternalStore(store.subscribe, () => store.repliesOf(id));\n  return (\n    <li>\n      <article tabIndex={-1}>{c.text ?? 'This comment was deleted.'}</article>\n      <ul className={depth < 4 ? 'indent' : ''}>\n        {replies.map(r => <Comment key={r} store={store} id={r} depth={depth + 1} />)}\n      </ul>\n    </li>\n  );\n});" }
     }
   });

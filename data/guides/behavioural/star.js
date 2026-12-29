@@ -17,7 +17,7 @@
     verified: '2026-12-29',
     goal: 'After this guide you can turn an event from your work into a clear answer of two minutes, and prepare six stories for nearly all questions.',
     ask: ['What does the question **test**, and what do Situation, Task, Action, Result and Learning each need?', 'How do you keep a story to **about two minutes**?', 'How do you build a **bank of stories** for the usual questions?', 'What do you do with **follow-up questions**, and when you have **no story**?'],
-    plain: '"Tell me about a time when you disagreed with somebody." How do you answer such questions without rambling?',
+    plain: '"Tell me about a time when you disagreed with someone." How do you answer such questions without rambling?',
     start: {
       know: 'You have worked on something with other people: in a job, in your studies, or on a project.',
       need: 'The question asks for **one real event**, not for what you usually do. "I always listen to everybody" is not an answer. "In March, Ravi and I …" is one.'
@@ -29,7 +29,7 @@
     big: [
       { figure: 'parts' },
       'The most important thing in this picture is the **width**: half of the time belongs to the action. Most people tell the situation for a minute and a half, and then there is no time left for what they did.',
-      'Why do companies ask this? What somebody has done says more than what they say they would do.'
+      'Why do companies ask this? What someone has done says more than what they say they would do.'
     ],
     lesson: [
       {
@@ -46,14 +46,14 @@
         body: [
           'You speak, and the interviewer types. What do they type? In most larger companies there is a sheet for it:',
           { word: ['Scorecard', 'A list of skills with a level for each, for example "takes responsibility: weak, enough, strong". Beside it the interviewer must write a **proof**: a sentence that you said.'] },
-          'Later several people sit together and compare their sheets. Most of them have never seen you. They read only the notes. So ask yourself with each sentence: could somebody write this down?',
+          'Later several people sit together and compare their sheets. Most of them have never seen you. They read only the notes. So ask yourself with each sentence: could someone write this down?',
           { table: { title: 'What remains on the sheet?', head: ['You say', 'The note'], rows: [
             ['"We always tried to work well together."', 'nothing. It fits everybody.'],
             ['"I asked Ravi what worried him, and then changed my plan."', '"Asks about the other side, changes own plan." This is a proof.'],
             ['"It was a really difficult time."', 'nothing'],
             ['"I decided against it, because customers could have ordered twice."', '"Gives reasons, thinks of customers."']
           ] } },
-          'From this follows the rule that explains nearly all the others in this guide: **only what can be written down counts**. An action, a reason, a number, a sentence that somebody said.',
+          'From this follows the rule that explains nearly all the others in this guide: **only what can be written down counts**. An action, a reason, a number, a sentence that someone said.',
           'It also explains the follow-ups. If the interviewer asks "And what did **you** do?", they are not suspicious. The field "own part" on their sheet is still empty. They are helping you to fill it.',
           { think: { q: 'The interviewer interrupts you in the middle and asks for a detail. Is this a bad sign?', a: 'No, mostly a good one. They need the detail for their sheet. Answer it in one sentence, and then go on where you stopped.' } }
         ]
@@ -69,7 +69,7 @@
             ['Situation', '"I was in a team of four that built a shop. In June, 30 customers wrote that their order had disappeared."'],
             ['Task', '"The order form was my part. I was to find out why, and repair it before the sale in July."']
           ] } },
-          { think: { q: 'Which of these do you need: the name of the company, the framework, the number of complaints, the history of the project?', a: 'Only the number of complaints. It shows that it mattered. The rest can come if somebody asks.' } }
+          { think: { q: 'Which of these do you need: the name of the company, the framework, the number of complaints, the history of the project?', a: 'Only the number of complaints. It shows that it mattered. The rest can come if someone asks.' } }
         ]
       },
       {
@@ -92,11 +92,11 @@
             ['**who?** Put a person in front', '"**I** repaired the form."'],
             ['**what exactly?** Replace the general word', '"I made the form keep its entries when sending fails."'],
             ['**why?** Add the reason', '"… because people on trains had to type everything again."'],
-            ['**and then?** Add what one could see', '"… After that, the complaints about it stopped."']
+            ['**and then?** Add what you could see', '"… After that, the complaints about it stopped."']
           ] } },
           'Take each sentence of your action through these four questions. Two of them mostly have an answer that you simply forgot to say.',
           { play: { id: 'words', title: 'Try it: find the empty words', task: 'Paste three sentences from one of your own stories.', js: "const text = `We had various issues with the page. It was decided to improve the performance.\nI measured the page and found a picture of 4 MB. I replaced it, and the page opened in 1.5 seconds.`;\nconst empty = ['various', 'issues', 'improve', 'some', 'several', 'things', 'communicate', 'better', 'it was decided', 'we '];\nfor (const sentence of text.split(/(?<=\\.)\\s+/)) {\n  const found = empty.filter(w => sentence.toLowerCase().includes(w));\n  const number = /\\d/.test(sentence), self = /\\bI\\b/.test(sentence);\n  console.log(found.length ? 'WEAK  ' : 'strong', '|', sentence, '|', found.join(', ') || '-', self ? '' : '(who?)', number ? '' : '(no number)');\n}" } },
-          'The program is simple-minded, but it finds what one overlooks oneself. Not every sentence needs a number. If **no** sentence in the whole story has one, something is missing.',
+          'The program is simple-minded, but it finds what one overlooks yourself. Not every sentence needs a number. If **no** sentence in the whole story has one, something is missing.',
           { think: { q: 'Is "I improved the performance" wrong?', a: 'It is not wrong, but nobody can write it down. "The page opened in 1.5 seconds instead of 6" says the same and can be checked.' } }
         ]
       },
@@ -105,7 +105,7 @@
         body: [
           { word: ['Result', 'What changed, and how do you know?'] },
           '"In July there were 4 complaints instead of 30. I cannot prove that everything is due to this change." The second sentence makes you more believable, not less.',
-          'You have no number? Then name something that can be seen: "The form now keeps the input." Or quote somebody: "Support did not have to answer such mails any more."',
+          'You have no number? Then name something that can be seen: "The form now keeps the input." Or quote someone: "Support did not have to answer such mails any more."',
           { word: ['Learning', 'One sentence about something that you **do** differently today.'] },
           { table: { title: 'Learning', head: ['Empty', 'Concrete'], rows: [['"I learned that communication is important."', '"Since then I write down failed requests from the beginning."']] } },
           { think: { q: 'The story ended badly. Can you use it?', a: 'Yes, if you say what your part was and what you changed. For the question about a mistake, you even need such a story.' } }
@@ -117,7 +117,7 @@
           { word: ['Story bank', 'You do not need an answer for each question. Six to eight events are enough, because one story fits several questions.'] },
           { figure: 'bank' },
           'Look for events in these places: old tickets and pull requests, thanks from others, weeks that were hard, things that broke.',
-          { ordered: ['Something you are proud of', 'A mistake of your own', 'A disagreement', 'Little time, much to do', 'Somebody you helped', 'Something unclear that you had to clear up'] },
+          { ordered: ['Something you are proud of', 'A mistake of your own', 'A disagreement', 'Little time, much to do', 'Someone you helped', 'Something unclear that you had to clear up'] },
           'For each one write **five lines**: S, T, A, R, L. Not a whole text, otherwise you will recite it.',
           { think: { q: 'Two questions in the same interview fit the same story. What do you do?', a: 'Take the second-best one for one of them. That is why you prepare a few more than you need.' } }
         ]
@@ -147,12 +147,12 @@
         'There, they want to hear how you convinced others, what you decided **not** to do, and what the team has done differently since then.'
       ] },
       { title: 'Practising', body: [
-        'Tell the story to somebody who does not know your work, or record it. If they can say afterwards what you did, it is good.'
+        'Tell the story to someone who does not know your work, or record it. If they can say afterwards what you did, it is good.'
       ] }
     ],
     walk: [
       'The whole story. It is invented. Read it aloud, about two minutes:',
-      { code: { label: 'an answer with STAR', lang: 'text', src: "HEADLINE   \"I will tell you how we stopped losing orders.\n\nSITUATION  I was in a team of four that built a shop. In June, 30 customers\n           wrote that their order had disappeared.\n\nTASK       The order form was my part. I was to find out why, and\n           repair it before the sale in July.\n\nACTION     I first read the mails. Nearly all came from people on their\n           phones. So I slowed down my network and tried it: after an\n           error, the form was simply empty.\n           I had three ideas. Sending again automatically was the quickest,\n           but then somebody might order twice. So I chose a number for\n           each order, so that the same order counts only once.\n           For that I needed Ravi, who works on the server. He was worried\n           about the extra work. I wrote the test for it, and he built it.\n           In the form I added a message and a button 'Try again'.\n\nRESULT     In July there were 4 such mails, although it was our strongest\n           month. I cannot prove that all of it is due to this change.\n\nLEARNING   Since then I write down failed requests from the beginning,\n           so that I do not have to wait for complaints.\"", notes: [
+      { code: { label: 'an answer with STAR', lang: 'text', src: "HEADLINE   \"I will tell you how we stopped losing orders.\n\nSITUATION  I was in a team of four that built a shop. In June, 30 customers\n           wrote that their order had disappeared.\n\nTASK       The order form was my part. I was to find out why, and\n           repair it before the sale in July.\n\nACTION     I first read the mails. Nearly all came from people on their\n           phones. So I slowed down my network and tried it: after an\n           error, the form was simply empty.\n           I had three ideas. Sending again automatically was the quickest,\n           but then someone might order twice. So I chose a number for\n           each order, so that the same order counts only once.\n           For that I needed Ravi, who works on the server. He was worried\n           about the extra work. I wrote the test for it, and he built it.\n           In the form I added a message and a button 'Try again'.\n\nRESULT     In July there were 4 such mails, although it was our strongest\n           month. I cannot prove that all of it is due to this change.\n\nLEARNING   Since then I write down failed requests from the beginning,\n           so that I do not have to wait for complaints.\"", notes: [
         '**The headline** gives the direction.',
         '**The action** is the longest part and contains two reasons.',
         '**Ravi** gets his part.',
@@ -218,7 +218,7 @@
         css: '',
         js(root, G) {
           const $ = s => root.querySelector(s), N = { S: 'situation', T: 'task', A: 'action', R: 'result', L: 'learning' };
-          const Q = [['"I compared two ways and chose the slower one, because it was safer."', 'A', 'A decision with a reason.'], ['"There were four of us, and the sale was to begin in three weeks."', 'S', 'It says where and when.'], ['"Since then I test every form with the network switched off."', 'L', 'Something that is different today.'], ['"The search was my part."', 'T', 'It says what you were responsible for.'], ['"Support got 4 mails instead of 30."', 'R', 'What changed, with a number.'], ['"I asked Meena to look at my plan before I began."', 'A', 'Asking somebody is also something you did.']];
+          const Q = [['"I compared two ways and chose the slower one, because it was safer."', 'A', 'A decision with a reason.'], ['"There were four of us, and the sale was to begin in three weeks."', 'S', 'It says where and when.'], ['"Since then I test every form with the network switched off."', 'L', 'Something that is different today.'], ['"The search was my part."', 'T', 'It says what you were responsible for.'], ['"Support got 4 mails instead of 30."', 'R', 'What changed, with a number.'], ['"I asked Meena to look at my plan before I began."', 'A', 'Asking someone is also something you did.']];
           let at = 0;
           function draw() { G.put($('.sr-q'), Q[at][0]); G.put($('.sr-r'), 'Sentence ' + (at + 1) + ' of ' + Q.length); }
           for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => { const [, a, w] = Q[at]; G.put($('.sr-r'), (b.dataset.a === a ? 'Right. ' : 'It is the ' + N[a] + '. ') + w); });

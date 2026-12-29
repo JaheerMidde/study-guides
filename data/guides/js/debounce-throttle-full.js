@@ -34,7 +34,7 @@
       {
         title: 'The basis: remember the last call',
         body: [
-          { word: ['Burst', 'Somebody types "pen": three calls within a moment.'] },
+          { word: ['Burst', 'Someone types "pen": three calls within a moment.'] },
           { word: ['Debounce', 'Out of these three calls becomes one, with the last text.'] },
           { play: { id: 'base', title: 'Try it: the basic version', wait: 300, js: "function debounce(fn, wait) {\n  let timer;\n  return function (...args) {\n    clearTimeout(timer);\n    timer = setTimeout(() => fn.apply(this, args), wait);\n  };\n}\n\nconst search = debounce(text => console.log('searching for', text), 100);\nsearch('p');\nsearch('pe');\nsearch('pen');", task: 'Which values would you see without debounce?' } },
           'For the options we change one thing: we keep `args` **outside** of the timer. Then other functions such as `flush` can reach them too.',
@@ -62,7 +62,7 @@
       {
         title: 'maxWait: at the latest now',
         body: [
-          { word: ['maxWait', 'Somebody types for ten minutes without a pause. With a pure debounce, nothing would be saved for ten minutes.'] },
+          { word: ['maxWait', 'Someone types for ten minutes without a pause. With a pure debounce, nothing would be saved for ten minutes.'] },
           'So there is a second timer. It is set only at the **first** call of a burst and is not set again. Whichever timer is due first wins.',
           { figure: 'max' },
           { think: { q: 'A draft: `wait` 500, `maxWait` 2000. How much text can be lost at most if the computer crashes?', a: 'About two seconds of typing. Without `maxWait` everything since the last pause.' } }

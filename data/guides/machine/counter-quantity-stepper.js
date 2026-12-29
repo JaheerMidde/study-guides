@@ -17,16 +17,16 @@
     title: 'Counter / Quantity Stepper (step, min, max)',
     concepts: ['react', 'state', 'forms', 'accessibility', 'machine coding'],
     verified: '2026-12-29',
-    build: { time: '20 min', needs: ['Plus and minus buttons that stop at min and max', 'Typing a number, corrected when the field loses focus', 'A parent can control the value', 'Works with the keyboard and has labels'], hints: ['Write one function `clamp(value, min, max)`, and let every change go through it.', 'While somebody is typing, keep the text in a separate draft state. Correct it on blur and on Enter.', 'Give the buttons names such as "One less", and support the arrow keys in the field.'] },
+    build: { time: '20 min', needs: ['Plus and minus buttons that stop at min and max', 'Typing a number, corrected when the field loses focus', 'A parent can control the value', 'Works with the keyboard and has labels'], hints: ['Write one function `clamp(value, min, max)`, and let every change go through it.', 'While someone is typing, keep the text in a separate draft state. Correct it on blur and on Enter.', 'Give the buttons names such as "One less", and support the arrow keys in the field.'] },
     goal: 'After this guide you can build a quantity field with plus and minus that never contains a wrong number, and explain every decision.',
-    ask: ['Build a quantity stepper with **min**, **max** and **step**.', 'What happens if somebody types **99** when the maximum is 10?', 'How do you make it usable with a **keyboard** and a screen reader?', 'How can a **parent** control the value?'],
+    ask: ['Build a quantity stepper with **min**, **max** and **step**.', 'What happens if someone types **99** when the maximum is 10?', 'How do you make it usable with a **keyboard** and a screen reader?', 'How can a **parent** control the value?'],
     plain: 'You know it from every shopping cart: a minus, a number, a plus. How do I build this well?',
     start: {
       know: 'You know `useState`, props and events in React.',
       need: 'This looks like a five-minute task. That is why it is popular in interviews: the interviewer sees who thinks of the special cases. Read the steps in order, because each one adds one case.'
     },
     words: [
-      ['Stepper', 'A number with a button for less and one for more.'], ['min and max', 'The smallest and the largest number allowed.'], ['step', 'By how much a click changes the number.'], ['Clamp', 'To push a number back into the allowed range.'], ['Draft', 'The text in the field while somebody is still typing.'], ['Commit', 'Taking over the draft as the real value.'], ['Blur', 'The moment when a field loses the focus.'], ['Controlled', 'The parent holds the value and passes it down.'],
+      ['Stepper', 'A number with a button for less and one for more.'], ['min and max', 'The smallest and the largest number allowed.'], ['step', 'By how much a click changes the number.'], ['Clamp', 'To push a number back into the allowed range.'], ['Draft', 'The text in the field while someone is still typing.'], ['Commit', 'Taking over the draft as the real value.'], ['Blur', 'The moment when a field loses the focus.'], ['Controlled', 'The parent holds the value and passes it down.'],
       ['Updater function', 'A function that you give to `setValue`. React hands it the newest value.']
     ],
     big: [
@@ -94,7 +94,7 @@
         body: [
           'Now the number becomes an `<input>`. And here comes the difficult part. If you correct at **every key press**, typing is impossible:',
           { stepper: 'typing' },
-          { word: ['Draft', 'So we keep two things: the real `value`, and the text that somebody is typing.'] },
+          { word: ['Draft', 'So we keep two things: the real `value`, and the text that someone is typing.'] },
           { word: ['Commit', 'Only when the user is finished do we correct and take it over.'] },
           { word: ['Blur', 'This is one sign for "finished". Enter is the other one.'] },
           { lines: { lang: 'jsx', rows: [
@@ -199,7 +199,7 @@
     ],
     deeper: [
       { title: 'Steps from the minimum', body: [
-        'With `min = 6` and `step = 4`, the allowed numbers are 6, 10, 14 and so on. If somebody types 11, go to the nearest one: `min + Math.round((n - min) / step) * step`. Ask whether this is wanted.'
+        'With `min = 6` and `step = 4`, the allowed numbers are 6, 10, 14 and so on. If someone types 11, go to the nearest one: `min + Math.round((n - min) / step) * step`. Ask whether this is wanted.'
       ] },
       { title: 'Why not type="number"?', body: [
         'It is a good answer too. The browser brings the role, the arrows and the limits along. The disadvantages: with a wrong text, `value` is empty, and in some browsers the mouse wheel changes the number. For a simple form it is enough.'
@@ -208,7 +208,7 @@
         '`0.1 + 0.2` is `0.30000000000000004`. With steps such as 0.1, round after calculating: `Number(n.toFixed(1))`. Or calculate in the smallest unit, for example in paise.'
       ] },
       { title: 'Holding the button down', body: [
-        'If the number should run while the button is held, start a timer at `pointerdown` and stop it at `pointerup`, `pointerleave` and when the component disappears. Mention it, but build it only if somebody asks for it.'
+        'If the number should run while the button is held, start a timer at `pointerdown` and stop it at `pointerup`, `pointerleave` and when the component disappears. Mention it, but build it only if someone asks for it.'
       ] }
     ],
     walk: [
@@ -231,7 +231,7 @@
     ],
     say: [
       'First I ask for min, max and step, whether typing is allowed and who holds the value. Then I build two buttons, and all changes go through one function that pushes the number into the allowed range.',
-      'While somebody is typing, I keep the text separately as a draft. I correct it only at blur or Enter. If it is no number, the old one comes back.',
+      'While someone is typing, I keep the text separately as a draft. I correct it only at blur or Enter. If it is no number, the old one comes back.',
       'The field has the role spinbutton with the arrow keys, Home and End, and the buttons have names. The component is controlled: it gets value and onChange, so the parent can calculate a sum.'
     ],
     follow: [
@@ -289,7 +289,7 @@
           function change(n) { const old = value; draft = null; value = Math.min(10, Math.max(1, n)); draw(value !== n ? n + ' was corrected to ' + value + '.' : value === old ? 'Nothing has changed.' : 'The value is now ' + value + '.'); }
           function commit() { if (draft === null) return; const n = Number(draft); if (draft.trim() !== '' && Number.isFinite(n)) change(Math.round(n)); else { draft = null; draw('That was no number. The old value is back.'); } }
           $('.qs-l').addEventListener('click', () => change(value - 1)); $('.qs-m').addEventListener('click', () => change(value + 1));
-          f.addEventListener('input', () => { draft = f.value; draw('Somebody is typing. The value has not changed yet.'); }); f.addEventListener('blur', commit);
+          f.addEventListener('input', () => { draft = f.value; draw('Someone is typing. The value has not changed yet.'); }); f.addEventListener('blur', commit);
           f.addEventListener('keydown', e => { const n = { ArrowUp: value + 1, ArrowDown: value - 1, Home: 1, End: 10 }[e.key]; if (n !== undefined) { e.preventDefault(); change(n); } if (e.key === 'Enter') commit(); });
           draw('Try to break it.');
         },

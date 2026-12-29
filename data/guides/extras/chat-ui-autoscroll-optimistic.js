@@ -18,8 +18,8 @@
     concepts: ['react', 'ui', 'async', 'ux'],
     verified: '2026-12-29',
     goal: 'After this guide you can build a chat window that scrolls along when it should, stays still when it must, and never shows a message twice.',
-    ask: ['Does the page scroll if somebody is reading further up?', 'How do older messages arrive?', 'Does one\'s own message appear at once?', 'What does one see if it was not sent?'],
-    plain: 'A list of messages, a field, a button. New ones come in at the bottom. "Then simply scroll to the bottom": but somebody is just reading something from yesterday and is torn away. Older ones are loaded on top, and everything jumps. One\'s own message is suddenly there twice. A chat is a small list with four difficult moments.',
+    ask: ['Does the page scroll if someone is reading further up?', 'How do older messages arrive?', 'Does your own message appear at once?', 'What do you see if it was not sent?'],
+    plain: 'A list of messages, a field, a button. New ones come in at the bottom. "Then simply scroll to the bottom": but someone is just reading something from yesterday and is torn away. Older ones are loaded on top, and everything jumps. One\'s own message is suddenly there twice. A chat is a small list with four difficult moments.',
     start: {
       know: 'You know refs, `useLayoutEffect`, and what "optimistic" means: show it before the server has answered.',
       need: 'Two rules carry everything. For scrolling: decide by where the person **was** before the new message came. For messages: each one has **one** key, given by the device that writes it, and it keeps this for ever.'
@@ -37,7 +37,7 @@
         body: [
           { figure: 'heights' },
           { word: ['scrollHeight', 'The whole contents, for example 2,000 pixels.'] },
-          { word: ['clientHeight', 'What one sees of it, for example 400.'] },
+          { word: ['clientHeight', 'What you see of it, for example 400.'] },
           { word: ['scrollTop', 'What is hidden above, for example 1,590.'] },
           'The rest is hidden below: 2,000 - 1,590 - 400 = 10 pixels.',
           { word: ['At the end', 'If it is less than about 80, we count that as "at the end". Exactly 0 is hardly ever the case, because of rounding and a wheel that stops a little too early.'] },
@@ -51,7 +51,7 @@
           'So keep a **note**: with each scrolling, write down whether we are at the end. When a message comes, look at the note and do not measure.',
           { lines: { title: 'The note', lang: 'jsx', rows: [
             ['const atEnd = useRef(true);', 'A ref, because nobody has to see it.'],
-            ['onScroll={() => { atEnd.current = rest() < 80; }}', 'Only when somebody scrolls.'],
+            ['onScroll={() => { atEnd.current = rest() < 80; }}', 'Only when someone scrolls.'],
             ['useLayoutEffect(() => {', 'After changing, before showing.'],
             ['  if (atEnd.current) box.scrollTop = box.scrollHeight;', 'Go along.'],
             ['}, [messages]);', 'Run it after each change of the messages, before anybody sees the picture.']
@@ -59,7 +59,7 @@
           'If the person was further up, nothing moves. Only a button "3 new messages" appears.',
           'Two exceptions: after your **own** message always go to the end. And a picture that loads later makes the contents taller without a new message. A `ResizeObserver` on the list notices it and asks the same note.',
           { demo: 0 },
-          { think: { q: 'Why `useLayoutEffect` and not `useEffect`?', a: 'With `useEffect` one sees the list with the new message below the edge for a moment, and then the jump.' } }
+          { think: { q: 'Why `useLayoutEffect` and not `useEffect`?', a: 'With `useEffect` you see the list with the new message below the edge for a moment, and then the jump.' } }
         ]
       },
       {
@@ -67,7 +67,7 @@
         body: [
           'The person is further up, and three messages arrive. The button says "3 new messages". Where does the 3 come from, and when does it become 0?',
           'Do not count with `count + 1`. An edited message or a duplicate would be counted as well. Remember **the last seen number**, and calculate:',
-          { play: { id: 'unread', title: 'Try it: calculated from one number', task: 'Let one of the new messages be your own. Should it count?', js: "let messages = [{ no: 41, from: 'Ravi' }, { no: 42, from: 'Ravi' }];\nlet lastSeen = 42;                                               // somebody was at the end up to here\nconst unread = () => messages.filter(m => m.no > lastSeen && m.from !== 'me').length;\n\nmessages.push({ no: 43, from: 'Ravi' }, { no: 44, from: 'Asha' }, { no: 45, from: 'me' });\nconsole.log('unread:', unread());\nmessages = messages.map(m => m.no === 43 ? { ...m, text: 'edited' } : m);\nconsole.log('after an edit:', unread());                         // still the same\nlastSeen = 44;                                                   // scrolled down to number 44\nconsole.log('after scrolling:', unread());" } },
+          { play: { id: 'unread', title: 'Try it: calculated from one number', task: 'Let one of the new messages be your own. Should it count?', js: "let messages = [{ no: 41, from: 'Ravi' }, { no: 42, from: 'Ravi' }];\nlet lastSeen = 42;                                               // someone was at the end up to here\nconst unread = () => messages.filter(m => m.no > lastSeen && m.from !== 'me').length;\n\nmessages.push({ no: 43, from: 'Ravi' }, { no: 44, from: 'Asha' }, { no: 45, from: 'me' });\nconsole.log('unread:', unread());\nmessages = messages.map(m => m.no === 43 ? { ...m, text: 'edited' } : m);\nconsole.log('after an edit:', unread());                         // still the same\nlastSeen = 44;                                                   // scrolled down to number 44\nconsole.log('after scrolling:', unread());" } },
           'This number is also what one tells the server: "read up to 44". One single number for the whole chat, and no mark on each message. On another device it is then right too.',
           "When does a message count as read? If it was really **visible**, and the tab was in the foreground (`document.visibilityState === 'visible'`). An `IntersectionObserver` on the messages reports the highest visible number. Send it at most every second or so.",
           { table: { title: 'Where does the line "New" stand?', head: ['Situation', 'Place'], rows: [
@@ -75,13 +75,13 @@
             ['messages come while one is at the end', 'no line, they are read at once'],
             ['messages come while one is further up', 'above the first of them, and the button at the bottom counts']
           ] } },
-          { think: { q: 'Somebody has the chat open but goes to get coffee. Are the messages read?', a: 'The program thinks so, since they were visible. One cannot know better. That is why "read" in a chat never means more than "was shown".' } }
+          { think: { q: 'Someone has the chat open but goes to get coffee. Are the messages read?', a: 'The program thinks so, since they were visible. You cannot know better. That is why "read" in a chat never means more than "was shown".' } }
         ]
       },
       {
         title: 'Older ones on top',
         body: [
-          'If somebody scrolls up, 30 older messages are loaded and put **on top**. Then everything below slides down, and the line that was being read is gone.',
+          'If someone scrolls up, 30 older messages are loaded and put **on top**. Then everything below slides down, and the line that was being read is gone.',
           { word: ['Scroll anchoring', 'Some browsers correct this by themselves, but not when one is at the very top, and not all browsers. So do it yourself.'] },
           'Put a finger on a message, so to speak: remember where it is, draw, look where it is now, and make up the difference.',
           { word: ['flushSync', 'Usually React draws a little later. But here we have to measure directly afterwards. `flushSync` draws at once.'] },
@@ -97,7 +97,7 @@
           { word: ['Key', 'Therefore the device gives the message a key of its own **before** sending. The server passes it on to everybody. All ways lead to the same entry:'] },
           { stepper: 'ways' },
           { play: { id: 'once', title: 'Try it: in any order', js: "function run(order) {\n  const messages = new Map();\n  const put = m => messages.set(m.key, { ...messages.get(m.key), ...m });      // the only door\n  put({ key: 'k1', text: 'Hello', state: 'sending' });\n  const ways = {\n    answer: () => put({ key: 'k1', state: 'sent', seq: 42 }),\n    echo: () => put({ key: 'k1', text: 'Hello', state: 'sent', seq: 42 }),\n  };\n  for (const w of order) ways[w]();\n  return messages.size + ' message, ' + JSON.stringify([...messages.values()]);\n}\nconsole.log(run(['answer', 'echo']));\nconsole.log(run(['echo', 'answer']));\nconsole.log(run(['echo']));                    // the answer was lost on the way", task: 'Let the echo have a new key from the server instead. How many messages are there?' } },
-          'The key is also the `key` in React. Since it never changes, the row is not created anew, and nothing flashes.',
+          'The key is also the `key` in React. Since it never changes, the row is not created again, and nothing flashes.',
           { think: { q: 'Does this key also help when sending twice?', a: 'Yes. If the server gets the same key a second time, it answers with the message that already exists. So "Try again" is safe.' } }
         ]
       },
@@ -108,7 +108,7 @@
           { word: ['Sequence number', 'The server numbers the messages as they come in: 41, 42, 43. By this everybody sorts, and everybody sees the same order.'] },
           'What has no number yet is still on its way and stands at the end:',
           { play: { id: 'sort', title: 'Try it: sort', js: "const messages = [\n  { text: 'my new one', seq: undefined }, { text: 'question', seq: 41 },\n  { text: 'answer', seq: 43 }, { text: 'remark', seq: 42 },\n];\nconst sorted = messages.toSorted((a, b) => (a.seq ?? Infinity) - (b.seq ?? Infinity) || 0);\nconsole.log(sorted.map(m => (m.seq ?? '-') + ' ' + m.text));\n\nlet last = 40;\nfor (const seq of [41, 43]) {\n  if (seq > last + 1) console.log('gap before', seq, ': fetch everything after', last);\n  last = seq;\n}", task: 'What use are the numbers after half a minute without network?' } },
-          { think: { q: 'Would one\'s own message then jump if somebody else was quicker?', a: 'Yes, by one place, if theirs has the lower number. This is right, since all then see the same. It rarely happens and is hardly noticed.' } }
+          { think: { q: 'Would your own message then jump if someone else was quicker?', a: 'Yes, by one place, if theirs has the lower number. This is right, since all then see the same. It rarely happens and is hardly noticed.' } }
         ]
       },
       {
@@ -125,7 +125,7 @@
       {
         title: 'Survive a reload',
         body: [
-          'The message has the state "Not sent", and somebody reloads the page. Now it is gone, although it was typed. What do large apps do? They keep an **outbox** on the device.',
+          'The message has the state "Not sent", and someone reloads the page. Now it is gone, although it was typed. What do large apps do? They keep an **outbox** on the device.',
           { lines: { title: 'an outbox', lang: 'js', rows: [
             ["const box = JSON.parse(localStorage.getItem('outbox') ?? '[]');", 'At the start: what was not sent last time?'],
             ['function send(message) {', 'With the key that never changes.'],
@@ -137,8 +137,8 @@
           'Here you see what the key from the beginning is good for. Perhaps the message did arrive last time and only the answer was lost. When it is sent again with the **same key**, the server recognises it and does not store it twice.',
           { play: { id: 'outbox', title: 'Try it: break at the worst moment', task: 'Let the server ignore the key. How many messages are stored?', js: "const server = new Map();\nlet outbox = [];\nfunction post(message, { answerLost = false } = {}) {\n  if (!server.has(message.key)) server.set(message.key, message.text);   // the same key: only once\n  if (answerLost) throw new Error('no answer');                          // stored, but we do not learn it\n}\nfunction send(message, options) {\n  if (!outbox.some(m => m.key === message.key)) outbox = [...outbox, message];\n  try { post(message, options); outbox = outbox.filter(m => m.key !== message.key); }\n  catch { /* it stays in the outbox */ }\n  console.log('outbox:', outbox.length, '| on the server:', server.size);\n}\nsend({ key: 'k1', text: 'Hello' });\nsend({ key: 'k2', text: 'Are you there?' }, { answerLost: true });\noutbox.forEach(m => send(m));                                             // after the reload" } },
           'In order, one after the other: otherwise "Are you there?" could arrive before "Hello". And with a limit: if the server refuses a message for good, for example because it is too long, do not repeat it for ever. Show it as "Not sent".',
-          '`localStorage` is good for a few short texts. For pictures take IndexedDB. And when somebody logs out, empty the box. It contains private messages.',
-          { think: { q: 'The event `online` came, but sending still fails. Why?', a: "It only says that there is **some** network, for example the hotel's, whose login page blocks everything. So every attempt can fail, and one needs the outbox nevertheless." } }
+          '`localStorage` is good for a few short texts. For pictures take IndexedDB. And when someone logs out, empty the box. It contains private messages.',
+          { think: { q: 'The event `online` came, but sending still fails. Why?', a: "It only says that there is **some** network, for example the hotel's, whose login page blocks everything. So every attempt can fail, and you need the outbox anyway." } }
         ]
       }
     ],
@@ -162,7 +162,7 @@
       'And the window:',
       { code: { label: 'Chat.jsx', lang: 'jsx', src: "import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';\nimport { flushSync } from 'react-dom';\n\nfunction Writer({ onSay }) {                                 // typing draws only this\n  const [text, setText] = useState('');\n  function say(e) {\n    e.preventDefault();\n    if (text.trim()) { onSay(text.trim()); setText(''); }\n  }\n  return (\n    <form onSubmit={say}>\n      <label>Message <textarea value={text} onChange={e => setText(e.target.value)}\n        onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) say(e); }} /></label>\n      <button>Send</button>\n    </form>\n  );\n}\n\nexport function Chat({ chat, loadOlder }) {\n  const messages = useSyncExternalStore(chat.subscribe, chat.get);\n  const box = useRef(null), list = useRef(null), atEnd = useRef(true), loading = useRef(false);\n  const [seen, setSeen] = useState(messages.at(-1)?.key);\n  const last = messages.at(-1);\n  const fresh = messages.slice(messages.findIndex(m => m.key === seen) + 1).filter(m => !m.mine);\n\n  const toEnd = () => { box.current.scrollTop = box.current.scrollHeight; };\n  useLayoutEffect(() => {                                    // the note is from BEFORE the message\n    if (!atEnd.current) return;\n    toEnd();\n    setSeen(last?.key);\n  }, [last?.key]);\n  useLayoutEffect(() => {                                    // a picture has loaded late\n    const watch = new ResizeObserver(() => { if (atEnd.current) toEnd(); });\n    watch.observe(list.current);\n    return () => watch.disconnect();\n  }, []);\n\n  async function onScroll() {\n    const { scrollTop, scrollHeight, clientHeight } = box.current;\n    atEnd.current = scrollHeight - scrollTop - clientHeight < 80;\n    if (atEnd.current && seen !== last?.key) setSeen(last?.key);\n    if (scrollTop > 100 || loading.current) return;\n    loading.current = true;\n    try {\n      const older = await loadOlder(messages[0]?.seq);\n      if (older.length === 0) return;\n      const finger = list.current.firstElementChild;\n      const before = finger.getBoundingClientRect().top;\n      flushSync(() => chat.receive(older));                  // draw now, so that we can measure\n      box.current.scrollTop += finger.getBoundingClientRect().top - before;\n    } finally {\n      loading.current = false;\n    }\n  }\n  return (\n    <section aria-label=\"Chat\">\n      <div ref={box} onScroll={onScroll} tabIndex={0} role=\"region\" aria-label=\"Messages\"\n        style={{ height: 300, overflowY: 'auto', overflowAnchor: 'none' }}>\n        <ul ref={list}>\n          {messages.map(m => (\n            <li key={m.key} data-state={m.state}>\n              {m.text}\n              {m.state === 'sending' && <small> Sending …</small>}\n              {m.state === 'failed' && (\n                <span role=\"alert\"> Not sent.{' '}\n                  <button onClick={() => chat.retry(m.key)}>Try again</button>\n                  <button onClick={() => chat.discard(m.key)}>Discard</button>\n                </span>\n              )}\n            </li>\n          ))}\n        </ul>\n      </div>\n      {fresh.length > 0 && <button onClick={() => { toEnd(); setSeen(last.key); }}>{fresh.length} new</button>}\n      <p role=\"status\" className=\"sr-only\">{!last?.mine && last?.text}</p>\n      <Writer onSay={text => { atEnd.current = true; chat.say(text); }} />\n    </section>\n  );\n}" } },
       { lines: { title: 'What to notice', lang: 'jsx', rows: [
-        ['atEnd.current = true; chat.say(text)', 'After one\'s own message always go to the end.'],
+        ['atEnd.current = true; chat.say(text)', 'After your own message always go to the end.'],
         ["overflowAnchor: 'none'", 'Switches off the correction of the browser. Otherwise two correct.'],
         ['put([...])', 'Answer, live, older ones: all through one door.'],
         ["state === 'sending'", 'Only then may it become "failed".']
@@ -185,7 +185,7 @@
     follow: [
       ['How do you handle an edited or deleted message?', 'It comes through the same door with the same key and a version number. An older version is ignored. Deleted ones leave a short note, so that answers to it can still be understood.'],
       ['How do you test the scrolling?', 'In a real browser with Playwright, since jsdom has no heights: a long message at the end, the same further up, a picture that loads late, older ones on top.'],
-      ['What with a streamed answer that grows word by word?', 'The same note. If somebody scrolls up while it is growing, it no longer goes along. The `ResizeObserver` does this without extra code.'],
+      ['What with a streamed answer that grows word by word?', 'The same note. If someone scrolls up while it is growing, it no longer goes along. The `ResizeObserver` does this without extra code.'],
       ['How would you show "New since your last visit"?', 'Remember the number of the last one read, and draw a line behind it. It is calculated once when opening and does not move while reading.'],
       ['How do you count unread messages?', 'I store only the number of the last seen message. Unread is everything above it that is not from me. The same number goes to the server.'],
       ['What happens to an unsent message when the page is reloaded?', 'It is in an outbox on the device, written before sending. After loading it is sent again with the same key, so the server does not store it twice.']
@@ -193,7 +193,7 @@
     quiz: [
       ['How is the distance to the end calculated?', '`scrollHeight - scrollTop - clientHeight`'],
       ['When is it noted?', 'While scrolling, before a new message.'],
-      ['What does `flushSync` do here?', 'It draws at once, so that one can measure.'],
+      ['What does `flushSync` do here?', 'It draws at once, so that you can measure.'],
       ['Who gives the key?', 'The device that writes, before sending.'],
       ['What is sorted by?', 'The number from the server, unsent ones last.'],
       ['What if the answer fails, but the echo has arrived?', 'It is sent. "Failed" must not overwrite it.'],
@@ -201,7 +201,7 @@
     ],
     takeaways: [
       'Ask before drawing.',
-      'Do not move somebody who is reading.',
+      'Do not move someone who is reading.',
       'One finger, one difference.',
       'One key through one door.',
       'The text always stays.'

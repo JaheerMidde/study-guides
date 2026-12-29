@@ -97,7 +97,7 @@
             ['something cannot be seen or used', 'wait, or build another way']
           ] } },
           { word: ['Baseline', 'Then look up the support. Baseline is shown on MDN and in many tools. It knows two steps:'] },
-          { word: ['Newly available', 'All the large browsers can do it, in their newest version. Whoever does not update has nothing.'] },
+          { word: ['Newly available', 'All the large browsers can do it, in their newest version. Anyone who does not update has nothing.'] },
           { word: ['Widely available', 'This has been so for 30 months. Then nearly everybody has it.'] },
           { table: { title: 'As of December 2026', head: ['Feature', 'Status'], rows: [
             ['nesting, `:has()`, container queries', 'widely available'],
@@ -132,7 +132,7 @@
           { word: ['Scroll-driven animation', 'Normally time drives an animation: after 200 ms it is finished. With `animation-timeline`, scrolling drives it: at the top of the page it is at 0 per cent, at the bottom at 100.'] },
           { play: { id: 'bar', title: 'Try it: a bar for reading, without a script', height: 220, html: "<style>\n  .progress { display: none; }                      /* basis: no bar */\n  @supports (animation-timeline: scroll()) {\n    .progress {\n      display: block; position: fixed; top: 0; left: 0; right: 0; height: 8px; background: seagreen;\n      transform-origin: left;\n      animation: grow linear;\n      animation-timeline: scroll(root);             /* AFTER the shorthand */\n    }\n  }\n  @keyframes grow { from { transform: scaleX(0); } }\n  p { margin: 20px 8px; }\n</style>\n<div class=\"progress\"></div>\n<p>Scroll down.</p><p>Text</p><p>Text</p><p>Text</p><p>Text</p><p>Text</p><p>Text</p><p>Text</p><p>The end.</p>", task: 'Put the line `animation-timeline` in front of `animation`. Why does the bar no longer follow you?' } },
           { word: ['Shorthand', 'The answer: `animation` sets **all** its parts, also those that you do not mention. It sets the timeline back to normal time. So write the short form first and the special line after it.'] },
-          'With `view()` instead of `scroll()`, an element counts by itself: from the moment it enters the window until it leaves. So pictures can fade in as one scrolls to them.',
+          'With `view()` instead of `scroll()`, an element counts by itself: from the moment it enters the window until it leaves. So pictures can fade in as you scroll to them.',
           'And think of people who want less movement. A bar for reading does not disturb. Pictures that fly in do, so they belong inside `@media (prefers-reduced-motion: no-preference)`.',
           { think: { q: 'Why is this better than a scroll listener?', a: 'A listener runs in your JavaScript for every small movement, together with everything else. With `transform` and `opacity` the browser can do this beside it. And you have less code to look after.' } }
         ]
@@ -150,7 +150,7 @@
           ] } },
           'All three are pure extras: without them nothing is missing. You can write them today without any `@supports`. This is the best kind of new CSS.',
           'With view transitions you can also give one element a name on both pages, `view-transition-name: photo`. Then the small photo of the list grows into the large one of the detail page. In a single page application the same happens with `document.startViewTransition(update)`.',
-          { think: { q: 'Popover or `<dialog>`?', a: 'Popover for things beside the work: menu, hint, selection. `showModal()` when somebody has to decide before it goes on. Then the rest of the page is locked.' } }
+          { think: { q: 'Popover or `<dialog>`?', a: 'Popover for things beside the work: menu, hint, selection. `showModal()` when someone has to decide before it goes on. Then the rest of the page is locked.' } }
         ]
       },
       {
@@ -176,7 +176,7 @@
         '`@scope (.card) to (.content) { … }` applies from `.card` down to `.content`, but not inside it. If it is missing, the browser drops the entire design in it. So for the time being only for extras.'
       ] },
       { title: 'Do not send different CSS from the server', body: [
-        'One could look at the browser name in the request. But this name is often wrong, and the cache then needs a version for each. `@supports` asks the browser itself, and one file is enough for all.'
+        'You could look at the browser name in the request. But this name is often wrong, and the cache then needs a version for each. `@supports` asks the browser itself, and one file is enough for all.'
       ] }
     ],
     walk: [

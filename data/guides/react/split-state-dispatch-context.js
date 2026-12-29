@@ -36,10 +36,24 @@
       {
         title: 'The usual beginning: one context',
         body: [
-          { code: { label: 'one context for everything', lang: 'jsx', src: "const CartContext = createContext(null);\n\nfunction CartProvider({ children }) {\n  const [state, dispatch] = useReducer(cartReducer, { items: [] });\n  return (\n    <CartContext value={{ state, dispatch }}>\n      {children}\n    </CartContext>\n  );\n}\n\nfunction AddButton({ name }) {\n  const { dispatch } = useContext(CartContext);\n  return <button onClick={() => dispatch({ type: 'added', name })}>Add {name}</button>;\n}" } },
+          { lines: { title: 'one context for everything', lang: 'jsx', rows: [
+            ['const CartContext = createContext(null);', 'Create the context, with no value yet.'],
+            ['function CartProvider({ children }) {', 'The provider holds the cart and gives it to everybody inside.'],
+            ['  const [state, dispatch] = useReducer(cartReducer, { items: [] });', '`useReducer` gives the state and `dispatch`, the function for changes. The cart begins empty.'],
+            ['  return (', ''],
+            ['    <CartContext value={{ state, dispatch }}>', 'Both go into one object. The braces make a **new** object at each render.'],
+            ['      {children}', 'Everything that is inside the provider.'],
+            ['    </CartContext>', ''],
+            ['  );', ''],
+            ['}', ''],
+            ['function AddButton({ name }) {', 'A button for one product.'],
+            ['  const { dispatch } = useContext(CartContext);', 'It takes only `dispatch` out, but it reads the whole context.'],
+            ['  return <button onClick={() => dispatch({ type: \'added\', name })}>Add {name}</button>;', 'A click reports what happened. The reducer does the rest.'],
+            ['}', '']
+          ] } },
           { word: ['Context', 'Each component below the provider can reach the cart. No props through ten levels.'] },
           { word: ['Reader', 'A list with 60 products has 60 `AddButton`s. All of them are readers.'] },
-          'Now somebody adds **one** product. How many buttons render? All 60, although not a single one shows the cart.',
+          'Now someone adds **one** product. How many buttons render? All 60, although not a single one shows the cart.',
           { think: { q: 'The button only takes `dispatch` out of the object. Why does this not help?', a: 'React looks at the whole value, not at what you take out of it. The value is a new object, so all readers are woken.' } }
         ]
       },
@@ -56,7 +70,20 @@
       {
         title: 'Two contexts',
         body: [
-          { code: { label: 'separated', lang: 'jsx', src: "const CartStateContext = createContext(null);\nconst CartDispatchContext = createContext(null);\n\nfunction CartProvider({ children }) {\n  const [state, dispatch] = useReducer(cartReducer, { items: [] });\n  return (\n    <CartDispatchContext value={dispatch}>\n      <CartStateContext value={state}>\n        {children}\n      </CartStateContext>\n    </CartDispatchContext>\n  );\n}" } },
+          { lines: { title: 'separated', lang: 'jsx', rows: [
+            ['const CartStateContext = createContext(null);', 'One context for the data.'],
+            ['const CartDispatchContext = createContext(null);', 'And one only for the function.'],
+            ['function CartProvider({ children }) {', 'Still one single provider component.'],
+            ['  const [state, dispatch] = useReducer(cartReducer, { items: [] });', 'The state is managed as before.'],
+            ['  return (', ''],
+            ['    <CartDispatchContext value={dispatch}>', 'The outer one gives away `dispatch` directly, without an object around it. This value never changes.'],
+            ['      <CartStateContext value={state}>', 'The inner one gives away the state.'],
+            ['        {children}', 'The rest of the app.'],
+            ['      </CartStateContext>', ''],
+            ['    </CartDispatchContext>', ''],
+            ['  );', ''],
+            ['}', '']
+          ] } },
           { figure: 'two' },
           { word: ['Provider', 'It is still one component. Outside, nobody notices that there are two contexts inside.'] },
           'The button reads only `CartDispatchContext`. This value never changes. So it is never woken.',
@@ -68,7 +95,19 @@
         title: 'The second way: through the parent',
         body: [
           'There are two reasons for a render: a context has changed, **or** the parent renders. We have closed the first way. Now look at the second:',
-          { code: { label: 'wrong and right', lang: 'jsx', src: "// wrong: the page stands inside the provider\nfunction CartProvider() {\n  const [state, dispatch] = useReducer(…);\n  return <CartStateContext value={state}><Page /></CartStateContext>;\n}\n\n// right: the page comes from outside\nfunction CartProvider({ children }) {\n  const [state, dispatch] = useReducer(…);\n  return <CartStateContext value={state}>{children}</CartStateContext>;\n}\n\n<CartProvider><Page /></CartProvider>" } },
+          { lines: { title: 'wrong and right', lang: 'jsx', rows: [
+            ['// wrong: the page stands inside the provider', 'The wrong version.'],
+            ['function CartProvider() {', 'The provider draws the page itself.'],
+            ['  const [state, dispatch] = useReducer(…);', 'A change of the state renders this component again …'],
+            ['  return <CartStateContext value={state}><Page /></CartStateContext>;', '… and creates a new `<Page />` each time. So the whole page renders too.'],
+            ['}', ''],
+            ['// right: the page comes from outside', 'The right version.'],
+            ['function CartProvider({ children }) {', 'The page comes in from outside as `children`.'],
+            ['  const [state, dispatch] = useReducer(…);', 'A change renders only the provider.'],
+            ['  return <CartStateContext value={state}>{children}</CartStateContext>;', '`children` is still the same object, so React skips it.'],
+            ['}', ''],
+            ['<CartProvider><Page /></CartProvider>', 'The page is created here, outside the provider.']
+          ] } },
           { word: ['children', '`<Page />` is created by the app, which does not render. So `children` is the **same** object as before, and React skips it.'] },
           { stepper: 'path' },
           { think: { q: 'What else could you do if you cannot use `children`?', a: 'Wrap `Page` or the buttons in `memo`. Then a render of the parent stops there.' } }
@@ -96,14 +135,14 @@
             ['export function useCartDispatch() { … }', 'The same for `dispatch`.']
           ] } },
           'If you later change to a store, you change only this file.',
-          'Sometimes one would rather offer `addItem(name)` than `dispatch`. That is fine, but create these functions **once**: `useMemo(() => ({ addItem: name => dispatch(…) }), [])`. Otherwise you have a new object at every render again.',
+          'Sometimes you would rather offer `addItem(name)` than `dispatch`. That is fine, but create these functions **once**: `useMemo(() => ({ addItem: name => dispatch(…) }), [])`. Otherwise you have a new object at every render again.',
           { think: { q: 'A button wants to know whether its product is already in the cart. Which context does it read then?', a: 'The state, and so it renders at every change. Better: a parent reads the state and passes only `inCart={true}`. With `memo` on the button, it then renders only if this value changes.' } }
         ]
       },
       {
         title: 'Where the pattern ends',
         body: [
-          'Two contexts separate **sending** from **reading**. They do not separate the parts of the state. Whoever reads only the number of items also renders if somebody changes the note.',
+          'Two contexts separate **sending** from **reading**. They do not separate the parts of the state. Anyone who reads only the number of items also renders if someone changes the note.',
           { word: ['Selector', 'Stores can do that: `useStore(state => state.items.length)` renders only if this **result** changes.'] },
           { table: { title: 'What do you take?', head: ['Situation', 'Good choice'], rows: [['changes rarely: language, theme, user', 'one simple context'], ['many send, few read', 'two contexts'], ['many read different small parts, changes often', 'Zustand or Redux Toolkit'], ['data from the server', 'TanStack Query']] } },
           'And before everything: **measure**. Open the React Profiler, click once, and look at which components rendered. 60 tiny buttons are often no problem at all.',

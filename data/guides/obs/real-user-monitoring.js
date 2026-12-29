@@ -51,9 +51,19 @@
         title: 'Send once, at the end',
         body: [
           { word: ['Beacon', 'When is "the end"? Not at `unload`: on phones it often does not come at all. The last reliable moment is when the page becomes **hidden**:'] },
-          { code: { label: 'send.js', lang: 'js', src: "addEventListener('visibilitychange', () => {\n  if (document.visibilityState !== 'hidden' || latest.size === 0) return;\n  navigator.sendBeacon('/vitals', JSON.stringify({\n    page: 'product',                 // the type, not the address\n    release: '2027-03-05.2',\n    values: [...latest.values()].map(m => ({ id: m.id, name: m.name, value: m.value })),\n  }));\n  latest.clear();\n});" } },
+          { lines: { title: 'send.js', lang: 'js', rows: [
+            ['addEventListener(\'visibilitychange\', () => {', 'This event fires when the tab is hidden, closed or left on a phone.'],
+            ['  if (document.visibilityState !== \'hidden\' || latest.size === 0) return;', 'If the page is becoming visible, or there is nothing to report, do nothing.'],
+            ['  navigator.sendBeacon(\'/vitals\', JSON.stringify({', 'Send all values in one single message.'],
+            ['    page: \'product\',', 'The kind of page and not the address.'],
+            ['    release: \'2027-03-05.2\',', 'The version, so that you can compare before and after an update.'],
+            ['    values: [...latest.values()].map(m => ({ id: m.id, name: m.name, value: m.value })),', 'Of each measurement only the id, the name and the value. `[...]` turns the values of the `Map` into a list.'],
+            ['  }));', ''],
+            ['  latest.clear();', 'Empty the store, so that nothing is sent twice.'],
+            ['});', '']
+          ] } },
           '`sendBeacon` hands the message over to the browser. It is sent even if the tab is already closed, and does not hold anything up.',
-          'If somebody comes back to the tab and a value gets worse, it is sent once more with the **same `id`**. On the server the newest one counts.',
+          'If someone comes back to the tab and a value gets worse, it is sent once more with the **same `id`**. On the server the newest one counts.',
           { think: { q: 'Why not send each value at once?', a: 'Three times as many requests, and most of the INP values would be out of date a moment later.' } }
         ]
       },
@@ -91,7 +101,7 @@
         body: [
           { word: ['Histogram', '**Trap 1: calculating with percentiles.** The p75 of the week is **not** the average of the seven daily values. So store counts per range. Those can be added up:'] },
           { play: { id: 'merge', title: 'Try it: right and wrong', js: "const p = (list, share) => [...list].sort((a, b) => a - b)[Math.ceil(list.length * share) - 1];\nconst monday = Array(1000).fill(0).map((_, i) => 1 + i / 1000);       // 1000 visits, 1 to 2 s\nconst sunday = Array(50).fill(0).map((_, i) => 5 + i / 50);           // only 50, but slow\n\nconsole.log('average of the two p75:', ((p(monday, 0.75) + p(sunday, 0.75)) / 2).toFixed(2));\nconsole.log('real p75 of all visits:', p([...monday, ...sunday], 0.75).toFixed(2));\n\nconst limits = [1, 1.5, 2, 2.5, 3, 4, 6];\nconst count = list => limits.map((from, i) => list.filter(v => v >= from && v < (limits[i + 1] ?? Infinity)).length);\nconst sum = count(monday).map((n, i) => n + count(sunday)[i]);\nconsole.log('counts added up:', sum);", task: 'In which range does p75 lie, according to the added counts? (787 of 1050 visits.)' } },
-          { word: ['Survivor bias', '**Trap 2: who is missing.** Whoever gives up after ten seconds perhaps never sends a number. If you make the page faster, these people stay, and with their slow phones they make the p75 **worse**. So always look at the number of visits as well.'] },
+          { word: ['Survivor bias', '**Trap 2: who is missing.** Anyone who gives up after ten seconds perhaps never sends a number. If you make the page faster, these people stay, and with their slow phones they make the p75 **worse**. So always look at the number of visits as well.'] },
           { demo: 1 },
           { think: { q: 'After an improvement p75 rises from 2.4 to 2.6, and there are 15 percent more visits from old phones. Is this bad?', a: 'Probably good news: people who used to give up now stay. Look at each group on its own.' } }
         ]
@@ -102,7 +112,7 @@
           'Your boss asks: "Why should we spend three weeks on it?" The answer "LCP is 3.8 seconds" convinces nobody. "Slow visits buy half as often" does.',
           'For this you put two things together that you already have: the measured speed of a visit, and whether something was **bought** in it. Both reports carry the same visit number.',
           { play: { id: 'money', title: 'Try it: sales by speed', task: 'Which question should you ask before you promise your boss anything?', js: "const visits = [];\nlet seed = 7; const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;\nfor (let i = 0; i < 20_000; i++) {\n  const lcp = 1 + random() ** 2 * 6;                                     // between 1 and 7 seconds\n  visits.push({ lcp, bought: random() < 0.05 - lcp * 0.005 });\n}\nconst groups = Object.groupBy(visits, v => v.lcp <= 2.5 ? 'good (to 2.5 s) ' : v.lcp <= 4 ? 'medium (to 4 s) ' : 'poor (above 4 s)');\nfor (const [name, list] of Object.entries(groups)) {\n  const share = list.filter(v => v.bought).length / list.length * 100;\n  console.log(name, '| visits', String(list.length).padStart(5), '| bought', share.toFixed(1) + ' %');\n}" } },
-          'That looks like a proof. But be careful, and say so yourself before somebody else does: **slow visits differ in other things too**. They come from old phones, from poor networks, from other countries. Perhaps these people would buy less anyway.',
+          'That looks like a proof. But be careful, and say so yourself before someone else does: **slow visits differ in other things too**. They come from old phones, from poor networks, from other countries. Perhaps these people would buy less anyway.',
           'How do you find out what is really due to speed? Two honest ways:',
           { ordered: ['**Compare like with like.** Only phones, only one country, only the product page. If the difference remains there, it is more credible.', '**Try it out.** Half of the visitors get the quick version, the others the old one, by chance. Then both groups are equal, apart from the speed. This is an A/B test.'] },
           { table: { title: 'From a number to a sentence for the boss', head: ['Bad', 'Good'], rows: [
@@ -110,7 +120,7 @@
             ['"INP is poor"', '"The button "Buy" reacts after half a second. Many press twice."'],
             ['"we should improve it"', '"The quick version sold 2 percent more in the test, that is about 400 orders a month."']
           ] } },
-          { think: { q: 'Can one also slow the page down on purpose to measure the damage?', a: 'Yes, some companies have done it for a small part of the visitors. It is the cheapest proof, because one does not have to repair anything first. But it needs a clear agreement, because real people wait longer.' } }
+          { think: { q: 'Can you also slow the page down on purpose to measure the damage?', a: 'Yes, some companies have done it for a small part of the visitors. It is the cheapest proof, because you do not have to repair anything first. But it needs a clear agreement, because real people wait longer.' } }
         ]
       }
     ],
@@ -125,7 +135,7 @@
         'Each new property multiplies the number of groups. Take the class "old phone" and not the exact model, the type of page and not the address.'
       ] },
       { title: 'Consent', body: [
-        'Whether you have to ask depends on the country and on what you store. Ask somebody who knows the law, before you begin and not afterwards.'
+        'Whether you have to ask depends on the country and on what you store. Ask someone who knows the law, before you begin and not afterwards.'
       ] }
     ],
     walk: [
@@ -152,7 +162,7 @@
       'The lab tells me why, real visits tell me whether. For the second I collect LCP, INP and CLS with web-vitals, with the cause.',
       'I keep the latest values and send them in one beacon when the page becomes hidden, because INP and CLS are not certain before.',
       'I read percentiles, by type of page, device and release. p75 for the limit, p95 for those who suffer. And I never average percentiles.',
-      'And I look at who is missing: whoever leaves early sends nothing. So a better page can show a worse number.'
+      'And I look at who is missing: anyone who leaves early sends nothing. So a better page can show a worse number.'
     ],
     follow: [
       ['How do you find the cause of a bad INP in these data?', 'I group by the reported element. Mostly three or four buttons make up most of the slow clicks. Then I repeat one of them in the lab, with a slowed-down processor.'],
@@ -212,7 +222,7 @@
         css: '',
         js(root, G) {
           const $ = s => root.querySelector(s);
-          function draw() { const f = $('.gu-c').checked ? 0.5 : 1; const v = [...Array(70).fill(2), ...Array(30).fill(14)].map(x => x * f).filter(x => x <= 10).sort((a, b) => a - b); G.put($('.gu-n'), v.length + ' of 100'); G.put($('.gu-p'), v[Math.ceil(v.length * .75) - 1].toFixed(1) + ' s'); G.put($('.gu-r'), f === 1 ? 'Thirty people waited, gave up after 10 seconds and sent nothing. The number looks good.' : 'Now they stay, and one can see them. The number looks worse, although it is better for everybody.'); }
+          function draw() { const f = $('.gu-c').checked ? 0.5 : 1; const v = [...Array(70).fill(2), ...Array(30).fill(14)].map(x => x * f).filter(x => x <= 10).sort((a, b) => a - b); G.put($('.gu-n'), v.length + ' of 100'); G.put($('.gu-p'), v[Math.ceil(v.length * .75) - 1].toFixed(1) + ' s'); G.put($('.gu-r'), f === 1 ? 'Thirty people waited, gave up after 10 seconds and sent nothing. The number looks good.' : 'Now they stay, and you can see them. The number looks worse, although it is better for everybody.'); }
           $('.gu-c').addEventListener('change', draw); draw();
         },
         read: 'So look at the number of visits first, and only then at p75.'

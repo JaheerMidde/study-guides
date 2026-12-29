@@ -17,7 +17,7 @@
     verified: '2026-12-29',
     goal: 'After this guide you can write a function that remembers results, and you know when this makes a program slower or even wrong.',
     ask: ['Write `memoize(fn)` for a function with **one argument**.', 'How do you build a **cache key** for several arguments, or for objects?', 'What happens to **memory** if the function sees millions of different inputs?', 'How do you memoise an **async** function safely, and when should you not memoise at all?'],
-    plain: 'A function calculates for a long time. If somebody asks the same thing again, it should remember the answer. How do I build this?',
+    plain: 'A function calculates for a long time. If someone asks the same thing again, it should remember the answer. How do I build this?',
     start: {
       know: 'You know closures: a function can remember variables from outside.',
       need: 'The first version has six lines. Most of the guide is about the question behind it: **how do I recognise that it is the same question?**'

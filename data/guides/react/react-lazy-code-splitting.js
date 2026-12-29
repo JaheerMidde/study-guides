@@ -19,10 +19,10 @@
     verified: '2026-12-29',
     goal: 'After this guide you can split an app into parts that are loaded only when needed, without spinners flashing and without errors after a release.',
     ask: ['Why do you first split by **pages**?', 'Why must `lazy()` stand at the **top of the file** and never in a component?', 'What do you do if a file no longer exists after a **new release**?', 'How do pages open **at once** all the same?'],
-    plain: 'Why should somebody who only wants to log in download the code of the whole app?',
+    plain: 'Why should someone who only wants to log in download the code of the whole app?',
     start: {
       know: 'You know `import`, and that a bundler joins all files into one. You have seen `<Suspense>`.',
-      need: 'The code of an app grows with every feature. We cut it into pieces, and load each piece only at the moment in which somebody needs it.'
+      need: 'The code of an app grows with every feature. We cut it into pieces, and load each piece only at the moment in which someone needs it.'
     },
     words: [
       ['Bundle', 'The joined code of the app.'], ['Chunk', 'One piece of the split code, a file of its own.'], ['Code splitting', 'Cutting the bundle into chunks.'], ['Dynamic import', '`import(\'./x.js\')` as a function. It loads when it is called.'], ['React.lazy', 'Makes a component out of a dynamic import.'], ['Prefetch', 'Load before the click.'], ['Transition', 'A change that may wait, so the old page stays visible.'], ['Chunk error', 'A chunk could not be loaded.']
@@ -60,7 +60,7 @@
           'Before you cut, estimate. Two things cost time: **downloading** the bytes, and **running** them. The second one is often forgotten. Every kilobyte of JavaScript must be read and translated by the browser, on the processor of the visitor.',
           { play: { id: 'cost', title: 'Try it: how long does the start take?', task: 'Take out the chart library (180 KB) into a chunk of its own. What does the slow phone gain?', js: "const kb = 520;                         // compressed size of the main file\n\nconst devices = [\n  { name: 'laptop, WLAN     ', mbit: 50, msPerKb: 0.3, trip: 20 },\n  { name: 'phone, 4G        ', mbit: 9, msPerKb: 1.0, trip: 80 },\n  { name: 'cheap phone, 3G  ', mbit: 1.6, msPerKb: 3.0, trip: 300 },\n];\n\nfor (const d of devices) {\n  const load = d.trip + kb * 8 / (d.mbit * 1000) * 1000;\n  const run = kb * d.msPerKb;\n  console.log(d.name, 'load', Math.round(load), 'ms + run', Math.round(run), 'ms =', ((load + run) / 1000).toFixed(1), 's');\n}" } },
           'The numbers are rough, but the picture is right: on your laptop you notice nothing, and on a cheap phone it is several seconds. So never judge by your own computer.',
-          'The other side of the calculation: whoever opens the page with the chart has to wait for **one more trip**. It is worth it if many people never see the chart. If nearly everybody opens it, you have only moved the wait.',
+          'The other side of the calculation: anyone who opens the page with the chart has to wait for **one more trip**. It is worth it if many people never see the chart. If nearly everybody opens it, you have only moved the wait.',
           { table: { title: 'Worth it?', head: ['Part', 'Size', 'Who needs it?', 'Cut?'], rows: [
             ['Chart library', '180 KB', '1 of 20', '**Yes**'],
             ['Text editor', '250 KB', 'only when editing', '**Yes**'],
@@ -74,7 +74,18 @@
         title: 'lazy only at the top of the file',
         body: [
           { word: ['React.lazy', 'It gives a component. If you call it **inside** another component, a new one is created at every render.'] },
-          { code: { label: 'wrong and right', lang: 'jsx', src: "// wrong\nfunction App() {\n  const Statistics = lazy(() => import('./Statistics.jsx'));\n  return <Statistics />;\n}\n\n// right\nconst Statistics = lazy(() => import('./Statistics.jsx'));\nfunction App() {\n  return <Statistics />;\n}" } },
+          { lines: { title: 'wrong and right', lang: 'jsx', rows: [
+            ['// wrong', ''],
+            ['function App() {', 'The component runs again at each render.'],
+            ['  const Statistics = lazy(() => import(\'./Statistics.jsx\'));', 'So each render makes a **new** lazy component.'],
+            ['  return <Statistics />;', 'React sees another type each time and builds everything from the beginning.'],
+            ['}', ''],
+            ['// right', ''],
+            ['const Statistics = lazy(() => import(\'./Statistics.jsx\'));', 'Once, when the file is loaded.'],
+            ['function App() {', 'Now the component only uses it.'],
+            ['  return <Statistics />;', 'The type stays the same, and so does the state inside.'],
+            ['}', '']
+          ] } },
           'For React a new component type means: throw away the old one, with all its state, and start from the beginning. Typed text disappears, and the spinner flashes at every render.',
           { think: { q: 'Your file exports `export function Statistics()` without `default`. What do you do?', a: 'Turn it round: `lazy(() => import(\'./Statistics.jsx\').then(m => ({ default: m.Statistics })))`.' } }
         ]
@@ -101,7 +112,7 @@
         title: 'After a release: the file is gone',
         body: [
           'Your chunks are called `Statistics-a1b2.js`. The letters come from the content. After a release the file is called `Statistics-c3d4.js`.',
-          { word: ['Chunk error', 'Somebody has had the tab open since yesterday. Their old main file asks for `a1b2`, which no longer exists. Error: `Failed to fetch dynamically imported module`.'] },
+          { word: ['Chunk error', 'Someone has had the tab open since yesterday. Their old main file asks for `a1b2`, which no longer exists. Error: `Failed to fetch dynamically imported module`.'] },
           { ordered: ['**Keep old files** on the server for a few days. Then hardly anybody notices.', 'Send the **HTML** with `Cache-Control: no-cache`, so that it always knows the newest names.', 'If it happens all the same: **reload the page once**. The new HTML knows the new names.'] },
           '"Once" is important. If the server is really broken, a page that always reloads would never stop. So remember it in `sessionStorage`.',
           { demo: 1 },

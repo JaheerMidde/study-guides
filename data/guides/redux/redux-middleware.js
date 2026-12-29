@@ -19,7 +19,7 @@
     verified: '2026-12-29',
     goal: 'After this guide you can write a middleware yourself, explain the three arrows, and choose between thunk, listener and saga.',
     ask: ['Should something happen before or after the change?', 'Is it about loading data?', 'Does it react to an action, or is it one course of events?', 'What happens if the same thing is started twice?'],
-    plain: 'In Redux an action goes straight to the reducer, and this calculates the new state. But where does one put what does **not** belong into a reducer: write a log, call a server, save, wait half a second? For this there is a place in between: the middleware. When one looks at its code for the first time, one sees `store => next => action =>`. Three arrows in a row. What is that supposed to mean?',
+    plain: 'In Redux an action goes straight to the reducer, and this calculates the new state. But where do you put what does **not** belong into a reducer: write a log, call a server, save, wait half a second? For this there is a place in between: the middleware. When you look at its code for the first time, you see `store => next => action =>`. Three arrows in a row. What is that supposed to mean?',
     start: {
       know: 'You know Redux: an action goes to the reducer, and a new state arises. And you know that an inner function remembers the variables of the outer one.',
       need: 'Think of a row of stations. Each one gets the action, may do something, and hands it on to the **next**. When the last one is finished, the way goes back through all of them. So each station has a "before" and an "after". The three arrows are only three moments in which something is handed over.'
@@ -45,7 +45,7 @@
             ['};', 'The end of `const log = store => next => action =>`.']
           ] } },
           { play: { id: 'log', title: 'Try it: before and after', js: "let state = { n: 1 };\nconst store = { getState: () => state };\nconst reducer = action => { if (action.type === 'add') state = { n: state.n + action.by }; return action; };\nconst log = store => next => action => {\n  const before = store.getState().n;\n  const result = next(action);\n  console.log(action.type + ':', before, '->', store.getState().n);\n  return result;\n};\nconst send = log(store)(reducer);\nsend({ type: 'add', by: 4 });\nsend({ type: 'unknown' });", task: 'Leave out the line with `next`. What happens to the action?' } },
-          { think: { q: 'Why does this not belong in the reducer?', a: 'A reducer only calculates: the same input, the same result. As soon as it writes, loads or takes the time, one can no longer test or repeat it.' } }
+          { think: { q: 'Why does this not belong in the reducer?', a: 'A reducer only calculates: the same input, the same result. As soon as it writes, loads or takes the time, you can no longer test or repeat it.' } }
         ]
       },
       {
@@ -59,7 +59,7 @@
             ['`action =>`', 'an action comes', 'each time']
           ] } },
           { play: { id: 'when', title: 'Try it: when does what run?', js: "const count = store => {\n  console.log('1: built');\n  let n = 0;                                   // remembered between the actions\n  return next => {\n    console.log('2: linked');\n    return action => { n++; console.log('3: action', n, action.type); return next(action); };\n  };\n};\nconst send = count({})(a => a);\nsend({ type: 'a' }); send({ type: 'b' });", task: 'Where would you put a timer that all actions share? And why not into the innermost function?' } },
-          'With one function with three parameters, one would have to hand over `store` and `next` anew with each action. So the inner function simply **remembers** them.',
+          'With one function with three parameters, you would have to hand over `store` and `next` again with each action. So the inner function simply **remembers** them.',
           { think: { q: 'What is this called: a function that remembers variables from outside?', a: 'A closure. A middleware is a closure in a closure. Nothing more is behind it.' } }
         ]
       },
@@ -69,7 +69,7 @@
           'If you forget `return result`, nearly everything goes on working. The state changes, the page is right. Only this no longer works:',
           { play: { id: 'ret', title: 'Try it: waiting for nothing', wait: 300, js: "const save = () => new Promise(r => setTimeout(() => { console.log('   saved'); r('ok'); }, 50));\nconst thunk = () => next => a => typeof a === 'function' ? a() : next(a);\nconst good = () => next => a => { const r = next(a); return r; };\nconst forgets = () => next => a => { next(a); };\n(async () => {\n  for (const [name, m] of [['with return', good], ['without', forgets]]) {\n    const send = m()(thunk()(a => a));\n    const answer = await send(save);\n    console.log(name + ': go on, answer =', answer);\n    await new Promise(r => setTimeout(r, 80));\n  }\n})();", task: 'What would happen in the second case if after the `await` one leaves the page?' } },
           'The mistake is so nasty because it shows in quite another place: in a button that says "Saved!" too early.',
-          { think: { q: 'May one write `async action => { … }`?', a: 'Then **each** dispatch returns a promise, even for the simplest action. Much relies on this not being so. Call `next` at once and return its result. Start whatever has to wait beside it.' } }
+          { think: { q: 'May you write `async action => { … }`?', a: 'Then **each** dispatch returns a promise, even for the simplest action. Much relies on this not being so. Call `next` at once and return its result. Start whatever has to wait beside it.' } }
         ]
       },
       {
@@ -89,14 +89,14 @@
           { play: { id: 'apply', title: 'Try it: applyMiddleware in eight lines', js: "function createStore(reducer, state, list) {\n  const store = { getState: () => state };\n  const last = action => { state = reducer(state, action); return action; };\n  store.dispatch = () => { throw new Error('not built yet'); };\n  const api = { getState: store.getState, dispatch: a => store.dispatch(a) };       // looks up the finished one later\n  store.dispatch = list.map(m => m(api)).reduceRight((next, m) => m(next), last);\n  return store;\n}\nconst say = name => () => next => a => { console.log(name, 'before'); const r = next(a); console.log(name, 'after'); return r; };\nconst s = createStore((n, a) => a.type === 'add' ? n + 1 : n, 0, [say('A'), say('B')]);\ns.dispatch({ type: 'add' });\nconsole.log('state:', s.getState());", task: 'Why is `dispatch: a => store.dispatch(a)` written there, and not `dispatch: store.dispatch`?' } },
           'So the order matters: A is on the outside, B on the inside. The log belongs at the very **end**, since otherwise it also sees functions and not only finished actions.',
           { demo: 0 },
-          { think: { q: 'In Redux Toolkit one writes `getDefaultMiddleware().concat(log)`. What happens with only `[log]`?', a: 'Then thunk is missing, and the helpful checks as well. All `createAsyncThunk` calls break. So always add to the default list.' } }
+          { think: { q: 'In Redux Toolkit you write `getDefaultMiddleware().concat(log)`. What happens with only `[log]`?', a: 'Then thunk is missing, and the helpful checks as well. All `createAsyncThunk` calls break. So always add to the default list.' } }
         ]
       },
       {
         title: 'Three useful ones that are asked in interviews',
         body: [
           '"Write a middleware that …" is a popular task. With the pattern from step 1 each of them is only a few lines. Three that you should have written once:',
-          { play: { id: 'three', title: 'Try it: crash report, delay, once', task: 'Write a fourth: it counts how often each action type came.', js: "const report = store => next => action => {                    // 1. mistakes in the reducer\n  try { return next(action); }\n  catch (error) { console.log('REPORT', action.type, error.message); throw error; }\n};\nconst delay = store => next => action => {                     // 2. { meta: { delay: 50 } }: send it later\n  const ms = action.meta?.delay;\n  if (!ms) return next(action);\n  const timer = setTimeout(() => next(action), ms);\n  return () => clearTimeout(timer);                            // whoever sent it can take it back\n};\nconst once = store => { const seen = new Set();                // 3. the same id only once\n  return next => action => {\n    const id = action.meta?.id;\n    if (id && seen.has(id)) return;                            // stop it here: no next\n    if (id) seen.add(id);\n    return next(action);\n  };\n};\nconst reducer = (n, a) => { if (a.type === 'bad') throw new Error('broken'); return a.type === 'add' ? n + 1 : n; };\nlet state = 0;\nconst store = { getState: () => state, dispatch: null };\nconst chain = [report, delay, once].map(m => m(store));\nstore.dispatch = chain.reduceRight((next, m) => m(next), a => { state = reducer(state, a); return a; });\n\nstore.dispatch({ type: 'add', meta: { id: 'x1' } });\nstore.dispatch({ type: 'add', meta: { id: 'x1' } });\nconsole.log('twice with the same id:', state);\nconst cancel = store.dispatch({ type: 'add', meta: { delay: 20 } }); cancel();\ntry { store.dispatch({ type: 'bad' }); } catch {}\nsetTimeout(() => console.log('the delayed one was cancelled:', state), 60);" } },
+          { play: { id: 'three', title: 'Try it: crash report, delay, once', task: 'Write a fourth: it counts how often each action type came.', js: "const report = store => next => action => {                    // 1. mistakes in the reducer\n  try { return next(action); }\n  catch (error) { console.log('REPORT', action.type, error.message); throw error; }\n};\nconst delay = store => next => action => {                     // 2. { meta: { delay: 50 } }: send it later\n  const ms = action.meta?.delay;\n  if (!ms) return next(action);\n  const timer = setTimeout(() => next(action), ms);\n  return () => clearTimeout(timer);                            // anyone who sent it can take it back\n};\nconst once = store => { const seen = new Set();                // 3. the same id only once\n  return next => action => {\n    const id = action.meta?.id;\n    if (id && seen.has(id)) return;                            // stop it here: no next\n    if (id) seen.add(id);\n    return next(action);\n  };\n};\nconst reducer = (n, a) => { if (a.type === 'bad') throw new Error('broken'); return a.type === 'add' ? n + 1 : n; };\nlet state = 0;\nconst store = { getState: () => state, dispatch: null };\nconst chain = [report, delay, once].map(m => m(store));\nstore.dispatch = chain.reduceRight((next, m) => m(next), a => { state = reducer(state, a); return a; });\n\nstore.dispatch({ type: 'add', meta: { id: 'x1' } });\nstore.dispatch({ type: 'add', meta: { id: 'x1' } });\nconsole.log('twice with the same id:', state);\nconst cancel = store.dispatch({ type: 'add', meta: { delay: 20 } }); cancel();\ntry { store.dispatch({ type: 'bad' }); } catch {}\nsetTimeout(() => console.log('the delayed one was cancelled:', state), 60);" } },
           'Look at where each one keeps its memory. `once` needs a `Set` that lives as long as the store. So it is created in the **outermost** function.',
           'And at what each one returns. `delay` returns a function for cancelling. This is allowed: `dispatch` returns whatever the outermost station returns. That is exactly how a thunk gives back its promise.',
           '`meta` is the usual place for such additions. The reducer does not look at it. It is for the stations on the way.',
@@ -106,7 +106,7 @@
       {
         title: 'Thunk, listener, saga',
         body: [
-          { word: ['Thunk', 'A small middleware: if what arrives is a function, call it with `dispatch` and `getState`. So one can wait in it.'] },
+          { word: ['Thunk', 'A small middleware: if what arrives is a function, call it with `dispatch` and `getState`. So you can wait in it.'] },
           { word: ['Listener', '`createListenerMiddleware`: "**if** this action comes, then do that". Good for reacting.'] },
           { word: ['Saga', 'A generator describes a long process in steps. Powerful, but a library and a way of thinking of its own.'] },
           { table: { title: 'Which one when?', head: ['Task', 'Take'], rows: [
@@ -115,10 +115,10 @@
             ['react to an action, such as saving after each change', 'listener'],
             ['a long process with branches', 'listener, or saga if it is already there']
           ] } },
-          { word: ['takeLatest', 'With a search one also has to **give up** the older one, or a slow old answer overwrites the new one:'] },
+          { word: ['takeLatest', 'With a search you also have to **give up** the older one, or a slow old answer overwrites the new one:'] },
           { play: { id: 'latest', title: 'Try it: only the newest counts', wait: 500, js: "function takeLatest(work) {\n  let stop;\n  return value => { stop?.abort(); stop = new AbortController(); return work(value, stop.signal); };\n}\nconst slow = { p: 120, pe: 80, pen: 40 };                       // the older ones answer later!\nconst load = (text, signal) => setTimeout(() => console.log(text.padEnd(4), signal.aborted ? 'given up' : 'SHOWN'), slow[text]);\nconst search = takeLatest(load);\n['p', 'pe', 'pen'].forEach((t, i) => setTimeout(() => search(t), i * 10));", task: 'What would one see at the end without `abort()`?' } },
           { demo: 1 },
-          { think: { q: 'In a listener, how does one wait for a pause in typing?', a: '`cancelActiveListeners()` ends the older ones, then `await delay(300)`. If another letter comes in the meantime, this one is ended as well.' } }
+          { think: { q: 'In a listener, how do you wait for a pause in typing?', a: '`cancelActiveListeners()` ends the older ones, then `await delay(300)`. If another letter comes in the meantime, this one is ended as well.' } }
         ]
       }
     ],
@@ -127,13 +127,13 @@
         'A `try` around `next(action)` only catches what breaks **immediately**, so mistakes in the reducer. Errors after an `await` sit in the promise and need a `.catch` of their own.'
       ] },
       { title: 'Why generators in sagas?', body: [
-        'A generator hands out descriptions: "call this, wait for that". The library runs them. So one can test it without a network, and stop it from outside at any `yield`.'
+        'A generator hands out descriptions: "call this, wait for that". The library runs them. So you can test it without a network, and stop it from outside at any `yield`.'
       ] },
       { title: 'Middleware or enhancer?', body: [
         'A middleware changes what happens with `dispatch`. An enhancer changes the whole store. In practice you will hardly ever need a second one.'
       ] },
       { title: 'And outside Redux?', body: [
-        'The same shape is everywhere: Express, Koa, Hono, the fetch interceptors of an API client. Whoever has understood `next` once understands all of them.'
+        'The same shape is everywhere: Express, Koa, Hono, the fetch interceptors of an API client. Anyone who has understood `next` once understands all of them.'
       ] }
     ],
     walk: [
@@ -156,12 +156,12 @@
     ],
     say: [
       'A middleware stands between `dispatch` and the reducer. It has three arrows because something is handed over at three moments: when building, when linking, and with each action. The inner function remembers the outer ones.',
-      'Before `next` one sees the old state, after it the new one. I always return the result, or whoever waits for `dispatch` waits for nothing.',
+      'Before `next` you see the old state, after it the new one. I always return the result, or anyone who waits for `dispatch` waits for nothing.',
       '`next` goes to the next station, `store.dispatch` begins again from the front. The chain is put together from the back, so that each one knows its successor.',
       'For data I take RTK Query, for one course of events a thunk, for reacting to actions a listener. Sagas only for long processes, or if they are already there. In a search the older request must always be cancelled.'
     ],
     follow: [
-      ['Write a middleware that holds back actions until somebody has signed in.', 'Keep a list. As long as nobody is signed in, put them in it. When "signed in" comes: first `next` for this, then `dispatch` for each one that is waiting. And empty the list when signing out.'],
+      ['Write a middleware that holds back actions until someone has signed in.', 'Keep a list. As long as nobody is signed in, put them in it. When "signed in" comes: first `next` for this, then `dispatch` for each one that is waiting. And empty the list when signing out.'],
       ['How do you test a middleware?', 'Without Redux: pretend `store` and `next`, call `m(store)(next)(action)`, and look at whether `next` was called and what came back.'],
       ['How do you stop a listener when the page is left?', '`startListening` returns a function for stopping. Or let it listen to an action such as "page left".'],
       ['Is a middleware the right place for analytics?', 'Yes, a very good one: it sees all actions. But send only what you really want to count, and never whole states, since there may be something personal in them.'],
@@ -170,7 +170,7 @@
     quiz: [
       ['Where does a middleware stand?', 'Between `dispatch` and the reducer.'],
       ['How often does `next =>` run?', 'Once, when the chain is put together.'],
-      ['What happens without `return`?', 'Whoever waits for `dispatch` waits for nothing.'],
+      ['What happens without `return`?', 'Anyone who waits for `dispatch` waits for nothing.'],
       ['What is the difference between `next` and `dispatch`?', '`next` goes on, `dispatch` begins from the front.'],
       ['Where does the log belong?', 'At the very end of the list.'],
       ['What do you take for loading data?', 'RTK Query.'],
@@ -187,7 +187,7 @@
       {
         id: 'chain', viewBox: '0 0 360 160', title: 'There and back',
         desc: 'dispatch, A, B, reducer; back.',
-        caption: 'Above on the way there one sees the old state, below on the way back the new one.',
+        caption: 'Above on the way there you see the old state, below on the way back the new one.',
         svg: `${B(4, 48, 72, 60, 'f-grey', 'dispatch')}${B(108, 48, 58, 60, 'f-blue', 'A')}${B(198, 48, 58, 60, 'f-blue', 'B')}${B(288, 48, 68, 60, 'f-green', 'reducer')}${[[78, 104], [168, 194], [258, 284]].map(([a, b]) => A(`M${a} 64 H${b}`) + A(`M${b} 94 H${a}`)).join('')}${T(180, 30, 'before', 'd-dim d-small d-mid')}${T(180, 134, 'after', 'd-dim d-small d-mid')}`
       }
     ],

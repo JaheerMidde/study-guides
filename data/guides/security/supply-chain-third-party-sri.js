@@ -21,14 +21,14 @@
     ask: ['How many packages does the project have, with everything they bring along?', 'Who may publish?', 'Which foreign scripts are on the page?', 'Is there a page with a password or a card?'],
     plain: 'You install a small package that formats dates. It brings along 30 others. One of their 40 authors has their password stolen on a Tuesday night. The thief publishes a new version, one that looks quite normal, with one line more: when **installing**, it copies all passwords from the computer. On Wednesday morning the pipeline runs `npm install`. Nobody has opened a browser, nobody has made a mistake, and yet the keys are gone.',
     start: {
-      know: 'You know what npm and `package.json` are, and that one can load scripts from other servers.',
+      know: 'You know what npm and `package.json` are, and that you can load scripts from other servers.',
       need: 'Follow the path of foreign code like a parcel: from the author to npm, to your computer, into your files, to the visitor. At **each** station you can put one small thing in the way. None is perfect. But five together stop nearly everything.'
     },
     words: [
       ['Supply chain', 'Everything foreign that your product rests on, and its path to you.'], ['Dependency', 'A package that yours needs, or that one of these needs.'], ['Install script', 'A command that a package runs when being installed.'], ['Lockfile', 'Writes down exactly which version with which content was installed.'], ['Fingerprint', 'A hash of the content. If one byte changes, it is a different one.'], ['npm ci', 'Installs exactly what is in the lockfile.'], ['Waiting period', 'Only take versions that are some days old.'], ['Typosquatting', 'A malicious package with nearly the right name.'], ['SRI', 'A fingerprint on a `<script>` tag.'], ['npm audit', 'Compares your packages with known gaps.'],
       ['SBOM', 'A list of ingredients: every package in your product, with its version.'],
       ['overrides', 'A rule in `package.json` that forces a version deep in the tree.'],
-      ['Licence', 'Says what one may do with foreign code.']
+      ['Licence', 'Says what you may do with foreign code.']
     ],
     big: [
       { figure: 'chain' },
@@ -42,7 +42,7 @@
           { word: ['Dependency', 'Each package may bring along others, and these again others:'] },
           { play: { id: 'count', title: 'Try it: how many are there really?', js: "const needs = {\n  shop: ['react', 'dates', 'charts'], react: [], dates: ['pad', 'names'], pad: [], names: ['pad', 'text'],\n  text: ['tiny'], tiny: [], charts: ['colours', 'text', 'maths'], colours: ['text'], maths: ['tiny'],\n};\nfunction all(name, seen = new Set()) {\n  for (const n of needs[name]) if (!seen.has(n)) { seen.add(n); all(n, seen); }\n  return seen;\n}\nconsole.log('written in package.json:', needs.shop.length);\nconsole.log('really installed:', all('shop').size, [...all('shop')]);\nneeds.shop = ['react', 'charts'];\nconsole.log('without dates:', all('shop').size);", task: 'A real project often has 20 written down and 800 installed. What does this mean for "we check each package"?' } },
           'So ask first: does the browser not already do this? For dates there is `Intl`, for copying `structuredClone`, for requests `fetch`. Ten lines of your own are often better than one more package.',
-          { think: { q: 'When is a package nevertheless the better choice?', a: 'If it is difficult and many people check it: encryption, time zones, cleaning HTML. There your own ten lines are the greater risk.' } }
+          { think: { q: 'When is a package the better choice?', a: 'If it is difficult and many people check it: encryption, time zones, cleaning HTML. There your own ten lines are the greater risk.' } }
         ]
       },
       {
@@ -66,7 +66,7 @@
           { word: ['npm ci', 'It installs exactly that, or nothing. `npm install` on the other hand may take newer ones. So in the pipeline always `npm ci`.'] },
           { word: ['Waiting period', 'Most malicious versions are discovered **within hours or a few days**. If you only take versions that are at least seven days old, others discover them for you.'] },
           { stepper: 'wait' },
-          { play: { id: 'choose', title: 'Try it: which version is taken?', js: "const versions = [{ v: '2.1.3', age: 60 }, { v: '2.1.4', age: 12 }, { v: '2.1.5', age: 0.3 }];\nconst choose = (list, minAge) => list.filter(x => x.age >= minAge).at(-1).v;\nconsole.log('newest:           ', choose(versions, 0));\nconsole.log('at least 7 days:  ', choose(versions, 7));\nconsole.log('from the lockfile:', '2.1.3', '(until somebody updates it deliberately)');", task: 'An urgent security update is only one day old. How do you proceed?' } },
+          { play: { id: 'choose', title: 'Try it: which version is taken?', js: "const versions = [{ v: '2.1.3', age: 60 }, { v: '2.1.4', age: 12 }, { v: '2.1.5', age: 0.3 }];\nconst choose = (list, minAge) => list.filter(x => x.age >= minAge).at(-1).v;\nconsole.log('newest:           ', choose(versions, 0));\nconsole.log('at least 7 days:  ', choose(versions, 7));\nconsole.log('from the lockfile:', '2.1.3', '(until someone updates it deliberately)');", task: 'An urgent security update is only one day old. How do you proceed?' } },
           'The lockfile says "it is **the same** thing". It does not say "it is **good**".',
           { think: { q: 'Which command should therefore never be in a Dockerfile?', a: '`npm install`. And `npx something` without a version either: this always fetches the newest one and runs it at once.' } }
         ]
@@ -75,11 +75,11 @@
         title: 'Read each change, by program',
         body: [
           'In the pull request it says: `package-lock.json +1,204 −380`. Everybody scrolls past. That is exactly where one hides something.',
-          { word: ['Typosquatting', 'For example `reacct` instead of `react`: a typing mistake, or a name suggested by an AI that somebody has quickly registered.'] },
+          { word: ['Typosquatting', 'For example `reacct` instead of `react`: a typing mistake, or a name suggested by an AI that someone has quickly registered.'] },
           'So a small program reads the change and only says what is **unusual**:',
           { play: { id: 'review', title: 'Try it: what is unusual?', js: "const known = ['react', 'dates', 'charts'];\nfunction distance(a, b) {                                             // how many letters differ\n  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);\n  for (let j = 0; j <= b.length; j++) d[0][j] = j;\n  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)\n    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] !== b[j - 1]));\n  return d[a.length][b.length];\n}\nconst before = { react: { version: '19.2.0', hash: 'aa' }, dates: { version: '2.1.3', hash: 'bb' } };\nconst after = { react: { version: '19.2.0', hash: 'zz' }, dates: { version: '2.1.4', hash: 'cc', script: true }, reacct: { version: '1.0.0', hash: 'dd' } };\nfor (const [name, p] of Object.entries(after)) {\n  const old = before[name], why = [];\n  if (!old) why.push('new');\n  const like = known.find(k => k !== name && distance(k, name) === 1);\n  if (like) why.push('looks like ' + like);\n  if (old && old.version === p.version && old.hash !== p.hash) why.push('same version, other content!');\n  if (p.script && !old?.script) why.push('suddenly wants to run a script');\n  if (why.length) console.log(name + ':', why.join(', '));\n}", task: 'Which of the three messages is the most alarming, and why?' } },
           'If there is nothing unusual, it says nothing. Only then is it still read in half a year.',
-          { think: { q: 'Somebody updates one package, and the program reports eleven new ones. What do you do?', a: 'Ask whether that is necessary. A package that suddenly brings eleven others along has changed. Perhaps the old version is enough, or another package.' } }
+          { think: { q: 'Someone updates one package, and the program reports eleven new ones. What do you do?', a: 'Ask whether that is necessary. A package that suddenly brings eleven others along has changed. Perhaps the old version is enough, or another package.' } }
         ]
       },
       {
@@ -137,12 +137,12 @@
           'Then the question is answered in seconds: search 40 files for one name. Some customers and authorities demand such a file. In the EU, the Cyber Resilience Act will make it a duty for many products from December 2027 on.',
           { play: { id: 'sbom', title: 'Try it: who is affected?', task: 'Search for the licence `AGPL-3.0`. Which question would you ask the team?', js: "const sboms = {\n  shop:    [{ name: 'log-thing', version: '2.14.1', licence: 'MIT' }, { name: 'react', version: '19.2.0', licence: 'MIT' }],\n  admin:   [{ name: 'log-thing', version: '2.17.0', licence: 'MIT' }, { name: 'pdf-maker', version: '3.0.0', licence: 'AGPL-3.0' }],\n  website: [{ name: 'react', version: '19.2.0', licence: 'MIT' }],\n};\nconst older = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number);\n  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i]; return false; };\nfor (const [app, list] of Object.entries(sboms)) {\n  const hit = list.find(p => p.name === 'log-thing' && older(p.version, '2.17.0'));\n  console.log(app.padEnd(8), hit ? 'AFFECTED: ' + hit.version : 'not affected');\n}" } },
           'And in this list there is a second thing that people like to forget:',
-          { word: ['Licence', 'Foreign code belongs to somebody. The licence says what you may do with it. No licence means: you may do **nothing**.'] },
+          { word: ['Licence', 'Foreign code belongs to someone. The licence says what you may do with it. No licence means: you may do **nothing**.'] },
           { table: { title: 'The usual licences', head: ['Licence', 'In short', 'In a closed product?'], rows: [
             ['MIT, BSD, ISC', 'do what you like, but keep the notice', 'yes'],
             ['Apache 2.0', 'the same, with rules about patents', 'yes'],
             ['MPL', 'publish your changes to **their** files', 'yes, with care'],
-            ['GPL, AGPL', 'whoever passes it on must also open up their **own** code. AGPL: even if it only runs as a service.', 'ask the lawyers first'],
+            ['GPL, AGPL', 'anyone who passes it on must also open up their **own** code. AGPL: even if it only runs as a service.', 'ask the lawyers first'],
             ['none', 'nothing is allowed', 'no']
           ] } },
           'A small program in the pipeline compares each new package with a list of allowed licences. This is easier than finding out after two years that the PDF library was AGPL.',
@@ -159,9 +159,9 @@
         'Some packages carry a signed proof: "built from this commit by this pipeline" (provenance). If a package has always had it and the new version does not, this is a very good reason for an alarm.'
       ] },
       { title: 'Internal names', body: [
-        'If your company has packages of its own, give them a scope: `@company/buttons`, and fix in `.npmrc` where it comes from. Otherwise somebody registers `buttons` publicly, and npm takes theirs.'
+        'If your company has packages of its own, give them a scope: `@company/buttons`, and fix in `.npmrc` where it comes from. Otherwise someone registers `buttons` publicly, and npm takes theirs.'
       ] },
-      { title: 'Updates nevertheless', body: [
+      { title: 'Updating anyway', body: [
         'Waiting does not mean never updating. A robot opens a pull request each week, with versions that are old enough. Small steps are easier than one great leap after two years.'
       ] }
     ],
@@ -172,7 +172,7 @@
       { code: { label: 'sri.js', lang: 'js', src: "import { createHash } from 'node:crypto';\n\nexport const integrity = content => 'sha384-' + createHash('sha384').update(content).digest('base64');\n\nexport function scriptTag(url, content) {\n  return `<script src=\"${url}\" integrity=\"${integrity(content)}\" crossorigin=\"anonymous\"></script>`;\n}" } },
       { lines: { title: 'What to notice', lang: 'js', rows: [
         ["old?.version === p.version", 'A published version never changes. If the content is a different one, stop at once.'],
-        ['p.resolved?.startsWith(registry)', 'Somebody could have entered another address in the lockfile.'],
+        ['p.resolved?.startsWith(registry)', 'Someone could have entered another address in the lockfile.'],
         ['crossorigin="anonymous"', 'Without it the browser cannot check, and blocks the script.']
       ] } }
     ],
@@ -227,7 +227,7 @@
       {
         id: 'wait', viewBox: '0 0 360 130', title: 'A malicious version, day by day',
         desc: 'Day 0 published, day 1 discovered, day 2 removed, day 7 you look.',
-        svg: frames([[0, 'published', 'f-red', 'Day 0: the malicious version 2.1.5 appears. Whoever always takes the newest has it now.'], [1, 'discovered', 'f-yellow', 'Day 1: somebody notices strange requests and reports it.'], [2, 'removed', 'f-green', 'Day 2: npm removes the version.'], [7, 'you look', 'f-green', 'Day 7: you look for versions that are at least a week old. This one no longer exists.']].map(([d, s, c, t]) => [t, `<path class="d-line" d="M20 92 H340"/>${[0, 1, 2, 3, 4, 5, 6, 7].map(i => `<circle class="${i === d ? c : 'f-grey'}" cx="${36 + i * 41}" cy="92" r="${i === d ? 9 : 5}"/>` + T(36 + i * 41, 122, String(i), 'd-dim d-small d-mid')).join('')}${B(Math.min(236, Math.max(4, 36 + d * 41 - 55)), 16, 110, 44, c, s)}`]))
+        svg: frames([[0, 'published', 'f-red', 'Day 0: the malicious version 2.1.5 appears. Anyone who always takes the newest has it now.'], [1, 'discovered', 'f-yellow', 'Day 1: someone notices strange requests and reports it.'], [2, 'removed', 'f-green', 'Day 2: npm removes the version.'], [7, 'you look', 'f-green', 'Day 7: you look for versions that are at least a week old. This one no longer exists.']].map(([d, s, c, t]) => [t, `<path class="d-line" d="M20 92 H340"/>${[0, 1, 2, 3, 4, 5, 6, 7].map(i => `<circle class="${i === d ? c : 'f-grey'}" cx="${36 + i * 41}" cy="92" r="${i === d ? 9 : 5}"/>` + T(36 + i * 41, 122, String(i), 'd-dim d-small d-mid')).join('')}${B(Math.min(236, Math.max(4, 36 + d * 41 - 55)), 16, 110, 44, c, s)}`]))
       }
     ],
     demos: [
@@ -254,7 +254,7 @@
           for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => { const [, a, w] = Q[at]; G.put($('.ur-r'), (+b.dataset.a === a ? 'Right. ' : N[a] + ' ') + w); });
           $('.ur-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();
         },
-        read: 'Ask twice: does it reach somebody from outside? And can that person influence it?'
+        read: 'Ask twice: does it reach someone from outside? And can that person influence it?'
       }
     ],
     prereqs: [['security-headers-csp', 'from where the page may load'], ['xss', 'what foreign code can do on the page']],

@@ -28,7 +28,7 @@
       ['Bundler', 'Makes few files for the browser out of many of yours.'], ['Entry', 'The file with which it begins.'], ['Module graph', 'The map of who imports whom.'], ['Tree shaking', 'Leaving out what nobody uses.'], ['Side effect', 'A file does something as soon as it is loaded.'], ['CommonJS', 'The old module form with `require`.'], ['Dynamic import', '`import()` loads something only when needed.'], ['Chunk', 'One finished file.'], ['Minify', 'Shorten names and remove spaces.'], ['Content hash', 'A piece of the file name that depends on the content.'], ['Barrel file', 'A file that only passes on others.'], ['Bundle report', 'A picture of what takes up how much space.'],
       ['Dependency graph', 'All files as points, with an arrow for each import. The bundler begins at the entry file and follows the arrows.'],
       ['Scope hoisting', 'Put many modules into one common function, so that nothing has to be fetched while running.'],
-      ['External', 'A package that the bundler does not put in, because somebody else delivers it.'],
+      ['External', 'A package that the bundler does not put in, because someone else delivers it.'],
       ['Module Federation', 'Apps that are built separately load parts from each other while running.']
     ],
     big: [
@@ -52,7 +52,7 @@
         body: [
           { word: ['Tree shaking', 'You import one function from a file with twenty. The other nineteen should not go along. The bundler marks what is used and leaves out the rest.'] },
           'For this it must be certain **before running** what is used. That is why it needs `import` and `export`:',
-          { word: ['CommonJS', 'With `require` one can write `require(name)[what]`. Only when running does it become clear what that is. So everything stays in, to be on the safe side.'] },
+          { word: ['CommonJS', 'With `require` you can write `require(name)[what]`. Only when running does it become clear what that is. So everything stays in, to be on the safe side.'] },
           { word: ['Side effect', 'And one more reason to keep something: a file **does** something when it is loaded, for example `window.x = 1` or a call at the top level. The bundler does not know whether you need it, so it leaves it in.'] },
           { lines: { title: 'Does it stay in, although nobody uses it?', lang: 'js', rows: [
             ['export const add = (a, b) => a + b;', 'Can go. It is only defined.'],
@@ -84,13 +84,13 @@
           { code: { label: 'fetch only on the click', lang: 'jsx', src: "const loadEditor = () => import('./Editor.jsx');\nconst Editor = lazy(loadEditor);\n\n<button onPointerEnter={loadEditor} onClick={() => setOpen(true)}>Edit</button>\n{open && <Suspense fallback=\"…\"><Editor /></Suspense>}" } },
           { stepper: 'cut' },
           'Where do you cut? First between **pages**, then at large things that few people need: an editor, a chart, a map. Not at every button: each file costs a round trip.',
-          { think: { q: 'You have written `import(\'./Editor.jsx\')`, and nevertheless no file of its own comes into being. What do you look for?', a: 'For a normal `import` of the same file somewhere else. Then it is needed at the start anyway, and nothing can be cut. The bundler usually warns about it.' } }
+          { think: { q: 'You have written `import(\'./Editor.jsx\')`, and still no file of its own comes into being. What do you look for?', a: 'For a normal `import` of the same file somewhere else. Then it is needed at the start anyway, and nothing can be cut. The bundler usually warns about it.' } }
         ]
       },
       {
         title: 'What the bundler leaves outside',
         body: [
-          'Not everything has to go in. Sometimes somebody else already delivers a package:',
+          'Not everything has to go in. Sometimes someone else already delivers a package:',
           { word: ['External', "You tell the bundler: \"Do not touch `react`. It will be there when this runs.\" The line `import React from 'react'` then remains in the finished file."] },
           { table: { title: 'When is something external?', head: ['Case', 'Who delivers it?'], rows: [
             ['you build a **package** for others', 'the app that uses it. Otherwise there would be two Reacts on the page, and hooks break.'],
@@ -122,7 +122,7 @@
           'So the browser may keep such a file **for ever**: `Cache-Control: max-age=31536000, immutable`. If there is a new version, the new name is in `index.html`, which itself is not kept.',
           { play: { id: 'hash', title: 'Try it: which names change?', js: "function hash(text) {\n  let h = 5381;\n  for (const c of text) h = (h * 33 + c.charCodeAt(0)) >>> 0;\n  return h.toString(16).slice(0, 6);\n}\nconst build = parts => Object.entries(parts).map(([name, code]) => name + '-' + hash(code) + '.js');\n\nconsole.log(build({ app: 'show(cart)', react: 'react 19', editor: 'edit()' }));\nconsole.log(build({ app: 'show(cart, total)', react: 'react 19', editor: 'edit()' }));", task: 'Only our own code was changed. Which files does a returning visitor have to load again?' } },
           'That is why large packages such as React are often put into a file of their own: they change rarely.',
-          { think: { q: 'After the release somebody still has the old page open and clicks on "Edit". What can happen?', a: 'The old page wants `Editor-1a2b.js`, which no longer exists on the server. So keep old files for a few days.' } }
+          { think: { q: 'After the release someone still has the old page open and clicks on "Edit". What can happen?', a: 'The old page wants `Editor-1a2b.js`, which no longer exists on the server. So keep old files for a few days.' } }
         ]
       },
       {
@@ -140,11 +140,11 @@
         title: 'Who brought it in?',
         body: [
           'You have found something large, for example `big-dates`. Now you need the **way** that leads to it. That is a search in the map from step 1:',
-          { play: { id: 'why', title: 'Try it: find the chain', js: "const graph = new Map([\n  ['main', ['App', 'theme']],\n  ['App', ['Home', 'Cart']],\n  ['Home', ['Button']],\n  ['Cart', ['Button', 'format']],\n  ['format', ['big-dates']],\n  ['theme', []], ['Button', []], ['big-dates', []],\n]);\n\nfunction why(target, entry = 'main') {\n  const ways = [[entry]], seen = new Set([entry]);\n  for (const way of ways) {\n    const last = way.at(-1);\n    if (last === target) return way.join(' > ');\n    for (const next of graph.get(last)) {\n      if (!seen.has(next)) { seen.add(next); ways.push([...way, next]); }\n    }\n  }\n  return 'not in it';\n}\n\nconsole.log(why('big-dates'));\nconsole.log(why('Button'));\nconsole.log(why('moment'));", task: 'Name two places at which one could break the first chain.' } },
+          { play: { id: 'why', title: 'Try it: find the chain', js: "const graph = new Map([\n  ['main', ['App', 'theme']],\n  ['App', ['Home', 'Cart']],\n  ['Home', ['Button']],\n  ['Cart', ['Button', 'format']],\n  ['format', ['big-dates']],\n  ['theme', []], ['Button', []], ['big-dates', []],\n]);\n\nfunction why(target, entry = 'main') {\n  const ways = [[entry]], seen = new Set([entry]);\n  for (const way of ways) {\n    const last = way.at(-1);\n    if (last === target) return way.join(' > ');\n    for (const next of graph.get(last)) {\n      if (!seen.has(next)) { seen.add(next); ways.push([...way, next]); }\n    }\n  }\n  return 'not in it';\n}\n\nconsole.log(why('big-dates'));\nconsole.log(why('Button'));\nconsole.log(why('moment'));", task: 'Name two places at which you could break the first chain.' } },
           'In practice `npm ls big-dates` tells you which package needs it.',
           'Now there are four possibilities. Load it **later**, **replace** it with something smaller, or import only the **part** you need. Or leave it, because it is really needed. And afterwards a limit in the pipeline, so that it does not come back.',
           { demo: 1 },
-          { think: { q: 'How do you prevent this from being noticed only months later?', a: 'With a check in each pull request: "This change makes the start file 40 KB larger." Then somebody can still ask why.' } }
+          { think: { q: 'How do you prevent this from being noticed only months later?', a: 'With a check in each pull request: "This change makes the start file 40 KB larger." Then someone can still ask why.' } }
         ]
       }
     ],
@@ -198,7 +198,7 @@
       ['What does a source map have to do with this?', 'It is made while writing and translates the shortened code back. Needed for debugging and for readable error reports.'],
       ['How large may the start file be?', 'There is no fixed limit. I take what is good on an ordinary phone, and make a number out of it that the pipeline checks. For many apps this is 100 to 200 KB compressed.'],
       ['What is scope hoisting?', 'The bundler puts all ES modules into one common scope and renames equal names. So there are no small functions around each module, and unused things can be removed.'],
-      ['When do you mark a package as external?', 'When somebody else delivers it: the app that uses my package, or `node_modules` on the server.'],
+      ['When do you mark a package as external?', 'When someone else delivers it: the app that uses my package, or `node_modules` on the server.'],
       ['What is Module Federation?', 'Apps that are built separately load parts of each other while running, and share packages such as React. For several teams that release independently.']
     ],
     quiz: [
@@ -221,7 +221,7 @@
       {
         id: 'four', viewBox: '0 0 360 200', title: 'What a bundler does',
         desc: 'Collect: many files. Mark: used ones. Cut: at import(). Write: index-8f3a.js and Editor-1a2b.js.',
-        caption: 'Whoever asks "Why is it in there?" looks for the answer in the first two steps.',
+        caption: 'Anyone who asks "Why is it in there?" looks for the answer in the first two steps.',
         svg: `${B(4, 8, 168, 60, 'f-blue', '1 collect', 'follow all imports')}${A('M172 38 H184')}${B(188, 8, 168, 60, 'f-yellow', '2 mark', 'what is used?')}${A('M272 68 V108')}${B(188, 112, 168, 60, 'f-yellow', '3 cut', 'at import()')}${A('M188 142 H176')}${B(4, 112, 168, 60, 'f-green', '4 write', 'index-8f3a.js')}`
       }
     ],
@@ -229,7 +229,7 @@
       {
         id: 'cut', viewBox: '0 0 360 190', title: 'One file becomes two',
         desc: 'Static import of Editor: one file 400 KB. With import(): start 120 KB, Editor 280 KB loaded on click. With another static import: back to one file.',
-        svg: frames([['a', 'A normal import: the editor is in the start file. Everybody loads 400 KB.'], ['b', 'With `import()` it gets a file of its own. At the start only 120 KB.'], ['c', 'Somebody clicks on "Edit". Now the second file comes.'], ['d', 'Another file imports the editor normally. The cut is gone, without an error message.']].map(([k, t]) => [t.replace(/`/g, ''), k === 'a' || k === 'd' ? `${B(20, 24, 100, 70, 'f-blue', 'app', '120 KB')}${B(122, 24, 216, 70, k === 'd' ? 'f-red' : 'f-yellow', 'editor', '280 KB')}${T(180, 130, 'at the start: 400 KB', 'd-bold d-mid')}` : `${B(20, 24, 100, 70, 'f-blue', 'app', '120 KB')}${B(142, 24, 196, 70, k === 'c' ? 'f-green' : 'f-grey d-dash', 'editor', k === 'c' ? 'loaded now' : 'not loaded')}${T(180, 130, k === 'c' ? 'on the click: 280 KB' : 'at the start: 120 KB', 'd-bold d-mid')}`]))
+        svg: frames([['a', 'A normal import: the editor is in the start file. Everybody loads 400 KB.'], ['b', 'With `import()` it gets a file of its own. At the start only 120 KB.'], ['c', 'Someone clicks on "Edit". Now the second file comes.'], ['d', 'Another file imports the editor normally. The cut is gone, without an error message.']].map(([k, t]) => [t.replace(/`/g, ''), k === 'a' || k === 'd' ? `${B(20, 24, 100, 70, 'f-blue', 'app', '120 KB')}${B(122, 24, 216, 70, k === 'd' ? 'f-red' : 'f-yellow', 'editor', '280 KB')}${T(180, 130, 'at the start: 400 KB', 'd-bold d-mid')}` : `${B(20, 24, 100, 70, 'f-blue', 'app', '120 KB')}${B(142, 24, 196, 70, k === 'c' ? 'f-green' : 'f-grey d-dash', 'editor', k === 'c' ? 'loaded now' : 'not loaded')}${T(180, 130, k === 'c' ? 'on the click: 280 KB' : 'at the start: 120 KB', 'd-bold d-mid')}`]))
       }
     ],
     demos: [
@@ -239,7 +239,7 @@
         markup: `<div class="demo-stage"><code class="si-q"></code></div><div class="demo-controls"><button type="button" data-a="0">It can go</button><button type="button" data-a="1">It stays</button><button type="button" class="si-n">Next</button></div><p class="demo-readout si-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s); const Q = [['export function tax(n) { return n * 0.18; }', 0, 'A function that is only defined does nothing.'], ['window.shop = {};', 1, 'It changes something outside. Somebody might rely on it.'], ['module.exports = { add, sub };', 1, 'CommonJS. The bundler can rarely be certain here.'], ['export const list = buildList();', 1, 'A call: it may do anything. With a pure mark it could go.'], ['export const LIMIT = 100;', 0, 'A plain value.']]; let at = 0;
+          const $ = s => root.querySelector(s); const Q = [['export function tax(n) { return n * 0.18; }', 0, 'A function that is only defined does nothing.'], ['window.shop = {};', 1, 'It changes something outside. Someone might rely on it.'], ['module.exports = { add, sub };', 1, 'CommonJS. The bundler can rarely be certain here.'], ['export const list = buildList();', 1, 'A call: it may do anything. With a pure mark it could go.'], ['export const LIMIT = 100;', 0, 'A plain value.']]; let at = 0;
           function draw() { G.put($('.si-q'), Q[at][0]); G.put($('.si-r'), 'Line ' + (at + 1) + ' of ' + Q.length); }
           for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => { const [, a, w] = Q[at]; G.put($('.si-r'), (+b.dataset.a === a ? 'Right. ' : (a ? 'It stays. ' : 'It can go. ')) + w); });
           $('.si-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();

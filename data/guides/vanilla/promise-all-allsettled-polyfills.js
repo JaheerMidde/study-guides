@@ -54,7 +54,7 @@
         body: [
           'A promise that has not ended yet is called **pending**. The answers arrive in **any** order. The result must have the order of the **list**. So each one gets its fixed place:',
           { stepper: 'count' },
-          { word: ['Counter', 'We count the open ones. Whoever brings the count to 0 was the last.'] },
+          { word: ['Counter', 'We count the open ones. Anyone who brings the count to 0 was the last.'] },
           { play: { id: 'all', title: 'Your own promiseAll', wait: 400, js: "function promiseAll(list) {\n  return new Promise((resolve, reject) => {\n    const values = [];\n    let open = list.length;\n    if (open === 0) return resolve(values);\n\n    list.forEach((item, i) => {\n      Promise.resolve(item).then(value => {\n        values[i] = value;\n        open -= 1;\n        if (open === 0) resolve(values);\n      }, reject);\n    });\n  });\n}\n\nconst later = (value, ms) => new Promise(done => setTimeout(done, ms, value));\n\npromiseAll([later('A', 60), later('B', 20), 'C']).then(v => console.log(v.join(' ')));\npromiseAll([]).then(v => console.log('empty list:', v.length));\npromiseAll([later('A', 60), Promise.reject(new Error('no'))]).catch(e => console.log('failed:', e.message));", task: 'Replace `values[i] = value` with `values.push(value)`. What does the first line give then?' } },
           { think: { q: 'Why not `if (values.length === list.length)` instead of a counter?', a: 'If the **last** place is filled first, the length is already full, although the places before it are still empty.' } },
           { lines: { title: 'The heart of it, line by line', lang: 'js', rows: [
@@ -114,7 +114,7 @@
           'So we walk with `for…of` and count along. But then we do not know the number in advance. The trick: the counter begins at **1**, for the loop itself.',
           { lines: { title: 'A counter for the loop', lang: 'js', rows: [
             ['let open = 1;', 'The loop counts as one open task.'],
-            ['for (const item of iterable) {', 'Works for everything that one can walk through.'],
+            ['for (const item of iterable) {', 'Works for everything that you can walk through.'],
             ['  const place = i++; open += 1;', 'One more is open.'],
             ['  Promise.resolve(item).then(…)', 'Listen, as before. When it is finished, it calls `done`.'],
             ['}', 'The end of the loop.'],
@@ -141,7 +141,7 @@
     ],
     deeper: [
       { title: 'What `this` means here', body: [
-        'The specification does not say `new Promise`, but `new this`. So `MyPromise.all(…)` returns a `MyPromise` if somebody has extended the class. For a real polyfill, write a method that uses `this`.'
+        'The specification does not say `new Promise`, but `new this`. So `MyPromise.all(…)` returns a `MyPromise` if someone has extended the class. For a real polyfill, write a method that uses `this`.'
       ] },
       { title: 'Errors are not thrown', body: [
         '`Promise.all(null)` does not throw at once. It returns a rejected promise. In our version this happens too, because an error inside `new Promise(…)` automatically becomes a `reject`.'
@@ -172,7 +172,7 @@
       'For allSettled both callbacks write an object with the status. As a real polyfill I would accept any iterable, use `this`, protect against double calls, and install it only if it is missing.'
     ],
     follow: [
-      ['How would you build `Promise.race`?', 'Even simpler: `for (const item of list) Promise.resolve(item).then(resolve, reject)`. Whoever is first decides.'],
+      ['How would you build `Promise.race`?', 'Even simpler: `for (const item of list) Promise.resolve(item).then(resolve, reject)`. Anyone who is first decides.'],
       ['And `Promise.any`?', 'The reverse of `all`: the first good value resolves, and the errors are counted. If all fail, there is an `AggregateError`.'],
       ['How do you add a time limit?', 'A race between the request and a timer that fails. Better: `AbortSignal.timeout(5000)`, because this really stops the request.'],
       ['Why does `return resolve(values)` stand with `return`?', 'Only to leave the function early. The returned value itself is ignored.']

@@ -38,7 +38,7 @@
           { word: ['Trade-off', 'Do not decide for the whole project. Divide it, and ask for each part: "**What happens if this is wrong, and how do we get back?**"'] },
           { word: ['Blast radius', 'How many people does it hit, and how much does it hurt them?'] },
           { word: ['Rollback', 'Can we undo it in five minutes? Or are the wrong data already with the customers?'] },
-          { table: { title: 'Example: a shop before a sale (invented)', head: ['Part', 'If it is wrong', 'So'], rows: [['calculating the price', 'customers pay the wrong amount', 'strict'], ['stock', 'we sell what we do not have', 'strict'], ['design of the start page', 'looks a bit simple', 'simple'], ['report for the office', 'somebody has to count by hand', 'simple']] } },
+          { table: { title: 'Example: a shop before a sale (invented)', head: ['Part', 'If it is wrong', 'So'], rows: [['calculating the price', 'customers pay the wrong amount', 'strict'], ['stock', 'we sell what we do not have', 'strict'], ['design of the start page', 'looks a bit simple', 'simple'], ['report for the office', 'someone has to count by hand', 'simple']] } },
           { demo: 0 },
           { think: { q: 'A mistake hits everybody, but can be undone in a minute. Strict or simple?', a: 'Usually simple with a safety net: watch it closely after the release, and be ready to go back.' } }
         ]
@@ -55,7 +55,7 @@
           { play: { id: 'levels', title: 'Try it: divide it up', task: 'Change one property of the report so that it becomes strict.', js: "const parts = [\n  { name: 'calculate price', harm: 5, undo: 'hard', people: 'all' },\n  { name: 'stock',           harm: 4, undo: 'hard', people: 'some' },\n  { name: 'product list',    harm: 3, undo: 'easy', people: 'all' },\n  { name: 'start page',      harm: 1, undo: 'easy', people: 'all' },\n  { name: 'report',          harm: 1, undo: 'easy', people: 'office' },\n];\nconst level = p => p.harm >= 4 || (p.harm >= 2 && p.undo === 'hard') ? 'strict' : p.harm >= 2 ? 'normal' : 'simple';\nfor (const p of parts) console.log(level(p).padEnd(7), p.name);" } },
           'The trick is that you agree on this list **beforehand**, with the whole team and in ten minutes. Without it, everybody decides alone in the evening when they are tired. One person polishes the start page while another skips a test for the price.',
           'And everybody may say: "I think this belongs one level higher." Then you talk about one part and not about "quality" in general. About quality in general everybody always agrees, and it changes nothing.',
-          { think: { q: 'Accessibility: which level?', a: 'What people need in order to order at all, strict: keyboard, labels, contrast. Whoever cannot order is not "a rare case". Extras such as a nicer announcement may be normal.' } }
+          { think: { q: 'Accessibility: which level?', a: 'What people need in order to order at all, strict: keyboard, labels, contrast. Anyone who cannot order is not "a rare case". Extras such as a nicer announcement may be normal.' } }
         ]
       },
       {
@@ -73,10 +73,10 @@
         body: [
           'The most common mistake is to do **everything** a little worse. Then nothing is good and nothing is finished.',
           { word: ['Shortcut', 'Better: a few parts are done properly, and others in the simplest way that works.'] },
-          { table: { title: 'Real shortcuts', head: ['Instead of', 'For this one time'], rows: [['a page for the office', 'a file that somebody downloads'], ['texts from the server', 'the text stands in the code'], ['automatic mails', 'somebody sends ten mails by hand']] } },
+          { table: { title: 'Real shortcuts', head: ['Instead of', 'For this one time'], rows: [['a page for the office', 'a file that someone downloads'], ['texts from the server', 'the text stands in the code'], ['automatic mails', 'someone sends ten mails by hand']] } },
           { word: ['External quality', 'What the customers see is still right.'] },
           { word: ['Internal quality', 'Inside it is a bit untidy. This may be borrowed, for a short time.'] },
-          { think: { q: 'What is the difference between a shortcut and carelessness?', a: 'With a shortcut you know what you leave out, somebody has agreed, and there is a date. Carelessness is noticed only later.' } }
+          { think: { q: 'What is the difference between a shortcut and carelessness?', a: 'With a shortcut you know what you leave out, someone has agreed, and there is a date. Carelessness is noticed only later.' } }
         ]
       },
       {
@@ -90,7 +90,7 @@
             ['"It holds for this one sale, not for the next."', 'How long it works.'],
             ['"Is that all right for you?"', 'A real question.']
           ] } },
-          { think: { q: 'Why not decide it alone in the team?', a: 'Because later somebody is surprised, for example the support team, when customers ask. And because then you alone are to blame.' } }
+          { think: { q: 'Why not decide it alone in the team?', a: 'Because later someone is surprised, for example the support team, when customers ask. And because then you alone are to blame.' } }
         ]
       },
       {
@@ -134,7 +134,7 @@
         'If you only want to find out whether anybody needs it, almost everything may be simple, because perhaps you throw it away. But then really throw it away.'
       ] },
       { title: 'When harm is possible', body: [
-        'If a mistake can harm somebody, for example with medicines or personal data, there is no trade-off. Say no, give the reason, and in writing.'
+        'If a mistake can harm someone, for example with medicines or personal data, there is no trade-off. Say no, give the reason, and in writing.'
       ] },
       { title: 'Good is often faster', body: [
         'Over a few weeks, tidy code and a few tests save time. A shortcut pays only if the thing is small, or if you will soon throw it away.'
@@ -164,7 +164,7 @@
       'The sale began on time, and no price was wrong. We tidied up three weeks late. Since then the days are in the plan before we begin.'
     ],
     follow: [
-      ['What would you never leave out?', '"Money, data, and what somebody else is not allowed to see. And that people can use it with the keyboard."'],
+      ['What would you never leave out?', '"Money, data, and what someone else is not allowed to see. And that people can use it with the keyboard."'],
       ['Tell me about a shortcut that you regret.', 'An honest example with its price: "We had written the cities into the code, for one week. It became two years, and every new city cost a release. What was missing was a date."'],
       ['How do you convince a boss who always wants it faster?', '"With parts and numbers, not with the word quality: this part saves a day and risks wrong prices. Do we want that?"'],
       ['And if the team wants it to be perfect?', 'The same question the other way round: "What happens if we leave it simple? If nothing, then we leave it."'],
@@ -175,10 +175,10 @@
       ['Which question sorts the parts?', 'What happens if it is wrong, and how do we get back?'],
       ['What do you build first?', 'What must be right.'],
       ['What is a shortcut?', 'Deliberately simple, agreed, with a date.'],
-      ['Who has to agree?', 'Whoever bears the consequences.'],
+      ['Who has to agree?', 'Anyone who bears the consequences.'],
       ['Which four things belong in the ticket?', 'What, who, when, trigger.'],
       ['When does tidying up get into the plan?', 'Before you take the shortcut.'],
-      ['When does one decide on the level of a part?', 'Before beginning, and together. Not in the evening before the release.']
+      ['When do you decide on the level of a part?', 'Before beginning, and together. Not in the evening before the release.']
     ],
     takeaways: [
       'Decide for each part, not for everything.',
@@ -206,14 +206,14 @@
       {
         title: 'Strict or simple?',
         intro: 'Set how bad it is and how quickly you get back.',
-        markup: `<div class="demo-controls"><label>If it is wrong <select class="qs-b"><option value="0">it looks odd</option><option value="1">somebody has extra work</option><option value="2">customers lose money or data</option></select></label><label>Getting back takes <select class="qs-u"><option value="0">a minute</option><option value="1">a day</option><option value="2">impossible</option></select></label></div><div class="demo-stage"><b class="qs-o"></b></div><p class="demo-readout qs-r" aria-live="polite"></p>`,
+        markup: `<div class="demo-controls"><label>If it is wrong <select class="qs-b"><option value="0">it looks odd</option><option value="1">someone has extra work</option><option value="2">customers lose money or data</option></select></label><label>Getting back takes <select class="qs-u"><option value="0">a minute</option><option value="1">a day</option><option value="2">impossible</option></select></label></div><div class="demo-stage"><b class="qs-o"></b></div><p class="demo-readout qs-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {
           const $ = s => root.querySelector(s);
-          function draw() { const b = +$('.qs-b').value, u = +$('.qs-u').value, s = b === 2 ? 2 : b + u >= 2 ? 1 : 0; G.put($('.qs-o'), ['Simple', 'In between', 'Strict'][s]); G.put($('.qs-r'), ['Take the shortest way that works. Nobody will miss anything.', 'Simple, but with a safety net: watch it after the release, and practise the way back.', 'Build it first, with tests, and let somebody check it.'][s]); }
+          function draw() { const b = +$('.qs-b').value, u = +$('.qs-u').value, s = b === 2 ? 2 : b + u >= 2 ? 1 : 0; G.put($('.qs-o'), ['Simple', 'In between', 'Strict'][s]); G.put($('.qs-r'), ['Take the shortest way that works. Nobody will miss anything.', 'Simple, but with a safety net: watch it after the release, and practise the way back.', 'Build it first, with tests, and let someone check it.'][s]); }
           for (const e of root.querySelectorAll('select')) e.addEventListener('change', draw); draw();
         },
-        read: 'Money and data are always strict, even if one could get back.'
+        read: 'Money and data are always strict, even if you could get back.'
       },
       {
         title: 'Shortcut or carelessness?',
@@ -226,7 +226,7 @@
           for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => { const [, a, w] = Q[at]; G.put($('.sc-r'), (+b.dataset.a === a ? 'Right. ' : 'It is ' + (a ? 'a shortcut' : 'carelessness') + '. ') + w); });
           $('.sc-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();
         },
-        read: 'The code can be the same in both cases. The difference is whether somebody decided it.'
+        read: 'The code can be the same in both cases. The difference is whether someone decided it.'
       }
     ],
     prereqs: [['beh-push-back-scope', 'taking things out, before one becomes less careful'], ['staff-tech-debt-business', 'what it costs to put things off'], ['star', 'the shape of a story']],

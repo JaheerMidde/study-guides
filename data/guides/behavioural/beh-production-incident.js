@@ -17,7 +17,7 @@
     title: 'Tell me about a production incident you led or handled',
     concepts: ['incidents', 'leadership', 'reliability', 'communication'],
     verified: '2026-12-29',
-    goal: 'After this guide you can tell in two minutes about an outage in production, so that one sees how you act under pressure and what you made of it.',
+    goal: 'After this guide you can tell in two minutes about an outage in production, so that you see how you act under pressure and what you made of it.',
     ask: ['How many people were affected, and for how long?', 'What was your own part?', 'What did you get wrong at first?', 'What is different today, and by what do you see that it helps?'],
     plain: '"Tell me about an incident in production." A candidate begins: "So we had Kubernetes, and there was a problem with the ingress, and then the pods …" After two minutes the interviewer still does not know what was broken, for whom, and what this person did. Yet it was a good story! How do you tell it so that it can be followed, and so that **you** can be seen in it?',
     start: {
@@ -25,7 +25,7 @@
       need: 'The interviewer listens for four things: do you know **how bad** it was? Did you think of people first, and of the cause only then? Do you admit a **wrong turn**? And has something **really** changed? The technology comes only in one sentence.'
     },
     words: [
-      ['Incident', 'Something in production works badly, and it cannot wait.'], ['On call', 'You are the one who is woken up.'], ['Scope', 'How many, for how long, what exactly.'], ['Mitigation', 'Stop the damage before you understand the cause.'], ['Wrong turn', 'A first idea that was not right.'], ['Root cause', 'Why it happened, technically.'], ['Follow-up', 'What was changed afterwards.'], ['Proof', 'By what one sees that the change helps.']
+      ['Incident', 'Something in production works badly, and it cannot wait.'], ['On call', 'You are the one who is woken up.'], ['Scope', 'How many, for how long, what exactly.'], ['Mitigation', 'Stop the damage before you understand the cause.'], ['Wrong turn', 'A first idea that was not right.'], ['Root cause', 'Why it happened, technically.'], ['Follow-up', 'What was changed afterwards.'], ['Proof', 'By what you see that the change helps.']
     ],
     big: [
       { figure: 'two' },
@@ -62,7 +62,7 @@
             ['"**Ravi** turned it back."', '"I turned it back" (if it was not you)'],
             ['"I asked Meena to inform support."', '"We communicated."']
           ] } },
-          { play: { id: 'verbs', title: 'Try it: who does what in your text?', js: "const text = 'The alarm came. I checked it myself. It was decided to roll back. Ravi turned it back. I asked Meena to inform support. A fix was deployed.';\nfor (const s of text.split('. ')) {\n  const who = /^I\\b/.test(s) ? 'you' : /^(Ravi|Meena)/.test(s) ? 'somebody by name' : /was|were/.test(s) ? 'NOBODY?' : 'a thing';\n  console.log(who.padEnd(17), s);\n}", task: 'Rewrite the two sentences in which nobody acts.' } },
+          { play: { id: 'verbs', title: 'Try it: who does what in your text?', js: "const text = 'The alarm came. I checked it myself. It was decided to roll back. Ravi turned it back. I asked Meena to inform support. A fix was deployed.';\nfor (const s of text.split('. ')) {\n  const who = /^I\\b/.test(s) ? 'you' : /^(Ravi|Meena)/.test(s) ? 'someone by name' : /was|were/.test(s) ? 'NOBODY?' : 'a thing';\n  console.log(who.padEnd(17), s);\n}", task: 'Rewrite the two sentences in which nobody acts.' } },
           { think: { q: 'Does it not sound like boasting to say "I" so often?', a: 'Not if you use names for the others. "I decided, Ravi did it" shows both: that you carry responsibility, and that you see the work of others.' } }
         ]
       },
@@ -81,7 +81,7 @@
           { play: { id: 'halve', title: 'Try it: how many questions?', task: 'With 1,000 possible causes: how many questions do you need?', js: "let suspects = ['release', 'server', 'database', 'browser', 'texts', 'product data', 'network', 'third-party script'];\nconst questions = [\n  ['only the product list?', s => ['release', 'product data', 'texts', 'browser', 'third-party script'].includes(s)],\n  ['also in other browsers?', s => !['browser', 'third-party script'].includes(s)],\n  ['is there a release since 11:00? no', s => s !== 'release'],\n  ['also in English and Hindi?', s => s !== 'texts'],\n];\nfor (const [question, stays] of questions) {\n  suspects = suspects.filter(stays);\n  console.log(question.padEnd(36), suspects.length, 'left:', suspects.join(', '));\n}" } },
           'Each question costs one minute, and after four of them eight suspects have become one. In the interview two of these steps are enough: "It affected only the list, and there had been no release. So I looked at the data." One hears at once that this was no luck.',
           'Say also what you did at the **same time**. Looking for the cause and reducing the damage are two things. "While Ravi was looking, I put the old list in front, so that people could go on shopping."',
-          { think: { q: 'You find nothing in five minutes. What do you say in the interview?', a: 'What you did at that time: "I asked for help. After five minutes without a lead we were three." Nobody expects a hero, but somebody who does not get stuck alone.' } }
+          { think: { q: 'You find nothing in five minutes. What do you say in the interview?', a: 'What you did at that time: "I asked for help. After five minutes without a lead we were three." Nobody expects a hero, but someone who does not get stuck alone.' } }
         ]
       },
       {
@@ -96,12 +96,12 @@
       {
         title: 'The cause, for anybody',
         body: [
-          { word: ['Root cause', 'Two sentences that somebody without knowledge of computers understands. About 15 of the 120 seconds.'] },
+          { word: ['Root cause', 'Two sentences that someone without knowledge of computers understands. About 15 of the 120 seconds.'] },
           '"One product had been given the name \'100% cotton\'. The percent sign has a special meaning in web addresses, and this one product took the whole list with it."',
           'The details you keep ready for follow-up questions. Here they are, ready to try:',
           { play: { id: 'cause', title: 'Try it: the real cause', js: "const names = ['Pen', '100% cotton bag', 'Book'];\nconst fragile = names => names.map(n => decodeURIComponent(n));                      // one breaks all\nconst sturdy = names => names.flatMap(n => { try { return [decodeURIComponent(n)]; } catch { console.log('  left out:', n); return []; } });\ntry { fragile(names); } catch (e) { console.log('before: list empty,', e.name); }\nconsole.log('after: ', sturdy(names));", task: 'The second version is sturdier. What would be the real correction? Think of where the names are packed.' } },
           { word: ['Follow-up', 'Think of the levels: one sentence for everybody, then one level deeper, then two. The interviewer decides how far down it goes.'] },
-          { think: { q: 'Why not say "the editor had typed a wrong name"?', a: 'Because the name was all right! Our page could not cope with it. Whoever puts the blame on a person here shows how they would treat colleagues.' } }
+          { think: { q: 'Why not say "the editor had typed a wrong name"?', a: 'Because the name was all right! Our page could not cope with it. Anyone who puts the blame on a person here shows how they would treat colleagues.' } }
         ]
       },
       {
@@ -138,7 +138,7 @@
         'Say it, and take the closest thing: a project on the evening before handing in, a test system, something that you observed. "I have not led one yet. But I found the cause in one, and saw this about leading …"'
       ] },
       { title: 'Secrets of the company', body: [
-        'Leave out names of customers, sums and gaps in security that are still open. "One in twelve visitors" says enough. Whoever chats out secrets here will do so later as well.'
+        'Leave out names of customers, sums and gaps in security that are still open. "One in twelve visitors" says enough. Anyone who chats out secrets here will do so later as well.'
       ] },
       { title: 'Write it down on the same evening', body: [
         'Ten lines are enough: times, numbers, what you did, what was wrong. In two years, when you are looking for a job, you will not remember.'
@@ -206,7 +206,7 @@
       {
         id: 'two', viewBox: '0 0 360 160', title: 'Two minutes, divided',
         desc: 'Size 15; first minutes 40; wrong turn 25; cause 15; change and proof 25.',
-        caption: 'The cause gets 15 seconds, although it is what one would like to tell most.',
+        caption: 'The cause gets 15 seconds, although it is what you would like to tell most.',
         svg: `${[['size', 15, 'f-blue'], ['what I did', 40, 'f-green'], ['wrong turn', 25, 'f-yellow'], ['cause', 15, 'f-grey'], ['proof', 25, 'f-green']].map(([n, s, c], i, a) => { const x = 6 + a.slice(0, i).reduce((t, y) => t + y[1], 0) * 2.9, w = s * 2.9 - 3; return `<rect class="${c}" x="${x}" y="24" width="${w}" height="50" rx="5"/>` + T(x + w / 2, i % 2 ? 122 : 98, n, 'd-dim d-small d-mid') + `<path class="d-line d-dash" d="M${x + w / 2} 76 V${i % 2 ? 108 : 84}"/>` + T(x + w / 2, 54, String(s), 'd-bold d-mid'); }).join('')}${T(180, 150, 'seconds', 'd-dim d-small d-mid')}`
       }
     ],
@@ -230,12 +230,12 @@
         read: 'Look for such a proof in your own story before the interview.'
       },
       {
-        title: 'What does one hear?',
+        title: 'What do you hear?',
         intro: 'What do these sentences tell the interviewer about you?',
         markup: `<div class="demo-stage"><b class="oh-q"></b></div><div class="demo-controls"><button type="button" data-a="1">A good sign</button><button type="button" data-a="0">A bad sign</button><button type="button" class="oh-n">Next</button></div><p class="demo-readout oh-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s); const Q = [['"That cost eight minutes, and it was my decision."', 1, 'Takes responsibility, and knows the price.'], ['"The junior had not tested it."', 0, 'Puts the blame on somebody weaker.'], ['"I was the only one who could repair it."', 0, 'And why was it like that? A team should not depend on one person.'], ['"I asked Meena to write the messages, so that I could keep the overview."', 1, 'Hands over work, and knows why.'], ['"It was some race condition in the scheduler, that is hard to explain."', 0, 'Two simple sentences are part of the task.'], ['"I would turn it back again today."', 1, 'Separates the decision from its outcome.']]; let at = 0;
+          const $ = s => root.querySelector(s); const Q = [['"That cost eight minutes, and it was my decision."', 1, 'Takes responsibility, and knows the price.'], ['"The junior had not tested it."', 0, 'Puts the blame on someone weaker.'], ['"I was the only one who could repair it."', 0, 'And why was it like that? A team should not depend on one person.'], ['"I asked Meena to write the messages, so that I could keep the overview."', 1, 'Hands over work, and knows why.'], ['"It was some race condition in the scheduler, that is hard to explain."', 0, 'Two simple sentences are part of the task.'], ['"I would turn it back again today."', 1, 'Separates the decision from its outcome.']]; let at = 0;
           const draw = () => { G.put($('.oh-q'), Q[at][0]); G.put($('.oh-r'), 'Sentence ' + (at + 1) + ' of ' + Q.length); };
           for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => { const [, a, w] = Q[at]; G.put($('.oh-r'), (+b.dataset.a === a ? 'Right. ' : (a ? 'It is a good one. ' : 'It is a bad one. ')) + w); });
           $('.oh-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();

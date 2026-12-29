@@ -35,7 +35,7 @@
       {
         title: 'Which project?',
         body: [
-          { word: ['Impact', 'Take one in which something became better for somebody. "I used React 19" is not an effect.'] },
+          { word: ['Impact', 'Take one in which something became better for someone. "I used React 19" is not an effect.'] },
           'Check your candidates with five questions:',
           { list: ['Did a real person have a problem?', 'Is your own part clear?', 'Did you have to decide something difficult?', 'Do you know how it turned out?', 'Could you draw it in one minute?'] },
           { demo: 0 },
@@ -62,8 +62,8 @@
             ['What does this save or bring each time?', '9 minutes before, 1 minute now']
           ] } },
           { play: { id: 'effect', title: 'Try it: calculate it', task: 'Take your own numbers. Which of them is the least certain?', js: "const perDay = 40, before = 9, after = 1;                // minutes\nconst solved = 0.9;                                      // in nine of ten cases the page is enough\nconst saved = perDay * solved * (before - after);\nconsole.log('per day about', Math.round(saved / 60 * 10) / 10, 'hours');\nconsole.log('per year about', Math.round(saved / 60 * 220 / 1650 * 10) / 10, 'full-time jobs');\nconsole.log('for the conversation: \"about', Math.round(saved / 60), 'hours of waiting less each day\"');" } },
-          'Notice the last line. In the conversation you do not say "0.6 full-time jobs". You say a number that one can imagine, and "about". And if somebody asks, you can calculate it aloud. This is often more convincing than the number itself.',
-          'And if really nothing can be counted? Then three other things are proof. Somebody else has taken it over. It still runs two years later. Or a person said something about it that you can quote.',
+          'Notice the last line. In the conversation you do not say "0.6 full-time jobs". You say a number that you can imagine, and "about". And if someone asks, you can calculate it aloud. This is often more convincing than the number itself.',
+          'And if really nothing can be counted? Then three other things are proof. Someone else has taken it over. It still runs two years later. Or a person said something about it that you can quote.',
           { think: { q: 'Is it honest to calculate the number only now?', a: 'Yes, if you say so: "I calculated it afterwards from the number of questions." It becomes dishonest if you present it as if it had been measured.' } }
         ]
       },
@@ -79,7 +79,7 @@
             ['How I chose', '"I looked at 40 real questions. 36 of them were about one of the last 5 orders."']
           ] } },
           'The last line is the strongest: you did not guess, you found out.',
-          { think: { q: 'What is wrong with "Way 2 was simply bad"?', a: 'Then there was nothing to decide. Say why somebody could have chosen it.' } }
+          { think: { q: 'What is wrong with "Way 2 was simply bad"?', a: 'Then there was nothing to decide. Say why someone could have chosen it.' } }
         ]
       },
       {
@@ -117,7 +117,7 @@
         title: 'Draw it in one minute',
         body: [
           '"Can you draw how it is built?" With this question they test whether you really understood the project. Practise it on paper until you can do it without thinking.',
-          { ordered: ['**The person** on the left. Whom does it start with?', '**Four boxes** at most: page, server, database, foreign service.', '**One arrow** that you follow aloud: "Somebody types the number, the page asks here, …"', '**One cross** where it was difficult: "Here the old system answered only after six seconds."'] },
+          { ordered: ['**The person** on the left. Whom does it start with?', '**Four boxes** at most: page, server, database, foreign service.', '**One arrow** that you follow aloud: "Someone types the number, the page asks here, …"', '**One cross** where it was difficult: "Here the old system answered only after six seconds."'] },
           'The cross is the most important thing. It leads the conversation to the place where you have the most to say.',
           { table: { title: 'What do they ask then?', head: ['They point at …', 'Prepare'], rows: [
             ['an arrow', 'what happens if it fails?'],
@@ -132,7 +132,7 @@
     ],
     deeper: [
       { title: 'You are only starting out', body: [
-        'A project from your studies or a small page for a club is all right, if somebody used it. Tell what you observed and changed: "Nobody found the button, so I took out half of the functions."'
+        'A project from your studies or a small page for a club is all right, if someone used it. Tell what you observed and changed: "Nobody found the button, so I took out half of the functions."'
       ] },
       { title: 'An internal tool', body: [
         'Your colleagues are users, too. "Twelve people waited 11 minutes, six times a day" is a problem that everybody understands.'
@@ -148,7 +148,7 @@
       'The whole answer. It is invented. Read it aloud, about two minutes:',
       { code: { label: 'an answer', lang: 'text', src: "HEADLINE  \"I built a page with which our support answers questions\n          about orders in one minute instead of nine.\n\nWHY       Eight people in support had to look into four programs for\n          each call. I timed ten calls: nine minutes on average.\n\nMY PART   Ravi built the server, Meena designed the page. The page itself\n          and how it loads its data were my part.\n\nDECISION  The difficult thing was speed. Loading everything took nine\n          seconds. Storing everything on the device would have been\n          fast, but then private data would have been there.\n          So I looked at 40 real questions. 36 were about one of the last\n          five orders. So I load these five at once, and the rest only\n          on request. The price: for old orders one waits longer.\n\nRESULT    After a month I timed again: 70 seconds on average. Part of it\n          comes from Meena's clearer layout, not only from the loading.\n\nTODAY     Today I would sit beside support for a day before I begin.\n          I only did it after three weeks, and then threw away two views.\n\nOFFER     I can draw how it loads, if you like.\"" } },
       { lines: { title: 'What makes it strong?', lang: 'text', rows: [
-        ['nine minutes on average', 'A number before, and one knows where it comes from.'],
+        ['nine minutes on average', 'A number before, and you know where it comes from.'],
         ['36 of 40 questions', 'The decision rests on something.'],
         ['The price: …', 'You know the weakness of your solution.'],
         ['Part of it comes from Meena', 'Honest, so one believes the rest.']
@@ -172,7 +172,7 @@
       ['That does not sound difficult.', 'Stay calm: "Technically it was simple. The difficult thing was finding out which five orders people really need."'],
       ['May I use an AI to prepare?', 'For asking you questions, yes. But do not let it write the story: it then sounds like all the others, and it likes to invent numbers.'],
       ['How long should the answer be?', 'Two minutes. Then stop and let them ask.'],
-      ['How do you know that it was a success if nothing was measured?', 'I calculate from what I know: how often it happens and what is saved each time. I say that it is calculated. Or I name a proof that one can see: it is still running, another team took it over.']
+      ['How do you know that it was a success if nothing was measured?', 'I calculate from what I know: how often it happens and what is saved each time. I say that it is calculated. Or I name a proof that you can see: it is still running, another team took it over.']
     ],
     quiz: [
       ['What do you begin with?', 'With a headline: for whom, what, what came of it.'],
@@ -202,14 +202,14 @@
       {
         id: 'number', viewBox: '0 0 360 150', title: 'A number becomes believable',
         desc: 'First only "fast". Then after. Then before and after. Then also how it was measured and what else helped.',
-        svg: frames([['"much faster"', 'f-red', '', '"Much faster" says nothing. Everybody says that.'], ['"1 minute"', 'f-yellow', '', 'A number, but is that good?'], ['"9 -> 1 minute"', 'f-yellow', '', 'Now one sees the effect.'], ['"9 -> 1 minute"', 'f-green', 'timed with 10 calls each', 'And now one also knows where it comes from. This holds every further question.']].map(([a, c, b, t]) => [t, `${B(60, 24, 240, 50, c, a)}${b ? B(60, 86, 240, 40, 'f-green', b) : ''}`]))
+        svg: frames([['"much faster"', 'f-red', '', '"Much faster" says nothing. Everybody says that.'], ['"1 minute"', 'f-yellow', '', 'A number, but is that good?'], ['"9 -> 1 minute"', 'f-yellow', '', 'Now you see the effect.'], ['"9 -> 1 minute"', 'f-green', 'timed with 10 calls each', 'And now you also know where it comes from. This holds every further question.']].map(([a, c, b, t]) => [t, `${B(60, 24, 240, 50, c, a)}${b ? B(60, 86, 240, 40, 'f-green', b) : ''}`]))
       }
     ],
     demos: [
       {
         title: 'Is this the right project?',
         intro: 'Think of one of your projects and tick.',
-        markup: `<div class="demo-controls"><label><input type="checkbox" class="rp"> somebody had a real problem</label><label><input type="checkbox" class="rp"> my part is clear</label><label><input type="checkbox" class="rp"> I had to decide something difficult</label><label><input type="checkbox" class="rp"> I know how it turned out</label><label><input type="checkbox" class="rp"> I can draw it in a minute</label></div><div class="demo-stage"><b class="rp-o"></b></div><p class="demo-readout rp-r" aria-live="polite"></p>`,
+        markup: `<div class="demo-controls"><label><input type="checkbox" class="rp"> someone had a real problem</label><label><input type="checkbox" class="rp"> my part is clear</label><label><input type="checkbox" class="rp"> I had to decide something difficult</label><label><input type="checkbox" class="rp"> I know how it turned out</label><label><input type="checkbox" class="rp"> I can draw it in a minute</label></div><div class="demo-stage"><b class="rp-o"></b></div><p class="demo-readout rp-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {
           const $ = s => root.querySelector(s), I = [...root.querySelectorAll('.rp')]; const H = ['Whom did it help? Without this it stays a technology story.', 'You will have to say "we" all the time. Rather take a smaller one.', 'Look again: what did you leave out, or do differently from what was planned?', 'Ask former colleagues, or say honestly what you do not know.', 'Practise it. If it does not work, you do not understand it well enough yet.'];
@@ -228,7 +228,7 @@
           function draw() { G.put($('.qa-q'), Q[at][0]); G.put($('.qa-r'), 'Question ' + (at + 1) + ' of ' + Q.length + '. Speak for 20 seconds.'); }
           $('.qa-h').addEventListener('click', () => G.put($('.qa-r'), Q[at][1])); $('.qa-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();
         },
-        read: 'Whoever has answered these five aloud once is no longer surprised in the interview.'
+        read: 'Anyone who has answered these five aloud once is no longer surprised in the interview.'
       }
     ],
     prereqs: [['star', 'the shape of a two-minute story'], ['beh-tell-me-about-yourself', 'the opening of the interview'], ['staff-rfc-design-doc', 'comparing options, with the price of each']],

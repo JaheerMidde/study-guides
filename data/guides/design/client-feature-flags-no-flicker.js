@@ -25,7 +25,7 @@
       need: 'At first a flag is only an `if`. The question is: who fills in the answer, when, and what happens if there is none? With the wrong moment the page flickers.'
     },
     words: [
-      ['Feature flag', 'A switch in the code that can be changed without a release.'], ['Rule', 'Who gets the new version, for example "10 percent".'], ['Value', 'The answer for one person: on or off.'], ['Safe value', 'The answer when nothing is known.'], ['Flicker', 'First the old version appears, then the new one.'], ['Hash', 'A calculation that makes the same number from the same text.'], ['Rollout', 'Giving it to more and more people, step by step.'], ['Experiment', 'Two groups see different versions, and one compares.'], ['Exposure', 'The note: this person has really seen this version.']
+      ['Feature flag', 'A switch in the code that can be changed without a release.'], ['Rule', 'Who gets the new version, for example "10 percent".'], ['Value', 'The answer for one person: on or off.'], ['Safe value', 'The answer when nothing is known.'], ['Flicker', 'First the old version appears, then the new one.'], ['Hash', 'A calculation that makes the same number from the same text.'], ['Rollout', 'Giving it to more and more people, step by step.'], ['Experiment', 'Two groups see different versions, and you compare.'], ['Exposure', 'The note: this person has really seen this version.']
     ],
     big: [
       { figure: 'when' },
@@ -79,13 +79,13 @@
       {
         title: 'A rule with conditions, step by step',
         body: [
-          '"10 percent" is the simplest rule. In reality there are more: "The team sees it always. In India for 50 percent. Otherwise nobody, and never on version 3 of the app." How does one decide in such a case?',
+          '"10 percent" is the simplest rule. In reality there are more: "The team sees it always. In India for 50 percent. Otherwise nobody, and never on version 3 of the app." How do you decide in such a case?',
           'A rule is a list of lines. One goes through it **from top to bottom**, and the first line that fits decides:',
           { play: { id: 'rules', title: 'Try it: the first line that fits', task: 'Put the last line at the top. Who sees the new version now?', js: "const hash = text => { let h = 2166136261; for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0) % 100; };\n\nconst flag = { name: 'newCheckout', safe: false, lines: [\n  { if: { app: v => v === 3 },              give: false },                 // known to be broken there\n  { if: { mail: v => v?.endsWith('@shop.example') }, give: true },         // the team\n  { if: { country: v => v === 'IN' },       percent: 50, give: true },     // half of India\n] };\n\nfunction decide(flag, person) {\n  for (const line of flag.lines) {\n    const fits = Object.entries(line.if).every(([field, test]) => test(person[field]));\n    if (!fits) continue;                                                   // next line\n    if (line.percent !== undefined && hash(flag.name + person.id) >= line.percent) continue;\n    return { value: line.give, why: Object.keys(line.if).join() };\n  }\n  return { value: flag.safe, why: 'nothing fitted' };\n}\nconsole.log(decide(flag, { id: 'u1', app: 3, mail: 'asha@shop.example' }));\nconsole.log(decide(flag, { id: 'u2', app: 4, mail: 'asha@shop.example' }));\nfor (const id of ['u3', 'u4', 'u5', 'u6']) console.log(id, decide(flag, { id, app: 4, country: 'IN' }));" } },
           'The order is important. "Never on version 3" stands at the top, so that not even the team gets it.',
           'And each answer says **why**. When support asks "Why does this customer see the old page?", you can give an answer. Without the reason one searches for hours.',
           { callout: { kind: 'warn', title: 'Do not send the rules to the browser', paras: ['They contain addresses and plans. The browser only gets the finished values: `{ newCheckout: true }`.'] } },
-          { think: { q: 'Somebody moves from India to Germany. What happens to the version they see?', a: 'The third line no longer fits, so they get the old one. If this must not happen in the middle of an experiment, remember the first decision for each person.' } }
+          { think: { q: 'Someone moves from India to Germany. What happens to the version they see?', a: 'The third line no longer fits, so they get the old one. If this must not happen in the middle of an experiment, remember the first decision for each person.' } }
         ]
       },
       {
@@ -151,10 +151,10 @@
     ],
     follow: [
       ['How does a colleague see the new version before all others?', 'With a list "always" in the rule. For a preview, also with an address or a cookie that is only accepted from employees.'],
-      ['Two experiments are running on the same page. Is this a problem?', 'With independent hashes the groups mix evenly. Only if both change the same place should one exclude the other.'],
+      ['Two experiments are running on the same page. Is this a problem?', 'With independent hashes the groups mix evenly. Only if both change the same place should you exclude the other.'],
       ['How quickly does the emergency switch work?', 'As quickly as the rules are fetched, so about 30 seconds. And the stored pages at the CDN must not live longer either.'],
       ['Why not simply one cookie per flag?', 'It works for a few. With many, every request becomes larger, and changing the percentage is difficult.'],
-      ['How do you evaluate a flag with several conditions?', 'A list of lines from top to bottom, the first that fits decides. Then a percentage with a hash. I store the reason, so that one can explain a decision later.']
+      ['How do you evaluate a flag with several conditions?', 'A list of lines from top to bottom, the first that fits decides. Then a percentage with a hash. I store the reason, so that you can explain a decision later.']
     ],
     quiz: [
       ['Where is the decision made?', 'On the server or at the edge, before the first picture.'],
@@ -216,7 +216,7 @@
           function draw() { const v = +$('.fp-s').value; $('.fp-g').replaceChildren(...P.map(p => { const e = document.createElement('span'); e.textContent = 'place ' + p + (p < v ? ': new' : ': old'); e.className = p < v ? 'on' : ''; return e; })); G.put($('.fp-r'), v + ' percent: ' + P.filter(p => p < v).length + ' of 12 visitors see the new version. With so few people it is never exact.'); }
           $('.fp-s').addEventListener('input', draw); draw();
         },
-        read: 'Whoever is in stays in, as long as you only go up.'
+        read: 'Anyone who is in stays in, as long as you only go up.'
       }
     ],
     prereqs: [['hydration-mismatch-production', 'why server and browser must draw the same'], ['cdn-cache-key', 'who gets which stored page'], ['performance-basics', 'why jumping pages are bad']],

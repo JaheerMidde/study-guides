@@ -19,7 +19,7 @@
     verified: '2026-12-29',
     goal: 'After this guide you can check in the pipeline whether a page can be used without a mouse and with a screen reader, and you can say what such a check does not see.',
     ask: ['Which pages and states are the most important?', 'Is there a design system?', 'How many old faults are there?', 'Are there already tests in a real browser?'],
-    plain: 'A tool reports: "0 accessibility faults". Then somebody who cannot use a mouse opens the page. With the Tab key they reach the menu, open the dialog, and are **trapped**: no key leads out again. The tool did not notice, since each single element was correct. So what does "0 faults" mean? And how do you find the rest, without testing everything by hand before each release?',
+    plain: 'A tool reports: "0 accessibility faults". Then someone who cannot use a mouse opens the page. With the Tab key they reach the menu, open the dialog, and are **trapped**: no key leads out again. The tool did not notice, since each single element was correct. So what does "0 faults" mean? And how do you find the rest, without testing everything by hand before each release?',
     start: {
       know: 'You know that a `<button>` can be reached with Tab, and that screen readers read a page aloud.',
       need: 'Think in three layers. **Rules** can be checked by a program: is there a name, is the contrast enough? **Ways** can be checked by a test: do I get there with the keyboard, and out again? **Meaning** can only be judged by a person: does this text help?'
@@ -40,18 +40,18 @@
         body: [
           { word: ['Screen reader', 'It does not see your page. It gets a list from the browser:'] },
           { word: ['Accessibility tree', 'In it stands for each element only the most important.'] },
-          { word: ['Role and name', 'So "button, Buy" or "link, Help". If the name is missing, one only hears "button".'] },
+          { word: ['Role and name', 'So "button, Buy" or "link, Help". If the name is missing, you only hear "button".'] },
           { word: ['axe', 'It goes through the finished page and checks rules for this. Each with a clear answer:'] },
           { play: { id: 'rules', title: 'Try it: four small rules', js: "const page = [\n  { tag: 'button', text: 'Buy' }, { tag: 'button', text: '', icon: 'heart' },\n  { tag: 'img', alt: undefined }, { tag: 'img', alt: '' }, { tag: 'input', label: null }, { tag: 'div', onclick: true, text: 'Menu' },\n];\nconst rules = {\n  'button without a name': e => e.tag === 'button' && !e.text && !e.label,\n  'picture without alt': e => e.tag === 'img' && e.alt === undefined,\n  'field without a label': e => e.tag === 'input' && !e.label,\n};\nfor (const [name, broken] of Object.entries(rules)) page.filter(broken).forEach(e => console.log('FAULT', name, JSON.stringify(e)));\nconsole.log('not found: the div that can be clicked, but not reached with Tab');", task: 'Why is `alt=\"\"` no fault? What does it say to the screen reader?' } },
           { word: ['WCAG', 'The rules come from this standard. According to its makers, axe finds on average a bit more than half of all faults. The other half it does not even suspect.'] },
           { word: ['incomplete', 'The result also has a second list with this name: places at which axe is not sure, such as text on a photo.'] },
-          { think: { q: 'The first list is empty, `incomplete` has five entries. May one say "no faults"?', a: 'No. "Not sure" does not mean "all right". A person has to look at the five places.' } }
+          { think: { q: 'The first list is empty, `incomplete` has five entries. May you say "no faults"?', a: 'No. "Not sure" does not mean "all right". A person has to look at the five places.' } }
         ]
       },
       {
         title: 'A, AA and AAA',
         body: [
-          'Somebody asks: "Are we AA?" What does this mean? WCAG has about 85 rules, and each has a level:',
+          'Someone asks: "Are we AA?" What does this mean? WCAG has about 85 rules, and each has a level:',
           { table: { title: 'Three levels', head: ['Level', 'How strict?', 'Examples'], rows: [
             ['A', 'the minimum. Without it some people cannot use the page at all.', 'alternative text, everything works with the keyboard'],
             ['AA', 'what nearly all laws and contracts ask for. **A is included.**', 'contrast 4.5 to 1, target size 24 pixels, focus not hidden'],
@@ -64,7 +64,7 @@
             ["  .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])", 'All versions up to 2.2. `wcag22aa` **alone** would only check the few new rules.'],
             ['  .analyze();', 'Now check.']
           ] } },
-          'That is a popular trap: somebody writes only `wcag22aa`, and is happy about zero faults.',
+          'That is a popular trap: someone writes only `wcag22aa`, and is happy about zero faults.',
           'And how do the tools differ? Nearly all of them have the same engine inside:',
           { table: { title: 'Tools compared', head: ['Tool', 'Engine', 'Good for'], rows: [
             ['axe in tests', 'axe', 'each state in your tests. **The best base.**'],
@@ -88,7 +88,7 @@
             ["await check(page);", 'State 2: with error messages.']
           ] } },
           { word: ['Contrast', 'And in a **real** browser. Contrast can only be checked where colours are really calculated. In jsdom there is no layout.'] },
-          { play: { id: 'contrast', title: 'Try it: calculate contrast', js: "const light = hex => {\n  const [r, g, b] = hex.match(/\\w\\w/g).map(x => parseInt(x, 16) / 255).map(c => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);\n  return 0.2126 * r + 0.7152 * g + 0.0722 * b;\n};\nconst contrast = (a, b) => { const [x, y] = [light(a), light(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };\nfor (const [t, bg] of [['#777777', '#ffffff'], ['#767676', '#ffffff'], ['#ffffff', '#e8590c'], ['#1a1a1a', '#ffd43b']]) {\n  const c = contrast(t, bg);\n  console.log(t, 'on', bg, c.toFixed(2), c >= 4.5 ? 'enough' : c >= 3 ? 'only for large text' : 'too little');\n}", task: 'The first two greys look the same. Why must one not round 4.48 up to 4.5?' } },
+          { play: { id: 'contrast', title: 'Try it: calculate contrast', js: "const light = hex => {\n  const [r, g, b] = hex.match(/\\w\\w/g).map(x => parseInt(x, 16) / 255).map(c => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);\n  return 0.2126 * r + 0.7152 * g + 0.0722 * b;\n};\nconst contrast = (a, b) => { const [x, y] = [light(a), light(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };\nfor (const [t, bg] of [['#777777', '#ffffff'], ['#767676', '#ffffff'], ['#ffffff', '#e8590c'], ['#1a1a1a', '#ffd43b']]) {\n  const c = contrast(t, bg);\n  console.log(t, 'on', bg, c.toFixed(2), c >= 4.5 ? 'enough' : c >= 3 ? 'only for large text' : 'too little');\n}", task: 'The first two greys look the same. Why must you not round 4.48 up to 4.5?' } },
           'This calculation can also be run directly over the list of colours of your design system, without any page. So a bad pair does not even get in.',
           { think: { q: 'Which states does nearly every page have?', a: 'Loaded, loading, empty, with errors, dialog or menu open, and dark. That is six checks and not one.' } }
         ]
@@ -96,11 +96,11 @@
       {
         title: 'Walk through with Tab',
         body: [
-          { word: ['Focus', 'With Tab, the focus jumps from one operable element to the next. With this one can check: does one reach everything? In a sensible order?'] },
+          { word: ['Focus', 'With Tab, the focus jumps from one operable element to the next. With this one can check: do you reach everything? In a sensible order?'] },
           { stepper: 'walk' },
           'A test can press Tab until it comes out at the end, and write down each stop: role and name. This list goes into the repository.',
           { play: { id: 'tabs', title: 'Try it: write down the stops', js: "const page = [\n  { role: 'link', name: 'Home' }, { role: 'button', name: 'Search', hidden: false }, { role: null, name: 'Menu (a div)' },\n  { role: 'textbox', name: 'Email' }, { role: 'button', name: '' }, { role: 'button', name: 'Pay' },\n];\nconst stops = page.filter(e => e.role).map(e => e.role + ' \"' + e.name + '\"');\nconst expected = ['link \"Home\"', 'button \"Search\"', 'button \"Menu\"', 'textbox \"Email\"', 'button \"Pay\"'];\nconsole.log(stops.join('\\n'));\nconsole.log('missing:', expected.filter(x => !stops.includes(x)));\nconsole.log('without a name:', stops.filter(x => x.endsWith('\"\"')).length);", task: 'Would axe have found the missing menu? Compare with step 1.' } },
-          'If somebody builds a new button out of a `<div>`, it does not appear in the list. If somebody changes the order, one sees it in the pull request. That is worth more than a hundred rules.',
+          'If someone builds a new button out of a `<div>`, it does not appear in the list. If someone changes the order, you see it in the pull request. That is worth more than a hundred rules.',
           { think: { q: 'The test presses Tab 200 times and never gets out. What does this mean?', a: 'Somewhere the focus is trapped and goes round in circles. The test should then say at which stop it began to repeat itself.' } }
         ]
       },
@@ -108,7 +108,7 @@
         title: 'Is the focus really to be seen?',
         body: [
           'The list of stops is right. But can a person **see** where they are? Two things can go wrong, and axe finds neither of them reliably.',
-          '**First: there is no frame.** Somebody has written `outline: none`. A test can compare two pictures of the button, with and without focus. If they are equal, one sees nothing.',
+          '**First: there is no frame.** Someone has written `outline: none`. A test can compare two pictures of the button, with and without focus. If they are equal, you see nothing.',
           '**Second: something lies in front of it.** A sticky header or a cookie banner covers the element that has the focus.',
           { word: ['Not obscured', 'Rule 2.4.11 of WCAG 2.2, level AA: an element with the focus must not be **completely** covered by something from your own page.'] },
           'In a test, ask at the middle of the element: "Who lies on top here?"',
@@ -132,7 +132,7 @@
         title: 'Settings of people: less movement, other colours',
         body: [
           'Some people change their system. Your page should respect it, and your tests should try it out. In Playwright this is one line each:',
-          { word: ['Forced colours', 'In Windows one can choose "contrast themes". The browser then **replaces** your colours by a few chosen ones. Backgrounds and shadows disappear.'] },
+          { word: ['Forced colours', 'In Windows you can choose "contrast themes". The browser then **replaces** your colours by a few chosen ones. Backgrounds and shadows disappear.'] },
           { lines: { title: 'two settings', lang: 'js', rows: [
             ["await page.emulateMedia({ reducedMotion: 'reduce' });", 'As if the person had switched off animations.'],
             ["await page.emulateMedia({ forcedColors: 'active' });", 'As if a contrast theme were switched on.'],
@@ -144,7 +144,7 @@
             ['focus frame as `box-shadow`', '**gone**', 'a real `outline`'],
             ['a chosen row only with another background', 'not to be told apart', 'in addition a border, or a tick']
           ] } },
-          'A nice trick follows from the third line: `outline: 2px solid transparent` next to the shadow. Normally one does not see it. With forced colours it appears.',
+          'A nice trick follows from the third line: `outline: 2px solid transparent` next to the shadow. Normally you do not see it. With forced colours it appears.',
           'For less movement you can test more than a picture: is the animation really off?',
           { lines: { title: 'no movement?', lang: 'js', rows: [
             ["const moving = await page.evaluate(() => document.getAnimations().filter(a => a.playState === 'running').length);", 'How many animations are running at the moment?'],
@@ -162,7 +162,7 @@
           { play: { id: 'dialog', title: 'Try it: a dialog with a mistake', js: "const inside = ['close', 'name', 'save'];\nfunction press(at, key) {                                    // this dialog has a mistake\n  const i = inside.indexOf(at);\n  if (key === 'Tab') return inside[(i + 1) % inside.length];\n  if (key === 'Shift+Tab') return i === 0 ? 'link in the page behind' : inside[i - 1];\n  if (key === 'Escape') return 'button that opened it';\n}\nfunction check(start) {\n  const bad = [];\n  for (const key of ['Tab', 'Shift+Tab']) {\n    let at = start;\n    for (let i = 0; i < 6 && inside.includes(at); i++) at = press(at, key);\n    if (!inside.includes(at)) bad.push(key + ' leads to: ' + at);\n  }\n  if (press(start, 'Escape') !== 'button that opened it') bad.push('Escape');\n  return bad.length ? bad : 'all right';\n}\nconsole.log(check('close'));", task: 'Correct one line in `press`, so that the check says \"all right\".' } },
           'Write this check **once** as a function, and call it for each dialog. And better still: use one dialog in the design system, or the element `<dialog>` with `showModal()`. Then nearly all of this comes by itself.',
           { demo: 0 },
-          { think: { q: 'Why is it worst if the focus is lost after closing?', a: 'It is then at the beginning of the page. Somebody without a mouse has to press Tab thirty times to get back to where they were.' } }
+          { think: { q: 'Why is it worst if the focus is lost after closing?', a: 'It is then at the beginning of the page. Someone without a mouse has to press Tab thirty times to get back to where they were.' } }
         ]
       },
       {
@@ -172,13 +172,13 @@
           { word: ['Ratchet', 'So write down the known ones as a list: rule and place. New ones stop the pull request. Repaired ones **must** be taken off. So it can only get better:'] },
           { play: { id: 'ratchet', title: 'Try it: only better', js: "const known = ['label | #email', 'contrast | .hint', 'name | .heart'];\nfunction check(found) {\n  const fresh = found.filter(f => !known.includes(f)), gone = known.filter(k => !found.includes(k));\n  if (fresh.length) return 'RED, new: ' + fresh.join(', ');\n  if (gone.length) return 'RED, repaired, please take off the list: ' + gone.join(', ');\n  return 'green';\n}\nconsole.log(check(['label | #email', 'contrast | .hint', 'name | .heart']));\nconsole.log(check(['label | #email', 'contrast | .hint', 'name | .heart', 'name | .share']));\nconsole.log(check(['label | #email', 'name | .heart']));", task: 'Why is the third case also red, although something has become better?' } },
           'Where to begin? Group by rule and component. Mostly ten components cause 400 of the 500 faults. One corrected heart button takes away 80.',
-          { think: { q: 'Why is a list by place better than a number such as "500 allowed"?', a: 'With a number, somebody could repair one fault and build in a new one, and it stays green.' } }
+          { think: { q: 'Why is a list by place better than a number such as "500 allowed"?', a: 'With a number, someone could repair one fault and build in a new one, and it stays green.' } }
         ]
       },
       {
         title: 'What only people see',
         body: [
-          'All green. And nevertheless: the alternative text says "image1.jpg". There is one, so axe is satisfied. But it helps nobody.',
+          'All green. And anyway: the alternative text says "image1.jpg". There is one, so axe is satisfied. But it helps nobody.',
           { table: { title: 'Who finds it?', head: ['Question', 'Who'], rows: [
             ['Is there an alternative text?', 'program'],
             ['Does it **help**?', 'person'],
@@ -189,7 +189,7 @@
           'So take half an hour by hand for each new component. Put the mouse away and switch on the screen reader (VoiceOver on the Mac, NVDA on Windows). Do the task with closed eyes. Then enlarge the page to 200 percent.',
           'And twice a year ask people who need it every day. They find in ten minutes what the team has not seen in a year.',
           { demo: 1 },
-          { think: { q: 'Somebody writes "accessible, tested with axe" on the website. What do you say?', a: 'That it is only true for the part that can be measured. Better: "checked by program and keyboard, and with these people on this day".' } }
+          { think: { q: 'Someone writes "accessible, tested with axe" on the website. What do you say?', a: 'That it is only true for the part that can be measured. Better: "checked by program and keyboard, and with these people on this day".' } }
         ]
       }
     ],
@@ -198,7 +198,7 @@
         'If text appears without a reload, a screen reader notices only if the element has `role="status"` or `role="alert"`, and was there **before** the text. A test can check both.'
       ] },
       { title: 'Tests with getByRole', body: [
-        'Whoever looks for elements with `getByRole(\'button\', { name: \'Buy\' })` checks role and name along the way in **every** test. This costs nothing and finds a lot.'
+        'Anyone who looks for elements with `getByRole(\'button\', { name: \'Buy\' })` checks role and name along the way in **every** test. This costs nothing and finds a lot.'
       ] },
       { title: 'In the editor already', body: [
         '`eslint-plugin-jsx-a11y` reports a picture without `alt` while you are typing. It sees only one file, not the finished page. So it does not replace axe, but it is quicker.'
@@ -235,7 +235,7 @@
     follow: [
       ['Where do you begin in a large company?', 'With the design system. Ten components are on every page. If they are right, most faults are gone, and new pages are right from the beginning.'],
       ['Does all this take long in the pipeline?', 'axe needs about a second for each state. Twenty states are a third of a minute, in parallel even less.'],
-      ['Can one test with a real screen reader automatically?', 'There are tools for it (such as Guidepup). For a design system it can be worth it, for a single page rarely.'],
+      ['Can you test with a real screen reader automatically?', 'There are tools for it (such as Guidepup). For a design system it can be worth it, for a single page rarely.'],
       ['What about faults in a foreign widget?', 'Report them to the maker, and put them on your list with a reason. For the visitor it is **your** page. So check it before you buy the next one.'],
       ['What does "WCAG 2.2 AA" mean?', 'All rules of the levels A and AA up to version 2.2. This is what most laws and contracts ask for.'],
       ['How do you test that the focus is not hidden?', 'After each Tab I ask with `elementFromPoint` whether something foreign lies on top. The usual repair is `scroll-padding-top`.'],
@@ -245,7 +245,7 @@
       ['What does a screen reader get from the page?', 'Role and name of each element.'],
       ['Roughly how much does axe find?', 'A bit more than half.'],
       ['What does `incomplete` mean?', 'Not sure, a person has to look.'],
-      ['Which five things does one check in a dialog?', 'Focus inside, Tab, Shift+Tab, Escape, focus back.'],
+      ['Which five things do you check in a dialog?', 'Focus inside, Tab, Shift+Tab, Escape, focus back.'],
       ['How do you handle 500 old faults?', 'A list by rule and place that can only get shorter.'],
       ['What can only a person judge?', 'Whether a text helps and whether the order makes sense.'],
       ['Which focus frame disappears with forced colours?', 'One made with `box-shadow`. A real `outline` stays.']
@@ -293,7 +293,7 @@
         markup: `<div class="demo-stage"><b class="ff-q"></b></div><div class="demo-controls"><button type="button" data-a="0">axe</button><button type="button" data-a="1">Keyboard test</button><button type="button" data-a="2">A person</button><button type="button" class="ff-n">Next</button></div><p class="demo-readout ff-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s), N = ['axe', 'the keyboard test', 'a person']; const Q = [['A field has no label.', 0, 'A clear rule.'], ['The alternative text is "image1.jpg".', 2, 'There is one. Whether it helps, a program cannot know.'], ['One does not get out of the calendar any more.', 1, 'The Tab test goes round in circles.'], ['Grey text on white, 3.9 to 1.', 0, 'That can be calculated.'], ['A button made of a div is skipped.', 1, 'It is missing in the list of stops.'], ['The error message appears, but nobody hears it.', 2, 'A test can check the role, but the right moment is only heard.']]; let at = 0;
+          const $ = s => root.querySelector(s), N = ['axe', 'the keyboard test', 'a person']; const Q = [['A field has no label.', 0, 'A clear rule.'], ['The alternative text is "image1.jpg".', 2, 'There is one. Whether it helps, a program cannot know.'], ['You do not get out of the calendar any more.', 1, 'The Tab test goes round in circles.'], ['Grey text on white, 3.9 to 1.', 0, 'That can be calculated.'], ['A button made of a div is skipped.', 1, 'It is missing in the list of stops.'], ['The error message appears, but nobody hears it.', 2, 'A test can check the role, but the right moment is only heard.']]; let at = 0;
           const draw = () => { G.put($('.ff-q'), Q[at][0]); G.put($('.ff-r'), 'Fault ' + (at + 1) + ' of ' + Q.length); };
           for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => { const [, a, w] = Q[at]; G.put($('.ff-r'), (+b.dataset.a === a ? 'Right. ' : 'It is ' + N[a] + '. ') + w); });
           $('.ff-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();

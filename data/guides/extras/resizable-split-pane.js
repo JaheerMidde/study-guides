@@ -19,7 +19,7 @@
     verified: '2026-12-29',
     goal: 'After this guide you can build two panes with a bar in between that can be moved with mouse, finger and keyboard.',
     ask: ['Side by side, or one above the other?', 'What are the smallest sizes?', 'Should the size still be there after a reload?', 'Can a pane be closed altogether?'],
-    plain: 'On the left a list, on the right a text, and a thin bar in between that one can drag. It sounds like ten lines. But if the hand is quick, the bar loses it. If the window becomes narrower, one side disappears. If a map is on the right, everything jerks. And whoever has no mouse cannot move it at all. How do you get this right?',
+    plain: 'On the left a list, on the right a text, and a thin bar in between that you can drag. It sounds like ten lines. But if the hand is quick, the bar loses it. If the window becomes narrower, one side disappears. If a map is on the right, everything jerks. And anyone who has no mouse cannot move it at all. How do you get this right?',
     start: {
       know: 'You know CSS Grid and the pointer events (`pointerdown`, `pointermove`, `pointerup`).',
       need: 'Your code changes only **one number**: the size of the first pane in percent. The limits belong in the CSS. And the bar is a real control with a role, a value and keys.'
@@ -78,7 +78,7 @@
             ['`pointercancel`', 'back: the system took over'],
             ['`lostpointercapture`', 'comes after each of the others, too']
           ] } },
-          { word: ['pointercancel', 'For example if a call comes in on the phone. Whoever forgets it has a bar that sticks to the pointer.'] },
+          { word: ['pointercancel', 'For example if a call comes in on the phone. Anyone who forgets it has a bar that sticks to the pointer.'] },
           'Some come one after the other. So write **one** function that does nothing the second time:',
           { play: { id: 'end', title: 'Try it: it ends only once', js: "let drag = { old: 40, next: 62 }, size = 62;\nfunction end(keep, why) {\n  if (!drag) return console.log(why + ': already over');\n  const d = drag;\n  drag = null;\n  size = keep ? d.next : d.old;\n  console.log(why + ':', keep ? 'saved ' + size : 'back to ' + size);\n}\nend(true, 'pointerup');\nend(false, 'lostpointercapture');\ndrag = { old: 62, next: 10 };\nend(false, 'Escape');\nend(false, 'lostpointercapture');", task: 'Remove the first line of the function. What does `lostpointercapture` do to the saved size?' } },
           { think: { q: 'Why save only at the end and not with each movement?', a: 'Writing to `localStorage` stops the page each time. And after Escape, the old value would be gone.' } }
@@ -91,9 +91,9 @@
           'The solution is quite simple: get both contents **from outside**, as props:',
           { code: { label: 'From outside', lang: 'jsx', src: "<SplitPane first={<LongList />} second={<Article />} />" } },
           'If `SplitPane` changes its own state, `first` and `second` are still exactly the same elements. React sees this and skips them.',
-          { play: { id: 'same', title: 'Try it: the same element', js: "let drawn = 0;\nconst LongList = () => { drawn++; };\nlet before;\nfunction show(element) { if (element !== before) { element.type(); before = element; } }   // React in one line\n\nconst first = { type: LongList };                                  // made outside, once\nfor (let i = 0; i < 200; i++) show(first);\nconsole.log('from outside:', drawn, 'times');\n\ndrawn = 0;\nfor (let i = 0; i < 200; i++) show({ type: LongList });            // made anew inside each time\nconsole.log('inside:      ', drawn, 'times');", task: 'Where else can you save `memo` with this trick?' } },
+          { play: { id: 'same', title: 'Try it: the same element', js: "let drawn = 0;\nconst LongList = () => { drawn++; };\nlet before;\nfunction show(element) { if (element !== before) { element.type(); before = element; } }   // React in one line\n\nconst first = { type: LongList };                                  // made outside, once\nfor (let i = 0; i < 200; i++) show(first);\nconsole.log('from outside:', drawn, 'times');\n\ndrawn = 0;\nfor (let i = 0; i < 200; i++) show({ type: LongList });            // made again inside each time\nconsole.log('inside:      ', drawn, 'times');", task: 'Where else can you save `memo` with this trick?' } },
           { demo: 0 },
-          { think: { q: 'React draws nothing in the panes, and yet it jerks. Why?', a: 'The browser has to arrange the contents anew for each width. If that is too much, only move a line while dragging, and change the size at the end.' } }
+          { think: { q: 'React draws nothing in the panes, and yet it jerks. Why?', a: 'The browser has to arrange the contents again for each width. If that is too much, only move a line while dragging, and change the size at the end.' } }
         ]
       },
       {
@@ -115,7 +115,7 @@
             ['at each movement, with state', 'runs `SplitPane`', 'layout of both panes'],
             ['at each movement, past React', 'nothing', 'layout of both panes']
           ] } },
-          'You see: the layout remains in both cases. The panes really become wider and narrower, so all lines of text have to be broken anew. With a very long text this is the larger part. Then help the browser: `contain: strict` on the panes, or `content-visibility: auto` on the long sections in them.',
+          'You see: the layout remains in both cases. The panes really become wider and narrower, so all lines of text have to be broken again. With a very long text this is the larger part. Then help the browser: `contain: strict` on the panes, or `content-visibility: auto` on the long sections in them.',
           'Another way out: while dragging, only move a thin line, and change the panes when letting go. This is less pretty, but it never jerks.',
           { think: { q: 'If the value is only in the CSS, what is wrong with `aria-valuenow`?', a: 'It is old while dragging. This does not matter, because nobody listens to it at that moment. At the end React sets it to the right value.' } }
         ]
@@ -262,7 +262,7 @@
       },
       {
         title: 'The window becomes narrower',
-        intro: 'Somebody has set 60 percent. Then the window changes.',
+        intro: 'Someone has set 60 percent. Then the window changes.',
         markup: `<div class="demo-controls"><label>Window <input type="range" class="nw-w" min="260" max="900" value="800"></label></div><div class="demo-stage"><p>The wish stays, CSS limits it: <b class="nw-a"></b></p><p>Size overwritten each time: <b class="nw-b"></b></p></div><p class="demo-readout nw-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {

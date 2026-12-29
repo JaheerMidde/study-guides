@@ -18,7 +18,7 @@
     concepts: ['architecture', 'caching', 'state', 'react'],
     verified: '2026-12-29',
     goal: 'After this guide you can explain where the data of a feed is stored in the browser, how a like appears at once, and how old answers are kept out.',
-    ask: ['The same post is on the home page, in the search and on its own page. Where is it **stored**?', 'What does the page show **before the server has answered**?', 'Somebody presses the heart **five times quickly**. What happens?', 'One like in a list of 50 posts: how many cards are **drawn again**?'],
+    ask: ['The same post is on the home page, in the search and on its own page. Where is it **stored**?', 'What does the page show **before the server has answered**?', 'Someone presses the heart **five times quickly**. What happens?', 'One like in a list of 50 posts: how many cards are **drawn again**?'],
     plain: 'You like a post on the home page. Then you open its own page, and there the heart is still empty. How do you prevent such a thing?',
     start: {
       know: 'You know the state in React, and what an optimistic update is. The guide before drew the feed. New here is only the data: one store, likes and comments.',
@@ -69,14 +69,14 @@
           'A new comment should also appear immediately. But the id is given by the server. And React needs a key!',
           { word: ['Client id', 'So the browser gives an id itself: `crypto.randomUUID()`. It has three advantages:'] },
           { ordered: ['It is the `key` in React, from the beginning, and never changes.', 'If the answer is lost and we send again, the server recognises it: no second comment.', 'If the comment also arrives by another way (live update), we recognise it.'] },
-          'And if sending fails? **Never** delete the text. Somebody has written it. Show it with "Not sent. Try again".',
+          'And if sending fails? **Never** delete the text. Someone has written it. Show it with "Not sent. Try again".',
           { think: { q: 'What goes wrong with the index as key until the real id is there?', a: 'When the id arrives, the key changes. React throws the element away and creates a new one: focus and animations are lost.' } }
         ]
       },
       {
         title: 'Two tabs, one truth',
         body: [
-          'Somebody has the feed open in two tabs. In the first they like a post. In the second, the heart is still empty. If they click there, they perhaps take their own like away again, without wanting to.',
+          'Someone has the feed open in two tabs. In the first they like a post. In the second, the heart is still empty. If they click there, they perhaps take their own like away again, without wanting to.',
           'Each tab has its own memory. So the tabs must talk to each other. You know the tool from the notification bell: a `BroadcastChannel`.',
           'What is sent? Not the whole store, but the **event**: "for post 7 the wish is now: liked". The other tab carries out the same function as for its own click, only without sending it to the server.',
           { play: { id: 'tabs', title: 'Try it: the same event in both tabs', task: 'Let tab B send the event on as well. What happens then?', js: "function createTab(name, channel) {\n  const posts = new Map([[7, { liked: false, likes: 12 }]]);\n  const apply = ({ post, to }) => {\n    const p = posts.get(post);\n    if (p.liked === to) return;                                  // already so: change nothing\n    posts.set(post, { liked: to, likes: p.likes + (to ? 1 : -1) });\n  };\n  channel.push(event => { if (event.from !== name) apply(event); });   // from another tab: only apply\n  return {\n    like(post, to) {\n      apply({ post, to });\n      channel.forEach(listener => listener({ from: name, post, to }));  // tell the others\n    },\n    show: () => name + ': ' + JSON.stringify(posts.get(7)),\n  };\n}\nconst channel = [];                                              // stands for a BroadcastChannel\nconst a = createTab('A', channel), b = createTab('B', channel);\na.like(7, true);\nconsole.log(a.show()); console.log(b.show());\na.like(7, true);                                                 // once more the same: nothing changes\nconsole.log(b.show());" } },
@@ -169,7 +169,7 @@
       'Each thing once, lists of ids.',
       'Server data and own changes separate.',
       'One request after the other, newest wish.',
-      'Never throw away what somebody has written.',
+      'Never throw away what someone has written.',
       'Start with a library, know the rules.'
     ],
     figures: [

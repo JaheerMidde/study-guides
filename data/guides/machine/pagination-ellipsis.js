@@ -111,7 +111,7 @@
           { ordered: ['The link has the address `?page=6`. In a plain page the browser loads the new address, and the server sends page 6.', 'In a React app the router catches the click. It changes the address without a new page (`history.pushState`).', 'The component reads the address again and gets `page = 6`.', 'It asks the server: `/api/products?page=6`. In the meantime, show the old list a little paler. Do not empty it, otherwise the page jumps.', 'The new list is there. Scroll to its beginning and set the focus to its heading.'] },
           'How does the server find page 6? With two numbers: how many to skip, and how many to take:',
           { play: { id: 'offset', title: 'Try it: from the page to the rows', task: 'What does page 0 give? And page -3? Protect the function.', js: "const rows = Array.from({ length: 47 }, (_, i) => 'product ' + (i + 1));\nfunction getPage(page, size) {\n  const skip = (page - 1) * size;                       // page 1 skips nothing\n  return {\n    items: rows.slice(skip, skip + size),\n    pages: Math.ceil(rows.length / size),               // 47 / 10 = 4.7, so 5 pages\n  };\n}\nfor (const page of [1, 5, 6]) {\n  const { items, pages } = getPage(page, 10);\n  console.log('page', page, 'of', pages, '->', items.length, 'items', items[0] ?? '(nothing)');\n}" } },
-          { think: { q: 'Why does the search for page 5,000 take long in many databases?', a: 'The database must go through all skipped rows before it can give the next ten. For very long lists one uses a cursor: "the next ten after this entry".' } }
+          { think: { q: 'Why does the search for page 5,000 take long in many databases?', a: 'The database must go through all skipped rows before it can give the next ten. For very long lists you use a cursor: "the next ten after this entry".' } }
         ]
       },
       {
@@ -119,7 +119,7 @@
         body: [
           { word: ['Query parameter', '`/products?page=5`. If the page is in the address, reloading, "Back" and sending the link work.'] },
           'With `useState` alone, all of this is lost. After a reload you are back on page 1.',
-          'But somebody can type anything into an address. So check the number:',
+          'But someone can type anything into an address. So check the number:',
           { play: { id: 'read', title: 'Try it: read the page', js: "function readPage(search, total) {\n  const page = Number(new URLSearchParams(search).get('page') ?? 1);\n  if (!Number.isInteger(page)) return 1;\n  return Math.min(Math.max(page, 1), total);\n}\n\nfor (const search of ['', '?page=5', '?page=999', '?page=-2', '?page=abc', '?page=2.5']) {\n  console.log(search || '(nothing)', '->', readPage(search, 20));\n}", task: 'What should happen if `total` is 0, because nothing was found?' } },
           { demo: 1 },
           { think: { q: 'The user is on page 9 and types a new search. What must happen?', a: 'Back to page 1. The new list may have only two pages.' } }
@@ -128,7 +128,7 @@
     ],
     deeper: [
       { title: 'More neighbours', body: [
-        'If the number of neighbours should be adjustable, all limits depend on it: with `n` neighbours there are `2n + 5` places. Offer this only if somebody really needs it.'
+        'If the number of neighbours should be adjustable, all limits depend on it: with `n` neighbours there are `2n + 5` places. Offer this only if someone really needs it.'
       ] },
       { title: 'When are there no page numbers?', body: [
         'With cursor pagination the server only knows "the next ones after this entry". Then there is only "Next" and "Back", no "page 17".'
@@ -166,7 +166,7 @@
     follow: [
       ['What does "Results 41 to 50 of 193" look like as a formula?', '`from = (page - 1) * size + 1`, `to = Math.min(page * size, count)`.'],
       ['How do you calculate the number of pages?', '`Math.ceil(count / size)`. 193 entries with 10 each are 20 pages.'],
-      ['How do you load only the list anew in React?', 'Use the `Link` of your router. It remains a real link, but without reloading the page.'],
+      ['How do you load only the list again in React?', 'Use the `Link` of your router. It remains a real link, but without reloading the page.'],
       ['Should "Back" be hidden on page 1?', 'Better let it stand there without effect. Otherwise all the numbers move to the left.'],
       ['What do you show on a phone?', 'Only back, "Page 5 of 20" and next. A container query hides the numbers, so it also works in a narrow column and with server rendering.']
     ],
@@ -217,14 +217,14 @@
       {
         title: 'State or address?',
         intro: 'You are on page 5. What happens?',
-        markup: `<div class="demo-controls"><label>The page is stored in <select class="sa-w"><option value="s">useState</option><option value="a">the address</option></select></label><label>Then you <select class="sa-d"><option value="0">reload the page</option><option value="1">press Back</option><option value="2">send the link to somebody</option></select></label></div><div class="demo-stage"><b class="sa-o"></b></div><p class="demo-readout sa-r" aria-live="polite"></p>`,
+        markup: `<div class="demo-controls"><label>The page is stored in <select class="sa-w"><option value="s">useState</option><option value="a">the address</option></select></label><label>Then you <select class="sa-d"><option value="0">reload the page</option><option value="1">press Back</option><option value="2">send the link to someone</option></select></label></div><div class="demo-stage"><b class="sa-o"></b></div><p class="demo-readout sa-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {
           const $ = s => root.querySelector(s);
           function draw() { const a = $('.sa-w').value === 'a', d = +$('.sa-d').value; G.put($('.sa-o'), a ? ['page 5', 'page 4', 'they see page 5'][d] : ['page 1', 'you leave the list', 'they see page 1'][d]); G.put($('.sa-r'), a ? 'The address contains ?page=5. The browser does the rest.' : 'The state exists only in the memory of this one visit.'); }
           root.addEventListener('change', draw); draw();
         },
-        read: 'What somebody wants to share or find again belongs in the address.'
+        read: 'What someone wants to share or find again belongs in the address.'
       }
     ],
     prereqs: [['offset-vs-cursor-pagination', 'how the server divides a list'], ['accessibility-basics', 'landmarks and names'], ['js-basics', 'arrays and functions']],

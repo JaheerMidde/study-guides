@@ -19,14 +19,14 @@
     verified: '2026-12-29',
     goal: 'After this guide you can write a small message broker with wildcards, and you know the rules for order, latecomers and leaving.',
     ask: ['Which wildcards: one part (`*`) or any number (`**`)?', 'What applies if a listener sends a message itself?', 'Shall latecomers receive the last message?', 'What happens if a listener throws an error?'],
-    plain: 'Write `subscribe(pattern, handler)` and `publish(topic, data)`. Somebody publishes `order.17.paid`, and everybody hears it who listens to `order.*.paid`. The sender does not know who is listening.',
+    plain: 'Write `subscribe(pattern, handler)` and `publish(topic, data)`. Someone publishes `order.17.paid`, and everybody hears it who listens to `order.*.paid`. The sender does not know who is listening.',
     start: {
       know: 'You know an event emitter: `on(name, f)` and `emit(name)`.',
       need: 'A broker can do more: patterns instead of fixed names, and it stands **between** parts that do not know each other. The code is short. What is asked in the interview are the special cases.'
     },
     words: [
       ['Broker', 'The place in the middle that distributes messages.'], ['Publish', 'Send a message.'], ['Subscribe', 'Listen from now on.'], ['Topic', 'The name of a message, for example `order.17.paid`.'], ['Wildcard', '`*` for one part, `**` for any number.'], ['Queue', 'Waiting messages, the oldest first.'], ['Priority', 'Who is called first.'], ['Sticky message', 'The last one is kept for latecomers.'], ['AbortSignal', 'A signal that ends several things at once.'], ['Leak', 'Listeners that nobody removes.'],
-      ['Observable', 'A source of values over time to which one can subscribe.'],
+      ['Observable', 'A source of values over time to which you can subscribe.'],
       ['Subject with a value', 'A source that always has a current value and gives it to every newcomer.']
     ],
     big: [
@@ -41,7 +41,7 @@
           { word: ['Subscribe', 'Puts an entry in the list, and gives back a function for **leaving**.'] },
           { word: ['Publish', 'Goes through the list and calls everybody whom it concerns:'] },
           { play: { id: 'mini', title: 'Try it: twelve lines', js: "function createBroker() {\n  let list = [];\n  return {\n    subscribe(topic, handler) {\n      const entry = { topic, handler };\n      list = [...list, entry];\n      return () => { list = list.filter(e => e !== entry); };\n    },\n    publish(topic, data) {\n      for (const e of list) if (e.topic === topic) e.handler(data, topic);\n    },\n  };\n}\n\nconst broker = createBroker();\nconst leave = broker.subscribe('order.paid', data => console.log('mail for order', data.id));\nbroker.publish('order.paid', { id: 17 });\nleave();\nbroker.publish('order.paid', { id: 18 });\nconsole.log('nobody heard 18');", task: 'Why is a new list made each time, instead of using `push` and `splice`?' } },
-          { think: { q: 'So why a new list?', a: 'If somebody leaves while we are just walking through the list, nobody is skipped: the loop goes on with the old one.' } },
+          { think: { q: 'So why a new list?', a: 'If someone leaves while we are just walking through the list, nobody is skipped: the loop goes on with the old one.' } },
           { lines: { title: 'Line by line', lang: 'js', rows: [
             ['let list = [];', 'All listeners. The variable is hidden in the closure, so nobody can change it from outside.'],
             ['const entry = { topic, handler };', 'One small object per subscription. It is unique, even if the same function subscribes twice.'],
@@ -73,29 +73,29 @@
           'Now the question interviewers wait for. A listens to `paid` and then publishes `packed` itself. B listens to both. What does B hear first?',
           { stepper: 'nested' },
           { word: ['Queue', 'If one delivers at once, B hears `packed` **before** `paid`. For B the world is upside down. So put messages in a queue, and deliver one completely before the next begins:'] },
-          { play: { id: 'queue', title: 'Try it: with and without a queue', js: "function broker(withQueue) {\n  const list = [], queue = [];\n  let running = false;\n  const deliver = topic => list.forEach(handler => handler(topic));\n  return {\n    subscribe: handler => list.push(handler),\n    publish(topic) {\n      if (!withQueue) return deliver(topic);\n      queue.push(topic);\n      if (running) return;                 // somebody is already delivering\n      running = true;\n      try { while (queue.length) deliver(queue.shift()); }\n      finally { running = false; }\n    },\n  };\n}\n\nfor (const withQueue of [false, true]) {\n  const b = broker(withQueue), heard = [];\n  b.subscribe(topic => { if (topic === 'paid') b.publish('packed'); });     // A\n  b.subscribe(topic => heard.push(topic));                                  // B\n  b.publish('paid');\n  console.log(withQueue ? 'with queue:   ' : 'without queue:', heard.join(', '));\n}", task: 'What is the price? Think of A, right after its call of `publish`.' } },
-          { think: { q: 'So what is the price?', a: 'When `publish` returns in A, the message has **not** been delivered yet. It only waits. Whoever relies on it is wrong.' } }
+          { play: { id: 'queue', title: 'Try it: with and without a queue', js: "function broker(withQueue) {\n  const list = [], queue = [];\n  let running = false;\n  const deliver = topic => list.forEach(handler => handler(topic));\n  return {\n    subscribe: handler => list.push(handler),\n    publish(topic) {\n      if (!withQueue) return deliver(topic);\n      queue.push(topic);\n      if (running) return;                 // someone is already delivering\n      running = true;\n      try { while (queue.length) deliver(queue.shift()); }\n      finally { running = false; }\n    },\n  };\n}\n\nfor (const withQueue of [false, true]) {\n  const b = broker(withQueue), heard = [];\n  b.subscribe(topic => { if (topic === 'paid') b.publish('packed'); });     // A\n  b.subscribe(topic => heard.push(topic));                                  // B\n  b.publish('paid');\n  console.log(withQueue ? 'with queue:   ' : 'without queue:', heard.join(', '));\n}", task: 'What is the price? Think of A, right after its call of `publish`.' } },
+          { think: { q: 'So what is the price?', a: 'When `publish` returns in A, the message has **not** been delivered yet. It only waits. Anyone who relies on it is wrong.' } }
         ]
       },
       {
         title: 'Errors and priorities',
         body: [
           'If a listener throws an error, the others must not suffer. So catch it for each one separately and report it, instead of swallowing it.',
-          { word: ['Priority', 'Sometimes one should come before the others, for example the log. Then `subscribe` takes a number, and the list stays sorted: higher first, with the same number whoever came first.'] },
+          { word: ['Priority', 'Sometimes you should come before the others, for example the log. Then `subscribe` takes a number, and the list stays sorted: higher first, with the same number anyone who came first.'] },
           { lines: { title: 'Insert in the right place', lang: 'js', rows: [
             ['const at = list.findIndex(e => e.priority < entry.priority);', 'The first one that is less important.'],
             ['list = at < 0 ? [...list, entry] : list.toSpliced(at, 0, entry);', 'In front of it, otherwise at the end.']
           ] } },
           'Use this rarely. If B only works because A came first, there is a dependency that nobody sees.',
-          { think: { q: 'B needs what A has prepared. How do you solve this without priorities?', a: 'A publishes a message of its own when it is finished: `order.17.prepared`. B listens to that. Now one can read the order.' } }
+          { think: { q: 'B needs what A has prepared. How do you solve this without priorities?', a: 'A publishes a message of its own when it is finished: `order.17.prepared`. B listens to that. Now you can read the order.' } }
         ]
       },
       {
         title: 'Latecomers',
         body: [
-          { word: ['Sticky message', 'A part of the page is loaded late and asks: "Is somebody signed in?" The message about it was sent long ago. With `publish(topic, data, { sticky: true })` the broker keeps the **last** message of this topic, and hands it to newcomers.'] },
+          { word: ['Sticky message', 'A part of the page is loaded late and asks: "Is someone signed in?" The message about it was sent long ago. With `publish(topic, data, { sticky: true })` the broker keeps the **last** message of this topic, and hands it to newcomers.'] },
           { play: { id: 'sticky', title: 'Try it: before and after', js: "const kept = new Map(), list = [];\nconst publish = (topic, data, { sticky } = {}) => {\n  if (sticky) kept.set(topic, data);\n  list.forEach(handler => handler(data));\n};\nconst subscribe = (topic, handler) => {\n  if (kept.has(topic)) handler(kept.get(topic));      // the last one, first\n  list.push(handler);\n};\n\npublish('user', 'Asha', { sticky: true });\npublish('user', 'Ravi', { sticky: true });\nsubscribe('user', name => console.log('latecomer hears', name));\npublish('user', 'Meena', { sticky: true });", task: 'Why does the latecomer not hear "Asha"?' } },
-          'Three rules belong to it: the kept one comes **before** everything that is still waiting, because it is older. Only for **states** ("who is signed in"), not for events ("somebody has clicked"). And with a limit, otherwise topics with numbers grow for ever.',
+          'Three rules belong to it: the kept one comes **before** everything that is still waiting, because it is older. Only for **states** ("who is signed in"), not for events ("someone has clicked"). And with a limit, otherwise topics with numbers grow for ever.',
           { demo: 0 },
           { think: { q: 'Would you keep `order.17.paid`?', a: 'No. It is an event, and for every order something would be kept for ever.' } }
         ]
@@ -103,7 +103,7 @@
       {
         title: 'Compared with RxJS',
         body: [
-          'In the interview somebody may say: "This exists already, it is called RxJS." RxJS is a library for values that arrive over time. Angular uses it everywhere. It helps to know how your broker relates to it.',
+          'In the interview someone may say: "This exists already, it is called RxJS." RxJS is a library for values that arrive over time. Angular uses it everywhere. It helps to know how your broker relates to it.',
           { word: ['Observable', 'You `subscribe` to **one source** and get its values one after the other. There are no topics. The source is a variable that you hold in your hand.'] },
           { word: ['Subject with a value', 'In RxJS it is called `BehaviorSubject`. It is our sticky message as an object of its own. It needs a first value, remembers the newest one, and gives it to each newcomer at once.'] },
           { play: { id: 'subject', title: 'Try it: build one in a few lines', task: 'What does the second listener hear first? Then swap `map` and `changed`.', js: "function behaviorSubject(value) {\n  const listeners = new Set();\n  return {\n    get value() { return value; },\n    next(v) { value = v; listeners.forEach(f => f(v)); },\n    subscribe(f) { listeners.add(f); f(value); return () => listeners.delete(f); },\n  };\n}\n\n// operators: take a source, give back a new source\nconst map = (source, change) => ({ subscribe: f => source.subscribe(v => f(change(v))) });\nconst changed = source => ({\n  subscribe(f) {\n    let last = {};                                  // equal to nothing\n    return source.subscribe(v => { if (v !== last) f(last = v); });\n  },\n});\n\nconst cart = behaviorSubject({ items: 1, note: '' });\nconst count = changed(map(cart, c => c.items));\n\ncount.subscribe(n => console.log('header:', n));\ncart.next({ items: 1, note: 'gift' });              // the number is the same: silence\ncart.next({ items: 2, note: 'gift' });\ncount.subscribe(n => console.log('latecomer:', n));" } },
@@ -115,7 +115,7 @@
             ['Size', 'your own 40 lines', 'a library that the team has to learn']
           ] } },
           '**When which?** The strength of RxJS is **connecting** several sources over time: "wait 300 ms after typing, then search, and forget the old search". The strength of the broker is that the two sides share nothing but a text.',
-          'A frequent mistake is a `BehaviorSubject` for events. "Somebody has clicked" has no current value. Each newcomer would then react to an old click.',
+          'A frequent mistake is a `BehaviorSubject` for events. "Someone has clicked" has no current value. Each newcomer would then react to an old click.',
           { think: { q: 'A colleague writes a `BehaviorSubject` for each value of the app. What does this remind you of?', a: 'Of a store: current value, subscribe, change. Zustand and Redux do the same, with tools for looking at it. Then rather take one of them.' } }
         ]
       },
@@ -125,10 +125,10 @@
           { word: ['Leak', 'A component is removed but stays in the list. The broker holds it in memory and goes on calling it.'] },
           { word: ['AbortSignal', 'It is practical if several subscriptions end together: hand over the same signal to all, and call `abort()` once.'] },
           'Three small traps:',
-          { ordered: ['Is the signal **already** aborted? Then do not subscribe at all.', 'If somebody leaves with the function, also remove the listener on the signal. Otherwise the signal still holds everything.', 'Calling leave twice must do no harm.'] },
-          'And whoever leaves **during** a delivery should not be called any more. That is why each entry has `active`, which is checked directly before the call.',
+          { ordered: ['Is the signal **already** aborted? Then do not subscribe at all.', 'If someone leaves with the function, also remove the listener on the signal. Otherwise the signal still holds everything.', 'Calling leave twice must do no harm.'] },
+          'And anyone who leaves **during** a delivery should not be called any more. That is why each entry has `active`, which is checked directly before the call.',
           { demo: 1 },
-          { think: { q: 'Why is `list.splice(list.indexOf(entry), 1)` wrong when called twice?', a: 'The second time `indexOf` gives -1, and `splice(-1, 1)` removes the **last** entry. That belongs to somebody else.' } }
+          { think: { q: 'Why is `list.splice(list.indexOf(entry), 1)` wrong when called twice?', a: 'The second time `indexOf` gives -1, and `splice(-1, 1)` removes the **last** entry. That belongs to someone else.' } }
         ]
       }
     ],
@@ -143,7 +143,7 @@
         'If the list becomes long, sort the patterns in a tree by their parts. Then for each topic one looks only at the branches that can fit.'
       ] },
       { title: 'Several tabs', body: [
-        '`BroadcastChannel` sends messages to all tabs of the same site. One can connect it to the broker. But be careful not to send a message back again.'
+        '`BroadcastChannel` sends messages to all tabs of the same site. You can connect it to the broker. But be careful not to send a message back again.'
       ] }
     ],
     walk: [
@@ -152,7 +152,7 @@
       { lines: { title: 'Where are the rules?', lang: 'js', rows: [
         ['if (running) return', 'Only one delivers. Everybody else puts it in the queue.'],
         ['queue.unshift(…)', 'Kept messages come first.'],
-        ['const receivers = list.filter(…)', 'Fixed when publishing: whoever comes later does not hear it.'],
+        ['const receivers = list.filter(…)', 'Fixed when publishing: anyone who comes later does not hear it.'],
         ['if (!e.active) return', 'Checked directly before the call.']
       ] } }
     ],
@@ -181,9 +181,9 @@
       ['Does `order.*` fit `order.17.paid`?', 'No. One star is exactly one part.'],
       ['Does `order.**` fit `order`?', 'Yes. Two stars can also be none.'],
       ['What is the queue for?', 'So that everybody hears the messages in the same order.'],
-      ['Which messages does one keep?', 'States, not events.'],
-      ['What does one do with an already aborted signal?', 'Do not subscribe.'],
-      ['Why does `subscribe` give back a function?', 'So that one can leave without having to remember the handler.'],
+      ['Which messages do you keep?', 'States, not events.'],
+      ['What do you do with an already aborted signal?', 'Do not subscribe.'],
+      ['Why does `subscribe` give back a function?', 'So that you can leave without having to remember the handler.'],
       ['What does a `BehaviorSubject` give a newcomer?', 'The current value, at once.'],
       ['What are operators in RxJS?', 'Functions that make a new source out of a source, for example `map` and `debounceTime`.']
     ],
@@ -192,7 +192,7 @@
       'Compare part by part.',
       'One message after the other.',
       'Keep states, with a limit.',
-      'Whoever leaves takes everything along.'
+      'Anyone who leaves takes everything along.'
     ],
     figures: [
       {
@@ -212,7 +212,7 @@
     demos: [
       {
         title: 'Keep it or not?',
-        intro: 'Somebody publishes this. Should latecomers receive it?',
+        intro: 'Someone publishes this. Should latecomers receive it?',
         markup: `<div class="demo-stage"><b class="kn-q"></b></div><div class="demo-controls"><button type="button" data-a="0">Keep the last one</button><button type="button" data-a="1">Do not keep</button><button type="button" class="kn-n">Next</button></div><p class="demo-readout kn-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {

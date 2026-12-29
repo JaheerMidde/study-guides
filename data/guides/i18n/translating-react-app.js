@@ -66,9 +66,9 @@
           { code: { label: 'the tree of the message', lang: 'js', src: "[\n  { type: 'plural', name: 'count', options: {\n    one:   [{ type: 'number' }, { type: 'text', value: ' article' }],\n    other: [{ type: 'number' }, { type: 'text', value: ' articles' }],\n  } }\n]" } },
           'Reading costs time, writing out is cheap. So a library reads each message only once and keeps the tree. Or even better: a tool reads all of them **when building**, and the browser gets finished trees. Then the reader does not need to be sent along at all.',
           { play: { id: 'compile', title: 'Try it: read once, use often', task: 'Count how often `parse` runs. Then remove the cache.', js: "let parsed = 0;\nfunction parse(message) {                                  // only {name} gaps, no plurals\n  parsed++;\n  return message.split(/(\\{\\w+\\})/).filter(Boolean).map(p => p[0] === '{' ? { gap: p.slice(1, -1) } : { text: p });\n}\nconst cache = new Map();\nfunction format(message, values) {\n  if (!cache.has(message)) cache.set(message, parse(message));\n  return cache.get(message).map(p => p.text ?? (p.gap in values ? values[p.gap] : `{${p.gap}}`)).join('');\n}\nfor (const name of ['Asha', 'Ravi', 'Meena']) console.log(format('Hello {name}, welcome to {city}!', { name, city: 'Pune' }));\nconsole.log(format('Hello {Name}!', { name: 'Asha' }), '<- a wrong gap stays visible');\nconsole.log('read:', parsed, 'times');" } },
-          'Two messages, two times reading, although four texts were written. With 300 messages on a page one notices this difference.',
-          'And the last but one line shows why checks before the release are important. `{Name}` and `{name}` are two different gaps. No error, only a strange text on the page of somebody whose language nobody in the team reads.',
-          "A detail for translators: whoever needs a real bracket in the text writes it in single quotes, `'{'`. And an apostrophe as in \"don't\" can surprise. In ICU it is doubled if necessary: `don''t`.",
+          'Two messages, two times reading, although four texts were written. With 300 messages on a page you notice this difference.',
+          'And the last but one line shows why checks before the release are important. `{Name}` and `{name}` are two different gaps. No error, only a strange text on the page of someone whose language nobody in the team reads.',
+          "A detail for translators: anyone who needs a real bracket in the text writes it in single quotes, `'{'`. And an apostrophe as in \"don't\" can surprise. In ICU it is doubled if necessary: `don''t`.",
           { think: { q: 'Why does the message with the gap `{count, plural, …}` contain the whole sentence in each branch, and not only the word?', a: 'Because in many languages other words change too: "is" and "are", endings, articles. The translator needs the whole sentence.' } }
         ]
       },
@@ -106,10 +106,10 @@
         title: 'When a text is missing',
         body: [
           { word: ['Fallback', 'A new sentence is finished in English, but not yet in German. Nobody should see an empty place. So the languages are laid over each other like sheets:'] },
-          { play: { id: 'chain', title: 'Try it: the chain', js: "const files = {\n  en: { title: 'Your cart', pay: 'Pay now', gift: 'Gift wrapping' },\n  de: { title: 'Ihr Warenkorb', pay: 'Jetzt bezahlen' },\n  'de-AT': { pay: 'Jetzt zahlen' },\n};\n\nfunction messagesFor(locale) {\n  const chain = [...new Set([locale, locale.split('-')[0], 'en'])];\n  console.log(locale + ':', chain.join(' -> '));\n  return Object.assign({}, ...chain.reverse().map(name => files[name] ?? {}));\n}\n\nconsole.log(messagesFor('de-AT'));\nconsole.log(messagesFor('fr'));", task: 'Which three of the Austrian texts come from which file? What does somebody see who wants French?' } },
+          { play: { id: 'chain', title: 'Try it: the chain', js: "const files = {\n  en: { title: 'Your cart', pay: 'Pay now', gift: 'Gift wrapping' },\n  de: { title: 'Ihr Warenkorb', pay: 'Jetzt bezahlen' },\n  'de-AT': { pay: 'Jetzt zahlen' },\n};\n\nfunction messagesFor(locale) {\n  const chain = [...new Set([locale, locale.split('-')[0], 'en'])];\n  console.log(locale + ':', chain.join(' -> '));\n  return Object.assign({}, ...chain.reverse().map(name => files[name] ?? {}));\n}\n\nconsole.log(messagesFor('de-AT'));\nconsole.log(messagesFor('fr'));", task: 'Which three of the Austrian texts come from which file? What does someone see who wants French?' } },
           'Report a missing text to yourselves (`onError` in the provider), but do not stop the page because of it.',
           { demo: 0 },
-          { think: { q: 'Is it better to show the English sentence or the key `cart.gift`?', a: 'For customers the sentence. During development the key, highlighted in colour, so that one notices it.' } }
+          { think: { q: 'Is it better to show the English sentence or the key `cart.gift`?', a: 'For customers the sentence. During development the key, highlighted in colour, so that you notice it.' } }
         ]
       },
       {
@@ -121,7 +121,7 @@
           { table: { title: 'What does it find?', head: ['Finding', 'Consequence'], rows: [['a key is missing in German', 'warning: the fallback applies'], ['`{name}` is spelt `{Name}`', '**stop**: the gap stays empty'], ['`other` is missing in a plural', '**stop**'], ['a key is no longer used', 'warning: delete it']] } },
           { word: ['Pseudo-locale', 'And an invented language such as "[Ýôûr çårt ~~~]" shows you at once which texts are not yet translatable, and where longer texts do not fit.'] },
           { demo: 1 },
-          { think: { q: 'Should the language stand in the address, `/de/cart`?', a: 'For pages that are to be found, yes: then each language has its own address, and one can send a link. In an app behind a sign-in the setting is enough.' } }
+          { think: { q: 'Should the language stand in the address, `/de/cart`?', a: 'For pages that are to be found, yes: then each language has its own address, and you can send a link. In an app behind a sign-in the setting is enough.' } }
         ]
       }
     ],
@@ -166,8 +166,8 @@
     ],
     follow: [
       ['What about languages from right to left?', 'The messages are only text. I set `dir="rtl"` together with `lang`, and use `margin-inline-start` instead of `margin-left` in CSS.'],
-      ['Texts change often. Do we have to release each time?', 'If they come from the code repository, yes. One can also load them from a translation service. Then one needs a cache and a finished copy in case the service fails.'],
-      ['Do the finished libraries make the page large?', 'The part that reads ICU is the largest. One can compile the messages while building and leave this part out.'],
+      ['Texts change often. Do we have to release each time?', 'If they come from the code repository, yes. You can also load them from a translation service. Then you need a cache and a finished copy in case the service fails.'],
+      ['Do the finished libraries make the page large?', 'The part that reads ICU is the largest. You can compile the messages while building and leave this part out.'],
       ['How do you begin with an old app?', 'One page at a time. A lint rule forbids new fixed texts, and the pseudo-locale shows what is still missing.'],
       ['How does a message format work inside?', 'The text is read into a tree once: fixed parts, gaps, plural branches. Then only the values are filled in. The reading can already happen when building, then the browser saves both time and code.']
     ],
@@ -178,7 +178,7 @@
       ['How do you load only one language?', 'With `import()` and the language in the file name.'],
       ['What does the chain look like for de-AT?', 'de-AT, de, en.'],
       ['What do you set on `<html>`?', '`lang`, and `dir` if necessary.'],
-      ['How often should one message be read (parsed)?', 'Once. Then the finished tree is used again and again.']
+      ['How often should you message be read (parsed)?', 'Once. Then the finished tree is used again and again.']
     ],
     takeaways: [
       'Keys in the code, sentences in the file.',

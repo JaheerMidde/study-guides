@@ -66,7 +66,7 @@
           'Now the second one, from left to right. After the beginning come some characters without space and without `@`. Then `@`, again such characters, a dot, again some, and the end.',
           { play: { id: 'regex', title: 'Try it: does it fit?', task: 'Remove `^` and `$`. What happens to the fourth line?', js: "const isEmail = text => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(text);\nfor (const text of ['asha@example.com', 'asha@example', 'asha example.com', 'to: asha@example.com', 'a@b@c.com', 'asha.rao+shop@mail.example.com'])\n  console.log(isEmail(text) ? 'fits    ' : 'does not', text);\n\nconsole.log('a, b;c\\n d'.split(/[,;\\s]+/));" } },
           'Do not try to write the perfect pattern for all addresses. The official rules are very long, and strict patterns refuse real people, for example with a `+` or a long ending. The pattern should only catch typing mistakes.',
-          { think: { q: 'Is `x@y.z` a real address?', a: 'The pattern says yes, and nobody can say whether it exists. Only a mail with a link that somebody presses proves it.' } }
+          { think: { q: 'Is `x@y.z` a real address?', a: 'The pattern says yes, and nobody can say whether it exists. Only a mail with a link that someone presses proves it.' } }
         ]
       },
       {
@@ -88,7 +88,7 @@
           'You do not recognise the comma in `onKeyDown`, but in the **new text**. Many phones do not say in the key event which character was typed.',
           { code: { label: 'comma', lang: 'jsx', src: "function onChange(event) {\n  const text = event.target.value;\n  if (/[,;\\s]/.test(text)) commit(text);\n  else setDraft(text);\n}" } },
           'And when leaving the field: also commit. Many type the last address and go on without Enter. Otherwise it would be missing.',
-          { think: { q: 'Somebody types a Japanese or Chinese text and confirms with Enter. What must not happen?', a: 'A chip. So check `event.nativeEvent.isComposing` first.' } }
+          { think: { q: 'Someone types a Japanese or Chinese text and confirms with Enter. What must not happen?', a: 'A chip. So check `event.nativeEvent.isComposing` first.' } }
         ]
       },
       {
@@ -110,7 +110,7 @@
           { code: { label: 'Backspace', lang: 'jsx', src: "if (event.key === 'Backspace' && draft === '' && !event.repeat && chips.length > 0) {\n  remove(chips.at(-1));\n}" } },
           { word: ['Hidden field', 'So that a normal form sends the list, put one hidden field per chip into the form: `<input type="hidden" name="email" value={chip} />`.'] },
           { demo: 1 },
-          { think: { q: 'How does somebody who cannot see the chips learn that something has changed?', a: 'With a message in `role="status"`: "asha@example.com removed".' } }
+          { think: { q: 'How does someone who cannot see the chips learn that something has changed?', a: 'With a message in `role="status"`: "asha@example.com removed".' } }
         ]
       },
       {
@@ -165,7 +165,7 @@
     mistakes: [
       { wrong: 'One text with commas as state.', right: 'A list for the chips, a text for the draft.' },
       { wrong: 'Recognising the comma in `onKeyDown`.', right: 'Look into the new text. On phones the key event does not help.' },
-      { wrong: 'A wrong address disappears.', right: 'Show it in red and name it. Otherwise somebody is missing, and nobody knows why.' },
+      { wrong: 'A wrong address disappears.', right: 'Show it in red and name it. Otherwise someone is missing, and nobody knows why.' },
       { wrong: 'Enter always makes a chip.', right: 'With an empty field, Enter may send the form.' },
       { wrong: 'The cross is a `<span>`.', right: 'A button with the name "Remove asha@example.com".' },
       { wrong: 'Moving chips only by dragging.', right: 'Add Alt with the arrow keys, or a small menu "Move left, move right". Both call the same function.' }

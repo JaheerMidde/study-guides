@@ -20,13 +20,13 @@
     build: { time: '45 min', needs: ['Whole and half stars', 'Preview on hover', 'Arrow keys change the value', 'Read-only mode and form value'], hints: ['Use a group of radio buttons. Then the arrow keys and the form work without any code from you.', 'Keep the preview while hovering and the chosen value in two separate states.', 'The filled share of star number `n` is `min(1, max(0, value - (n - 1)))`.'] },
     goal: 'After this guide you can build a star rating with half stars that works with mouse, finger and keyboard and sends its value with a form.',
     ask: ['Whole stars only, or halves as well?', 'Can the rating be taken back?', 'Is it saved at once or with a form?', 'Is there also a display of the average?'],
-    plain: 'Five stars, and one clicks on the third. That sounds like five icons with a click. But how does somebody do it with the keyboard? What does a screen reader say? And how does the value get into a form? Before you draw a star, ask: what is this thing really?',
+    plain: 'Five stars, and one clicks on the third. That sounds like five icons with a click. But how does someone do it with the keyboard? What does a screen reader say? And how does the value get into a form? Before you draw a star, ask: what is this thing really?',
     start: {
       know: 'You know radio buttons: several options, exactly one can be chosen. And you know `useState`.',
       need: 'A star rating **is** a group of radio buttons: choose one out of ten values. If you build it on real radio buttons, keyboard, screen reader and form work by themselves. The stars are only the picture over it.'
     },
     words: [
-      ['Radio group', 'Options of which exactly one can be chosen.'], ['fieldset', 'Holds a group of fields together.'], ['legend', 'The heading of a `fieldset`.'], ['Visually hidden', 'Invisible to the eye, but there for keyboard and screen reader.'], ['Preview', 'What the mouse is just pointing at.'], ['Choice', 'What was really chosen.'], ['FormData', 'The values that a form sends.'], ['Target size', 'How large the area is that one can hit.'], ['Decorative', 'Only for the eye, not read out.'], ['Contrast', 'The difference in brightness between star and background.']
+      ['Radio group', 'Options of which exactly one can be chosen.'], ['fieldset', 'Holds a group of fields together.'], ['legend', 'The heading of a `fieldset`.'], ['Visually hidden', 'Invisible to the eye, but there for keyboard and screen reader.'], ['Preview', 'What the mouse is just pointing at.'], ['Choice', 'What was really chosen.'], ['FormData', 'The values that a form sends.'], ['Target size', 'How large the area is that you can hit.'], ['Decorative', 'Only for the eye, not read out.'], ['Contrast', 'The difference in brightness between star and background.']
     ],
     big: [
       { figure: 'cover' },
@@ -48,7 +48,17 @@
         body: [
           'For half stars many people calculate: "Where in the star is the mouse?" You do not need this. Put **ten labels** beside each other over the five stars. Each covers half a star. The browser finds the right one by itself.',
           { word: ['Visually hidden', 'The radio buttons themselves become invisible, but **not** with `display: none`. That would also take the keyboard away. There is a well-known set of CSS lines for it:'] },
-          { code: { label: 'stars.css', lang: 'css', src: ".stars { position: relative; display: inline-block; }\n.pictures { display: flex; }                       /* five stars, 48px each */\n.halves { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(10, 1fr); }\n.halves label { cursor: pointer; }\n.halves label:has(:focus-visible) { outline: 3px solid; }\n\n.sr-only {\n  position: absolute; width: 1px; height: 1px; overflow: hidden;\n  clip-path: inset(50%); white-space: nowrap;\n}" } },
+          { lines: { title: 'stars.css', lang: 'css', rows: [
+            ['.stars { position: relative; display: inline-block; }', 'The frame around everything. `relative` makes it the reference point for the layer on top.'],
+            ['.pictures { display: flex; }', 'The five visible stars side by side, each 48 pixels wide.'],
+            ['.halves { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(10, 1fr); }', 'An invisible layer exactly on top, divided into 10 columns. Each half star is one column.'],
+            ['.halves label { cursor: pointer; }', 'A hand as the cursor shows that you can click.'],
+            ['.halves label:has(:focus-visible) { outline: 3px solid; }', 'If the hidden radio button in a label has the keyboard focus, the label gets a frame.'],
+            ['.sr-only {', 'For things that only screen readers should notice.'],
+            ['  position: absolute; width: 1px; height: 1px; overflow: hidden;', 'The element is one pixel in size and lies outside the normal flow.'],
+            ['  clip-path: inset(50%); white-space: nowrap;', 'The last pixel is cut away too. `nowrap` stops the text from being broken into single letters.'],
+            ['}', '']
+          ] } },
           { word: ['Target size', 'A finger needs room: at least 24 pixels per area. If half a star has 24, the whole star has 48.'] },
           { think: { q: 'Why does the visible focus frame belong to the label?', a: 'The radio button is invisible, so its frame would be, too. `:has(:focus-visible)` shows it at the label instead.' } }
         ]
@@ -62,7 +72,7 @@
           { word: ['Preview', 'What the mouse is pointing at. `null` if it is not there.'] },
           { play: { id: 'two', title: 'Try it: which one is shown?', js: "let choice = null, preview = null;\nconst shown = () => preview ?? choice ?? 0;\nconst log = what => console.log(what.padEnd(16), 'shown', shown(), '| form', choice);\n\nlog('at the beginning');\npreview = 4;            log('mouse over 4');\npreview = null;         log('mouse away');\npreview = 3; choice = 3; log('click on 3');\npreview = 5;            log('mouse over 5');\npreview = null;         log('mouse away');", task: 'Do it with a single variable. At which step does it go wrong?' } },
           { stepper: 'preview' },
-          { think: { q: 'With a finger there is no "over it". Why nevertheless ignore the preview for touch?', a: 'After a tap the browser often reports "pointer entered" but not "left". The preview would get stuck. So only with `event.pointerType === \'mouse\'`.' } }
+          { think: { q: 'With a finger there is no "over it". Why still ignore the preview for touch?', a: 'After a tap the browser often reports "pointer entered" but not "left". The preview would get stuck. So only with `event.pointerType === \'mouse\'`.' } }
         ]
       },
       {
@@ -77,10 +87,10 @@
             ['`required` works', 'an own check with a message'],
             ['the value is sent with the form', 'a hidden field']
           ] } },
-          'There is a detail that surprises many people: an arrow key does not only move, it **chooses at once**. So `change` fires at each step. For the picture this is nice, because one sees the stars grow. For saving it is a trap, as you will see later.',
+          'There is a detail that surprises many people: an arrow key does not only move, it **chooses at once**. So `change` fires at each step. For the picture this is nice, because you see the stars grow. For saving it is a trap, as you will see later.',
           'And where does Tab land? On the chosen one. If none is chosen, on the first (or with Shift+Tab on the last).',
           { play: { id: 'group', title: 'Try it: arrow keys in a group of ten', task: 'What happens at 5 with "right"? Is this good for stars?', js: "const values = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];\nfunction arrow(value, key) {                              // what the browser does for you\n  const i = values.indexOf(value);                        // -1 if nothing is chosen\n  const step = key === 'right' ? 1 : -1;\n  if (i === -1) return step === 1 ? values[0] : values.at(-1);\n  return values[(i + step + values.length) % values.length];\n}\nlet v = null;\nfor (const key of ['right', 'right', 'right', 'left', 'left', 'left']) {\n  v = arrow(v, key);\n  console.log(key.padEnd(5), '->', v);\n}" } },
-          { think: { q: 'In the last step the value jumps from 0.5 to 5. Would you prevent it?', a: 'One could, with `preventDefault()` at the edge. But all radio groups behave like this, and people who use the keyboard know it. So I leave it.' } }
+          { think: { q: 'In the last step the value jumps from 0.5 to 5. Would you prevent it?', a: 'You could, with `preventDefault()` at the edge. But all radio groups behave like this, and people who use the keyboard know it. So I leave it.' } }
         ]
       },
       {
@@ -95,7 +105,7 @@
         ]
       },
       {
-        title: 'How does one draw half a star?',
+        title: 'How do you draw half a star?',
         body: [
           'You know the share of a star, for example 0.5. How does it become a picture? Put two stars on top of each other. The lower one is grey, the upper one yellow. From the upper one you cut off the right part.',
           { lines: { title: 'one star', lang: 'jsx', rows: [
@@ -117,11 +127,11 @@
       {
         title: 'Take it back',
         body: [
-          'A radio button cannot be switched off again. But whoever has clicked by mistake wants back to "not rated". So offer a button "Remove rating", as soon as something is chosen.',
+          'A radio button cannot be switched off again. But anyone who has clicked by mistake wants back to "not rated". So offer a button "Remove rating", as soon as something is chosen.',
           'And use `null` for "not rated", not 0. Zero stars would be a very bad rating.',
-          'One more trap when saving: each **arrow key** changes the value. Whoever goes from 1 to 4 would send six requests. So wait half a second after the last change before you save.',
+          'One more trap when saving: each **arrow key** changes the value. Anyone who goes from 1 to 4 would send six requests. So wait half a second after the last change before you save.',
           { demo: 0 },
-          { think: { q: 'After "Remove rating" the button disappears, and with it the focus. What do you do?', a: 'Set the focus on the first radio button of the group. Otherwise somebody with a keyboard begins at the top of the page.' } }
+          { think: { q: 'After "Remove rating" the button disappears, and with it the focus. What do you do?', a: 'Set the focus on the first radio button of the group. Otherwise someone with a keyboard begins at the top of the page.' } }
         ]
       },
       {
@@ -162,7 +172,7 @@
         ['required', 'The form then demands an answer, with the message of the browser.'],
         ['onPointerLeave on the frame', 'Once for all, not at each label. So it does not flicker in between.']
       ] } },
-      { play: { id: 'save', title: 'Save only when it is quiet', wait: 900, js: "function saveLater(send, ms) {\n  let timer;\n  return value => { clearTimeout(timer); timer = setTimeout(() => send(value), ms); };\n}\nconst save = saveLater(value => console.log('sent:', value), 300);\n\n// four presses of the arrow key\n[1, 1.5, 2, 2.5].forEach((value, i) => setTimeout(() => { console.log('key:', value); save(value); }, i * 80));", task: 'What should happen if somebody leaves the page within the 300 milliseconds?' } }
+      { play: { id: 'save', title: 'Save only when it is quiet', wait: 900, js: "function saveLater(send, ms) {\n  let timer;\n  return value => { clearTimeout(timer); timer = setTimeout(() => send(value), ms); };\n}\nconst save = saveLater(value => console.log('sent:', value), 300);\n\n// four presses of the arrow key\n[1, 1.5, 2, 2.5].forEach((value, i) => setTimeout(() => { console.log('key:', value); save(value); }, i * 80));", task: 'What should happen if someone leaves the page within the 300 milliseconds?' } }
     ],
     mistakes: [
       { wrong: 'Five `<span onClick>`.', right: 'Radio buttons, with the stars over them.' },
@@ -180,7 +190,7 @@
     ],
     follow: [
       ['What do you test?', 'Tab and arrow keys change the value. The form contains it. Mouse over it changes only the picture. Removing gives `null` and leaves the focus in the group.'],
-      ['How do you save it at once and nevertheless safely?', 'Show the new value at once, send after half a second. If the server refuses, go back to the last saved one and say why.'],
+      ['How do you save it at once and still safely?', 'Show the new value at once, send after half a second. If the server refuses, go back to the last saved one and say why.'],
       ['How do you show it in a list with a hundred products?', 'Only the average, drawn on the server. The input component loads only on the product page.'],
       ['Which other widgets are secretly radio buttons?', 'Many: choice of size or colour, tabs of a price table, a segmented control such as day/week/month.'],
       ['What do you get for free with radio buttons?', 'One stop for Tab, arrow keys, only one choice, the position in the speech, `required`, and the value in the form.']
@@ -190,7 +200,7 @@
       ['How do you get half stars without calculating?', 'Ten labels as a grid over five stars.'],
       ['What do the stars show?', 'The preview, or else the choice, or else 0.'],
       ['Which value does the form get?', 'Only the choice.'],
-      ['Why not `display: none`?', 'Then one cannot reach the radio buttons with the keyboard.'],
+      ['Why not `display: none`?', 'Then you cannot reach the radio buttons with the keyboard.'],
       ['How is an average read out?', 'As one picture: "4.3 of 5 stars".'],
       ['How many stops has a radio group with ten buttons for the Tab key?', 'One. Inside it one moves with the arrow keys.']
     ],

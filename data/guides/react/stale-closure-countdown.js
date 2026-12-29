@@ -39,7 +39,7 @@
           { word: ['Snapshot', '`count` is not a box whose content changes. At each render the function runs again, and there is a **new** constant `count`.'] },
           { play: { id: 'snap', title: 'Try it: two renders, two values', wait: 100, js: "function render(count) {\n  const show = () => console.log('I see', count);\n  return show;\n}\n\nconst fromRender1 = render(60);\nconst fromRender2 = render(59);\n\nfromRender1();\nfromRender2();\nfromRender1();", task: 'Call `fromRender1` ten more times. Does its answer ever change?' } },
           'A function keeps the variables from the place where it was created. The function from render 1 will see 60 for ever.',
-          { think: { q: '`count` is declared with `const`. How can the number on the page then change at all?', a: 'React calls the component anew, and this time `useState` returns another value. It is a new constant with the same name.' } }
+          { think: { q: '`count` is declared with `const`. How can the number on the page then change at all?', a: 'React calls the component again, and this time `useState` returns another value. It is a new constant with the same name.' } }
         ]
       },
       {
@@ -105,7 +105,7 @@
           { ordered: ['**When is it created?** In which render?', '**When does it run?** In the same render, or much later?', '**Which values from the component does it read?** Can they have changed in between?'] },
           { table: { title: 'Who runs later?', head: ['Place', 'Runs', 'Danger'], rows: [
             ['directly in the component', 'at once', 'none'],
-            ['`onClick={() => …}`', 'later, but it is created anew at each render', 'hardly any'],
+            ['`onClick={() => …}`', 'later, but it is created again at each render', 'hardly any'],
             ['after an `await` in a handler', 'seconds later', '**yes**, for everything that you read after the `await`'],
             ['`setInterval`, `addEventListener` with `[]`', 'as long as the component exists', '**yes**'],
             ['a function in `useCallback` or `useMemo`', 'until a dependency changes', '**yes**, if one is missing']
@@ -122,7 +122,7 @@
         '`window.addEventListener` in an effect with `[]`, a WebSocket handler, a debounced function, a `setTimeout` after an `await`. Everywhere a function lives longer than its render.'
       ] },
       { title: 'Do not switch off the linter', body: [
-        'The rule `exhaustive-deps` reports exactly this bug: "count is missing". Whoever switches off the line switches off the warning, not the mistake.'
+        'The rule `exhaustive-deps` reports exactly this bug: "count is missing". Anyone who switches off the line switches off the warning, not the mistake.'
       ] },
       { title: 'A ref for count?', body: [
         'The timer would then see the right value. But changing a ref does not render, so the page would not change. For what is displayed, you need state.'
@@ -149,7 +149,7 @@
       { wrong: 'One tick is exactly one second.', right: 'Not in a hidden tab. Calculate from an end time.' }
     ],
     say: [
-      'It stops at 59, not at 60. So the timer runs, and the first tick was right. The callback comes from render 1 and sees count 60 for ever, because the empty list never creates it anew. That is a stale closure.',
+      'It stops at 59, not at 60. So the timer runs, and the first tick was right. The callback comes from render 1 and sees count 60 for ever, because the empty list never creates it again. That is a stale closure.',
       'With count in the list it works, but the timer is rebuilt every second. I prefer the updater function, because then the callback reads nothing from the render.',
       'For onFinish I use an Effect Event, not the updater. And for a real countdown I keep an end time and calculate from the clock, because hidden tabs slow down timers.'
     ],
@@ -162,7 +162,7 @@
     quiz: [
       ['Which `count` does the callback in the first version see?', '60, the one from render 1.'],
       ['What does `setCount(c => c - 1)` do differently?', 'React puts in the current value.'],
-      ['What happens with `[count]` in the list?', 'The interval is cleared and created anew every second.'],
+      ['What happens with `[count]` in the list?', 'The interval is cleared and created again every second.'],
       ['May an updater call `onFinish`?', 'No, it must only calculate.'],
       ['Does an Effect Event belong in the dependency list?', 'No.'],
       ['Why an end time instead of counting ticks?', 'Because timers are slowed down in hidden tabs.']

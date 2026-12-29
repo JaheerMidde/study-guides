@@ -20,7 +20,7 @@
     plain: 'Many interviews begin with quick questions. How do you answer them briefly and still well?',
     start: {
       know: 'You have seen most of these topics in other guides. Here we repeat them.',
-      need: 'Each answer has the same form: **the point, one reason, stop.** Whoever goes on talking usually says something wrong at the end.'
+      need: 'Each answer has the same form: **the point, one reason, stop.** Anyone who goes on talking usually says something wrong at the end.'
     },
     words: [
       ['Semantic element', 'An element whose name says what it is: `button`, `nav`, `main`.'], ['Box model', 'Content, padding, border, margin.'], ['Specificity', 'The points that decide which CSS rule wins.'], ['Stacking context', 'A group inside which `z-index` is compared.'], ['Render-blocking', 'Nothing is shown until this file is there.'], ['Reflow', 'Calculating positions again.'], ['Origin', 'Protocol, host and port.'],
@@ -46,7 +46,7 @@
             ['**4.** Button or link?', 'A link **goes** somewhere. A button **does** something.']
           ] } },
           { play: { id: 'alt', title: 'Try it: a picture that is missing', height: 90, task: 'The picture does not exist, so you see the text. What would a person hear with `alt="image1.jpg"`?', html: "<img src=\"missing.jpg\" alt=\"Two people carrying a table\">\n<p>Our service</p>" } },
-          { think: { q: 'Somebody builds a button from `<div onclick>`. Name two things that are missing.', a: 'You cannot reach it with the Tab key, and Enter and Space do not work. A screen reader does not say "button" either.' } }
+          { think: { q: 'Someone builds a button from `<div onclick>`. Name two things that are missing.', a: 'You cannot reach it with the Tab key, and Enter and Space do not work. A screen reader does not say "button" either.' } }
         ]
       },
       {
@@ -130,7 +130,7 @@
             ['Cache-Control: no-cache', 'For the HTML page. It may be kept, but the browser asks each time. If nothing has changed, 304 comes back.']
           ] } },
           'These two lines answer nearly every question about caching. The page is always fresh, the files stay for ever, and a new version has a new name.',
-          { think: { q: 'Somebody enters a wrong password. 401 or 403?', a: '401. The server does not yet know who it is. 403 would be right if they are signed in but may not open this page.' } }
+          { think: { q: 'Someone enters a wrong password. 401 or 403?', a: '401. The server does not yet know who it is. 403 would be right if they are signed in but may not open this page.' } }
         ]
       },
       {
@@ -196,7 +196,7 @@
       'defer runs after the parsing and in order, async as soon as it is there. CSS blocks the drawing, a normal script the parsing. The login belongs in an HttpOnly cookie, and the same-origin policy forbids reading from other origins.'
     ],
     follow: [
-      ['How long should an answer be?', 'Two or three sentences. If somebody wants to know more, they ask.'],
+      ['How long should an answer be?', 'Two or three sentences. If someone wants to know more, they ask.'],
       ['Should I write code?', 'One line at most, for example `alt=""`.'],
       ['Do I need exact numbers?', '"About 4 KB" and "about 5 MB" are enough.'],
       ['What if I have mixed something up?', 'Say so and correct it. That makes a better impression than hoping nobody noticed.'],

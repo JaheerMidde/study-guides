@@ -104,7 +104,7 @@
     follow: [
       ['How do you decide if you do not know a technology?', 'I say so, name what I would check, and take the option that is easiest to replace. In a real project, I would build a small trial for two days with one question that it must answer.'],
       ['Which of your past decisions was wrong?', 'Name a real one, when you noticed it, and what the change cost. This is one of the most important questions for senior roles, so prepare it.'],
-      ['How do you document a decision?', 'One page: situation, options, choice, consequences. With a date, in the repository beside the code. In a year, somebody will ask why.'],
+      ['How do you document a decision?', 'One page: situation, options, choice, consequences. With a date, in the repository beside the code. In a year, someone will ask why.'],
       ['What would you leave out if you had only half the time?', 'I keep the path that brings the most value, and make everything around it simpler: polling instead of live, pages instead of endless scrolling, one device size first. I say what the later repair will cost.']
     ],
     quiz: [

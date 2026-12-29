@@ -20,7 +20,7 @@
     build: { time: '90 min', needs: ['Move cards with pointer and keyboard', 'Clear place marker while dragging', 'Moves are saved, and undone on error', 'Screen readers hear each move'], hints: ['Describe a move as a small object: which card, to which column, after which card.', 'Write one pure function that takes the board and a move and returns a new board. Test it before you draw anything.', 'Let the keyboard and the pointer create the same object. Show the move at once, and take only this move back if saving fails.'] },
     goal: 'After this guide you can build a board on which cards are moved with mouse, finger and keyboard, and on which nothing gets lost if saving fails.',
     ask: ['Only between columns, or also within one?', 'Do several people work on the board at the same time?', 'Is it saved at once?', 'Must it work without dragging? (Yes.)'],
-    plain: 'Three columns: "To do", "Doing", "Done". One drags a card from one to the other. It looks like a task about the mouse. But the difficult questions are others: how do you **describe** a move so that it is still right when a colleague has just moved something, too? How does somebody do it who cannot drag? And what happens if the second of three moves fails?',
+    plain: 'Three columns: "To do", "Doing", "Done". One drags a card from one to the other. It looks like a task about the mouse. But the difficult questions are others: how do you **describe** a move so that it is still right when a colleague has just moved something, too? How does someone do it who cannot drag? And what happens if the second of three moves fails?',
     start: {
       know: 'You know lists in React, pointer events, and pure functions.',
       need: 'Begin with the data and not with the mouse. A **move** is a small object: which card, to where, behind which other one. Mouse, finger, keyboard and a menu all produce the same object. **One** function carries it out.'
@@ -49,7 +49,7 @@
           "In our move stands `after: 'B'`. Many would write `index: 2`. With one person it makes no difference. With two it does:",
           { play: { id: 'places', title: 'Try it: place or neighbour', task: 'Which result did Asha want? Now let Ravi delete B in place of adding X.', js: "const start = ['A', 'B', 'C', 'D'];\nconst insertAt = (list, card, index) => list.filter(c => c !== card).toSpliced(index, 0, card);\nconst insertAfter = (list, card, after) => {\n  const rest = list.filter(c => c !== card);\n  return rest.toSpliced(after === null ? 0 : rest.indexOf(after) + 1, 0, card);\n};\n// Asha pulls D behind B. She sees A B D C.\nconsole.log('Asha sees:          ', insertAfter(start, 'D', 'B').join(' '));\n// But a moment earlier Ravi has put X at the top. The server has X A B C D.\nconst server = ['X', ...start];\nconsole.log('with the place 2:   ', insertAt(server, 'D', 2).join(' '));\nconsole.log('with the neighbour: ', insertAfter(server, 'D', 'B').join(' '));" } },
           '"Behind B" is what the person meant. "Place 2" is only how it looked at that moment.',
-          'How does a database store the order? If each card has a number 1, 2, 3, one must change all numbers behind it at each move. Better are keys with room between them:',
+          'How does a database store the order? If each card has a number 1, 2, 3, you must change all numbers behind it at each move. Better are keys with room between them:',
           { table: { title: 'Order in the database', head: ['Way', 'Moving one card between two others', 'Drawback'], rows: [
             ['whole numbers 1, 2, 3', 'change all cards behind it', 'many changes'],
             ['numbers in the middle: between 1 and 2 comes 1.5', 'change **one** card', 'after about 50 moves in the same place the digits run out'],
@@ -71,8 +71,8 @@
           ] } },
           'While it is lifted, each arrow key already moves it for the eyes. It is saved only when it is put down.',
           { stepper: 'keys' },
-          'One trap: if the card changes its column, React creates it there **anew**, because it has another parent. With this the focus is gone. So set it again after drawing.',
-          { think: { q: 'What must happen if somebody lifts a card and then leaves with Tab?', a: 'Put it back, as with Escape. Otherwise a card remains "lifted" without anybody holding it.' } }
+          'One trap: if the card changes its column, React creates it there **again**, because it has another parent. With this the focus is gone. So set it again after drawing.',
+          { think: { q: 'What must happen if someone lifts a card and then leaves with Tab?', a: 'Put it back, as with Escape. Otherwise a card remains "lifted" without anybody holding it.' } }
         ]
       },
       {
@@ -91,7 +91,7 @@
           { word: ['setPointerCapture', 'So that no movement is lost if the mouse is quicker than the card.'] },
           { word: ['Threshold', 'A click always wobbles a little. Only from 5 pixels on does the dragging begin.'] },
           { word: ['Place marker', 'Then calculate where it would land: measure all cards **once** at the beginning, and compare with their middles:'] },
-          { play: { id: 'target', title: 'Try it: where would it land?', js: "// measured once when lifting: middle of each card (without the dragged one)\nconst middles = [{ id: 'D', y: 60 }, { id: 'E', y: 120 }, { id: 'F', y: 180 }];\n\nfunction after(y) {\n  let behind = null;                                   // null: at the very top\n  for (const card of middles) if (y > card.y) behind = card.id;\n  return behind;\n}\nlet last, drawn = 0;\nfor (let y = 20; y <= 200; y += 2) {\n  const now = after(y);\n  if (now !== last) { drawn++; console.log('y =', y, '-> behind', now); last = now; }\n}\nconsole.log('90 movements,', drawn, 'drawings');", task: 'Why does one not measure anew with each movement?' } },
+          { play: { id: 'target', title: 'Try it: where would it land?', js: "// measured once when lifting: middle of each card (without the dragged one)\nconst middles = [{ id: 'D', y: 60 }, { id: 'E', y: 120 }, { id: 'F', y: 180 }];\n\nfunction after(y) {\n  let behind = null;                                   // null: at the very top\n  for (const card of middles) if (y > card.y) behind = card.id;\n  return behind;\n}\nlet last, drawn = 0;\nfor (let y = 20; y <= 200; y += 2) {\n  const now = after(y);\n  if (now !== last) { drawn++; console.log('y =', y, '-> behind', now); last = now; }\n}\nconsole.log('90 movements,', drawn, 'drawings');", task: 'Why not measure again with each movement?' } },
           'The card itself follows with `transform`, past React. React only draws when the marker jumps to another place.',
           { word: ['touch-action', 'On a phone, a finger normally scrolls. `touch-action: none` on a small **handle** of the card says: here one drags. The rest of the card still scrolls.'] },
           { think: { q: 'Why is the marker only a line and not a gap?', a: 'A gap would shift all the cards below, and the measured middles would be wrong.' } }
@@ -110,9 +110,9 @@
           'Measure only once, because nothing moves while dragging. That is why the marker is a line and no gap. If the cards made room, all measured numbers would be wrong after each step.',
           'On a phone there is a problem: does the finger want to **scroll** or to **drag**? Both begin in the same way. The usual answer is a long press:',
           { play: { id: 'press', title: 'Try it: scroll or drag?', task: 'Make it 150 ms. Which mistake happens more often then?', js: "function decide(events, holdMs = 250, tolerance = 8) {\n  const down = events[0];\n  for (const e of events.slice(1)) {\n    const moved = Math.hypot(e.x - down.x, e.y - down.y);\n    const waited = e.t - down.t;\n    if (waited < holdMs && moved > tolerance) return 'scroll (moved too early)';\n    if (waited >= holdMs) return 'drag (held long enough)';\n  }\n  return 'tap';\n}\nconsole.log(decide([{ t: 0, x: 0, y: 0 }, { t: 60, x: 2, y: 30 }]));\nconsole.log(decide([{ t: 0, x: 0, y: 0 }, { t: 120, x: 1, y: 2 }, { t: 260, x: 2, y: 3 }]));\nconsole.log(decide([{ t: 0, x: 0, y: 0 }, { t: 90, x: 1, y: 1 }]));" } },
-          'The other way is a small handle at each card, with `touch-action: none` only on this handle. Then there is no question: whoever pulls the handle wants to drag. The rest of the card scrolls.',
+          'The other way is a small handle at each card, with `touch-action: none` only on this handle. Then there is no question: anyone who pulls the handle wants to drag. The rest of the card scrolls.',
           'And if you pull a card to the lower edge, the column must scroll by itself. For this, a function runs with `requestAnimationFrame` as long as the pointer is near the edge. Afterwards the measured places must be moved by the scrolled pixels.',
-          { think: { q: 'Why is there a threshold of some pixels also with the mouse?', a: 'A hand is never quite still. Without a threshold, each click would be a tiny dragging, and one could no longer open the card.' } }
+          { think: { q: 'Why is there a threshold of some pixels also with the mouse?', a: 'A hand is never quite still. Without a threshold, each click would be a tiny dragging, and you could no longer open the card.' } }
         ]
       },
       {
@@ -131,7 +131,7 @@
         body: [
           { word: ['Optimistic', 'The board shows the move at once. The server hears of it afterwards. What if it refuses?'] },
           'Many remember the old board and put it back. With several quick moves this also takes back the later ones that had nothing to do with it.',
-          'Better: keep the **confirmed** board, and next to it a list of moves that are on their way. What one sees is calculated:',
+          'Better: keep the **confirmed** board, and next to it a list of moves that are on their way. What you see is calculated:',
           { play: { id: 'open', title: 'Try it: only the failed one goes', js: "const move = (b, { card, to }) => Object.fromEntries(Object.entries(b)\n  .map(([k, ids]) => [k, k === to ? [...ids.filter(i => i !== card), card] : ids.filter(i => i !== card)]));\n\nlet confirmed = { todo: ['A', 'B', 'C'], done: [] };\nlet open = [{ card: 'A', to: 'done' }, { card: 'B', to: 'done' }, { card: 'C', to: 'done' }];\nconst shown = () => JSON.stringify(open.reduce(move, confirmed));\n\nconsole.log('at once:  ', shown());\nconfirmed = move(confirmed, open[0]); open = open.slice(1);        // A: saved\nconsole.log('A saved:  ', shown());\nopen = open.slice(1);                                                 // B: refused\nconsole.log('B refused:', shown());", task: 'With "put back the old board": what would happen to C, which was moved after B?' } },
           'Send the moves **one after the other**, in the order in which they were made. Otherwise the second one can overtake the first.',
           { demo: 1 },
@@ -144,7 +144,7 @@
         '"Doing: at most 3" belongs to Kanban. Show it ("4 of 3") rather than forbidding it silently. The announcement should say it as well.'
       ] },
       { title: 'Several people', body: [
-        'If a colleague moves something, the server sends the new confirmed board. The own open moves are laid over it anew. This works because they name neighbours and not positions.'
+        'If a colleague moves something, the server sends the new confirmed board. The own open moves are laid over it again. This works because they name neighbours and not positions.'
       ] },
       { title: 'Making room softly', body: [
         'Remember the old places, let React draw, and move each card from the old place to the new one with a transform (FLIP). Switched off with `prefers-reduced-motion`.'
@@ -159,7 +159,7 @@
       'And the board. Keyboard, pointer and list all end in `store.move`:',
       { code: { label: 'Board.jsx', lang: 'jsx', src: "import { useEffect, useRef, useState, useSyncExternalStore } from 'react';\n\nconst find = (columns, card) => Object.keys(columns).find(name => columns[name].includes(card));\n\nexport function Board({ store, names, cards }) {\n  const { columns, error } = useSyncExternalStore(store.subscribe, store.get);\n  const [lifted, setLifted] = useState(null);             // keyboard: { card, to, after }\n  const [target, setTarget] = useState(null);             // pointer: the place marker\n  const [message, setMessage] = useState('');\n  const refocus = useRef(null), drag = useRef(null);\n  const shown = lifted ? move(columns, lifted) : columns;\n\n  useEffect(() => {                                        // in another column it is a new element\n    if (refocus.current) document.querySelector(`[data-card=\"${refocus.current}\"]`)?.focus();\n    refocus.current = null;\n  });\n  const where = (board, card) => {\n    const name = find(board, card);\n    return `${names[name]}, place ${board[name].indexOf(card) + 1} of ${board[name].length}.`;\n  };\n\n  function onKeyDown(event, card) {\n    if (event.target !== event.currentTarget) return;      // not in the list inside the card\n    const name = find(shown, card), ids = shown[name], i = ids.indexOf(card), order = Object.keys(shown);\n    if (event.key === ' ') {\n      event.preventDefault();\n      if (!lifted) {\n        setLifted({ card, to: name, after: ids[i - 1] ?? null });\n        setMessage(`${cards[card]} lifted. ${where(shown, card)} Move with the arrow keys, Escape cancels.`);\n      } else {\n        store.move(lifted); setLifted(null);\n        setMessage(`${cards[card]} put down. ${where(shown, card)}`);\n      }\n      refocus.current = card;\n      return;\n    }\n    if (!lifted) return;\n    if (event.key === 'Escape') { setLifted(null); setMessage('Cancelled.'); refocus.current = card; return; }\n    const step = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[event.key];\n    if (!step) return;\n    event.preventDefault();\n    const to = order[order.indexOf(name) + step[0]];\n    if (!to) return;\n    const others = shown[to].filter(id => id !== card);\n    const at = Math.max(0, Math.min(others.length, i + step[1]));\n    const next = { card, to, after: others[at - 1] ?? null };\n    setLifted(next); setMessage(where(move(columns, next), card)); refocus.current = card;\n  }\n\n  function onPointerDown(event, card) {\n    event.currentTarget.setPointerCapture(event.pointerId);\n    const element = event.currentTarget.closest('[data-card]');\n    const places = [...document.querySelectorAll('[data-column]')].map(c => ({        // measure once\n      name: c.dataset.column, box: c.getBoundingClientRect(),\n      middles: [...c.querySelectorAll('[data-card]')].filter(e => e !== element)\n        .map(e => { const r = e.getBoundingClientRect(); return { id: e.dataset.card, y: r.top + r.height / 2 }; }),\n    }));\n    drag.current = { card, element, places, x: event.clientX, y: event.clientY, on: false, to: null };\n  }\n  function onPointerMove(event) {\n    const d = drag.current;\n    if (!d) return;\n    const dx = event.clientX - d.x, dy = event.clientY - d.y;\n    if (!d.on && Math.hypot(dx, dy) < 5) return;           // still a click\n    d.on = true;\n    d.element.style.transform = `translate(${dx}px, ${dy}px)`;                      // past React\n    const column = d.places.find(p => event.clientX >= p.box.left && event.clientX <= p.box.right);\n    const to = column && { card: d.card, to: column.name, after: column.middles.findLast(m => event.clientY > m.y)?.id ?? null };\n    if (to?.to !== d.to?.to || to?.after !== d.to?.after) { d.to = to; setTarget(to); }  // only if it changes\n  }\n  function endDrag(save) {\n    const d = drag.current;\n    if (!d) return;\n    drag.current = null;\n    d.element.style.transform = '';\n    setTarget(null);\n    if (save && d.on && d.to) store.move(d.to);\n  }\n\n  return (\n    <div className=\"board\">\n      <p role=\"status\" className=\"sr-only\">{message}</p>\n      {error && <p role=\"alert\">{error}</p>}\n      {Object.entries(shown).map(([name, ids]) => (\n        <section key={name} data-column={name} aria-label={names[name]}>\n          <h2>{names[name]} ({ids.length})</h2>\n          <ul>\n            {target?.to === name && target.after === null && <li className=\"line\" aria-hidden=\"true\" />}\n            {ids.map(id => (\n              <li key={id}>\n                <div data-card={id} tabIndex={0} role=\"group\" aria-roledescription=\"movable card\" aria-label={cards[id]}\n                  className={lifted?.card === id ? 'card lifted' : 'card'}\n                  onKeyDown={e => onKeyDown(e, id)} onBlur={() => { if (!refocus.current) setLifted(null); }}>\n                  <span className=\"handle\" aria-hidden=\"true\" style={{ touchAction: 'none' }}\n                    onPointerDown={e => onPointerDown(e, id)} onPointerMove={onPointerMove}\n                    onPointerUp={() => endDrag(true)} onPointerCancel={() => endDrag(false)}>⠿</span>\n                  {cards[id]}\n                  <select aria-label={`Move ${cards[id]} to`} value={name}\n                    onChange={e => store.move({ card: id, to: e.target.value, after: null })}>\n                    {Object.entries(names).map(([key, text]) => <option key={key} value={key}>{text}</option>)}\n                  </select>\n                </div>\n                {target?.to === name && target.after === id && <div className=\"line\" aria-hidden=\"true\" />}\n              </li>\n            ))}\n          </ul>\n        </section>\n      ))}\n    </div>\n  );\n}" } },
       { lines: { title: 'What to notice', lang: 'jsx', rows: [
-        ['lifted ? move(columns, lifted) : columns', 'While lifted, one only sees the move. It is not in the store yet.'],
+        ['lifted ? move(columns, lifted) : columns', 'While lifted, you only see the move. It is not in the store yet.'],
         ['refocus.current', 'After changing the column, the focus is set again.'],
         ['onPointerCancel', 'If the browser takes over the finger, nothing is saved.'],
         ['.line { position: absolute; … }', 'In the CSS: the marker takes up no room.']
@@ -176,23 +176,23 @@
       'I begin with the data: columns are lists of ids, and a move has three facts, card, column, and the card behind which it goes. A neighbour and not a number, because numbers get out of date. One pure function calculates the new board.',
       'There are three ways in, and all give the same move: keyboard, pointer, and a list for everybody who cannot drag. For each step I announce column and place.',
       'With the pointer I measure once, move the card with `transform`, and draw only when the marker jumps.',
-      'The moves are optimistic, and I send them one after the other. What one sees is the confirmed board plus the open moves. If one fails, only that one goes.'
+      'The moves are optimistic, and I send them one after the other. What you see is the confirmed board plus the open moves. If one fails, only that one goes.'
     ],
     follow: [
       ['How do you test it?', '`move` and the store without a page, with invented saving that fails on purpose. The keyboard with Testing Library. The dragging in a real browser with Playwright, with mouse and touch.'],
       ['How do you drag several cards at once?', 'The move gets a list of cards. The marker shows "3 cards". The function removes all and inserts them together.'],
       ['Why not the drag and drop of HTML?', 'It does not work with fingers, the preview can hardly be designed, and one has little influence on it. For files from the desktop it is the right one.'],
       ['What if the board is wider than the window?', 'Scroll the area slowly when the pointer is near the edge, with `requestAnimationFrame`. Then the measured places have to be corrected by the scrolled distance.'],
-      ['Why do you send the neighbour and not the place?', 'The place is only right for the board that I see. If somebody has changed it in the meantime, "after B" still says what was meant.'],
+      ['Why do you send the neighbour and not the place?', 'The place is only right for the board that I see. If someone has changed it in the meantime, "after B" still says what was meant.'],
       ['How does the phone know whether I scroll or drag?', 'By a long press of about 250 milliseconds, or by a handle with `touch-action: none`.']
     ],
     quiz: [
       ['What does a move consist of?', 'Card, column, and the card behind which it goes.'],
-      ['Why not a position number?', 'It is wrong as soon as somebody else changes the list.'],
-      ['Why is the focus gone after changing the column?', 'React creates the card anew there.'],
+      ['Why not a position number?', 'It is wrong as soon as someone else changes the list.'],
+      ['Why is the focus gone after changing the column?', 'React creates the card again there.'],
       ['When does React draw while dragging?', 'Only when the target place changes.'],
       ['Why a list "Move to"?', 'So it works with single taps, without dragging.'],
-      ['What does one see on the board?', 'The confirmed board plus the open moves.'],
+      ['What do you see on the board?', 'The confirmed board plus the open moves.'],
       ['How often are the cards measured during one dragging?', 'Once, at the beginning. While dragging nothing moves, so the numbers stay right.']
     ],
     takeaways: [
@@ -206,7 +206,7 @@
       {
         id: 'one', viewBox: '0 0 360 180', title: 'Three ways in, one move',
         desc: 'Keyboard, pointer, list produce move object; pure function; board; server.',
-        caption: 'Whoever adds a fourth way only has to produce the same object.',
+        caption: 'Anyone who adds a fourth way only has to produce the same object.',
         svg: `${B(4, 10, 90, 38, 'f-blue', 'keyboard')}${B(4, 66, 90, 38, 'f-blue', 'pointer')}${B(4, 122, 90, 38, 'f-blue', 'list')}${A('M94 29 L122 68')}${A('M94 85 H120')}${A('M94 141 L122 102')}${B(126, 56, 110, 58, 'f-yellow', 'move', 'card, to, after')}${A('M236 74 L262 46')}${A('M236 96 L262 126')}${B(266, 16, 88, 46, 'f-green', 'board', 'at once')}${B(266, 110, 88, 46, 'f-grey', 'server', 'in order')}`
       }
     ],
@@ -263,7 +263,7 @@
       ['Figma: Realtime Editing of Ordered Sequences', 'https://www.figma.com/blog/realtime-editing-of-ordered-sequences/']
     ],
     portal: {
-      good: ['Columns are lists of ids. A move is `{ card, to, after }` with a neighbour instead of a number, carried out by one pure function. Keyboard, pointer and a "Move to" list all produce the same move. WCAG 2.5.7 demands a way with single taps, the keyboard alone is not enough.', 'What one sees is the confirmed board plus the open moves, sent in order. An error removes one move and never puts back an old board. Measure once, move the card with `transform`, draw only if the target changes, and set the focus again after changing the column.'],
+      good: ['Columns are lists of ids. A move is `{ card, to, after }` with a neighbour instead of a number, carried out by one pure function. Keyboard, pointer and a "Move to" list all produce the same move. WCAG 2.5.7 demands a way with single taps, the keyboard alone is not enough.', 'What you see is the confirmed board plus the open moves, sent in order. An error removes one move and never puts back an old board. Measure once, move the card with `transform`, draw only if the target changes, and set the focus again after changing the column.'],
       code: { lang: 'js', tags: ['drag and drop', 'pure function', 'optimistic', 'machine coding'], src: "function move(columns, { card, to, after }) {\n  const next = {};\n  for (const [name, ids] of Object.entries(columns)) next[name] = ids.filter(id => id !== card);\n  const at = after === null ? 0 : next[to].indexOf(after) + 1 || next[to].length;\n  next[to] = next[to].toSpliced(at, 0, card);\n  return next;\n}\nconst shown = open.reduce(move, confirmed);          // confirmed, plus the moves on their way\n// one is refused: open = open.filter(m => m !== failed)" }
     }
   });

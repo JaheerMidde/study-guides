@@ -19,7 +19,7 @@
     verified: '2026-12-29',
     build: { time: '20 min', needs: ['Cycles through the colours with its own time for each', 'Times come from data, not from if statements', 'Timers are cleaned up', 'The state is readable without colour'], hints: ['Describe the phases as data: name, duration and next phase.', 'Keep one value in state: the current phase.', 'Start one `setTimeout` per phase in an effect, and clear it in the cleanup.'] },
     goal: 'After this guide you can build a traffic light that changes by itself, and you know why the rules belong in data and not in if statements.',
-    ask: ['Build a traffic light that shows **red, green and yellow**, each for **its own time**.', 'Where do the **times and the order** live, and how would you add a phase?', 'What happens to your **timer** when the component is removed, paused or run in StrictMode?', 'How does somebody who **cannot tell the colours apart** read the light?'],
+    ask: ['Build a traffic light that shows **red, green and yellow**, each for **its own time**.', 'Where do the **times and the order** live, and how would you add a phase?', 'What happens to your **timer** when the component is removed, paused or run in StrictMode?', 'How does someone who **cannot tell the colours apart** read the light?'],
     plain: 'Red for 4 seconds, green for 3, yellow for 1, and then from the beginning. How do I build something that changes by itself?',
     start: {
       know: 'You know `useState`, `useEffect` and the cleanup function.',
@@ -48,7 +48,7 @@
           { word: ['Configuration', 'The table from above. The component only reads it.'] },
           'The other way would be a chain of `if`:',
           { code: { label: 'not like this', lang: 'js', src: "if (phase === 'red') { setTimeout(() => setPhase('green'), 4000); }\nelse if (phase === 'green') { setTimeout(() => setPhase('yellow'), 3000); }\nelse { setTimeout(() => setPhase('red'), 1000); }" } },
-          'It works. But for a fourth phase you would have to change the code. With the table you add one line, and somebody without knowledge of the code can do it too.',
+          'It works. But for a fourth phase you would have to change the code. With the table you add one line, and someone without knowledge of the code can do it too.',
           { think: { q: 'Three separate states `isRed`, `isGreen`, `isYellow`: what can go wrong?', a: 'Two of them can be true at the same time. With **one** state, this is impossible.' } }
         ]
       },
@@ -73,7 +73,7 @@
         title: 'How exact is `setTimeout`?',
         body: [
           '`setTimeout(f, 4000)` means: "not before 4 seconds". It does not mean "exactly after 4 seconds". To see why, look at how the browser works.',
-          'JavaScript has **one** thread, so it does one thing at a time. When the 4 seconds are over, the browser puts your function into a queue. It runs when everything before it is finished. If something takes 300 milliseconds, your light changes 300 milliseconds late.',
+          'JavaScript has **one** thread, so it do you thing at a time. When the 4 seconds are over, the browser puts your function into a queue. It runs when everything before it is finished. If something takes 300 milliseconds, your light changes 300 milliseconds late.',
           { play: { id: 'late', title: 'Try it: a busy page', task: 'Change 300 to 0 and then to 800. What happens to the lamp?', js: "const start = performance.now();\nconst since = () => Math.round(performance.now() - start) + ' ms';\n\nsetTimeout(() => console.log('the light changes after', since()), 200);   // wanted: after 200 ms\n\nconsole.log('busy work begins', since());\nwhile (performance.now() - start < 300) { /* 300 ms of hard work: nothing else can run */ }\nconsole.log('busy work ends  ', since());" } },
           'For one light on a page this does not matter. But the delays **add up**, because each phase begins when the last one was late. After an hour, the light can be several seconds behind.',
           'Three more facts that interviewers like to hear:',

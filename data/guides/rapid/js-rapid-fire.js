@@ -19,13 +19,13 @@
     verified: '2026-12-29',
     goal: 'After this guide you can answer 15 short JavaScript questions, each in about twenty seconds, and give a use for each one.',
     ask: ['**Collections:** Map or object? What is a Set, what is a WeakMap?', '**Functions:** `call`, `apply`, `bind`? Currying? Generators and iterables?', '**Objects:** What is a prototype, a Symbol, a Proxy? How deep do copying and freezing go?', '**Values:** `==` or `===`? `??` or `||`? `null` or `undefined`?', '**Waiting:** `all`, `allSettled`, `race` or `any`?'],
-    plain: 'Quick questions about the language come at the beginning of many interviews. How do you answer them briefly, and still so that one notices that you have used it?',
+    plain: 'Quick questions about the language come at the beginning of many interviews. How do you answer them briefly, and still so that you notice that you have used it?',
     start: {
       know: 'You know objects, lists, functions and promises. Some of the words here may be new to you.',
       need: 'Each answer has the same form: **what it is, one use, stop.** A use shows more than a perfect definition.'
     },
     words: [
-      ['Map', 'Pairs of key and value. The key may be anything.'], ['Set', 'A collection in which each thing occurs only once.'], ['WeakMap', 'Notes on objects that do not keep the objects alive.'], ['bind', 'Makes a new function with a fixed `this`.'], ['Currying', 'A function that takes its arguments one after the other.'], ['Generator', 'A function that can pause.'], ['Iterable', 'Something that one can walk through with `for … of`.'], ['Prototype', 'The object in which JavaScript goes on looking.'], ['Symbol', 'A name that exists only once.'], ['Proxy', 'A guard in front of an object.'], ['Nullish', '`null` or `undefined`.'],
+      ['Map', 'Pairs of key and value. The key may be anything.'], ['Set', 'A collection in which each thing occurs only once.'], ['WeakMap', 'Notes on objects that do not keep the objects alive.'], ['bind', 'Makes a new function with a fixed `this`.'], ['Currying', 'A function that takes its arguments one after the other.'], ['Generator', 'A function that can pause.'], ['Iterable', 'Something that you can walk through with `for … of`.'], ['Prototype', 'The object in which JavaScript goes on looking.'], ['Symbol', 'A name that exists only once.'], ['Proxy', 'A guard in front of an object.'], ['Nullish', '`null` or `undefined`.'],
       ['WeakRef', 'A reference to an object that does not keep it alive.'],
       ['Tagged template', 'A function that is given a template text in pieces.'],
       ['Microtask', 'A small task that runs directly after the present code, for example `then`.'],
@@ -48,15 +48,15 @@
           { word: ['Set', '**2. What is a Set?** Each value once. For removing duplicates and for the quick question "is it already in there?".'] },
           { word: ['WeakMap', '**3. What is a WeakMap?** Its keys are objects. If nobody else uses the object any more, the entry disappears by itself. For notes on things that do not belong to you, for example DOM elements.'] },
           { play: { id: 'coll', title: 'Try it: Map and Set', js: "const stock = new Map([['Pen', 12]]);\nstock.set('Bag', 3);\nconsole.log(stock.get('Pen'), stock.size, stock.has('constructor'));\nconsole.log('constructor' in {});          // an object already knows this name\n\nconst cities = ['Pune', 'Delhi', 'Pune'];\nconsole.log([...new Set(cities)]);\n\nconst notes = new WeakMap();\nconst element = { id: 'box' };\nnotes.set(element, 'was clicked');\nconsole.log(notes.get(element), notes.size);", task: 'A WeakMap has no `size`. Can you think of the reason?' } },
-          { think: { q: 'Why can one not walk through a WeakMap?', a: 'Because entries may disappear at any time, depending on when memory is tidied up. The result would be a different one each time.' } }
+          { think: { q: 'Why can you not walk through a WeakMap?', a: 'Because entries may disappear at any time, depending on when memory is tidied up. The result would be a different one each time.' } }
         ]
       },
       {
         title: 'Functions: questions 4 to 7',
         body: [
           { word: ['bind', '**4. call, apply, bind?** All three set `this`. `call` runs at once with single arguments, `apply` at once with a list, `bind` does **not** run but returns a new function.'] },
-          { word: ['Currying', '**5. What is currying?** `f(a, b)` becomes `f(a)(b)`. So one can fix the first argument and use the rest later, for example as a filter.'] },
-          { word: ['Generator', '**6. What is a generator?** `function*` pauses at each `yield` and goes on at `next()`. Good for long or endless sequences of which one needs only a part.'] },
+          { word: ['Currying', '**5. What is currying?** `f(a, b)` becomes `f(a)(b)`. So you can fix the first argument and use the rest later, for example as a filter.'] },
+          { word: ['Generator', '**6. What is a generator?** `function*` pauses at each `yield` and goes on at `next()`. Good for long or endless sequences of which you need only a part.'] },
           { word: ['Iterable', '**7. What is an iterable?** An object with `[Symbol.iterator]`. Then `for … of`, `[...x]` and `Array.from` work with it.'] },
           { play: { id: 'func', title: 'Try it: all four', js: "function greet(hello, end) { return hello + ' ' + this.name + end; }\nconst asha = { name: 'Asha' };\nconsole.log(greet.call(asha, 'Hi', '!'));\nconsole.log(greet.apply(asha, ['Hi', '!']));\nconst later = greet.bind(asha, 'Good evening');\nconsole.log(later('.'));\n\nconst cheaperThan = limit => price => price < limit;\nconsole.log([5, 50, 500].filter(cheaperThan(100)));\n\nfunction* ids() { let n = 1; while (true) yield 'id-' + n++; }\nconst id = ids();\nconsole.log(id.next().value, id.next().value);\n\nconst week = { from: 1, to: 3, *[Symbol.iterator]() { for (let d = this.from; d <= this.to; d++) yield d; } };\nconsole.log([...week]);", task: 'The generator has a `while (true)`. Why does the page not hang?' } },
           { think: { q: 'What happens with `[...ids()]`?', a: 'It never ends, because the spread wants everything. With an endless generator always take only as many as you need.' } }
@@ -67,9 +67,9 @@
         body: [
           { word: ['Debounce', '"Wait until nobody has called for 300 ms, then run **once**." For a search field.'] },
           { word: ['Throttle', '"At most once every 100 ms, but **regularly**." For scrolling.'] },
-          { word: ['Pure function', 'The same input always gives the same output, and nothing else in the world changes. So it is easy to test, and one can remember the result.'] },
-          { word: ['IIFE', '"Immediately Invoked Function Expression", `(() => { … })()`. Formerly the only way to keep names to oneself. Today modules do this.'] },
-          { play: { id: 'timing', title: 'Try it: debounce or throttle?', task: 'Close the gap between 250 and 600. How often does debounce run then?', js: "const times = [0, 50, 100, 150, 200, 250, 600, 650];   // when somebody presses a key, in ms\nfunction debounce(times, wait) { return times.filter((t, i) => i === times.length - 1 || times[i + 1] - t >= wait).map(t => t + wait); }\nfunction throttle(times, wait) { const runs = []; for (const t of times) if (!runs.length || t - runs.at(-1) >= wait) runs.push(t); return runs; }\nconsole.log('pressed: ', times.join(' '));\nconsole.log('debounce:', debounce(times, 200).join(' '), '(after the quiet)');\nconsole.log('throttle:', throttle(times, 200).join(' '), '(regularly)');" } },
+          { word: ['Pure function', 'The same input always gives the same output, and nothing else in the world changes. So it is easy to test, and you can remember the result.'] },
+          { word: ['IIFE', '"Immediately Invoked Function Expression", `(() => { … })()`. Formerly the only way to keep names to yourself. Today modules do this.'] },
+          { play: { id: 'timing', title: 'Try it: debounce or throttle?', task: 'Close the gap between 250 and 600. How often does debounce run then?', js: "const times = [0, 50, 100, 150, 200, 250, 600, 650];   // when someone presses a key, in ms\nfunction debounce(times, wait) { return times.filter((t, i) => i === times.length - 1 || times[i + 1] - t >= wait).map(t => t + wait); }\nfunction throttle(times, wait) { const runs = []; for (const t of times) if (!runs.length || t - runs.at(-1) >= wait) runs.push(t); return runs; }\nconsole.log('pressed: ', times.join(' '));\nconsole.log('debounce:', debounce(times, 200).join(' '), '(after the quiet)');\nconsole.log('throttle:', throttle(times, 200).join(' '), '(regularly)');" } },
           { lines: { title: 'debounce, the version to write yourself', lang: 'js', rows: [
             ['function debounce(fn, wait) {', 'Takes a function and gives back a calmer one.'],
             ['  let timer;', 'Remembered in the closure, one for each debounced function.'],
@@ -96,7 +96,7 @@
       {
         title: 'Rarer things: 20 to 22',
         body: [
-          { word: ['WeakRef', '`new WeakRef(obj)`. With `.deref()` you get the object or `undefined`, if it has been cleared away meanwhile. One needs it only for caches, and even there rarely.'] },
+          { word: ['WeakRef', '`new WeakRef(obj)`. With `.deref()` you get the object or `undefined`, if it has been cleared away meanwhile. You need it only for caches, and even there rarely.'] },
           { word: ['Tagged template', 'A function name directly in front of a text in backticks. The function gets the fixed pieces and the values **separately** and can do something with them.'] },
           { word: ['Module', 'A file with `import` and `export`. It has its own names, is always strict, runs only **once**, and all importers see the same values.'] },
           { play: { id: 'tag', title: 'Try it: a tagged template', task: 'Write `<b>` into the name without the tag. What is the difference?', js: "function safe(pieces, ...values) {\n  const clean = v => String(v).replace(/[&<>\"']/g, c => `&#${c.charCodeAt(0)};`);\n  return pieces.reduce((out, piece, i) => out + piece + (i < values.length ? clean(values[i]) : ''), '');\n}\nconst name = '<img src=x onerror=alert(1)>';\nconsole.log(safe`<p>Hello ${name}</p>`);\nconsole.log('pieces only:', ((pieces) => pieces)`a${1}b${2}c`);" } },
@@ -109,10 +109,10 @@
         body: [
           '**12. == or ===?** Always `===`. `==` changes types before comparing, with rules that hardly anybody knows by heart. The only common exception: `x == null` means "null or undefined".',
           { word: ['Nullish', '**13. ?? or ||?** `??` replaces only `null` and `undefined`. `||` replaces everything that counts as false: also `0`, `\'\'` and `false`.'] },
-          '**14. null or undefined?** `undefined`: nobody has set anything. `null`: somebody deliberately says "nothing".',
+          '**14. null or undefined?** `undefined`: nobody has set anything. `null`: someone deliberately says "nothing".',
           { demo: 0 },
-          { play: { id: 'val', title: 'Try it: the 0 that disappears', js: "const settings = { volume: 0, name: '', theme: null };\n\nconsole.log(settings.volume || 50, settings.volume ?? 50);\nconsole.log(settings.name || 'no name', '|', settings.name ?? 'no name');\nconsole.log(settings.theme ?? 'light');\nconsole.log(settings.size?.width);\nconsole.log(null == undefined, null === undefined, null == 0);", task: 'Somebody has turned the sound off. What does `||` make out of it?' } },
-          { think: { q: 'When is `||` nevertheless right?', a: 'When an empty text or 0 should be replaced as well: `name || \'Guest\'` for an empty input field.' } }
+          { play: { id: 'val', title: 'Try it: the 0 that disappears', js: "const settings = { volume: 0, name: '', theme: null };\n\nconsole.log(settings.volume || 50, settings.volume ?? 50);\nconsole.log(settings.name || 'no name', '|', settings.name ?? 'no name');\nconsole.log(settings.theme ?? 'light');\nconsole.log(settings.size?.width);\nconsole.log(null == undefined, null === undefined, null == 0);", task: 'Someone has turned the sound off. What does `||` make out of it?' } },
+          { think: { q: 'When is `||` the right choice?', a: 'When an empty text or 0 should be replaced as well: `name || \'Guest\'` for an empty input field.' } }
         ]
       },
       {
@@ -121,14 +121,14 @@
           '**15. all, allSettled, race or any?** All four get several promises. What differs is when they are finished:',
           { table: { title: 'Four ways to wait', head: ['', 'Finished when', 'Use'], rows: [['`all`', 'all succeeded, or **one** failed', 'the page needs all parts'], ['`allSettled`', 'all ended, no matter how', 'ten uploads, then a report'], ['`race`', 'the **first** ended, no matter how', 'time limit'], ['`any`', 'the first **success**', 'several servers with the same data']] } },
           { demo: 1 },
-          'And the sentence that hardly anybody says: **none of them stops the others.** They go on running. Whoever wants to stop something needs an `AbortController`.',
+          'And the sentence that hardly anybody says: **none of them stops the others.** They go on running. Anyone who wants to stop something needs an `AbortController`.',
           { think: { q: 'What does `any` do if all fail?', a: 'It throws an `AggregateError`, in which all single errors are listed under `errors`.' } }
         ]
       },
       {
         title: 'The order: 23',
         body: [
-          '**23. Explain the event loop.** Three sentences are enough. "JavaScript does one thing at a time. When the present task is finished, all microtasks run, such as `then` and what comes after `await`. Then the browser may draw, and takes the next task, for example a timer or a click."',
+          '**23. Explain the event loop.** Three sentences are enough. "JavaScript do you thing at a time. When the present task is finished, all microtasks run, such as `then` and what comes after `await`. Then the browser may draw, and takes the next task, for example a timer or a click."',
           { word: ['Microtask', 'Runs directly after the present code and **before** the next drawing. If a microtask makes new ones, those also run at once.'] },
           { play: { id: 'loop', title: 'Try it: predict it', task: "Put `await null` before `log('B')`. What moves?", js: "const log = m => console.log(m);\nsetTimeout(() => log('5 timer'), 0);\n(async () => { log('1 A'); await null; log('3 after await'); })();\nqueueMicrotask(() => log('4 microtask'));\nlog('2 B');" } },
           'The follow-up is often: "Can microtasks freeze the page?" Yes. If each one starts a new one, the browser never gets to drawing. With timers this does not happen, because it may draw in between.',
@@ -138,7 +138,7 @@
       {
         title: 'Practise it like a round',
         body: [
-          'Have somebody read the 15 questions to you in any order. Twenty seconds each. Rules:',
+          'Have someone read the 15 questions to you in any order. Twenty seconds each. Rules:',
           { ordered: ['First sentence: what it is.', 'Second sentence: for what I would use it.', 'Then **stop**, even if you know more.', 'If you do not know it: "I have not used that yet. I would guess …" and go on.'] },
           { stepper: 'round' },
           'Mark the ones at which you hesitated, and repeat only those the next day.',
@@ -154,10 +154,10 @@
         'Functions and DOM elements throw an error. Objects of your own classes become plain objects and lose their methods.'
       ] },
       { title: 'Where one meets generators', body: [
-        'Rarely in daily work, but often under the surface: in Redux-Saga, when reading a stream with `for await`, and when one makes one\'s own object iterable.'
+        'Rarely in daily work, but often under the surface: in Redux-Saga, when reading a stream with `for await`, and when you make your own object iterable.'
       ] },
       { title: 'Private fields', body: [
-        'Whoever wants something really private in a class takes `#name`. A Symbol can still be found from outside with `Object.getOwnPropertySymbols`.'
+        'Anyone who wants something really private in a class takes `#name`. A Symbol can still be found from outside with `Object.getOwnPropertySymbols`.'
       ] }
     ],
     walk: [
@@ -241,7 +241,7 @@
         css: '',
         js(root, G) {
           const $ = s => root.querySelector(s); const V = [0, '', false, null, undefined, 7]; const show = v => v === '' ? '(empty text)' : String(v);
-          function draw() { const v = V[+$('.nn-s').value], a = v || 'replaced', b = v ?? 'replaced'; G.put($('.nn-1'), show(a)); G.put($('.nn-2'), show(b)); G.put($('.nn-r'), Object.is(a, b) ? 'Here both do the same.' : 'Different! || has replaced a value that somebody had really chosen.'); }
+          function draw() { const v = V[+$('.nn-s').value], a = v || 'replaced', b = v ?? 'replaced'; G.put($('.nn-1'), show(a)); G.put($('.nn-2'), show(b)); G.put($('.nn-r'), Object.is(a, b) ? 'Here both do the same.' : 'Different! || has replaced a value that someone had really chosen.'); }
           $('.nn-s').addEventListener('change', draw); draw();
         },
         read: 'With three of the six values they differ: 0, empty text and false.'

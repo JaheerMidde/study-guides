@@ -136,7 +136,7 @@
           'This is the most important step. Effects are for things **outside of React**. These three cases do not belong there:',
           { table: { title: 'Without an effect', head: ['What you want', 'Wrong', 'Right'], rows: [['Calculate something', 'An effect sets `fullName`', '`const fullName = a + b` in the component'], ['React to a click', 'An effect waits for `sent === true`', 'Do it in the click function'], ['Reset the state for another user', 'An effect sets everything back', '`key={user.id}`']] } },
           'An effect that only sets state renders twice, and for a short moment the user sees the old value.',
-          { think: { q: 'After the click on "Buy" you want to show a message. Effect or click function?', a: 'The click function. You know exactly there that somebody has clicked. In an effect you only see that a value is different, and not why.' } }
+          { think: { q: 'After the click on "Buy" you want to show a message. Effect or click function?', a: 'The click function. You know exactly there that someone has clicked. In an effect you only see that a value is different, and not why.' } }
         ]
       },
       {
@@ -191,7 +191,7 @@
     ],
     mistakes: [
       { wrong: 'Leaving out a value, so that the effect runs less often.', right: 'It then works with old values. Change the code so that it does not need the value.' },
-      { wrong: 'No cleanup for a timer, a listener or a connection.', right: 'Whoever starts something also stops it.' },
+      { wrong: 'No cleanup for a timer, a listener or a connection.', right: 'Anyone who starts something also stops it.' },
       { wrong: '`useEffect(async () => { … })`', right: 'Write an async function inside and call it.' },
       { wrong: 'An effect that calculates state from other state.', right: 'Calculate it directly in the component.' },
       { wrong: 'An effect without a list that sets state.', right: 'This can become an endless loop: render, effect, set, render.' },

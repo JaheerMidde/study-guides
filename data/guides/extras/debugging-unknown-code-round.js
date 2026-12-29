@@ -20,7 +20,7 @@
     build: { time: '45 min', needs: ['Repeat the problem and describe it in one sentence', 'Say an assumption and test it, before you change code', 'Find the cause, not only the place', 'Repair it with the smallest change, and check it'], hints: ['Read the error message completely, and start at the first line of the stack trace that belongs to the project.', 'Halve the way: is the value still right in the middle? Then the mistake lies behind it.', 'Look at the borders first: response of the server, state after an update, order of async answers.'] },
     goal: 'After this guide you have a fixed way through unknown code: repeat, narrow down, find the cause, repair, protect. And you know the ten mistakes that are most often hidden in such tasks.',
     ask: ['Where do you **begin** in a project with fifty files?', 'How do you find the place **without** reading everything?', 'How do you know that you found the **cause** and not a symptom?', 'What do you **say** while you search?'],
-    plain: 'You get a small app that somebody else has written, and a list of complaints: "The search shows old results." "The total is wrong." You have 45 minutes. How do you proceed, instead of reading around at random?',
+    plain: 'You get a small app that someone else has written, and a list of complaints: "The search shows old results." "The total is wrong." You have 45 minutes. How do you proceed, instead of reading around at random?',
     start: {
       know: 'You know the DevTools, React, and asynchronous code.',
       need: 'This round is not about knowing the mistake by heart. The interviewer watches your **method**. A calm search that finds three of five mistakes counts more than five lucky hits that you cannot explain.'
@@ -114,7 +114,7 @@
     ],
     follow: [
       ['How do you debug something that only happens in production?', 'I start with the error report: message, stack trace through source maps, browser, version, and the last steps of the user. Then I try the same data and conditions locally. If that fails, I add targeted logging behind a flag.'],
-      ['How do you find a slow place?', 'With the Performance panel: record, look for the longest task, and read which function takes the time. I do not guess, because the slow place is rarely where one expects it.'],
+      ['How do you find a slow place?', 'With the Performance panel: record, look for the longest task, and read which function takes the time. I do not guess, because the slow place is rarely where you expect it.'],
       ['What do you do if a test fails only sometimes?', 'I run it a hundred times and look for what is not fixed: time, order, random values, a missing wait. Then I control this thing. Repeating a failed test automatically only hides the mistake.'],
       ['How do you explain a mistake to people who do not program?', 'What they saw, who was affected, since when, and that it is repaired. Then one sentence on how we prevent it. No blame, and no technical words that they did not ask for.']
     ],

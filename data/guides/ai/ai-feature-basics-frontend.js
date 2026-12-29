@@ -41,7 +41,7 @@
           { word: ['Provider', 'For example Anthropic, OpenAI or Google.'] },
           { word: ['API key', 'If it is in the JavaScript of the page, everybody can read it in DevTools. Then strangers ask at your expense.'] },
           'Your server does five things before it passes on the question:',
-          { ordered: ['Is somebody logged in?', 'Has this person not already asked too often?', 'Is the question short enough?', 'Add your own instructions and the key.', 'Decide which model is used and how long the answer may become.'] },
+          { ordered: ['Is someone logged in?', 'Has this person not already asked too often?', 'Is the question short enough?', 'Add your own instructions and the key.', 'Decide which model is used and how long the answer may become.'] },
           { think: { q: 'The key is in the file `.env` as `VITE_API_KEY`. Is it safe there?', a: 'No. Vite puts everything that begins with `VITE_` into the code for the browser. Only code that runs on the server may read the key.' } }
         ]
       },
@@ -71,7 +71,7 @@
       {
         title: 'How does an answer come about?',
         body: [
-          'A model does not look anything up, and it has no finished answer in a drawer. It does one single thing, again and again. From the text so far it calculates **which piece could come next**, and how likely each one is. Then one is chosen, added, and it begins again.',
+          'A model does not look anything up, and it has no finished answer in a drawer. It do you single thing, again and again. From the text so far it calculates **which piece could come next**, and how likely each one is. Then one is chosen, added, and it begins again.',
           'This explains a lot. The answer comes word by word, because it really arises like this. And the same question gives another answer tomorrow, because a little chance is involved in choosing.',
           { word: ['Temperature', 'How much chance? With 0 the most likely piece is nearly always taken. With higher values, rarer ones get a turn too.'] },
           { play: { id: 'temp', title: 'Try it: from numbers to chances', task: 'Set the temperature to 0.2 and then to 2. Which word gains the most?', js: "const likes = { blue: 3.0, red: 2.2, green: 1.0, purple: -0.5 };     // what the model thinks of each piece\nfunction chances(likes, temperature) {\n  const raw = Object.entries(likes).map(([word, n]) => [word, Math.exp(n / temperature)]);\n  const sum = raw.reduce((s, [, n]) => s + n, 0);\n  return raw.map(([word, n]) => word + ' ' + Math.round(n / sum * 100) + ' %').join(', ');\n}\nconsole.log('\"Our best-selling pen is …\"');\nfor (const t of [0.2, 1, 2]) console.log('temperature', t, '->', chances(likes, t));" } },
@@ -142,9 +142,9 @@
           ] } },
           'The second one is difficult with streaming: the words are already on the page before the text is complete. So check in between, for example after each sentence, and keep back the last sentence until it has been checked.',
           { play: { id: 'gate', title: 'Try it: hold back until checked', task: 'Let the check be slower. What does the person notice?', js: "const forbidden = /secret plan/;                                  // stands for a real moderation service\nconst pieces = ['Our pens are ', 'blue. ', 'By the way, the se', 'cret plan is ', 'this. ', 'Bye.'];\nlet held = '', shown = '';\nfor (const piece of pieces) {\n  held += piece;\n  const end = held.lastIndexOf('. ') + 2;                         // a complete sentence?\n  if (end < 2) continue;\n  const sentence = held.slice(0, end);\n  if (forbidden.test(sentence)) { shown += '[stopped]'; held = ''; break; }\n  shown += sentence; held = held.slice(end);\n}\nconsole.log(shown);" } },
-          'Notice that the forbidden words were cut in two by the pieces. Whoever checks each piece alone finds nothing.',
-          'And think of the tone. "Your request violates our guidelines" sounds like an accusation. Often it is a mistake by the filter. Better: "I cannot help with this here. You can reach a person at …". If somebody writes that they are in distress, a hint to real help belongs there, and no refusal.',
-          { think: { q: 'Can one not simply write into the instructions: "Say nothing forbidden"?', a: 'Do this as well. But it is a request to the model and not a barrier. The check stands outside and cannot be talked into anything.' } }
+          'Notice that the forbidden words were cut in two by the pieces. Anyone who checks each piece alone finds nothing.',
+          'And think of the tone. "Your request violates our guidelines" sounds like an accusation. Often it is a mistake by the filter. Better: "I cannot help with this here. You can reach a person at …". If someone writes that they are in distress, a hint to real help belongs there, and no refusal.',
+          { think: { q: 'Can you not simply write into the instructions: "Say nothing forbidden"?', a: 'Do this as well. But it is a request to the model and not a barrier. The check stands outside and cannot be talked into anything.' } }
         ]
       }
     ],
@@ -187,7 +187,7 @@
       'I show the answer as text, handle 429, failures and cut-off answers, and offer Stop. Because the model can invent things, facts come from our data, and important steps are confirmed by a person.'
     ],
     follow: [
-      ['How do you prevent somebody from misusing your endpoint?', 'Login, a limit for each user and day, a maximum length, and an alarm if the costs rise suddenly.'],
+      ['How do you prevent someone from misusing your endpoint?', 'Login, a limit for each user and day, a maximum length, and an alarm if the costs rise suddenly.'],
       ['Where do you store the conversation?', 'On the server, with the user. Then nobody can falsify it, and I can delete it on request.'],
       ['How do you test such a feature?', 'The code with a pretend answer of the provider. The quality of the answers with a collection of typical questions.'],
       ['When would you not use a model?', 'If the result must be exactly right, for example a calculation, or if a normal search or a form is quicker.'],

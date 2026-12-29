@@ -77,7 +77,7 @@
           { figure: 'delete' },
           { demo: 0 },
           'With a key from the data, React finds each row again and moves it. With the index, the key belongs to the **place** and not to the row. So it says exactly what React would assume without a key.',
-          { think: { q: 'You use the index, and the list only shows texts, without inputs and without state. Do you see a mistake?', a: 'No, the page looks right. React only changes more texts than necessary. But as soon as somebody adds an input or an animation, it goes wrong.' } }
+          { think: { q: 'You use the index, and the list only shows texts, without inputs and without state. Do you see a mistake?', a: 'No, the page looks right. React only changes more texts than necessary. But as soon as someone adds an input or an animation, it goes wrong.' } }
         ]
       },
       {
@@ -108,7 +108,7 @@
           { lines: { lang: 'jsx', rows: [
             ['<ProfileForm key={user.id} user={user} />', 'For another user, the key is different. React builds a fresh form, with empty state.']
           ] } },
-          'Without the key, the form would stay, and the text that somebody typed for Asha would still be in the form of Ravi.',
+          'Without the key, the form would stay, and the text that someone typed for Asha would still be in the form of Ravi.',
           { demo: 1 },
           { think: { q: 'What is the disadvantage of this method?', a: 'Everything below the key is built again. With a small form that is no problem. With a very large part of the page it costs time, and the cursor position is lost.' } }
         ]

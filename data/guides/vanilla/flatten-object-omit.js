@@ -105,7 +105,7 @@
       {
         title: 'Dangerous keys',
         body: [
-        { word: ['Prototype pollution', 'If the paths come from outside, somebody can send `__proto__.isAdmin`. Our loop would walk to `Object.prototype` and write there. Then **every** object has `isAdmin`.'] },
+        { word: ['Prototype pollution', 'If the paths come from outside, someone can send `__proto__.isAdmin`. Our loop would walk to `Object.prototype` and write there. Then **every** object has `isAdmin`.'] },
         { play: { id: 'pollute', title: 'Try it: the attack', task: 'Add a check that skips the three keys `__proto__`, `constructor` and `prototype`.', js: 'function set(root, path, value) {\n  const keys = path.split(\'.\');\n  let at = root;\n  for (const key of keys.slice(0, -1)) { at[key] ??= {}; at = at[key]; }\n  at[keys.at(-1)] = value;\n}\nset({}, \'__proto__.isAdmin\', true);\nconst visitor = { name: \'guest\' };\nconsole.log(visitor.isAdmin);\ndelete Object.prototype.isAdmin;' } },
         { think: { q: 'Which two defences are there?', a: 'Refuse the three keys, or build with objects that have no prototype: `Object.create(null)`. The first one is easier to explain. Several popular libraries had exactly this hole, so an interviewer likes to hear it.' } }
         ]
@@ -141,7 +141,7 @@
     mistakes: [
       { wrong: 'Opening everything with `typeof "object"`.', right: '`null` throws, and a `Date` disappears. Open only plain objects and arrays.' },
       { wrong: 'Losing empty objects.', right: 'Treat them as leaves.' },
-      { wrong: '`delete` on the original data.', right: 'Build a copy. Somebody else may still use the original.' },
+      { wrong: '`delete` on the original data.', right: 'Build a copy. Someone else may still use the original.' },
       { wrong: 'Writing to a path from outside without a check.', right: 'Refuse `__proto__`, `constructor` and `prototype`.' },
       { wrong: 'Ignoring that a key may contain a dot.', right: 'Two values can get the same path, and one is lost. Ask, then escape or throw an error.' }
     ],

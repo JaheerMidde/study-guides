@@ -63,7 +63,7 @@
             ['`app/layout.jsx`', 'stays, also a playing video in it'],
             ['`app/shop/layout.jsx`', 'stays, a filled search field keeps its text'],
             ['`app/shop/[kind]/page.jsx`', 'is exchanged'],
-            ['`template.jsx`', 'is built anew']
+            ['`template.jsx`', 'is built again']
           ] } },
           'This is quick, but it has consequences. A layout does **not** run again at a click. So a check for the login in it would not run either. And a layout does not get `searchParams`, because they could be outdated.',
           'For very long lists with hundreds of links, the prefetching can cause many requests. Switch it off there with `prefetch={false}`.',
@@ -87,10 +87,10 @@
       {
         title: 'A picture above the list, with its own address',
         body: [
-          'You know this from picture sites: a click opens the picture above the list, and the address changes. If you **reload**, or send the link to somebody, a full page appears instead.',
+          'You know this from picture sites: a click opens the picture above the list, and the address changes. If you **reload**, or send the link to someone, a full page appears instead.',
           'So the same address has two faces. For this you need two folders:',
           { word: ['Parallel route', '`@modal` is a second place in the layout. It gets its content as a prop with the same name.'] },
-          { word: ['Intercepting route', '`(.)[id]` in it says: "If somebody clicks on `/photos/7` **inside the app**, show me here instead."'] },
+          { word: ['Intercepting route', '`(.)[id]` in it says: "If someone clicks on `/photos/7` **inside the app**, show me here instead."'] },
           { code: { label: 'the folders', lang: 'text', src: "app/photos/\n  layout.jsx              { children, modal }\n  page.jsx                the list, /photos\n  [id]/page.jsx           the full page, /photos/7\n  @modal/\n    default.jsx           return null\n    (.)[id]/page.jsx      the picture in a window" } },
           { stepper: 'photo' },
           { lines: { title: 'app/photos/layout.jsx', lang: 'jsx', rows: [
@@ -105,7 +105,21 @@
         title: 'Close it properly',
         body: [
           'The window is opened by an address, so it is closed by going **back**:',
-          { code: { label: 'PhotoDialog.jsx', lang: 'jsx', src: "'use client';\nimport { useRouter } from 'next/navigation';\n\nexport function PhotoDialog({ children }) {\n  const router = useRouter();\n  const ref = useRef(null);\n  useEffect(() => { ref.current.showModal(); }, []);\n  return (\n    <dialog ref={ref} onClose={() => router.back()} aria-label=\"Photo\">\n      <form method=\"dialog\"><button>Close</button></form>\n      {children}\n    </dialog>\n  );\n}" } },
+          { lines: { title: 'PhotoDialog.jsx', lang: 'jsx', rows: [
+            ['\'use client\';', 'A dialog needs the browser.'],
+            ['import { useRouter } from \'next/navigation\';', 'The function that gives access to the router.'],
+            ['export function PhotoDialog({ children }) {', 'The content of the photo comes from outside.'],
+            ['  const router = useRouter();', 'The router can change the page.'],
+            ['  const ref = useRef(null);', 'A ref to the `<dialog>` element.'],
+            ['  useEffect(() => { ref.current.showModal(); }, []);', 'Open it as a real dialog after the first drawing. A ref is only filled by then.'],
+            ['  return (', ''],
+            ['    <dialog ref={ref} onClose={() => router.back()} aria-label="Photo">', '`onClose` fires for every way of closing. Then one step back in the history, to the list.'],
+            ['      <form method="dialog"><button>Close</button></form>', 'In a form with `method="dialog"`, the button closes the dialog without any JavaScript.'],
+            ['      {children}', 'The photo.'],
+            ['    </dialog>', ''],
+            ['  );', ''],
+            ['}', '']
+          ] } },
           'Not with a link to `/photos`: this would add a **new** entry to the history. The user would then have to press "Back" twice.',
           { think: { q: 'Would a simple `useState` not be enough for the window?', a: 'It would, if nobody needs to share the picture. But then the address does not change, "Back" leaves the page, and a reload loses the picture.' } }
         ]
@@ -115,7 +129,16 @@
         body: [
           { word: ['Redirect', '"This has moved." The browser gets a new address and asks again. The user sees it in the address bar.'] },
           { word: ['Rewrite', '"I will fetch it for you." The address stays, but the content comes from somewhere else.'] },
-          { code: { label: 'next.config.js', lang: 'js', src: "export default {\n  async redirects() {\n    return [{ source: '/old-shop', destination: '/shop', permanent: true }];   // 308\n  },\n  async rewrites() {\n    return [{ source: '/blog/:path*', destination: 'https://blog.example.com/:path*' }];\n  }\n};" } },
+          { lines: { title: 'next.config.js', lang: 'js', rows: [
+            ['export default {', 'The configuration of the app.'],
+            ['  async redirects() {', 'A list of redirects. The browser is told to go to another address.'],
+            ['    return [{ source: \'/old-shop\', destination: \'/shop\', permanent: true }];', 'The old address has moved for good. `permanent: true` sends the code 308.'],
+            ['  },', ''],
+            ['  async rewrites() {', 'A list of rewrites. The address in the browser stays the same.'],
+            ['    return [{ source: \'/blog/:path*\', destination: \'https://blog.example.com/:path*\' }];', 'Requests under `/blog` are fetched from another server and passed on. The visitor does not notice.'],
+            ['  }', ''],
+            ['};', '']
+          ] } },
           { table: { title: 'The numbers', head: ['Code', 'Meaning', 'Browser remembers it'], rows: [['308', 'moved for good', 'yes, for a long time'], ['307', 'only for now', 'no'], ['404', 'does not exist', '']] } },
           { think: { q: 'You are not sure whether the new address will stay. 307 or 308?', a: '307. Browsers remember a 308, and you can hardly take it back.' } }
         ]
@@ -124,11 +147,21 @@
         title: 'proxy.ts: small and early',
         body: [
           { word: ['Proxy', 'One file next to `app/`. It runs **before** the page, for every address that fits the `matcher`. Up to version 15 it was called `middleware.ts`.'] },
-          { code: { label: 'proxy.ts', lang: 'ts', src: "import { NextResponse, type NextRequest } from 'next/server';\n\nexport function proxy(request: NextRequest) {\n  if (!request.cookies.has('session')) {\n    const login = new URL('/login', request.url);\n    login.searchParams.set('next', request.nextUrl.pathname);\n    return NextResponse.redirect(login);\n  }\n}\n\nexport const config = { matcher: ['/account/:path*'] };" } },
+          { lines: { title: 'proxy.ts', lang: 'ts', rows: [
+            ['import { NextResponse, type NextRequest } from \'next/server\';', '`NextResponse` builds answers. `type` in front of the second name means: only a type, it disappears at the build.'],
+            ['export function proxy(request: NextRequest) {', 'This function runs before the page.'],
+            ['  if (!request.cookies.has(\'session\')) {', 'It only asks whether there **is** a session cookie. It does not check whether it is valid.'],
+            ['    const login = new URL(\'/login\', request.url);', 'The address of the login page on the same website.'],
+            ['    login.searchParams.set(\'next\', request.nextUrl.pathname);', 'Remember where the visitor wanted to go, so that the login can lead back there.'],
+            ['    return NextResponse.redirect(login);', 'Send the visitor to the login.'],
+            ['  }', ''],
+            ['}', ''],
+            ['export const config = { matcher: [\'/account/:path*\'] };', 'Run only for addresses under `/account`. All others are not slowed down.']
+          ] } },
           'Good for: sending visitors without a session to the login, choosing a language, an A/B test. **Not** for: loading data or long calculations, because every request waits for it.',
-          '**It is a sign, not a lock.** It only checks whether a cookie is there, not whether it is valid. And in 2025 there was a security hole with which one could skip the middleware completely. So check the session **again, where the data is read**.',
+          '**It is a sign, not a lock.** It only checks whether a cookie is there, not whether it is valid. And in 2025 there was a security hole with which you could skip the middleware completely. So check the session **again, where the data is read**.',
           { demo: 1 },
-          { think: { q: 'After the login you send the user to `next` from the address. What can go wrong?', a: 'Somebody sends a link with `next=//evil.example`. After the login your site leads to a false one. Allow only addresses of your own: compare the `origin`.' } }
+          { think: { q: 'After the login you send the user to `next` from the address. What can go wrong?', a: 'Someone sends a link with `next=//evil.example`. After the login your site leads to a false one. Allow only addresses of your own: compare the `origin`.' } }
         ]
       }
     ],
@@ -153,7 +186,7 @@
       { code: { label: 'lib/orders.js', lang: 'js', src: "import 'server-only';\nimport { cookies } from 'next/headers';\n\nexport async function getMyOrders() {\n  const token = (await cookies()).get('session')?.value;\n  const user = token ? await findUserBySession(token) : null;\n  if (!user) throw new Error('Not logged in');\n  return db.orders.findMany({ userId: user.id });\n}", notes: [
         '**The session is really checked** in the database, not only whether a cookie exists.',
         '**`userId: user.id`** comes from the session, never from the address.',
-        '**However somebody gets here**, with or without the proxy: without a valid session there is no data.'
+        '**However someone gets here**, with or without the proxy: without a valid session there is no data.'
       ] } }
     ],
     mistakes: [
@@ -234,7 +267,7 @@
         css: '',
         js(root, G) {
           const $ = s => root.querySelector(s);
-          const Q = [['/old-shop has moved to /shop for good', 'c', 'A fixed rule. No code needed.'], ['Send visitors without a cookie to the login', 'p', 'Convenient for the visitor. But not the real protection.'], ['Make sure that Asha sees only her own orders', 'd', 'Only here is it certain, whichever way somebody comes.'], ['Choose the language by the header of the browser', 'p', 'It depends on the request and must happen before the page.']]; let at = 0;
+          const Q = [['/old-shop has moved to /shop for good', 'c', 'A fixed rule. No code needed.'], ['Send visitors without a cookie to the login', 'p', 'Convenient for the visitor. But not the real protection.'], ['Make sure that Asha sees only her own orders', 'd', 'Only here is it certain, whichever way someone comes.'], ['Choose the language by the header of the browser', 'p', 'It depends on the request and must happen before the page.']]; let at = 0;
           function draw() { G.put($('.wb-q'), Q[at][0]); G.put($('.wb-r'), 'Task ' + (at + 1) + ' of ' + Q.length); }
           for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => G.put($('.wb-r'), (b.dataset.a === Q[at][1] ? 'Right. ' : 'No. ') + Q[at][2]));
           $('.wb-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();

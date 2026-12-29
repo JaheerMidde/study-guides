@@ -142,7 +142,7 @@
           'Both sides tested against their **own** idea of the data. Nobody checked whether the two ideas fit.',
           { word: ['Contract test', 'It checks that the data has the form on which frontend and server agreed. That agreement is the contract.'] },
           { ordered: ['Both teams write down the form of the data in one file, for example as an **OpenAPI** description. It says for each address which fields exist and which type they have.', 'On the server, a test checks: do our real answers fit this file?', 'In the frontend, a test checks: do our prepared answers fit the same file?'] },
-          'If somebody renames a field now, one of the two tests fails on the same day. The advantage over an end-to-end test: both sides are tested alone, so it is fast, and you know at once which side has changed.',
+          'If someone renames a field now, one of the two tests fails on the same day. The advantage over an end-to-end test: both sides are tested alone, so it is fast, and you know at once which side has changed.',
           { think: { q: 'The server adds a new field that you do not use. Should your contract test fail?', a: 'No. Additional fields do not harm you. Check only the fields that you really need. Otherwise the test fails for no reason.' } }
         ]
       },
@@ -178,7 +178,7 @@
           ] } },
           { word: ['Coverage', 'For example 80 percent: so many of the lines ran during the tests. It does **not** say that the results were checked.'] },
           'Two habits help you more than a high number:',
-          { ordered: ['When somebody reports a mistake, first write a test that shows it. The test must fail. Then repair the code, and the test passes.', 'Break the code once on purpose. Does the test fail? If not, it is worth nothing.'] },
+          { ordered: ['When someone reports a mistake, first write a test that shows it. The test must fail. Then repair the code, and the test passes.', 'Break the code once on purpose. Does the test fail? If not, it is worth nothing.'] },
           { think: { q: 'The coverage is 100 percent. Is the program free of mistakes?', a: 'No. Each line ran, but maybe nobody checked the result, or an important input was never tried.' } }
         ]
       }

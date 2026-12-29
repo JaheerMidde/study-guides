@@ -110,7 +110,7 @@
         title: 'One value at a time: a generator',
         body: [
           'Both versions build the complete result. What if you only want the first three values of a very large list? Then most of the work is for nothing.',
-          { word: ['Generator', 'A function with a star, `function*`. At each `yield` it hands out a value and pauses, until somebody asks for the next one.'] },
+          { word: ['Generator', 'A function with a star, `function*`. At each `yield` it hands out a value and pauses, until someone asks for the next one.'] },
           { lines: { lang: 'js', rows: [
             ['function* flatValues(list, depth = 1) {', 'The star makes it a generator.'],
             ['  for (const item of list) {', 'The same loop as before.'],

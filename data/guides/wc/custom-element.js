@@ -19,10 +19,10 @@
     verified: '2026-12-29',
     goal: 'After this guide you can write your own HTML element, explain its four building blocks, and say when a React component is the better choice.',
     ask: ['Should it work in **several** frameworks, or only in one app?', 'Who uses it: our team, other teams, strangers?', 'Should the CSS of the page get in, or stay outside?', 'Does it have to show something before JavaScript has loaded?', 'Does it take part in a form?'],
-    plain: 'The browser knows `<button>` and `<video>`. Can one teach it a tag of one\'s own, for example `<open-sign>`, that works in every page, no matter whether there is React, Vue or nothing at all?',
+    plain: 'The browser knows `<button>` and `<video>`. Can you teach it a tag of your own, for example `<open-sign>`, that works in every page, no matter whether there is React, Vue or nothing at all?',
     start: {
       know: 'You know the DOM, events and classes in JavaScript (`class`, `extends`).',
-      need: 'Yes, one can, and one needs no library for it. The browser has everything built in. "Web component" is the general name for it.'
+      need: 'Yes, you can, and you need no library for it. The browser has everything built in. "Web component" is the general name for it.'
     },
     words: [
       ['Web component', 'A component made only with what the browser offers.'], ['Custom element', 'A tag of your own with a class behind it.'], ['Shadow DOM', 'A separate inside of an element, with its own CSS.'], ['Host', 'The element to which the shadow DOM belongs.'], ['Slot', 'The place where the content from outside appears.'], ['Attribute', 'Text in the HTML: `until="18"`.'], ['Property', 'A value on the object in JavaScript.'], ['connectedCallback', 'Is called when the element comes into the page.'], ['Custom event', 'An event of your own with which the element reports something.'], ['Upgrade', 'The moment in which a plain tag gets its class.'], ['Lit', 'A small library that makes writing easier.']
@@ -40,7 +40,7 @@
           { play: { id: 'first', title: 'Try it: your first own tag', height: 110, run: true, html: "<hello-user name=\"Asha\"></hello-user>\n<hello-user name=\"Ravi\"></hello-user>\n\n<script>\nclass HelloUser extends HTMLElement {\n  connectedCallback() {\n    this.textContent = 'Hello ' + this.getAttribute('name') + '!';\n  }\n}\ncustomElements.define('hello-user', HelloUser);\n</script>", task: 'Use the tag a third time. Then rename it to `hello` without a hyphen, and look at what still appears.' } },
           { word: ['connectedCallback', 'The browser calls it as soon as the element is in the page. This is your place for beginning.'] },
           'The name **must** contain a hyphen. So it can never collide with a tag that the browser gets one day.',
-          { think: { q: 'May one write `<hello-user />`?', a: 'Not in HTML. Your own tags always need a closing tag. In JSX it is allowed, because React turns it into a proper element.' } }
+          { think: { q: 'May you write `<hello-user />`?', a: 'Not in HTML. Your own tags always need a closing tag. In JSX it is allowed, because React turns it into a proper element.' } }
         ]
       },
       {
@@ -51,7 +51,7 @@
           { play: { id: 'wall', title: 'Try it: the CSS stays outside', height: 160, run: true, html: "<style>p { color: crimson; font-size: 24px; }</style>\n<p>A paragraph of the page</p>\n<price-tag>199</price-tag>\n\n<script>\nclass PriceTag extends HTMLElement {\n  constructor() {\n    super();\n    this.attachShadow({ mode: 'open' }).innerHTML = `\n      <style>\n        :host { display: inline-block; }\n        p { background: seagreen; color: white; padding: 6px 12px; border-radius: 8px; }\n      </style>\n      <p>₹<slot></slot></p>`;\n  }\n}\ncustomElements.define('price-tag', PriceTag);\n</script>", task: 'Both use `<p>`. Why does neither rule disturb the other? Remove the line `:host` and compare the width.' } },
           { word: ['Slot', 'What stands between the tags, here "199", appears where `<slot>` stands. It still belongs to the page and is styled by it.'] },
           'Without a shadow DOM the inside is an ordinary part of the page. For elements that only your own team uses, this is often simpler.',
-          { think: { q: 'How can the page nevertheless change the colour?', a: 'With CSS variables: they are inherited through the wall. Inside: `background: var(--tag-colour, seagreen)`.' } }
+          { think: { q: 'How can the page still change the colour?', a: 'With CSS variables: they are inherited through the wall. Inside: `background: var(--tag-colour, seagreen)`.' } }
         ]
       },
       {
@@ -85,10 +85,10 @@
         body: [
           { word: ['Upgrade', 'HTML can be there before your script. Then the browser shows the unknown tag like a `<span>`, and when the class arrives, the element is upgraded.'] },
           { stepper: 'life' },
-          'So put something useful between the tags: `<open-sign until="18">Open until 18:00</open-sign>`. Whoever has no JavaScript sees at least this text.',
+          'So put something useful between the tags: `<open-sign until="18">Open until 18:00</open-sign>`. Anyone who has no JavaScript sees at least this text.',
           'And tidy up. What you start in `connectedCallback`, you stop in `disconnectedCallback`:',
           { code: { label: 'tidy up', lang: 'js', src: "connectedCallback()    { this.#timer = setInterval(() => this.#draw(), 60_000); }\ndisconnectedCallback() { clearInterval(this.#timer); }" } },
-          { think: { q: 'Why not read the attributes in the `constructor`?', a: 'If somebody creates the element with `document.createElement`, there are no attributes yet. The constructor only builds the inside.' } }
+          { think: { q: 'Why not read the attributes in the `constructor`?', a: 'If someone creates the element with `document.createElement`, there are no attributes yet. The constructor only builds the inside.' } }
         ]
       },
       {
@@ -178,7 +178,7 @@
       {
         id: 'contract', viewBox: '0 0 360 200', title: 'What goes in, what comes out',
         desc: 'Attributes, properties and slots go into open-sign. Events come out. CSS of the page stays outside, only CSS variables get in.',
-        caption: 'Whoever uses the element only has to know this picture.',
+        caption: 'Anyone who uses the element only has to know this picture.',
         svg: `${['attributes', 'properties', 'slots', 'CSS variables'].map((n, i) => B(4, 6 + i * 49, 120, 40, 'f-blue', n) + A('M124 ' + (26 + i * 49) + ' L150 ' + (70 + i * 18))).join('')}${B(154, 54, 98, 88, 'f-yellow', 'open-sign', 'inside')}${A('M252 98 H274')}${B(278, 76, 78, 44, 'f-green', 'events')}`
       }
     ],
@@ -186,7 +186,7 @@
       {
         id: 'life', viewBox: '0 0 360 150', title: 'From the plain tag to the element',
         desc: 'HTML there: plain text visible. Script arrives: class defined, constructor, connected. Removed: disconnected.',
-        svg: frames([[0, 'The HTML is there, the script is not yet. One sees the text between the tags.'], [1, 'The script runs `define`. The browser upgrades all tags of this name: the constructor builds the inside.'], [2, '`connectedCallback`: the element draws and starts its timer.'], [3, 'It is taken out of the page. `disconnectedCallback` stops the timer.']].map(([n, t]) => [t.replace(/`/g, ''), [['plain tag', 'only text'], ['constructor', 'builds'], ['connected', 'works'], ['disconnected', 'tidies up']].map(([a, b], i) => B(6 + (i % 2) * 180, 12 + Math.floor(i / 2) * 68, 166, 54, i === n ? ['f-grey', 'f-yellow', 'f-green', 'f-red'][i] : 'f-grey d-dash', a, b)).join('')]))
+        svg: frames([[0, 'The HTML is there, the script is not yet. You see the text between the tags.'], [1, 'The script runs `define`. The browser upgrades all tags of this name: the constructor builds the inside.'], [2, '`connectedCallback`: the element draws and starts its timer.'], [3, 'It is taken out of the page. `disconnectedCallback` stops the timer.']].map(([n, t]) => [t.replace(/`/g, ''), [['plain tag', 'only text'], ['constructor', 'builds'], ['connected', 'works'], ['disconnected', 'tidies up']].map(([a, b], i) => B(6 + (i % 2) * 180, 12 + Math.floor(i / 2) * 68, 166, 54, i === n ? ['f-grey', 'f-yellow', 'f-green', 'f-red'][i] : 'f-grey d-dash', a, b)).join('')]))
       }
     ],
     demos: [

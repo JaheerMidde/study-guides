@@ -19,7 +19,7 @@
     verified: '2026-12-29',
     goal: 'After this guide you can decide for each part of a page whether it needs no query at all, a media query or a container query, and give the reason.',
     ask: ['Does the component stand in **one** place or in several?', 'Is this about the layout of the page or about a part of it?', 'Which browsers have to be supported?', 'Would Grid or Flexbox manage it **without** any query at all?', 'Is it perhaps not about width at all, but about printing, motion or dark mode?'],
-    plain: '"Media queries or container queries?" The question sounds as if one had to choose one of them. In fact both ask **different** questions. And often the best answer is: neither of the two.',
+    plain: '"Media queries or container queries?" The question sounds as if you had to choose one of them. In fact both ask **different** questions. And often the best answer is: neither of the two.',
     start: {
       know: 'You know `@media (min-width: …)`, and you have used Grid or Flexbox. You have built one card with it. New here is when to take which, in a whole design.',
       need: 'The questions above help you to sort. In the interview, ask one or two of them before you answer. That already shows that you do not simply take the newest thing.'
@@ -35,12 +35,12 @@
       {
         title: 'First without a query',
         body: [
-          'Many breakpoints exist only because somebody counted columns. Grid can count by itself:',
+          'Many breakpoints exist only because someone counted columns. Grid can count by itself:',
           { word: ['auto-fit', 'As many columns as fit, but none narrower than 9 rem.'] },
           { play: { id: 'auto', title: 'Try it: drag the box narrower', height: 230, html: "<style>\n  .frame { resize: horizontal; overflow: auto; border: 2px dashed #888; padding: 8px; max-width: 100%; }\n  .grid { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr)); }\n  .grid > * { background: #4a78c9; color: white; padding: 14px; border-radius: 8px; }\n</style>\n\n<div class=\"frame\"><div class=\"grid\"><div>Pen</div><div>Bag</div><div>Book</div><div>Lamp</div></div></div>\n<p>On a phone: change 9rem to 14rem.</p>", task: 'How many breakpoints does this list have? What does `min(9rem, 100%)` prevent in a very narrow box?' } },
           { word: ['clamp()', 'Sizes can grow without steps, too: `font-size: clamp(1.2rem, 1rem + 2vw, 2rem)`. Never smaller than the first, never larger than the last value.'] },
           'And `flex-wrap: wrap` lets things slip into the next row when there is no room.',
-          { think: { q: 'Why is a solution without a query better, if it is possible?', a: 'It is right for **every** width and not only at the three you have tested. And there is no number that somebody has to maintain.' } }
+          { think: { q: 'Why is a solution without a query better, if it is possible?', a: 'It is right for **every** width and not only at the three you have tested. And there is no number that someone has to maintain.' } }
         ]
       },
       {
@@ -50,7 +50,7 @@
           { word: ['Media query', 'Exactly for this it was made. Begin with the narrow design and add the wider one:'] },
           { code: { label: 'layout of the page', lang: 'css', src: "body { display: grid; gap: 1rem; }              /* narrow: one below the other */\n\n@media (min-width: 60rem) {\n  body { grid-template-columns: 1fr 18rem; }    /* wide: side column */\n}" } },
           { word: ['Breakpoint', 'Do not choose 768 because some tablet has this width. Make the window wider until the design looks bad. **There** is your breakpoint.'] },
-          { think: { q: 'Why `60rem` and not `960px`?', a: 'If somebody has set larger text in the browser, the breakpoint moves with it. Then the side column comes only when there is really room for the larger text.' } }
+          { think: { q: 'Why `60rem` and not `960px`?', a: 'If someone has set larger text in the browser, the breakpoint moves with it. Then the side column comes only when there is really room for the larger text.' } }
         ]
       },
       {
@@ -82,7 +82,7 @@
       {
         title: 'Why must the box not depend on its content?',
         body: [
-          '"Containment" sounds like a rule that somebody made up. But without it a circle would arise. Think it through:',
+          '"Containment" sounds like a rule that someone made up. But without it a circle would arise. Think it through:',
           { ordered: ['The box is 300 pixels wide. The rule says: from 250 on, show the picture beside the text.', 'The picture beside the text makes the content narrower. The box would shrink to 200.', 'At 200 the rule no longer applies. The picture goes on top, the content becomes wider.', 'The box grows to 300. Back to 1.'] },
           { play: { id: 'circle', title: 'Try it: an endless argument', task: 'Set `contained` to true. After how many steps is it calm?', js: "function layout(contained) {\n  let width = 300;\n  const seen = [];\n  for (let round = 1; round <= 6; round++) {\n    const beside = width >= 250;                       // the @container rule\n    const content = beside ? 200 : 300;                // what the inside would like to have\n    const next = contained ? 300 : content;            // contained: the inside is not asked\n    seen.push(`${width} ${beside ? 'beside' : 'below'}`);\n    if (next === width) return seen.join(' -> ') + ' -> calm';\n    width = next;\n  }\n  return seen.join(' -> ') + ' -> … never calm';\n}\nconsole.log('without:', layout(false));\nconsole.log('with:   ', layout(true));" } },
           'So the browser demands: the **width** of the container may not depend on its content. Then it can calculate from outside to inside, once, and is finished.',
@@ -112,7 +112,7 @@
           'Apart from the rule there are also units. `1cqi` is one percent of the width of the container. With `clamp()` a heading grows smoothly with its box:',
           { play: { id: 'cqi', title: 'Try it: the heading follows its box', task: 'Drag the box at its lower right corner. Then replace `cqi` by `vw`. What does the heading go by now?', html: "<style>\n  .box { container-type: inline-size; resize: horizontal; overflow: hidden; border: 2px solid #888; padding: 8px; width: 300px; max-width: 100%; }\n  .box h2 { font-size: clamp(1rem, 8cqi, 2.5rem); margin: 0; }\n  @container (min-width: 260px) { .box p { columns: 2; } }\n</style>\n<div class=\"box\"><h2>Large in a wide box</h2><p>The text gets two columns as soon as there is room for them. Pull the corner.</p></div>" } },
           'If there is no container around it, `cqi` goes by the window. So a component with `cqi` also works outside a container, only less precisely.',
-          'One warning: a font size only in `cqi` or `vw` does not grow when somebody enlarges the page. So always combine it with `rem`, as in the `clamp()` above.',
+          'One warning: a font size only in `cqi` or `vw` does not grow when someone enlarges the page. So always combine it with `rem`, as in the `clamp()` above.',
           { think: { q: 'When `cqi` and when `@container`?', a: '`cqi` for smooth changes, such as a font size. `@container` if the arrangement changes at one point, such as one column to two.' } }
         ]
       },
@@ -168,7 +168,7 @@
       'Motion, dark mode and printing are questions to the person, so there it stays with media queries.'
     ],
     follow: [
-      ['Are container queries slow?', 'No. The browser calculates them together with the layout. Without need I would nevertheless not make every element a container.'],
+      ['Are container queries slow?', 'No. The browser calculates them together with the layout. Without need I would still not make every element a container.'],
       ['Can I use a CSS variable in the condition?', 'No, neither with `@media` nor with `@container` for sizes. Write a number, or let a tool insert it while building.'],
       ['How do you test it?', 'I change the width of the box and not of the window, for example in a page that shows the component in three boxes.'],
       ['How does it change a design system?', 'Components no longer need a prop `size` for the layout. They fit in by themselves.'],

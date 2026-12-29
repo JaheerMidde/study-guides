@@ -42,10 +42,10 @@
           { word: ['Monorepo', 'In our repository there are apps (`cart`, `search`, `orders`) and shared packages (`ui`, `money`).'] },
           { word: ['Micro-frontend', 'Each app is built and released on its own.'] },
           { word: ['Shell', 'The shell is the frame with the menu. It fetches the right app for each page.'] },
-          { word: ['Affected', 'If somebody changes `money`, everything is affected that uses `money`, also **indirectly**. So one follows the arrows backwards:'] },
+          { word: ['Affected', 'If someone changes `money`, everything is affected that uses `money`, also **indirectly**. So one follows the arrows backwards:'] },
           { play: { id: 'affected', title: 'Try it: who is affected?', js: "const uses = {                       // who uses what\n  shell: ['ui'], cart: ['ui', 'money'], search: ['ui'], orders: ['money'],\n  ui: [], money: ['numbers'], numbers: [],\n};\nconst apps = ['shell', 'cart', 'search', 'orders'];\nconst folderOf = file => /^(?:apps|packages)\\/([^/]+)\\//.exec(file)?.[1];\n\nfunction affected(files) {\n  const found = new Set();\n  for (const file of files) {\n    const name = folderOf(file);\n    if (!name) return [...apps];                     // belongs to nobody: better all\n    found.add(name);\n  }\n  for (const name of found) {                        // also visits those added meanwhile\n    for (const [user, list] of Object.entries(uses)) if (list.includes(name)) found.add(user);\n  }\n  return apps.filter(a => found.has(a));\n}\n\nconsole.log(affected(['apps/search/Box.jsx']));\nconsole.log(affected(['packages/numbers/round.js']));\nconsole.log(affected(['package-lock.json']));", task: 'Why does the last one affect everything, although it belongs to no app?' } },
           'The most important line is `return [...apps]`. **If you do not know, build everything.** One time too many costs minutes, one time too few costs a broken page.',
-          { think: { q: 'Would it not be enough to look at folders with `rules: changes`?', a: 'It sees only the folder itself. That `cart` is affected by a change in `packages/money` would have to be entered by hand, and at some point somebody forgets it.' } }
+          { think: { q: 'Would it not be enough to look at folders with `rules: changes`?', a: 'It sees only the folder itself. That `cart` is affected by a change in `packages/money` would have to be entered by hand, and at some point someone forgets it.' } }
         ]
       },
       {
@@ -75,21 +75,33 @@
           'Each job begins on an empty machine. So each one downloads the same 800 packages again. With ten jobs, this happens ten times per push.',
           { word: ['Cache', 'After the job, GitLab puts a folder aside. The next pipeline gets it back. If it is missing, everything still works, only slower.'] },
           { word: ['Artefact', 'A **result**, for example `dist`. The following job relies on it. If it is missing, this job fails.'] },
-          'Beginners mix up the two. The question is: is it only for speed, or does somebody **need** it? Speed is the cache, need is the artefact.',
+          'Beginners mix up the two. The question is: is it only for speed, or does someone **need** it? Speed is the cache, need is the artefact.',
           { code: { label: '.gitlab-ci.yml', lang: 'yaml', src: "default:\n  cache:\n    key:\n      files: [package-lock.json]\n    paths: [.npm/]\n    policy: pull\n\ninstall:\n  stage: .pre\n  cache:\n    key:\n      files: [package-lock.json]\n    paths: [.npm/]\n    policy: pull-push\n  script: [npm ci --cache .npm --prefer-offline]", notes: ['**`key: files`**: GitLab calculates a name from the content of the lock file. As long as nothing changes there, the same store is used. After a change there is a new one.', '**`policy: pull`**: only fetch. Without it, every job would also pack and upload the folder at the end, which often takes longer than what you save.', '**`policy: pull-push`** in one single job: it fills the store.'] } },
           '**Why `.npm` and not `node_modules`?** `npm ci` deletes `node_modules` at the beginning. So this store would be thrown away at once. `.npm` contains the downloaded packages, and `npm ci` only has to unpack them.',
           { table: { title: 'What is worth storing?', head: ['What', 'Name depends on'], rows: [['Downloaded packages', 'the lock file'], ['Browsers for Playwright', 'the version of Playwright (or use the ready image)'], ['Results of Nx or Turborepo', 'the content of the source files. The tool does this itself.']] } },
           '**The danger:** a store with a wrong name delivers old things. Then something is green or red, and nobody understands why. If it feels like that, clear the cache once and look whether the result changes.',
-          { think: { q: 'Somebody uses the name of the branch as the key. What happens with each new branch?', a: 'It starts with an empty store and downloads everything. The packages depend on the lock file and not on the branch, so that is the right key.' } }
+          { think: { q: 'Someone uses the name of the branch as the key. What happens with each new branch?', a: 'It starts with an empty store and downloads everything. The packages depend on the lock file and not on the branch, so that is the right key.' } }
         ]
       },
       {
         title: 'A script writes the pipeline',
         body: [
           { word: ['Child pipeline', 'With five apps you do not want to write twenty jobs by hand. The first job works out what is affected and writes a file with exactly these jobs. The second one starts it:'] },
-          { code: { label: '.gitlab-ci.yml', lang: 'yaml', src: "plan:\n  stage: plan\n  variables: { GIT_DEPTH: \"0\" }\n  script: [node ci/plan.mjs > child.yml]\n  artifacts: { paths: [child.yml] }\n\napps:\n  stage: run\n  needs: [plan]\n  trigger:\n    include: [{ artifact: child.yml, job: plan }]\n    strategy: depend              # red in there means red here" } },
+          { lines: { title: '.gitlab-ci.yml', lang: 'yaml', rows: [
+            ['plan:', 'The first job. It only decides what has to be done.'],
+            ['  stage: plan', 'A stage is a phase of the pipeline. All jobs of one phase run before the next phase begins.'],
+            ['  variables: { GIT_DEPTH: "0" }', '`0` means: fetch the whole Git history. The script needs it to compare with `main`.'],
+            ['  script: [node ci/plan.mjs > child.yml]', 'Our script prints a finished pipeline as text, and `>` writes it into a file.'],
+            ['  artifacts: { paths: [child.yml] }', 'An artifact is a file that GitLab keeps for later jobs.'],
+            ['apps:', 'The second job. It starts the pipeline that was just written.'],
+            ['  stage: run', 'It belongs to the second phase.'],
+            ['  needs: [plan]', 'Wait for `plan`, because the file comes from there.'],
+            ['  trigger:', '`trigger` starts another pipeline, the child pipeline.'],
+            ['    include: [{ artifact: child.yml, job: plan }]', 'Its description is the file from the job `plan`.'],
+            ['    strategy: depend', 'Wait for the child and take over its result. If something is red there, it is red here too.']
+          ] } },
           'If nothing is affected, for example with a change to the README, the script writes one tiny job that says "nothing to do". An empty pipeline would be an error.',
-          { think: { q: 'Must one build this oneself?', a: 'No. Nx and Turborepo calculate what is affected and also remember results that are already there. The idea behind it is the same, and this is what is asked in the interview.' } }
+          { think: { q: 'Must one build this yourself?', a: 'No. Nx and Turborepo calculate what is affected and also remember results that are already there. The idea behind it is the same, and this is what is asked in the interview.' } }
         ]
       },
       {
@@ -114,8 +126,8 @@
         body: [
           { word: ['Contract', 'Your tests run with code from **one** commit. But a visitor receives a mixture: the new `cart`, with the `shell` from last week. Do they still fit?'] },
           'So before releasing, compare with what is live: are all functions there that the shell calls? Do the shared packages fit, such as React?',
-          { play: { id: 'contract', title: 'Try it: fits or does not fit', js: "const shellNeeds = { cart: ['mount', 'unmount'], search: ['mount', 'unmount'] };      // live\n\nfunction check(app, exports, react, liveReact) {\n  const missing = shellNeeds[app].filter(name => !exports.includes(name));\n  if (missing.length) return 'STOP: ' + missing.join(', ') + ' is missing';\n  if (react.split('.')[0] !== liveReact.split('.')[0]) return 'STOP: React ' + react + ' against ' + liveReact;\n  return 'fits';\n}\n\nconsole.log(check('cart', ['mount', 'unmount', 'resize'], '19.3.0', '19.2.1'));\nconsole.log(check('cart', ['mount', 'destroy'], '19.3.0', '19.2.1'));\nconsole.log(check('search', ['mount', 'unmount'], '20.0.0', '19.2.1'));", task: '`unmount` was renamed to `destroy`. How can one do this without a moment in which something is broken?' } },
-          { think: { q: 'So how does one rename?', a: 'In three releases: first offer both names, then change the shell, then remove the old one.' } }
+          { play: { id: 'contract', title: 'Try it: fits or does not fit', js: "const shellNeeds = { cart: ['mount', 'unmount'], search: ['mount', 'unmount'] };      // live\n\nfunction check(app, exports, react, liveReact) {\n  const missing = shellNeeds[app].filter(name => !exports.includes(name));\n  if (missing.length) return 'STOP: ' + missing.join(', ') + ' is missing';\n  if (react.split('.')[0] !== liveReact.split('.')[0]) return 'STOP: React ' + react + ' against ' + liveReact;\n  return 'fits';\n}\n\nconsole.log(check('cart', ['mount', 'unmount', 'resize'], '19.3.0', '19.2.1'));\nconsole.log(check('cart', ['mount', 'destroy'], '19.3.0', '19.2.1'));\nconsole.log(check('search', ['mount', 'unmount'], '20.0.0', '19.2.1'));", task: '`unmount` was renamed to `destroy`. How can you do this without a moment in which something is broken?' } },
+          { think: { q: 'So how do you rename?', a: 'In three releases: first offer both names, then change the shell, then remove the old one.' } }
         ]
       },
       {
@@ -159,7 +171,7 @@
             ['`/cart/live.json`, `index.html`', '`no-cache`', 'Always the same name. The browser must **ask** each time whether there is something new.']
           ] } },
           '`no-cache` does not mean "do not store". It means "ask before you use it". Mostly the server only answers `304 Not Modified`, and that is a few bytes.',
-          'The classic mistake is the reverse: `index.html` is stored for one day. Then visitors still load the old file names after the release. And if somebody has deleted the old folders, they get a white page. So: old folders stay for some weeks.',
+          'The classic mistake is the reverse: `index.html` is stored for one day. Then visitors still load the old file names after the release. And if someone has deleted the old folders, they get a white page. So: old folders stay for some weeks.',
           { word: ['Smoke test', 'After the release, a few seconds of checking on the **real** page. The name comes from electronics: switch it on, and see whether smoke rises.'] },
           { lines: { title: 'smoke.spec.js, runs after the pointer was changed', lang: 'js', rows: [
             ["const live = await request.get('/cart/live.json');", 'Ask the pointer.'],
@@ -185,9 +197,9 @@
             ['  interruptible: false', 'A newer pipeline must not cancel this job in the middle of the release.'],
             ['  script: [node ci/release.mjs cart]', 'Inside, check once more whether what is live is older.']
           ] } },
-          'In addition there is the project setting "Prevent outdated deployment jobs". It refuses a release if a newer one has already run. The own check in the script remains nevertheless: it also protects if somebody presses an old job by hand.',
-          'The build jobs, on the other hand, should be `interruptible: true`. If somebody pushes again, the old pipeline of the merge request is of no use to anyone. This saves a lot of machine time.',
-          { think: { q: 'Somebody wants to go back to the old version on purpose. Does the check not prevent this?', a: 'It would. So going back is a job of its own. It writes the old name deliberately, with a reason. And it stops automatic releases of this app until the mistake has been repaired.' } }
+          'In addition there is the project setting "Prevent outdated deployment jobs". It refuses a release if a newer one has already run. The own check in the script remains anyway: it also protects if someone presses an old job by hand.',
+          'The build jobs, on the other hand, should be `interruptible: true`. If someone pushes again, the old pipeline of the merge request is of no use to anyone. This saves a lot of machine time.',
+          { think: { q: 'Someone wants to go back to the old version on purpose. Does the check not prevent this?', a: 'It would. So going back is a job of its own. It writes the old name deliberately, with a reason. And it stops automatic releases of this app until the mistake has been repaired.' } }
         ]
       }
     ],

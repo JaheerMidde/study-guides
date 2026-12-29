@@ -101,7 +101,7 @@
           '`const slug = pipe(trim, lower, dash)` is point-free as well. The text never appears, because `pipe` hands it from step to step. This is what currying is good for: `cut(20)` is a finished step, without an arrow function around it.',
           '**When is it good?** When the names of the functions say everything. `users.filter(isActive).map(toCard)` reads almost like a sentence.',
           '**When does it hurt?** In three cases:',
-          { ordered: ['**Additional arguments.** You know this trap: `list.map(parseInt)`.', '**A lost `this`.** `names.forEach(console.log)` works today, but `ids.map(cache.get)` is an error, because `get` has lost its object.', '**Puzzles.** Somebody writes `pipe(flip(concat)("!"), prop("name"))` only to avoid the word `user`. Nobody can read this.'] },
+          { ordered: ['**Additional arguments.** You know this trap: `list.map(parseInt)`.', '**A lost `this`.** `names.forEach(console.log)` works today, but `ids.map(cache.get)` is an error, because `get` has lost its object.', '**Puzzles.** Someone writes `pipe(flip(concat)("!"), prop("name"))` only to avoid the word `user`. Nobody can read this.'] },
           { play: { id: 'pf', title: 'Try it', wait: 100, task: 'The first line works. Why does the second one fail? Repair it with an arrow function.', js: "const cache = new Map([[1, 'Pen'], [2, 'Bag']]);\nconst upper = text => text.toUpperCase();\n\nconsole.log(['pen', 'bag'].map(upper));\n\ntry {\n  console.log([1, 2].map(cache.get));\n} catch (error) {\n  console.log(error.name);\n}", solution: "const cache = new Map([[1, 'Pen'], [2, 'Bag']]);\nconst upper = text => text.toUpperCase();\n\nconsole.log(['pen', 'bag'].map(upper));\n\ntry {\n  console.log([1, 2].map(id => cache.get(id)));\n} catch (error) {\n  console.log(error.name);\n}" } },
           { think: { q: 'Is `button.addEventListener(\'click\', save)` point-free too?', a: 'Yes. And here the same question comes up: `save` gets the event as its first argument. If `save` expects something else, write `() => save()`.' } }
         ]
@@ -235,7 +235,7 @@
     staff: [
       'Type a `pipe` with overloads, and know that generic steps and long chains reach their limits.',
       'Do not build on `|>` yet: it is at stage 2, and its signs may change.',
-      'Make a functional style a decision of the team, and test it with somebody who has never seen the code.',
+      'Make a functional style a decision of the team, and test it with someone who has never seen the code.',
       'Use lists of functions where steps are chosen at run time, and define first who may stop the chain.'
     ],
     sources: [

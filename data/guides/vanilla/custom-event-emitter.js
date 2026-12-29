@@ -90,7 +90,7 @@
         body: [
           { word: ['Mutate', '`list.splice(i, 1)` changes the existing list. If a loop is running over it, all the following entries move up.'] },
           { stepper: 'splice' },
-          { play: { id: 'skip', title: 'Try it: somebody is skipped', wait: 100, js: "const list = [];\nconst a = () => { console.log('a'); list.splice(list.indexOf(a), 1); };\nconst b = () => console.log('b');\nconst c = () => console.log('c');\nlist.push(a, b, c);\n\nfor (const fn of list) fn();", task: 'Where is b? Now write `for (const fn of [...list])`.' } },
+          { play: { id: 'skip', title: 'Try it: someone is skipped', wait: 100, js: "const list = [];\nconst a = () => { console.log('a'); list.splice(list.indexOf(a), 1); };\nconst b = () => console.log('b');\nconst c = () => console.log('c');\nlist.push(a, b, c);\n\nfor (const fn of list) fn();", task: 'Where is b? Now write `for (const fn of [...list])`.' } },
           'Our version does not have this problem. `on` and `off` never change a list. They make a **new** one and put it into the `Map`. A running loop keeps the old one.',
           { think: { q: 'In our version: listener A removes listener B during an emit. Is B still called this time?', a: 'Yes, because the loop has the old list. Node does the same. If you want it otherwise, check before each call whether the entry is still in the current list.' } },
           'This way of working has a name: the list is treated as **immutable**. "Mutate" means to change something existing, and immutable means that one never does this.'
@@ -157,7 +157,7 @@
         'If there is only **one** receiver, a normal function as a parameter is simpler: `createCart({ onAdded })`. An emitter is worth it with several, changing receivers.'
       ] },
       { title: 'Late guests', body: [
-        'Whoever subscribes after the event does not get it. If the present state matters, let them read it first, and then subscribe.'
+        'Anyone who subscribes after the event does not get it. If the present state matters, let them read it first, and then subscribe.'
       ] }
     ],
     walk: [

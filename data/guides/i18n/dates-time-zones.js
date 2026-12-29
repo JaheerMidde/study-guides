@@ -65,7 +65,7 @@
           ] } },
           { stepper: 'rules' },
           'For searching ("everything in the next hour") you also need the moment. Store it **in addition**, as a calculated copy that may be calculated again.',
-          { think: { q: 'India has no daylight saving time. Is `+05:30` enough there?', a: 'Today it would work. But the name costs nothing, and as soon as somebody from another country uses the app, it is needed.' } }
+          { think: { q: 'India has no daylight saving time. Is `+05:30` enough there?', a: 'Today it would work. But the name costs nothing, and as soon as someone from another country uses the app, it is needed.' } }
         ]
       },
       {
@@ -93,7 +93,7 @@
           { play: { id: 'odd', title: 'Try it: which offset applies?', js: "// Offset of a zone at a moment, in minutes\nfunction offset(moment, zone) {\n  const parts = new Intl.DateTimeFormat('en-GB', {\n    timeZone: zone, year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', hourCycle: 'h23',\n  }).formatToParts(moment);\n  const p = Object.fromEntries(parts.map(x => [x.type, Number(x.value)]));\n  return (Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - moment) / 60000;\n}\n\nfor (const text of ['2027-03-28T00:59:00Z', '2027-03-28T01:00:00Z', '2027-10-31T00:59:00Z', '2027-10-31T01:00:00Z']) {\n  const moment = new Date(text);\n  const clock = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Berlin', timeStyle: 'short' }).format(moment);\n  console.log(text, '->', clock, 'offset', offset(moment, 'Europe/Berlin'));\n}", task: 'From one minute to the next the clock jumps by 61 minutes. Which hour is missing in March, and which comes twice in October?' } },
           'You have to decide what applies then. Common: in the gap one hour later, in the overlap the first of the two. And for nightly jobs: do not plan them between 2 and 3 o\'clock.',
           { demo: 0 },
-          { think: { q: 'How many hours does such a day have?', a: 'In spring 23, in autumn 25. Whoever calculates "one day = 24 hours" is wrong twice a year.' } }
+          { think: { q: 'How many hours does such a day have?', a: 'In spring 23, in autumn 25. Anyone who calculates "one day = 24 hours" is wrong twice a year.' } }
         ]
       },
       {
@@ -104,7 +104,7 @@
           { code: { label: 'with Temporal', lang: 'js', src: "const first = Temporal.ZonedDateTime.from('2027-03-23T18:00[Europe/Berlin]');\nconst next = first.add({ weeks: 1 });          // adds to the clock\n\nnext.toPlainTime().toString();                 // 18:00:00\nfirst.toInstant().toString();                  // 2027-03-23T17:00:00Z\nnext.toInstant().toString();                   // 2027-03-30T16:00:00Z  (one hour earlier in UTC)" } },
           'Some browsers have Temporal already. For the others there is a polyfill (`@js-temporal/polyfill`). Without it one takes a library such as Luxon or date-fns with its time zone package.',
           'Store the **rule** ("weekly, Tuesday, 18:00, Europe/Berlin") and not a hundred finished dates. Exceptions are added separately.',
-          { think: { q: 'Somebody moves from Berlin to Delhi. What happens to the reminder "take your medicine at 8:00"?', a: 'It should move along: 8 o\'clock wherever the person is. For "dentist in Berlin" it should not. So the data must say which of the two is meant.' } }
+          { think: { q: 'Someone moves from Berlin to Delhi. What happens to the reminder "take your medicine at 8:00"?', a: 'It should move along: 8 o\'clock wherever the person is. For "dentist in Berlin" it should not. So the data must say which of the two is meant.' } }
         ]
       },
       {
@@ -170,7 +170,7 @@
       'When it repeats, the clock repeats. In the week of the change, that is not 168 hours.'
     ],
     follow: [
-      ['Can a zone really change so suddenly?', 'Yes. Countries have introduced or abolished daylight saving time with a few weeks\' notice. Whoever has stored only UTC is then one hour wrong for all future appointments.'],
+      ['Can a zone really change so suddenly?', 'Yes. Countries have introduced or abolished daylight saving time with a few weeks\' notice. Anyone who has stored only UTC is then one hour wrong for all future appointments.'],
       ['How do you send an appointment in JSON?', 'As two fields, `at` and `zone`. There is also a way of writing with both in one text: `2027-07-07T18:00:00+02:00[Europe/Berlin]`. Temporal understands it.'],
       ['Do you need a library?', 'For showing no, there is Intl. For calculating with zones yes, or Temporal. I would not write it myself in a project.'],
       ['What is wrong with `new Date(2027, 3, 5)`?', 'Months begin at 0, so this is April. And it takes the zone of the computer. Write an ISO text instead.'],

@@ -56,7 +56,7 @@
             ['`useContext`, `use`', 'nothing. They read from outside.']
           ] } },
           { play: { id: 'effect', title: 'Try it: a tiny useEffect', task: 'Change the id in the third render. What is printed?', js: "const slots = [];\nlet position = 0;\n\nfunction useEffect(setup, deps) {\n  const mine = position++;\n  const old = slots[mine];\n  const same = old && deps.every((d, i) => Object.is(d, old.deps[i]));\n  if (same) return;                       // nothing has changed: leave it alone\n  old?.cleanup?.();                       // stop the old one\n  slots[mine] = { deps, cleanup: setup() };   // start, and remember how to stop\n}\n\nfunction Room({ id }) {\n  useEffect(() => {\n    console.log('connect', id);\n    return () => console.log('disconnect', id);\n  }, [id]);\n}\n\nconst render = props => { position = 0; Room(props); };\nrender({ id: 1 });\nrender({ id: 1 });\nrender({ id: 2 });" } },
-          'Now imagine that this effect gets the slot of another hook by mistake. It would compare its dependencies with those of somebody else, and call the wrong cleanup. A connection would stay open, and nobody would see why.',
+          'Now imagine that this effect gets the slot of another hook by mistake. It would compare its dependencies with those of someone else, and call the wrong cleanup. A connection would stay open, and nobody would see why.',
           { think: { q: 'React itself runs effects only after the page has been changed. What would our tiny version have to do for this?', a: 'Not call `setup` at once, but put it on a list, and work the list off after the render. The principle with the slots stays the same.' } }
         ]
       },
@@ -88,9 +88,32 @@
         title: 'Repair: condition and early return',
         body: [
           'First repair: call the hook **always**, and move the condition behind it or into it.',
-          { code: { label: 'condition inside the effect', lang: 'jsx', src: "// wrong\nif (enabled) {\n  useEffect(() => { save(text); }, [text]);\n}\n\n// right\nuseEffect(() => {\n  if (!enabled) return;\n  save(text);\n}, [text, enabled]);" } },
+          { lines: { title: 'condition inside the effect', lang: 'jsx', rows: [
+            ['// wrong', ''],
+            ['if (enabled) {', 'The hook stands inside the condition. If `enabled` changes, the number of hooks changes too.'],
+            ['  useEffect(() => { save(text); }, [text]);', 'This effect is sometimes missing.'],
+            ['}', ''],
+            ['// right', ''],
+            ['useEffect(() => {', 'The hook is now called at each render.'],
+            ['  if (!enabled) return;', 'The condition stands inside. If it does not apply, the effect simply does nothing.'],
+            ['  save(text);', 'Otherwise save the text.'],
+            ['}, [text, enabled]);', '`enabled` is used inside, so it belongs in the list.']
+          ] } },
           { word: ['Early return', 'The most frequent case. The hook stands after a `return` for the loading state:'] },
-          { code: { label: 'all hooks before the first return', lang: 'jsx', src: "// wrong\nfunction Product({ product }) {\n  if (!product) return <p>Loading…</p>;\n  const [amount, setAmount] = useState(1);\n  …\n}\n\n// right\nfunction Product({ product }) {\n  const [amount, setAmount] = useState(1);\n  if (!product) return <p>Loading…</p>;\n  …\n}" } },
+          { lines: { title: 'all hooks before the first return', lang: 'jsx', rows: [
+            ['// wrong', ''],
+            ['function Product({ product }) {', 'While loading, there is no product yet.'],
+            ['  if (!product) return <p>Loading…</p>;', 'The component leaves here in the first render.'],
+            ['  const [amount, setAmount] = useState(1);', 'So this hook is missing at first and appears later. React reports an error.'],
+            ['  …', ''],
+            ['}', ''],
+            ['// right', ''],
+            ['function Product({ product }) {', 'The same component.'],
+            ['  const [amount, setAmount] = useState(1);', 'The hook comes first, in each render.'],
+            ['  if (!product) return <p>Loading…</p>;', 'Leave only after all hooks.'],
+            ['  …', ''],
+            ['}', '']
+          ] } },
           { think: { q: 'What do you do if the start value comes from `product`, which does not exist yet?', a: 'Make a component of its own: the outer one shows "Loading", the inner one gets a finished product and calls `useState(product.amount)`.' } }
         ]
       },
@@ -98,7 +121,19 @@
         title: 'Repair: loops and handlers',
         body: [
           'A list of ten products, each with an open/closed state. A `useState` in the loop is not allowed: the number would change with the list. The solution is always the same: **one component per row**.',
-          { code: { label: 'a component of its own', lang: 'jsx', src: "// wrong\n{products.map(p => {\n  const [open, setOpen] = useState(false);\n  return <li key={p.id}>…</li>;\n})}\n\n// right\n{products.map(p => <Row key={p.id} product={p} />)}\n\nfunction Row({ product }) {\n  const [open, setOpen] = useState(false);\n  return <li>…</li>;\n}" } },
+          { lines: { title: 'a component of its own', lang: 'jsx', rows: [
+            ['// wrong', ''],
+            ['{products.map(p => {', 'A loop over all products.'],
+            ['  const [open, setOpen] = useState(false);', 'One hook for each product. With a new product, the number of hooks changes.'],
+            ['  return <li key={p.id}>…</li>;', 'The row for this product.'],
+            ['})}', ''],
+            ['// right', ''],
+            ['{products.map(p => <Row key={p.id} product={p} />)}', 'The loop only creates components.'],
+            ['function Row({ product }) {', 'Each row is a component of its own …'],
+            ['  const [open, setOpen] = useState(false);', '… with exactly one hook. This number never changes.'],
+            ['  return <li>…</li>;', 'Draw the row.'],
+            ['}', '']
+          ] } },
           'Each `Row` is a component with a list of slots of its own. So the number per component stays the same.',
           'In a click handler, hooks are forbidden too. A handler runs **after** the render, and nobody is counting then. Call the hook at the top and use its result in the handler.',
           { think: { q: 'Why may you render a **component** in a condition, but not call a hook?', a: 'A component brings its own list. If it disappears, its whole list disappears. The lists of the others stay untouched.' } }

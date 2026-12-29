@@ -25,7 +25,7 @@
       need: 'JavaScript throws away everything that nobody can **reach** any more. A leak arises if you no longer need something, but there is still a path to it.'
     },
     words: [
-      ['Memory leak', 'Memory that is no longer needed but is never freed.'], ['Heap', 'The part of the memory in which objects lie.'], ['Garbage collector', 'The part of the browser that frees memory.'], ['Reference', 'A path to an object, for example a variable.'], ['Root', 'A place from which the search begins, for example `window`.'], ['Detached node', 'An element that is no longer in the page, but still in the memory.'], ['Heap snapshot', 'A picture of all objects at one moment.'], ['Retainer', 'Whoever holds an object.'], ['WeakMap', 'A map that does not hold its keys.'],
+      ['Memory leak', 'Memory that is no longer needed but is never freed.'], ['Heap', 'The part of the memory in which objects lie.'], ['Garbage collector', 'The part of the browser that frees memory.'], ['Reference', 'A path to an object, for example a variable.'], ['Root', 'A place from which the search begins, for example `window`.'], ['Detached node', 'An element that is no longer in the page, but still in the memory.'], ['Heap snapshot', 'A picture of all objects at one moment.'], ['Retainer', 'Anyone who holds an object.'], ['WeakMap', 'A map that does not hold its keys.'],
       ['Sawtooth', 'The normal curve of the memory: up slowly, down suddenly, again and again.'],
       ['Allocation timeline', 'A recording that shows when new objects were created and whether they are still there.']
     ],
@@ -158,7 +158,7 @@
       ['How do you notice a leak at the users?', 'The app becomes slower the longer it is open. You can measure the memory and send it along, together with the time since opening.'],
       ['What is the difference between shallow and retained size?', 'Shallow: the object itself. Retained: everything that would be freed together with it.'],
       ['What is `WeakRef`?', 'A weak path to an object. It can be gone at any time. You hardly ever need it in apps.'],
-      ['Is a single-page app more at risk?', 'Yes. It is never loaded anew, so everything that was forgotten adds up. A normal page change empties everything.'],
+      ['Is a single-page app more at risk?', 'Yes. It is never loaded again, so everything that was forgotten adds up. A normal page change empties everything.'],
       ['What does a healthy memory curve look like?', 'Like a saw: up slowly, and down when the garbage collector runs. The low points stay at the same height. If they climb, there is a leak.'],
       ['When do you use the allocation timeline and not two snapshots?', 'When I want to know which action creates the objects. Blue bars that never become grey are still in the memory.']
     ],

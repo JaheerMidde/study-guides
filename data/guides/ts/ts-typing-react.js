@@ -19,7 +19,7 @@
     verified: '2026-12-29',
     goal: 'After this guide you can type props, a list for any kind of item, and hooks, so that TypeScript finds mistakes before you see the page.',
     ask: ['Is this a component for one app, or for a library that many use?', 'Which native element lies underneath?', 'Are there props that must not come together?', 'Where do the data come from, and who has checked them?'],
-    plain: 'You write a component for a button. Somebody uses it with `onclick` instead of `onClick`, another one forgets the text, a third one wants to pass `disabled`. How do you tell TypeScript what is allowed, without listing a hundred properties by hand?',
+    plain: 'You write a component for a button. Someone uses it with `onclick` instead of `onClick`, another one forgets the text, a third one wants to pass `disabled`. How do you tell TypeScript what is allowed, without listing a hundred properties by hand?',
     start: {
       know: 'You know React components and simple types such as `string`, `number` and `{ name: string }`.',
       need: 'A component is a **function** with one argument: the props. So you only have to type this argument. TypeScript works out almost everything else by itself. The art lies in writing as **little** as possible.'
@@ -37,7 +37,23 @@
         title: 'Only the props',
         body: [
           { word: ['Props', 'An ordinary object type at the argument is enough:'] },
-          { code: { label: 'Card.tsx', lang: 'tsx', src: "type CardProps = {\n  title: string;\n  count?: number;                         // the question mark: may be missing\n  children: React.ReactNode;\n  onOpen: (id: string) => void;\n};\n\nexport function Card({ title, count = 0, children, onOpen }: CardProps) {\n  return (\n    <section>\n      <h2>{title} ({count})</h2>\n      {children}\n      <button onClick={event => onOpen(event.currentTarget.id)}>Open</button>\n    </section>\n  );\n}" } },
+          { lines: { title: 'Card.tsx', lang: 'tsx', rows: [
+            ['type CardProps = {', 'The list of all props with their types.'],
+            ['  title: string;', 'This one is required.'],
+            ['  count?: number;', 'The question mark means that it may be missing.'],
+            ['  children: React.ReactNode;', 'Everything that React can draw.'],
+            ['  onOpen: (id: string) => void;', 'A function that gets an id and gives nothing back.'],
+            ['};', ''],
+            ['export function Card({ title, count = 0, children, onOpen }: CardProps) {', 'Take the props apart. `count` is 0 if it is missing.'],
+            ['  return (', ''],
+            ['    <section>', ''],
+            ['      <h2>{title} ({count})</h2>', 'The title and the number.'],
+            ['      {children}', 'The content from outside.'],
+            ['      <button onClick={event => onOpen(event.currentTarget.id)}>Open</button>', 'TypeScript knows that `event` belongs to a button. `currentTarget` is this button.'],
+            ['    </section>', ''],
+            ['  );', ''],
+            ['}', '']
+          ] } },
           { word: ['ReactNode', 'The type for `children`: text, numbers, elements, lists, nothing. Not `ReactElement`, because that would forbid simple text.'] },
           { word: ['Infer', 'You need no type for the return value and none for `event`. TypeScript knows it from the place where it stands.'] },
           { lines: { title: 'When do you need the event type?', lang: 'tsx', rows: [
@@ -79,14 +95,28 @@
       {
         title: 'Impossible combinations',
         body: [
-          'A message can be closable or not. If it is, a function is needed. With two optional props one can do it wrongly:',
+          'A message can be closable or not. If it is, a function is needed. With two optional props you can do it wrongly:',
           { lines: { title: 'Allowed, but nonsense', lang: 'tsx', rows: [
             ['type Props = { closable?: boolean; onClose?: () => void }', 'Two fields that know nothing about each other.'],
             ['<Message closable />', 'A cross that does nothing. No error.']
           ] } },
           { word: ['Union', 'Write down the **cases** instead: either this or that.'] },
           { word: ['never', 'A field of this type can never be given. So it means "forbidden here":'] },
-          { code: { label: 'Message.tsx', lang: 'tsx', src: "type MessageProps = { text: string } & (\n  | { closable: true; onClose: () => void }\n  | { closable?: false; onClose?: never }\n);\n\nexport function Message(props: MessageProps) {\n  return (\n    <p role=\"status\">\n      {props.text}\n      {props.closable && <button aria-label=\"Close\" onClick={props.onClose}>x</button>}\n    </p>\n  );\n}\n// <Message text=\"Saved\" closable />        error: onClose is missing" } },
+          { lines: { title: 'Message.tsx', lang: 'tsx', rows: [
+            ['type MessageProps = { text: string } & (', 'A text is always needed. The rest is one of two shapes.'],
+            ['  | { closable: true; onClose: () => void }', 'The first shape: closable, and then `onClose` is **required**.'],
+            ['  | { closable?: false; onClose?: never }', 'The second shape: not closable, and then `onClose` is **forbidden**.'],
+            [');', ''],
+            ['export function Message(props: MessageProps) {', 'We take all props together, because taking them apart would lose the connection between the two.'],
+            ['  return (', ''],
+            ['    <p role="status">', '`role="status"` lets screen readers read out the message.'],
+            ['      {props.text}', 'The text.'],
+            ['      {props.closable && <button aria-label="Close" onClick={props.onClose}>x</button>}', 'If it is closable, TypeScript knows that there is an `onClose`.'],
+            ['    </p>', ''],
+            ['  );', ''],
+            ['}', ''],
+            ['// <Message text="Saved" closable />        error: onClose is missing', 'This use is an error while writing.']
+          ] } },
           { stepper: 'cases' },
           { demo: 0 },
           { think: { q: 'A comment "onClose is needed if closable" would be shorter. Why not?', a: 'Nobody has to read a comment. The type reports at once, in the editor of everybody who uses it.' } }
@@ -96,7 +126,7 @@
         title: 'A list for any item',
         body: [
           'You want one list for products **and** for people. With `any[]` everything would be allowed, including mistakes.',
-          { word: ['Generic', 'Leave a **gap** and give it a name, usually `T`. It is filled when somebody uses the list:'] },
+          { word: ['Generic', 'Leave a **gap** and give it a name, usually `T`. It is filled when someone uses the list:'] },
           { code: { label: 'List.tsx', lang: 'tsx', src: "type ListProps<T> = {\n  items: readonly T[];\n  getKey: (item: T) => React.Key;\n  children: (item: T) => React.ReactNode;\n};\n\nexport function List<T>({ items, getKey, children }: ListProps<T>) {\n  return <ul>{items.map(item => <li key={getKey(item)}>{children(item)}</li>)}</ul>;\n}" } },
           { lines: { title: 'When it is used', lang: 'tsx', rows: [
             ['<List items={products} getKey={p => p.id}>', '`T` becomes `Product`. Nobody writes that down.'],

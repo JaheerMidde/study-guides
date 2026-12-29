@@ -99,7 +99,7 @@
           { table: { title: 'Which repair?', head: ['The effect …', 'Repair'], rows: [['opens a connection', 'Close it in the cleanup'], ['starts a timer or a listener', 'Remove it in the cleanup'], ['**loads** data', 'Cancel or ignore the first answer'], ['**sends** something, such as an order', 'Move it into the click function'], ['starts the app itself, once', 'Do it outside of the component']] } },
           { demo: 1 },
           'With loading, you still see two requests in the Network tab, and the first one is cancelled. That is fine. Reading twice does no harm.',
-          'Sending is different. An order in an effect is always wrong: it should happen because somebody has clicked, and not because a component appeared.',
+          'Sending is different. An order in an effect is always wrong: it should happen because someone has clicked, and not because a component appeared.',
           { think: { q: 'A payment is sent twice in development, because it is in an effect. Could this happen to a real user?', a: 'Yes, for example when they press Back and come to the page again. It belongs in the click function.' } }
         ]
       },
@@ -239,7 +239,7 @@
         css: '',
         js(root, G) {
           const $ = s => root.querySelector(s);
-          const Q = [['It registers a keydown listener on the window.', 'cleanup', 'Remove the listener with the same function.'], ['It sends the order to the server.', 'click function', 'Sending belongs to the click and not to the appearing.'], ['It sets document.title.', 'nothing', 'Setting it twice has the same result.'], ['It loads the user data.', 'cleanup', 'Cancel the request, or ignore its answer.'], ['It opens a connection to a chat.', 'cleanup', 'Close it with its close function.'], ['It shows "Thank you" after the purchase.', 'click function', 'You know there that somebody has bought something.']];
+          const Q = [['It registers a keydown listener on the window.', 'cleanup', 'Remove the listener with the same function.'], ['It sends the order to the server.', 'click function', 'Sending belongs to the click and not to the appearing.'], ['It sets document.title.', 'nothing', 'Setting it twice has the same result.'], ['It loads the user data.', 'cleanup', 'Cancel the request, or ignore its answer.'], ['It opens a connection to a chat.', 'cleanup', 'Close it with its close function.'], ['It shows "Thank you" after the purchase.', 'click function', 'You know there that someone has bought something.']];
           let at = 0;
           function draw() { G.put($('.wf-q'), Q[at][0]); G.put($('.wf-r'), 'Question ' + (at + 1) + ' of ' + Q.length); }
           for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => { const [, a, w] = Q[at]; G.put($('.wf-r'), (b.dataset.a === a ? 'Right. ' : 'Not quite: ' + a + '. ') + w); });

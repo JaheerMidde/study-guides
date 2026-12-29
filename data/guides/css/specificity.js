@@ -125,7 +125,7 @@
         'With `@layer base, components;` you set an order of groups. A later layer beats an earlier one, no matter how strong the selectors are. Rules **without** a layer beat all layers. So you hardly need strong selectors any more.'
       ] },
       { title: 'Where !important is right', body: [
-        'For helper classes that must always win, such as `.hidden`, and against styles of a foreign widget that you cannot change. Otherwise it is a sign that somebody did not look for the reason.'
+        'For helper classes that must always win, such as `.hidden`, and against styles of a foreign widget that you cannot change. Otherwise it is a sign that someone did not look for the reason.'
       ] },
       { title: 'A wrong variable', body: [
         'If `var(--x)` contains something unsuitable, the browser notices it too late. Then the property gets its starting value, and **not** the value of an earlier rule.'

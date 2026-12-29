@@ -35,10 +35,10 @@
       {
         title: 'The reason: new objects at every render',
         body: [
-          'Your component function runs from the beginning at every render. All objects, lists and functions in it are created **anew**:',
+          'Your component function runs from the beginning at every render. All objects, lists and functions in it are created **again**:',
           { play: { id: 'fresh', title: 'Try it: what is equal?', task: '`render` is called twice, as React does it. Guess which lines give true.', js: "function render() {\n  const name = 'Asha';\n  const style = { color: 'red' };\n  const onClick = () => {};\n  return { name, style, onClick };\n}\n\nconst first = render();\nconst second = render();\n\nconsole.log(first.name === second.name);\nconsole.log(first.style === second.style);\nconsole.log(first.onClick === second.onClick);" } },
           { word: ['Stable', 'A text or a number with the same value counts as the same. An object or a function only if it really is the same one.'] },
-          { think: { q: 'Is it bad that new objects are created at each render?', a: 'No, this is very fast. It matters only when somebody **compares** them. That is what the next steps are about.' } }
+          { think: { q: 'Is it bad that new objects are created at each render?', a: 'No, this is very fast. It matters only when someone **compares** them. That is what the next steps are about.' } }
         ]
       },
       {
@@ -67,7 +67,7 @@
           ] } },
           'Now the question that nearly always comes: **does this help alone?** No.',
           { demo: 0 },
-          'A normal child renders with its parent anyway. It does not compare its props. So nobody notices that the function is stable. You have only written more code. `useCallback` needs somebody who compares: a `memo` component or a dependency list.',
+          'A normal child renders with its parent anyway. It does not compare its props. So nobody notices that the function is stable. You have only written more code. `useCallback` needs someone who compares: a `memo` component or a dependency list.',
           { think: { q: '`<button onClick={useCallback(…)}>`: does it help?', a: 'No. A normal `<button>` is not a `memo` component. A new function costs practically nothing here.' } }
         ]
       },
@@ -108,7 +108,7 @@
             ['<Row product={p} onSelect={onSelect}><b>New</b></Row>', '`children` is a new element: always.']
           ] } },
           { figure: 'gap' },
-          'This is the reason why hand-written `memo` often breaks unnoticed. Somebody adds a prop, and nobody sees that the protection is gone.',
+          'This is the reason why hand-written `memo` often breaks unnoticed. Someone adds a prop, and nobody sees that the protection is gone.',
           { think: { q: 'How do you notice this?', a: 'With the Profiler in React DevTools. It shows that `Row` renders and which prop has changed.' } }
         ]
       },
@@ -177,7 +177,7 @@
     ],
     takeaways: [
       '`memo`: component. `useMemo`: value. `useCallback`: function.',
-      'They help only where somebody compares.',
+      'They help only where someone compares.',
       'One new object in the props, and `memo` does nothing.',
       'First measure, then move the state, then remember.',
       'The React Compiler does this work for you.'

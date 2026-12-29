@@ -19,7 +19,7 @@
     verified: '2026-12-29',
     goal: 'After this guide you can show large answers from the server while they are still arriving, without losing half a line or filling the memory.',
     ask: ['How large is the answer?', 'Do people need the first part at once?', 'Can the server send line by line?', 'What should happen if the connection breaks off?'],
-    plain: 'A list with 400,000 orders. With `await res.json()` one sees nothing for eight seconds: the browser waits for the last byte, then takes everything apart at once, and meanwhile the page is frozen. Yet the first order was already there after 50 milliseconds! Why does nobody show it? Because one would have to work with **half** an answer. That is possible, and there is an exact way of doing it.',
+    plain: 'A list with 400,000 orders. With `await res.json()` one sees nothing for eight seconds: the browser waits for the last byte, then takes everything apart at once, and meanwhile the page is frozen. Yet the first order was already there after 50 milliseconds! Why does nobody show it? Because you would have to work with **half** an answer. That is possible, and there is an exact way of doing it.',
     start: {
       know: 'You know `fetch`, `await` and what JSON is.',
       need: 'Imagine a pipe in which the data flow, with **stations**: bytes become text, text becomes lines, lines become objects. Each station has one rule: if something is still cut in half, keep it until the rest arrives. This is the most important idea of the whole guide.'
@@ -36,9 +36,9 @@
         title: 'When is it worth it?',
         body: [
           { word: ['Stream', 'Each answer from the network arrives in pieces anyway. `res.json()` only hides that: it collects everything first.'] },
-          { play: { id: 'first', title: 'Try it: when does one see something?', js: "const rows = 400000, perSecond = 50000, start = 0.05;\nconst all = start + rows / perSecond;\nconsole.log('res.json():  first row after', all.toFixed(2), 's, all after', all.toFixed(2), 's');\nconsole.log('as a stream: first row after', (start + 1 / perSecond).toFixed(2), 's, all after', all.toFixed(2), 's');\nfor (const n of [50, 5000, 400000]) console.log(n, 'rows: waiting time', (start + n / perSecond).toFixed(2), 's ->', n > 20000 ? 'stream' : 'res.json() is fine');", task: 'Is the whole any quicker with a stream? What is the gain, then?' } },
+          { play: { id: 'first', title: 'Try it: when do you see something?', js: "const rows = 400000, perSecond = 50000, start = 0.05;\nconst all = start + rows / perSecond;\nconsole.log('res.json():  first row after', all.toFixed(2), 's, all after', all.toFixed(2), 's');\nconsole.log('as a stream: first row after', (start + 1 / perSecond).toFixed(2), 's, all after', all.toFixed(2), 's');\nfor (const n of [50, 5000, 400000]) console.log(n, 'rows: waiting time', (start + n / perSecond).toFixed(2), 's ->', n > 20000 ? 'stream' : 'res.json() is fine');", task: 'Is the whole any quicker with a stream? What is the gain, then?' } },
           'For the usual small answers, stay with `res.json()`. A stream is worth it with very large lists, exports, and the text of an AI model. Or if the server itself needs a long time.',
-          { think: { q: 'Would it not be better to load 100 orders at a time?', a: 'Often yes! For a list for scrolling, pages are simpler. A stream suits if one really needs **everything**: a file, a calculation over all, or a text.' } }
+          { think: { q: 'Would it not be better to load 100 orders at a time?', a: 'Often yes! For a list for scrolling, pages are simpler. A stream suits if you really need **everything**: a file, a calculation over all, or a text.' } }
         ]
       },
       {
@@ -54,7 +54,7 @@
           { word: ['Chunk', 'How large a piece is, the network decides. It has nothing to do with your lines or objects.'] },
           { word: ['Locked', 'And only **one** may read. A second `for await` over the same stream causes an error, since the pieces are gone after reading.'] },
           { play: { id: 'read', title: 'Try it: a stream of your own', wait: 500, js: "const stream = new ReadableStream({\n  async start(out) {\n    for (const word of ['Hello ', 'from ', 'the ', 'stream']) { await new Promise(r => setTimeout(r, 40)); out.enqueue(word); }\n    out.close();\n  },\n});\n(async () => {\n  const reader = stream.getReader();\n  for (let r = await reader.read(); !r.done; r = await reader.read()) console.log(JSON.stringify(r.value));\n  console.log('end');\n})();\nsetTimeout(() => console.log('locked:', stream.locked), 10);", task: 'Leave out `out.close()`. What does the reader do then?' } },
-          { think: { q: 'Older versions of Safari do not know `for await` over a stream. What does one do?', a: 'Use `getReader()` and `read()` in a loop, as in the exercise. This works everywhere.' } }
+          { think: { q: 'Older versions of Safari do not know `for await` over a stream. What do you do?', a: 'Use `getReader()` and `read()` in a loop, as in the exercise. This works everywhere.' } }
         ]
       },
       {
@@ -88,7 +88,7 @@
             ['`pull(controller)`', 'runs whenever there is **room** in the queue: "Please the next piece."'],
             ['`cancel(reason)`', 'runs when the reader no longer wants to: clean up']
           ] } },
-          'How much room there is, a number says, the `highWaterMark`. With 1 only one piece may wait. With 0 nothing is fetched until somebody asks.',
+          'How much room there is, a number says, the `highWaterMark`. With 1 only one piece may wait. With 0 nothing is fetched until someone asks.',
           { play: { id: 'queue', title: 'Try it: who runs when?', task: 'Set `highWaterMark` to 3. How often is `pull` called before the first reading?', js: "const log = [];\nlet n = 0;\nconst stream = new ReadableStream({\n  start() { log.push('start'); },\n  pull(c) { n++; log.push('pull ' + n); if (n > 4) c.close(); else c.enqueue(n); },\n  cancel(why) { log.push('cancel: ' + why); },\n}, { highWaterMark: 1 });\n\n(async () => {\n  await new Promise(r => setTimeout(r, 10));\n  log.push('--- now reading begins');\n  const reader = stream.getReader();\n  log.push('read ' + (await reader.read()).value);\n  log.push('read ' + (await reader.read()).value);\n  await reader.cancel('enough');\n  console.log(log.join('\\n'));\n})();" } },
           'Read the order: before anybody reads, one piece already lies ready. With each reading there is room again, and `pull` fetches the next one. This is backpressure, visible in ten lines.',
           'With `fetch` you do not write `pull` yourself. There the browser does it: if the queue is full, it reads no more from the network. The server notices that nothing is taken any more, and waits too.',
@@ -99,22 +99,22 @@
         title: 'The slow end sets the pace',
         body: [
           { word: ['Backpressure', 'The network delivers 50,000 rows a second, the page can draw 5,000. Where does the rest go? With a list of your own, into the memory, until it is full.'] },
-          'With a stream one **fetches** pieces. Whoever is still drawing fetches nothing. The pipe fills up, the browser no longer accepts anything, and the server waits. All by itself:',
+          'With a stream one **fetches** pieces. Anyone who is still drawing fetches nothing. The pipe fills up, the browser no longer accepts anything, and the server waits. All by itself:',
           { play: { id: 'pace', title: 'Try it: who waits for whom?', wait: 900, js: "let made = 0;\nconst source = new ReadableStream({ pull(out) { made++; out.enqueue(made); if (made === 6) out.close(); } });\n(async () => {\n  const reader = source.getReader();\n  for (let r = await reader.read(); !r.done; r = await reader.read()) {\n    await new Promise(s => setTimeout(s, 50));                 // the page is slow\n    console.log('drawn:', r.value, '| made so far:', made);\n  }\n})();", task: 'By how much is the source ahead at most? And with a normal list?' } },
           'And do not draw after each row, but in **batches**: collect 200 rows, then draw once. Otherwise the drawing itself becomes the slowest part.',
           { demo: 0 },
-          { think: { q: 'By what does one destroy backpressure most easily?', a: 'By pushing everything into an array first: `for await (…) all.push(row)`. Then one is as far as with `res.json()`.' } }
+          { think: { q: 'By what do you destroy backpressure most easily?', a: 'By pushing everything into an array first: `for await (…) all.push(row)`. Then one is as far as with `res.json()`.' } }
         ]
       },
       {
         title: 'Stop, and a missing end',
         body: [
-          'If somebody leaves the page, the server should stop as well. Pass an `AbortSignal` to `fetch`. A `break` in the loop also closes the connection.',
+          'If someone leaves the page, the server should stop as well. Pass an `AbortSignal` to `fetch`. A `break` in the loop also closes the connection.',
           'The second case is nastier: the connection ends **politely**, but too early. The server has broken down in the middle. There is no error, and status 200 was sent long ago. You have 212,000 of 400,000 rows and do not know it.',
           'So agree with the server on a last line: `{"end": true, "count": 400000}`.',
           { play: { id: 'end', title: 'Try it: is everything there?', js: "function check(lines) {\n  const last = lines.at(-1);\n  if (!last?.end) return 'INCOMPLETE: only ' + lines.length + ' rows, the end is missing';\n  return last.count === lines.length - 1 ? 'complete, ' + last.count + ' rows' : 'INCOMPLETE: ' + (lines.length - 1) + ' of ' + last.count;\n}\nconst rows = n => Array.from({ length: n }, (_, i) => ({ id: i }));\nconsole.log(check([...rows(5), { end: true, count: 5 }]));\nconsole.log(check(rows(3)));\nconsole.log(check([...rows(4), { end: true, count: 5 }]));", task: 'The person has already seen 3 rows. What should the page write?' } },
           { demo: 1 },
-          { think: { q: 'Can one show the progress in percent with `Content-Length`?', a: 'Rarely. With compression it is the size of the **compressed** data, while you count the unpacked ones. Better: send the number of rows in the first line.' } }
+          { think: { q: 'Can you show the progress in percent with `Content-Length`?', a: 'Rarely. With compression it is the size of the **compressed** data, while you count the unpacked ones. Better: send the number of rows in the first line.' } }
         ]
       }
     ],
@@ -126,7 +126,7 @@
         'For a file, simply pass the `File` as `body`. The browser reads it from the disk piece by piece by itself. Sending a stream of your own works only in some browsers and needs HTTP/2.'
       ] },
       { title: 'Packed files', body: [
-        '`new DecompressionStream(\'gzip\')` is a ready-made station. So one can unpack a file while loading.'
+        '`new DecompressionStream(\'gzip\')` is a ready-made station. So you can unpack a file while loading.'
       ] },
       { title: 'In a worker', body: [
         'If taking the JSON apart keeps the page busy, put all stations into a worker and only send finished batches to the page.'
@@ -139,7 +139,7 @@
       { code: { label: 'use.js', lang: 'js', src: "async function show(url, { draw, say, signal }) {\n  let n = 0;\n  try {\n    const res = await fetch(url, { signal });\n    for await (const batch of batches(rows(res))) {\n      draw(batch);\n      n += batch.length;\n      say(`${n} loaded …`);\n      await new Promise(requestAnimationFrame);                       // let the page breathe\n    }\n    say(`${n}, complete.`);\n  } catch (error) {\n    if (error.name === 'AbortError') return;\n    say(`Broken off after ${n}. Load again?`);                         // what is there stays there\n  }\n}" } },
       { lines: { title: 'What to notice', lang: 'js', rows: [
         ['rest = parts.pop()', 'The most important line of all.'],
-        ['finally { await reader.cancel() … }', 'Whoever leaves early closes the tap.'],
+        ['finally { await reader.cancel() … }', 'Anyone who leaves early closes the tap.'],
         ['end.count !== count', 'A quiet end is no proof.']
       ] } }
     ],
@@ -153,7 +153,7 @@
     say: [
       '`res.json()` waits for everything. With large answers I read `res.body` as a stream, so that the first row appears after milliseconds and the memory stays small.',
       'I build stations: bytes to text, text to lines, lines to objects. The network cuts anywhere, even in the middle of a letter. So each station keeps the half piece and hands out the last one in `flush`.',
-      'Backpressure comes for free: whoever is still drawing fetches nothing, and the server waits. I only lose it if I collect everything myself.',
+      'Backpressure comes for free: anyone who is still drawing fetches nothing, and the server waits. I only lose it if I collect everything myself.',
       'And I check the end. The status was sent before anybody knew whether it would work, so the last line contains the number of rows.'
     ],
     follow: [
@@ -176,7 +176,7 @@
       'The first row counts.',
       'It is cut anywhere.',
       'Keep the half one.',
-      'Whoever is slow sets the pace.',
+      'Anyone who is slow sets the pace.',
       'A quiet end is no proof.'
     ],
     figures: [
@@ -239,7 +239,7 @@
       ['Web features: asynchronously iterable streams', 'https://web-platform-dx.github.io/web-features-explorer/features/async-iterable-streams']
     ],
     portal: {
-      good: ['`res.json()` waits for everything. With large answers: `res.body.pipeThrough(new TextDecoderStream()).pipeThrough(lines())`, one JSON object on each line, and draw in batches. The network cuts **anywhere**, even in the middle of a letter: each station keeps the half piece and hands out the last one in `flush`. For small answers `res.json()` stays right.', '**Backpressure**: whoever is slow fetches nothing, the pipe fills up, and the server waits. It is lost if one collects in an array. `break` or a `signal` closes the connection. The status 200 is sent before the end is known, so agree on a last line with the number.'],
+      good: ['`res.json()` waits for everything. With large answers: `res.body.pipeThrough(new TextDecoderStream()).pipeThrough(lines())`, one JSON object on each line, and draw in batches. The network cuts **anywhere**, even in the middle of a letter: each station keeps the half piece and hands out the last one in `flush`. For small answers `res.json()` stays right.', '**Backpressure**: anyone who is slow fetches nothing, the pipe fills up, and the server waits. It is lost if one collects in an array. `break` or a `signal` closes the connection. The status 200 is sent before the end is known, so agree on a last line with the number.'],
       code: { lang: 'js', tags: ['streams', 'fetch', 'ndjson', 'backpressure'], src: "function lines() {\n  let rest = '';\n  return new TransformStream({\n    transform(piece, out) {\n      const parts = (rest + piece).split('\\n');\n      rest = parts.pop();                                    // perhaps half a line: keep it\n      for (const line of parts) if (line.trim()) out.enqueue(line);\n    },\n    flush(out) { if (rest.trim()) out.enqueue(rest); },      // the last line without a break\n  });\n}\nasync function* rows(url, signal) {\n  const res = await fetch(url, { signal });\n  if (!res.ok) throw new Error(`Status ${res.status}`);\n  const reader = res.body.pipeThrough(new TextDecoderStream()).pipeThrough(lines()).getReader();\n  try {\n    for (let r = await reader.read(); !r.done; r = await reader.read()) yield JSON.parse(r.value);\n  } finally { await reader.cancel().catch(() => {}); }       // also after break\n}" }
     }
   });

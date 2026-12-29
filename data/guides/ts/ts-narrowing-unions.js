@@ -76,9 +76,20 @@
       {
         title: 'Never forget a case again',
         body: [
-          { word: ['Exhaustive', 'Next month somebody adds a fourth case: `empty`. Where in the program must something be changed? The compiler should tell you.'] },
+          { word: ['Exhaustive', 'Next month someone adds a fourth case: `empty`. Where in the program must something be changed? The compiler should tell you.'] },
           { word: ['never', 'When all cases are gone, nothing is left. TypeScript calls this type `never`.'] },
-          { code: { label: 'text.ts', lang: 'ts', src: "function text(state: State): string {\n  switch (state.status) {\n    case 'loading': return 'Loading…';\n    case 'done':    return state.data.length + ' products';\n    case 'error':   return state.message;\n    default:\n      state satisfies never;                 // error if a case is missing\n      throw new Error('Unknown state');\n  }\n}" } },
+          { lines: { title: 'text.ts', lang: 'ts', rows: [
+            ['function text(state: State): string {', 'The function gets one of several states and gives back a text.'],
+            ['  switch (state.status) {', 'Decide by the field `status`.'],
+            ['    case \'loading\': return \'Loading…\';', 'In this case there is no data.'],
+            ['    case \'done\':    return state.data.length + \' products\';', 'Here TypeScript knows that `data` exists.'],
+            ['    case \'error\':   return state.message;', 'And here that there is a `message`.'],
+            ['    default:', 'We should never get here.'],
+            ['      state satisfies never;', '`never` is the type for "nothing". If you forget a case, something is left, and this line is an error.'],
+            ['      throw new Error(\'Unknown state\');', 'In case something unexpected arrives while the program runs.'],
+            ['  }', ''],
+            ['}', '']
+          ] } },
           '`state satisfies never` says: "Here nothing may be left." As soon as `empty` is added to the type, this line becomes red, in every such `switch`.',
           { demo: 1 },
           { think: { q: 'Why is `default: return \'\'` worse?', a: 'It swallows every new case quietly. Nobody notices, and the page stays empty.' } }
@@ -87,7 +98,7 @@
       {
         title: 'Errors as a value: the Result type',
         body: [
-          'A function that can fail usually throws. But look at its type: `function loadUser(id: number): Promise<User>`. Nothing in it says that it can fail. Whoever calls it forgets the `try … catch`, and TypeScript stays silent.',
+          'A function that can fail usually throws. But look at its type: `function loadUser(id: number): Promise<User>`. Nothing in it says that it can fail. Anyone who calls it forgets the `try … catch`, and TypeScript stays silent.',
           { word: ['Result type', 'Give the failure **back**, as one of two cases. It is a discriminated union, with `ok` as the name of the case.'] },
           { code: { label: 'result.ts', lang: 'ts', src: "type Result<T, E> =\n  | { ok: true; value: T }\n  | { ok: false; error: E };\n\ntype LoadError =\n  | { kind: 'offline' }\n  | { kind: 'not-found'; id: number }\n  | { kind: 'server'; status: number };\n\nasync function loadUser(id: number): Promise<Result<User, LoadError>> { … }\n\nconst result = await loadUser(7);\nresult.value;                       // error: perhaps there is none\nif (result.ok) result.value.name;   // fine", notes: ['Now nobody can overlook it. You only get at the value if you have looked at `ok` before.'] } },
           'And because the error is a union as well, a `switch` with the `never` check makes sure that each kind gets its message. In a `catch` this is impossible: there, `error` is always `unknown`, because in JavaScript anything can be thrown.',
@@ -100,7 +111,18 @@
         title: 'Your own type guard',
         body: [
           { word: ['Type guard', 'A check in a function of your own. The return type `x is Product` tells TypeScript what a `true` means.'] },
-          { code: { label: 'isProduct.ts', lang: 'ts', src: "type Product = { id: number; name: string };\n\nfunction isProduct(x: unknown): x is Product {\n  return typeof x === 'object' && x !== null\n    && 'id' in x && typeof x.id === 'number'\n    && 'name' in x && typeof x.name === 'string';\n}\n\nconst data: unknown = await response.json();\nif (isProduct(data)) {\n  data.name;                 // string\n}" } },
+          { lines: { title: 'isProduct.ts', lang: 'ts', rows: [
+            ['type Product = { id: number; name: string };', 'The shape that we expect.'],
+            ['function isProduct(x: unknown): x is Product {', '`x is Product` is the promise: if the answer is `true`, then `x` is a product.'],
+            ['  return typeof x === \'object\' && x !== null', 'First check that it is an object. `typeof null` is `\'object\'` too, so exclude it.'],
+            ['    && \'id\' in x && typeof x.id === \'number\'', 'Is there an `id`, and is it a number?'],
+            ['    && \'name\' in x && typeof x.name === \'string\';', 'Is there a `name`, and is it a text?'],
+            ['}', ''],
+            ['const data: unknown = await response.json();', 'Data from outside has the type `unknown`.'],
+            ['if (isProduct(data)) {', 'Ask the function.'],
+            ['  data.name;', 'In here, TypeScript knows the fields.'],
+            ['}', '']
+          ] } },
           'Attention: TypeScript **believes** you. If the function checks the wrong thing, nobody notices. So test it, or use a library such as Zod.',
           'For simple filters you no longer need one. TypeScript finds it out by itself:',
           { code: { label: 'filter', lang: 'ts', src: "const list: (string | undefined)[] = ['Pen', undefined, 'Bag'];\nconst names = list.filter(x => x !== undefined);   // string[]" } },
@@ -239,7 +261,7 @@
       },
       {
         title: 'A new case is added',
-        intro: 'Somebody adds the case "empty" to the type. What happens in the switch?',
+        intro: 'Someone adds the case "empty" to the type. What happens in the switch?',
         markup: `<div class="demo-controls"><label><input type="checkbox" class="nc-a"> the type has a new case "empty"</label><label>default <select class="nc-d"><option value="s">return an empty text</option><option value="n">satisfies never</option></select></label></div><div class="demo-stage"><p>Editor: <b class="nc-e"></b></p><p>Page with "empty": <b class="nc-p"></b></p></div><p class="demo-readout nc-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {

@@ -39,7 +39,17 @@
         title: 'The data: a tree',
         body: [
           { word: ['Tree', 'Each entry has an id, a name, and perhaps `children`:'] },
-          { code: { label: 'the data', lang: 'js', src: "const tree = [\n  { id: 'food', name: 'Food', children: [\n    { id: 'fruit', name: 'Fruit', children: [\n      { id: 'apple', name: 'Apple' },\n      { id: 'pear', name: 'Pear' },\n    ] },\n    { id: 'bread', name: 'Bread' },\n  ] },\n];" } },
+          { lines: { title: 'the data', lang: 'js', rows: [
+            ['const tree = [', 'The list of the top entries. Here there is only one.'],
+            ['  { id: \'food\', name: \'Food\', children: [', 'Each entry has an id, a name, and perhaps `children`.'],
+            ['    { id: \'fruit\', name: \'Fruit\', children: [', '"Fruit" is a child of "Food" and has children itself.'],
+            ['      { id: \'apple\', name: \'Apple\' },', 'An apple has no children.'],
+            ['      { id: \'pear\', name: \'Pear\' },', 'A pear has none either.'],
+            ['    ] },', ''],
+            ['    { id: \'bread\', name: \'Bread\' },', '"Bread" lies on the same level as "Fruit".'],
+            ['  ] },', ''],
+            ['];', '']
+          ] } },
           { word: ['Node', 'Every entry is a node.'] },
           { word: ['Leaf', 'Apple, Pear and Bread have no children.'] },
           { word: ['Parent', 'Food and Fruit have some.'] },
@@ -90,7 +100,22 @@
         title: 'Draw any depth',
         body: [
           'A component may use itself. For each child it draws the same component again, with a list around it:',
-          { code: { label: 'a component that contains itself', lang: 'jsx', src: "function TreeNode({ node, chosen, onToggle }) {\n  return (\n    <li>\n      <label><input type=\"checkbox\" … /> {node.name}</label>\n      {node.children && (\n        <ul>\n          {node.children.map(child => (\n            <TreeNode key={child.id} node={child} chosen={chosen} onToggle={onToggle} />\n          ))}\n        </ul>\n      )}\n    </li>\n  );\n}" } },
+          { lines: { title: 'a component that contains itself', lang: 'jsx', rows: [
+            ['function TreeNode({ node, chosen, onToggle }) {', 'One entry of the tree. It gets the entry, the selected ids and the function for a click.'],
+            ['  return (', ''],
+            ['    <li>', 'Each entry is one list item.'],
+            ['      <label><input type="checkbox" … /> {node.name}</label>', 'The label surrounds the checkbox. So a click on the name works too.'],
+            ['      {node.children && (', 'Only if there are children …'],
+            ['        <ul>', '… draw a list inside this list item.'],
+            ['          {node.children.map(child => (', 'Go through the children.'],
+            ['            <TreeNode key={child.id} node={child} chosen={chosen} onToggle={onToggle} />', 'For each child, the component uses **itself**. It passes on the same props.'],
+            ['          ))}', ''],
+            ['        </ul>', ''],
+            ['      )}', ''],
+            ['    </li>', ''],
+            ['  );', ''],
+            ['}', '']
+          ] } },
           'It ends by itself: a leaf has no `children`, so nothing more is drawn.',
           { think: { q: 'What would happen if an entry contained itself as a child?', a: 'It would never end, and the page would crash. Data from outside should be checked for this.' } }
         ]
@@ -110,9 +135,9 @@
       {
         title: 'Children that are not loaded yet',
         body: [
-          'Until now the whole tree was there. With 50,000 product groups you load only the first level, and the children when somebody opens a node.',
+          'Until now the whole tree was there. With 50,000 product groups you load only the first level, and the children when someone opens a node.',
           { word: ['Lazy loading', 'Children are fetched only when they are needed. Until then a node says only: "I have children, and you do not know them."'] },
-          'This breaks our nice rule. We stored only leaves. But if somebody ticks "Food" and its children are not loaded, **we do not know the leaves**.',
+          'This breaks our nice rule. We stored only leaves. But if someone ticks "Food" and its children are not loaded, **we do not know the leaves**.',
           'The way out: also remember what was ticked as a whole. The selection is then a list of decisions:',
           { table: { title: 'What we store now', head: ['Action', 'Stored'], rows: [
             ['tick "Food", children unknown', '"everything below `food`": yes'],

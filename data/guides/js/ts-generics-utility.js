@@ -19,7 +19,7 @@
     verified: '2026-12-29',
     goal: 'After this guide you can read and write generics, and derive new types from existing ones with `Pick`, `Omit`, `Partial` and `Record`.',
     ask: ['Write `pluck(items, key)` so that a wrong key is an error and the result has the right type.', 'When is a type parameter **not** needed?', 'Type an update function that takes only the changed fields. What can still go wrong?', 'What does `Omit` do to a **union**, and to a key that does not exist?'],
-    plain: 'How does one function fit many types, without TypeScript forgetting which type it was?',
+    plain: 'How do you function fit many types, without TypeScript forgetting which type it was?',
     start: {
       know: 'You can write an `interface` and give types to the parameters of a function.',
       need: 'Here types get **parameters** of their own, like a function. This looks strange at first: `<T>`. Read `T` as "some type that I do not know yet".'
@@ -79,7 +79,7 @@
           { figure: 'derive' },
           { demo: 1 },
           'All of them work only on the **first level**. `Partial` does not make the fields of an inner object optional.',
-          { think: { q: 'For data that you send to others: `Pick` or `Omit`?', a: '`Pick`. If somebody later adds a secret field, it does not automatically go out with it. And remember: types do not remove any fields. You must also build the object that way.' } }
+          { think: { q: 'For data that you send to others: `Pick` or `Omit`?', a: '`Pick`. If someone later adds a secret field, it does not automatically go out with it. And remember: types do not remove any fields. You must also build the object that way.' } }
         ]
       },
       {
@@ -142,7 +142,7 @@
           'The last line is a trap. "Optional" normally also allows `undefined`, and the spread then **overwrites** the name with it:',
           { play: { id: 'patch', title: 'Try it: undefined overwrites', wait: 100, js: "const pen = { id: 7, name: 'Pen', price: 10 };\nconst update = (product, patch) => ({ ...product, ...patch });\n\nconsole.log(update(pen, { price: 20 }).name);\nconsole.log(update(pen, { name: undefined }).name);", task: 'How could you filter out `undefined` before the spread?' } },
           'The setting `exactOptionalPropertyTypes` in `tsconfig.json` forbids it: then a field may be missing, but not be `undefined`.',
-          { think: { q: 'How does somebody delete the note, if `undefined` is forbidden?', a: 'With an agreement, for example `note: null`. This has an additional advantage: `null` survives JSON, `undefined` disappears.' } }
+          { think: { q: 'How does someone delete the note, if `undefined` is forbidden?', a: 'With an agreement, for example `note: null`. This has an additional advantage: `null` survives JSON, `undefined` disappears.' } }
         ]
       },
       {
@@ -162,7 +162,7 @@
     ],
     deeper: [
       { title: 'Default values for types', body: [
-        '`interface Response<T = unknown> { data: T }`. Whoever says nothing gets `unknown`, and must check the data.'
+        '`interface Response<T = unknown> { data: T }`. Anyone who says nothing gets `unknown`, and must check the data.'
       ] },
       { title: 'Record with free keys', body: [
         '`Record<string, Product>` claims that there is a product for **every** text. The setting `noUncheckedIndexedAccess` makes it `Product | undefined`, which is true.'
@@ -231,7 +231,7 @@
       {
         id: 'box', viewBox: '0 0 360 160', title: 'The same function, two types',
         desc: 'first with a list of texts gives a text. first with a list of numbers gives a number.',
-        caption: 'T is filled in anew at every call.',
+        caption: 'T is filled in again at every call.',
         svg: `${B(8, 10, 110, 44, 'f-blue', 'string[]')}${A('M118 32 H146')}${B(150, 10, 90, 44, 'f-yellow', 'first', 'T = string')}${A('M240 32 H268')}${B(272, 10, 80, 44, 'f-green', 'string')}${B(8, 96, 110, 44, 'f-blue', 'number[]')}${A('M118 118 H146')}${B(150, 96, 90, 44, 'f-yellow', 'first', 'T = number')}${A('M240 118 H268')}${B(272, 96, 80, 44, 'f-green', 'number')}`
       },
       {

@@ -25,7 +25,7 @@
       need: 'Do not begin with the map. Most people want the answer to one question: "When does it come?" The map is the decoration around it. If the map does not load, the page must still answer the question.'
     },
     words: [
-      ['ETA', 'Estimated time of arrival.'], ['Interpolation', 'Calculating values between two known ones, here positions between two reports.'], ['Map tile', 'A square piece of a map, mostly 256 or 512 pixels wide. The map loads only the pieces that can be seen.'], ['Marker', 'A sign on the map: scooter, restaurant, home.'], ['Snap to road', 'Move a slightly wrong GPS position onto the nearest road.'], ['Heartbeat', 'A regular sign of life on a connection, also when there is nothing new.'], ['Stale', 'Older than one may still trust.'], ['Geohash', 'A short text for a rectangle on the earth. Used to find things that are near.']
+      ['ETA', 'Estimated time of arrival.'], ['Interpolation', 'Calculating values between two known ones, here positions between two reports.'], ['Map tile', 'A square piece of a map, mostly 256 or 512 pixels wide. The map loads only the pieces that can be seen.'], ['Marker', 'A sign on the map: scooter, restaurant, home.'], ['Snap to road', 'Move a slightly wrong GPS position onto the nearest road.'], ['Heartbeat', 'A regular sign of life on a connection, also when there is nothing new.'], ['Stale', 'Older than you may still trust.'], ['Geohash', 'A short text for a rectangle on the earth. Used to find things that are near.']
     ],
     big: [
       { figure: 'path' },
@@ -73,13 +73,13 @@
         { word: ['Map tile', 'A phone shows about 12 tiles, together about 300 kilobytes. The library for a map weighs another 200 kilobytes or more.'] },
         { ordered: ['First the HTML from the server: state, arrival time, address. This is the LCP.', 'Then the map library, only in the state "on the way", with `import()`.', 'Until then a picture of the place in the same size, so that nothing jumps.', 'If the map fails, the time and the state remain.'] },
         { word: ['Marker', 'Set the section of the map so that scooter and home are both visible. If the person moves the map, stop following, and offer a button "Show the scooter".'] },
-        { think: { q: 'How does somebody use this page who cannot see the map?', a: 'The same content stands beside it as text: "On the way, about 2 kilometres away, arrives at 14:14". A region with `role="status"` announces changes of the state, not each position. The map itself is marked as decoration or gets one sentence as its name.' } }
+        { think: { q: 'How does someone use this page who cannot see the map?', a: 'The same content stands beside it as text: "On the way, about 2 kilometres away, arrives at 14:14". A region with `role="status"` announces changes of the state, not each position. The map itself is marked as decoration or gets one sentence as its name.' } }
       ] },
       { title: 'Privacy', body: [
         'The position of a person at work is sensitive.',
         { ordered: ['Show the driver only from the pickup to the delivery, and only on this way.', 'The link contains a long random id, and ends some hours after the delivery.', 'No phone number in the page: calls go through a number in between.', 'If the driver has two orders, say "delivers one more order first", and do not show the other address.'] },
         { word: ['Geohash', 'In reports and statistics, store only the rough area instead of the exact point.'] },
-        { think: { q: 'Somebody forwards the link to a friend. Is that a mistake?', a: 'No, it is useful: the friend is at home and opens the door. So the link must work without a login, but show only what is necessary: state, time, position on this way. Address, order and payment are visible only after logging in.' } }
+        { think: { q: 'Someone forwards the link to a friend. Is that a mistake?', a: 'No, it is useful: the friend is at home and opens the door. So the link must work without a login, but show only what is necessary: state, time, position on this way. Address, order and payment are visible only after logging in.' } }
       ] }
     ],
     deeper: [

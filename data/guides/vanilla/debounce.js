@@ -65,7 +65,7 @@
             ['  }, wait);', 'After the wait time.'],
             ['};', 'The end.']
           ] } },
-          'Why not write `return (...args) => …`? An arrow function has no `this` of its own. If somebody uses the new function as a method of an object, `this` would be wrong. This is a popular question.',
+          'Why not write `return (...args) => …`? An arrow function has no `this` of its own. If someone uses the new function as a method of an object, `this` would be wrong. This is a popular question.',
           { play: { id: 'args', wait: 500, title: 'Try it', task: 'Which text does the search get? Run it, and explain why the others are lost.', js: "function debounce(fn, wait) {\n  let timer;\n  return function (...args) {\n    clearTimeout(timer);\n    timer = setTimeout(() => {\n      fn.apply(this, args);\n    }, wait);\n  };\n}\n\nconst search = debounce(text => console.log('search:', text), 200);\n\nsearch('r');\nsearch('re');\nsearch('react');" } },
           { think: { q: 'What does the new function return?', a: '`undefined`. The result of `fn` does not exist yet at this time. It comes only after the wait time.' } }
         ]

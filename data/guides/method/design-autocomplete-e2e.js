@@ -19,13 +19,13 @@
     verified: '2026-12-29',
     goal: 'After this guide you can design the suggestions under a search field from the key press to the server and back, and explain each part with a number.',
     ask: ['How many people type at the same time?', 'How quick should a suggestion be there?', 'Are the suggestions the same for everybody?', 'How up to date must they be?'],
-    plain: 'Somebody types "pe" into the search of a shop, and "pen", "pencil case" and "pepper" appear below. It feels like magic, because it is there after a blink. Behind it, thousands of questions per second may arrive, and each of them has a few milliseconds. "Ask the database with each letter" does not work. What does?',
+    plain: 'Someone types "pe" into the search of a shop, and "pen", "pencil case" and "pepper" appear below. It feels like magic, because it is there after a blink. Behind it, thousands of questions per second may arrive, and each of them has a few milliseconds. "Ask the database with each letter" does not work. What does?',
     start: {
       know: 'You know the field itself (keys, roles, debounce), HTTP caching, and roughly how a design interview runs. You have built the field. New here is everything behind it: requests, ranking and caches.',
       need: 'Think of a row of **sieves**. Each one holds back questions that do not have to go further: the browser, the cache near the user, the server. And the server does not search at all. It only looks up what was calculated **in advance**.'
     },
     words: [
-      ['Prefix', 'What has been typed so far, for example "pe".'], ['p95', '95 of 100 answers are quicker than this.'], ['Debounce', 'Wait until somebody pauses briefly.'], ['Edge', 'A cache server near the user, part of a CDN.'], ['Origin', 'Your own server behind it.'], ['Index', 'A prepared table for looking up.'], ['Trie', 'A tree of letters. Another form of this table.'], ['Ranking', 'The order of the suggestions.'], ['Feedback loop', 'What is on top is clicked, and so stays on top.'], ['Purge', 'Remove something from the cache immediately.']
+      ['Prefix', 'What has been typed so far, for example "pe".'], ['p95', '95 of 100 answers are quicker than this.'], ['Debounce', 'Wait until someone pauses briefly.'], ['Edge', 'A cache server near the user, part of a CDN.'], ['Origin', 'Your own server behind it.'], ['Index', 'A prepared table for looking up.'], ['Trie', 'A tree of letters. Another form of this table.'], ['Ranking', 'The order of the suggestions.'], ['Feedback loop', 'What is on top is clicked, and so stays on top.'], ['Purge', 'Remove something from the cache immediately.']
     ],
     big: [
       { figure: 'sieves' },
@@ -46,7 +46,7 @@
         title: 'The browser asks rarely',
         body: [
           'The cheapest question is the one that is never sent. Four things in the browser:',
-          { word: ['Debounce', 'Only ask after a pause of about 120 ms. Whoever types quickly asks once instead of four times. With 300 ms it feels slow.'] },
+          { word: ['Debounce', 'Only ask after a pause of about 120 ms. Anyone who types quickly asks once instead of four times. With 300 ms it feels slow.'] },
           { list: ['**Remember:** answers of the last minute. With Backspace, the answer is there already.', '**Break off:** cancel the old question with `AbortController`, so that a late answer does not overwrite a new one.', '**Filter by yourself:** if the server says "these are all", nothing has to be asked for the next letter.'] },
           { play: { id: 'client', title: 'Try it: who is asked?', js: "const answers = { p: { items: ['pen', 'paper', 'pencil'], all: false }, pen: { items: ['pen', 'pencil'], all: true } };\nconst memory = new Map();\nfunction suggest(q) {\n  if (memory.has(q)) return [memory.get(q).items, 'memory'];\n  for (let n = q.length - 1; n > 0; n--) {\n    const known = memory.get(q.slice(0, n));\n    if (known?.all) return [known.items.filter(i => i.startsWith(q)), 'filtered from ' + q.slice(0, n)];\n  }\n  memory.set(q, answers[q] ?? { items: [], all: true });\n  return [memory.get(q).items, 'SERVER'];\n}\nfor (const q of ['p', 'pen', 'penc', 'pen', 'p']) console.log(q.padEnd(5), ...suggest(q));", task: 'Set `all` to `false` for "pen". What would go wrong if it were still filtered?' } },
           { think: { q: 'From how many letters on do you ask?', a: 'Often from the first or second. For one letter there are only 26 answers, and they are always in the cache.' } }
@@ -66,7 +66,7 @@
       {
         title: 'Where does the time go?',
         body: [
-          'You promised: "95 of 100 answers within 100 milliseconds". Now divide these 100 among all stations. This is called a **time budget**, and it shows at once where one has to work:',
+          'You promised: "95 of 100 answers within 100 milliseconds". Now divide these 100 among all stations. This is called a **time budget**, and it shows at once where you have to work:',
           { table: { title: 'One question on its way', head: ['Station', 'From the CDN', 'Down to the server'], rows: [
             ['to the nearest city', '15 ms', '15 ms'],
             ['looking in the store there', '2 ms', '2 ms'],
@@ -79,7 +79,7 @@
           'So the real question is: how many questions does the CDN answer? Calculate with the share of hits:',
           { play: { id: 'budget', title: 'Try it: how many hits are needed?', task: 'With servers in three parts of the world the way is 20 ms instead of 80. What changes?', js: "const hit = 32, miss = 113;                                     // ms, from the table\nfor (const share of [0.5, 0.8, 0.95, 0.99]) {\n  const average = hit * share + miss * (1 - share);\n  const p95 = share >= 0.95 ? hit : miss;                       // of 100 questions, the 95th slowest\n  console.log((share * 100) + ' % from the CDN | average', average.toFixed(0), 'ms | p95', p95, 'ms');\n}" } },
           'At 80 percent the average looks good, 48 milliseconds. But p95 is still 113. The goal is only reached from 95 percent on. This is why one agrees on percentiles and not on an average.',
-          'How does one get so many hits? By few different addresses. Small letters, no spaces at the end, the same order of the parameters, and nothing personal in it. Each needless difference makes a new address and a miss.',
+          'How do you get so many hits? By few different addresses. Small letters, no spaces at the end, the same order of the parameters, and nothing personal in it. Each needless difference makes a new address and a miss.',
           { think: { q: 'Would HTTP/3 or a faster database help?', a: 'The database hardly, it only takes one millisecond. HTTP/3 helps with poor networks and at the beginning of a connection. But the greatest gain is: answer close to the people.' } }
         ]
       },
@@ -91,7 +91,7 @@
           { stepper: 'index' },
           { play: { id: 'index', title: 'Try it: build the table', js: "const items = [['pen', 90], ['pencil case', 60], ['pepper', 75], ['paper', 80], ['red pen', 40]];\nconst index = new Map(), BEST = 3;\nfor (const [name] of items.toSorted((a, b) => b[1] - a[1])) {          // best first\n  const starts = new Set();\n  for (const word of [name, ...name.split(' ').slice(1)])               // later words count too\n    for (let n = 1; n <= word.length; n++) starts.add(word.slice(0, n));\n  for (const s of starts) {\n    const list = index.get(s) ?? { items: [], all: true };\n    list.items.length < BEST ? list.items.push(name) : list.all = false;\n    index.set(s, list);\n  }\n}\nconsole.log('p  ', index.get('p'));\nconsole.log('pen', index.get('pen'));\nconsole.log(index.size, 'entries');", task: 'Search for "red" and for "ca". Why does "ca" find something?' } },
           { word: ['Trie', 'Interviewers like to hear this word: a tree in which each step is a letter. It saves room, because common beginnings are stored once. The idea is the same: the best ones lie ready at each place.'] },
-          { think: { q: 'The table is built anew every hour. How do you put the new one in without a break?', a: 'Build it beside the old one, check it, and then change over in one step. If something is wrong, go back to the old one.' } }
+          { think: { q: 'The table is built again every hour. How do you put the new one in without a break?', a: 'Build it beside the old one, check it, and then change over in one step. If something is wrong, go back to the old one.' } }
         ]
       },
       {
@@ -158,7 +158,7 @@
     say: [
       'I begin with numbers: 10 million searches with six letters are about 700 keys per second, and in the evening around 3,500. I want 100 ms at p95, and I ask whether the suggestions are the same for everybody.',
       'The design is a row of sieves. The browser debounces by 120 ms, caches answers and filters locally if it knows all. Then the CDN answers most of the rest.',
-      'My own server only looks up. For each beginning, the best eight lie ready in a table that is built anew every hour and swapped in one step.',
+      'My own server only looks up. For each beginning, the best eight lie ready in a table that is built again every hour and swapped in one step.',
       'The order comes from clicks, corrected by the place, and older ones count less. Nothing private is in the shared answer. If it fails, the list stays empty and the search still works.'
     ],
     follow: [

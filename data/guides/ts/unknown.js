@@ -191,7 +191,7 @@
         '**`data: unknown`** stops the `any` from `res.json()`.',
         '**`isUser`** checks the form. After that, TypeScript knows the type.',
         '**`error`** in `catch` is `unknown` and is checked.',
-        '**`never`** in `show` reports it if somebody adds a fourth `kind` and forgets it here.'
+        '**`never`** in `show` reports it if someone adds a fourth `kind` and forgets it here.'
       ] } },
       { play: { id: 'guard', title: 'Write it yourself', task: 'Write `isUser` in plain JavaScript. The four tests should give true, false, false, false.', js: "function isUser(value) {\n  // your code\n  return true;\n}\n\nconsole.log(isUser({ name: 'Asha', age: 30 }));\nconsole.log(isUser({ name: 'Asha', age: '30' }));\nconsole.log(isUser(null));\nconsole.log(isUser({ error: 'not found' }));", solution: "function isUser(value) {\n  return typeof value === 'object' && value !== null\n    && typeof value.name === 'string'\n    && typeof value.age === 'number';\n}\n\nconsole.log(isUser({ name: 'Asha', age: 30 }));\nconsole.log(isUser({ name: 'Asha', age: '30' }));\nconsole.log(isUser(null));\nconsole.log(isUser({ error: 'not found' }));" } }
     ],
@@ -206,7 +206,7 @@
     say: [
       'any switches the check off, and it spreads to everything that I take out of it. unknown also accepts every value, but I must check it before I use it. never is a type without values.',
       'For data from outside, such as JSON or a server answer, I take unknown and narrow it with typeof, instanceof or a type guard. For larger objects I use a schema library. as checks nothing.',
-      'I use never at the end of a switch over a union. If somebody adds a new case and forgets it, TypeScript reports an error at exactly this place.'
+      'I use never at the end of a switch over a union. If someone adds a new case and forgets it, TypeScript reports an error at exactly this place.'
     ],
     follow: [
       ['When is `any` acceptable?', 'For a short time while moving old code, or around a package with wrong types. Then in one place only, with a comment.'],
@@ -264,7 +264,7 @@
           }
           root.addEventListener('change', draw); draw();
         },
-        read: 'Handle all three first. Then somebody adds "cancelled" in another file, and TypeScript shows you at once which place you must change.'
+        read: 'Handle all three first. Then someone adds "cancelled" in another file, and TypeScript shows you at once which place you must change.'
       }
     ],
     prereqs: [['ts-basics', 'types, unions and narrowing'], ['js-objects-arrays', 'objects, lists and JSON']],

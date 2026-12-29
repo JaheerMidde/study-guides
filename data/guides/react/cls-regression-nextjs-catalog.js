@@ -18,7 +18,7 @@
     concepts: ['react', 'nextjs', 'cls', 'performance'],
     verified: '2026-12-29',
     goal: 'After this guide you can find out why a page suddenly jumps, repair the real cause and not the victim, and notice it earlier the next time.',
-    ask: ['Since when, and on which page?', 'On phones, on computers, or on both?', 'Was there a release, or did somebody change content?', 'Are there tests with variants, banners or advertising?'],
+    ask: ['Since when, and on which page?', 'On phones, on computers, or on both?', 'Was there a release, or did someone change content?', 'Are there tests with variants, banners or advertising?'],
     plain: 'Yesterday the catalogue was quiet: CLS 0.04. Today it is 0.31, and visitors tap on the wrong product because everything jumps down. Nobody has released anything. How do you find the reason?',
     start: {
       know: 'You know that CLS measures how much a page jumps, and that Next.js sends finished HTML first.',
@@ -62,7 +62,7 @@
       {
         title: 'Which jumps count together?',
         body: [
-          'A visit has many jumps. CLS is not the sum of all of them. Otherwise a page that somebody keeps open for an hour would always be bad. The browser forms **groups**:',
+          'A visit has many jumps. CLS is not the sum of all of them. Otherwise a page that someone keeps open for an hour would always be bad. The browser forms **groups**:',
           { list: ['Two jumps belong together if less than one second lies between them.', 'A group lasts five seconds at most.', 'The number of the page is the **worst group**.', 'Jumps within half a second after a click or a key do not count. The person has caused them.'] },
           { play: { id: 'groups', title: 'Try it: calculate CLS like the browser', task: 'Move the third jump to 2,300 ms. Which group is the worst now?', js: "const jumps = [\n  { at: 1400, value: 0.27 }, { at: 1900, value: 0.04 },        // banner, then a font\n  { at: 9000, value: 0.12 },                                    // an advert further down\n  { at: 12000, value: 0.30, afterClick: true },                 // \"Show more\"\n];\n\nlet worst = 0, group = null;\nfor (const j of jumps) {\n  if (j.afterClick) continue;\n  if (group && j.at - group.last < 1000 && j.at - group.first < 5000) { group.sum += j.value; group.last = j.at; }\n  else group = { first: j.at, last: j.at, sum: j.value };\n  console.log('at', j.at, 'group is now', group.sum.toFixed(2));\n  worst = Math.max(worst, group.sum);\n}\nconsole.log('CLS', worst.toFixed(2));" } },
           'For your work this means: look for the worst group and leave the rest alone at first. If the advert at 9 seconds is repaired, the number of this page does not change at all.',
@@ -84,7 +84,28 @@
         title: 'Repair the cause',
         body: [
           'The best repair: the banner is already in the **first HTML**. Then there is nothing that could be pushed:',
-          { code: { label: 'app/catalogue/page.jsx', lang: 'jsx', src: "async function getBanner() {\n  try {\n    const answer = await fetch('https://cms.example.com/banner', {\n      next: { revalidate: 60, tags: ['banner'] },      // kept for one minute\n      signal: AbortSignal.timeout(300),                // never hold up the page\n    });\n    return answer.ok ? await answer.json() : null;\n  } catch {\n    return null;                                       // no banner is better than no page\n  }\n}\n\nexport default async function Page() {\n  const banner = await getBanner();\n  return (\n    <>\n      {banner && <p className=\"banner\">{banner.text}</p>}\n      <ProductList />\n    </>\n  );\n}" } },
+          { lines: { title: 'app/catalogue/page.jsx', lang: 'jsx', rows: [
+            ['async function getBanner() {', 'The banner is now fetched on the server, before the page is sent.'],
+            ['  try {', 'The banner comes from another server, so it can fail.'],
+            ['    const answer = await fetch(\'https://cms.example.com/banner\', {', 'Ask the server that manages the banner. `await` waits for its answer.'],
+            ['      next: { revalidate: 60, tags: [\'banner\'] },', 'The answer is kept for 60 seconds. The tag makes it possible to throw it away earlier.'],
+            ['      signal: AbortSignal.timeout(300),', 'After 300 milliseconds we give up. The banner must never hold up the page.'],
+            ['    });', ''],
+            ['    return answer.ok ? await answer.json() : null;', 'A good answer: use the banner. Otherwise do without it.'],
+            ['  } catch {', 'We come here if the network fails or the time is over.'],
+            ['    return null;', 'A page without a banner is better than no page.'],
+            ['  }', ''],
+            ['}', ''],
+            ['export default async function Page() {', 'The catalogue page.'],
+            ['  const banner = await getBanner();', 'The banner is known before the first line of HTML is written.'],
+            ['  return (', ''],
+            ['    <>', ''],
+            ['      {banner && <p className="banner">{banner.text}</p>}', 'If there is one, it is in the HTML from the beginning. So nothing is pushed down later.'],
+            ['      <ProductList />', 'The list of products comes below it.'],
+            ['    </>', ''],
+            ['  );', ''],
+            ['}', '']
+          ] } },
           'If this is not possible, there are three other ways. All of them have in common that the space is known **beforehand**:',
           { ordered: ['Keep space free: `min-height` for the place.', 'Lay it **over** the page, for example at the bottom edge (`position: fixed`).', 'Show it only after a tap. What happens within half a second after it does not count.'] },
           { demo: 0 },
@@ -94,7 +115,7 @@
       {
         title: 'Show the banner to the right people without a jump',
         body: [
-          'The banner should have a "Close" button, and whoever has closed it should not see it again. Many remember that in `localStorage`. But the server does not know `localStorage`. So the HTML contains the banner, and the browser takes it away after hydration. The page jumps **up**.',
+          'The banner should have a "Close" button, and anyone who has closed it should not see it again. Many remember that in `localStorage`. But the server does not know `localStorage`. So the HTML contains the banner, and the browser takes it away after hydration. The page jumps **up**.',
           'Two clean ways:',
           { table: { title: 'Remember "closed"', head: ['Way', 'How?', 'Price'], rows: [
             ['a cookie', 'the server reads it and leaves the banner out', 'the page depends on the visitor, so this part cannot be stored for all'],
@@ -108,7 +129,7 @@
             ['<style>.no-banner .banner { display: none }</style>', 'The banner takes no space from the beginning.']
           ] } },
           'The HTML stays the same for everybody, so it can lie on the CDN. And there is no jump, because the decision falls before the first painting.',
-          'When somebody presses "Close", the list moves up. This does not count, because it happens directly after a click.',
+          'When someone presses "Close", the list moves up. This does not count, because it happens directly after a click.',
           { think: { q: 'Why does the class stand at `<html>` and not at the banner?', a: 'At this moment the banner does not exist yet. The parser is still in the head. `<html>` is the only element that is certainly there.' } }
         ]
       },
@@ -129,7 +150,22 @@
         body: [
           'The next cause may come from the CMS again, where no test of the pipeline runs. So you need two nets:',
           { ordered: ['**A test** that loads the page with the **longest** banner text, on a narrow screen, and measures the jumps.', '**An alarm** on the number from real visits, per page and per kind of device.'] },
-          { code: { label: 'cls.spec.js (Playwright)', lang: 'js', src: "test('the catalogue does not jump', async ({ page }) => {\n  await page.setViewportSize({ width: 360, height: 800 });\n  await page.addInitScript(() => {\n    window.jumps = [];\n    new PerformanceObserver(list => {\n      for (const e of list.getEntries()) if (!e.hadRecentInput) window.jumps.push(e.value);\n    }).observe({ type: 'layout-shift', buffered: true });\n  });\n  await page.goto('/catalogue?banner=longest');\n  await page.getByRole('listitem').first().waitFor();\n  await page.waitForTimeout(3000);                       // late things need time to come\n  const sum = await page.evaluate(() => window.jumps.reduce((a, b) => a + b, 0));\n  expect(sum).toBeLessThan(0.05);\n});" } },
+          { lines: { title: 'cls.spec.js (Playwright)', lang: 'js', rows: [
+            ['test(\'the catalogue does not jump\', async ({ page }) => {', 'A test in a real browser. `page` is its page.'],
+            ['  await page.setViewportSize({ width: 360, height: 800 });', 'A small phone, because the jump is largest there.'],
+            ['  await page.addInitScript(() => {', 'This code runs in the page before anything else.'],
+            ['    window.jumps = [];', 'The list for all jumps.'],
+            ['    new PerformanceObserver(list => {', 'An observer that hears about each layout shift.'],
+            ['      for (const e of list.getEntries()) if (!e.hadRecentInput) window.jumps.push(e.value);', 'Note the size of each jump. Jumps directly after a click or key press do not count, because the user expects them.'],
+            ['    }).observe({ type: \'layout-shift\', buffered: true });', '`buffered: true` also gives the jumps that happened before the observer was ready.'],
+            ['  });', ''],
+            ['  await page.goto(\'/catalogue?banner=longest\');', 'Open the catalogue with the longest banner. This is the worst case.'],
+            ['  await page.getByRole(\'listitem\').first().waitFor();', 'Wait until the first product is visible.'],
+            ['  await page.waitForTimeout(3000);', 'Give late things time to arrive.'],
+            ['  const sum = await page.evaluate(() => window.jumps.reduce((a, b) => a + b, 0));', 'Add up all jumps inside the page, and bring the sum back into the test.'],
+            ['  expect(sum).toBeLessThan(0.05);', '0.1 still counts as good. We are stricter, so that there is some room.'],
+            ['});', '']
+          ] } },
           { demo: 1 },
           { think: { q: 'Why is a fixed pause all right here, although one normally avoids it?', a: 'We are not waiting for something definite, but want to see that **nothing more** happens. For that one has to watch for a while.' } }
         ]
@@ -175,7 +211,7 @@
     ],
     follow: [
       ['Does it count when an area opens after a click?', 'No, if it happens within half a second after the click. If the content only comes from the server after two seconds, it does.'],
-      ['How do you explain the priority to a product manager?', 'I show a video of somebody who wants to tap "Buy" and hits the banner instead. And how many visits are affected.'],
+      ['How do you explain the priority to a product manager?', 'I show a video of someone who wants to tap "Buy" and hits the banner instead. And how many visits are affected.'],
       ['Why not simply reserve space always, also without a banner?', 'Possible, but then there is an ugly gap most of the time. That is why I prefer to know it on the server.'],
       ['How do you deal with advertising whose height is not known?', 'I reserve the most frequent height, cut off larger ones, and do not place it above the content.'],
       ['How is CLS calculated from single jumps?', 'Jumps with less than a second between them form a group of at most five seconds. The worst group is the value. Jumps within 500 ms after an input do not count.']

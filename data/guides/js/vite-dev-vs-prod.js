@@ -23,7 +23,7 @@
       need: 'Create a project with `npm create vite@latest` if you can. Then open the panel **Network** in the DevTools and look at the files while you read.'
     },
     words: [
-      ['Vite', 'A tool that runs your project during development and builds it for users.'], ['Dev server', 'The program that you start with `npm run dev`.'], ['On demand', 'Only when somebody asks for it.'], ['Pre-bundling', 'Vite prepares the npm packages once in advance.'], ['HMR', 'A changed file is exchanged without loading the page again.'], ['Build', 'Making the finished files for users.'], ['Environment variable', 'A setting that comes from outside of the code.'], ['Base path', 'The folder of the domain in which your website is.'],
+      ['Vite', 'A tool that runs your project during development and builds it for users.'], ['Dev server', 'The program that you start with `npm run dev`.'], ['On demand', 'Only when someone asks for it.'], ['Pre-bundling', 'Vite prepares the npm packages once in advance.'], ['HMR', 'A changed file is exchanged without loading the page again.'], ['Build', 'Making the finished files for users.'], ['Environment variable', 'A setting that comes from outside of the code.'], ['Base path', 'The folder of the domain in which your website is.'],
       ['Rolldown', 'The bundler inside newer versions of Vite. Older ones used esbuild and Rollup.'],
       ['Source map', 'A file that connects the shortened code with your original code.'],
       ['Code splitting', 'Dividing the finished code into files that are loaded only when needed.'],

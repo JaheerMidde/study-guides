@@ -17,7 +17,7 @@
     title: 'Image Carousel (autoplay, pause, swipe)',
     concepts: ['react', 'accessibility', 'pointer events', 'timers', 'performance', 'machine coding'],
     verified: '2026-12-29',
-    build: { time: '45 min', needs: ['Next, previous and dots', 'Autoplay that can be paused and respects reduced motion', 'Swipe on touch screens', 'Only nearby images are loaded'], hints: ['Keep one number in state: the index of the visible picture.', 'For next and previous, use the remainder operator: `(index + 1) % n` and `(index - 1 + n) % n`.', 'Start a new timeout for each slide, clear it in the cleanup, and stop autoplay for good when somebody presses a control.'] },
+    build: { time: '45 min', needs: ['Next, previous and dots', 'Autoplay that can be paused and respects reduced motion', 'Swipe on touch screens', 'Only nearby images are loaded'], hints: ['Keep one number in state: the index of the visible picture.', 'For next and previous, use the remainder operator: `(index + 1) % n` and `(index - 1 + n) % n`.', 'Start a new timeout for each slide, clear it in the cleanup, and stop autoplay for good when someone presses a control.'] },
     goal: 'After this guide you can build a picture carousel with arrows, dots, autoplay and swiping that nobody is annoyed by.',
     ask: ['Build a carousel with **arrows, dots, autoplay and swipe**.', 'When must the **autoplay** stop?', 'How do you recognise a **swipe**, without preventing the page from scrolling?', 'Which pictures are **loaded** at the beginning?'],
     plain: 'Five pictures, but only one can be seen. Arrows, dots, and after a few seconds it goes on by itself. What must you think of?',
@@ -59,8 +59,8 @@
         body: [
           { word: ['Autoplay', 'After 5 seconds go to the next one. A timer per slide, not one for everything:'] },
           { code: { label: 'one timer per slide', lang: 'jsx', src: "useEffect(() => {\n  if (!playing) return;\n  const timer = setTimeout(() => setIndex(next(index)), 5000);\n  return () => clearTimeout(timer);\n}, [playing, index]);" } },
-          'Because `index` is in the dependencies, the 5 seconds begin anew after each change. If you press "Next", it does not jump on again after half a second.',
-          { table: { title: 'When does it stop?', head: ['Situation', 'Reaction'], rows: [['mouse or focus on it', 'pause, because somebody is reading'], ['arrow, dot or swipe', 'stop. The person decides from now on'], ['stop button', 'stop. **It is required** (WCAG 2.2.2)'], ['reduced motion', 'do not start at all'], ['tab in the background', 'pause']] } },
+          'Because `index` is in the dependencies, the 5 seconds begin again after each change. If you press "Next", it does not jump on again after half a second.',
+          { table: { title: 'When does it stop?', head: ['Situation', 'Reaction'], rows: [['mouse or focus on it', 'pause, because someone is reading'], ['arrow, dot or swipe', 'stop. The person decides from now on'], ['stop button', 'stop. **It is required** (WCAG 2.2.2)'], ['reduced motion', 'do not start at all'], ['tab in the background', 'pause']] } },
           { word: ['Reduced motion', 'Asked with `matchMedia(\'(prefers-reduced-motion: reduce)\').matches`.'] },
           { demo: 0 },
           { think: { q: 'Why is "pause with the mouse on it" not enough?', a: 'On a phone there is no mouse, and with the keyboard neither. So a visible button is needed.' } }
@@ -72,7 +72,17 @@
           { word: ['Pointer events', '`pointerdown` begins, `pointermove` moves, `pointerup` ends. They are the same for mouse, finger and pen.'] },
           'We remember where the finger went down. At the end we compare: more than 50 pixels to the left means "next", to the right "back".',
           { word: ['touch-action', 'With `touch-action: pan-y` you say: "Moving up and down belongs to the browser, sideways to me." So the page can still be scrolled.'] },
-          { code: { label: 'start and end', lang: 'jsx', src: "const startX = useRef(null);\n\nonPointerDown={event => { startX.current = event.clientX; }}\nonPointerUp={event => {\n  if (startX.current === null) return;\n  const moved = event.clientX - startX.current;\n  startX.current = null;\n  if (Math.abs(moved) > 50) go(moved < 0 ? 1 : -1);\n}}\nonPointerCancel={() => { startX.current = null; }}" } },
+          { lines: { title: 'start and end', lang: 'jsx', rows: [
+            ['const startX = useRef(null);', 'Remembers where the finger went down. A ref is enough, because nothing on the page depends on it.'],
+            ['onPointerDown={event => { startX.current = event.clientX; }}', 'Finger down: note the horizontal position.'],
+            ['onPointerUp={event => {', 'Finger up: now we decide.'],
+            ['  if (startX.current === null) return;', 'There was no start, so there is no swipe.'],
+            ['  const moved = event.clientX - startX.current;', 'The distance. A negative number means: moved to the left.'],
+            ['  startX.current = null;', 'Reset it for the next time.'],
+            ['  if (Math.abs(moved) > 50) go(moved < 0 ? 1 : -1);', '`Math.abs` ignores the direction. Over 50 pixels it counts as a swipe. To the left means the next picture, to the right the previous one.'],
+            ['}}', ''],
+            ['onPointerCancel={() => { startX.current = null; }}', 'The browser has taken over, for example for scrolling. Then forget the start.']
+          ] } },
           { stepper: 'swipe' },
           '`pointercancel` comes when the browser takes over the finger, for example for scrolling. Then we forget the start.',
           { demo: 1 },
@@ -82,7 +92,7 @@
       {
         title: 'Slow, fast or by accident?',
         body: [
-          'Our rule "more than 50 pixels" is simple. But try it on a phone: a short, quick flick of 30 pixels does nothing, although everybody means "next". And somebody who scrolls down slightly diagonally changes the slide by mistake.',
+          'Our rule "more than 50 pixels" is simple. But try it on a phone: a short, quick flick of 30 pixels does nothing, although everybody means "next". And someone who scrolls down slightly diagonally changes the slide by mistake.',
           'Three questions make it better: how far, how fast, and in which direction?',
           { play: { id: 'swipe', title: 'Try it: far, fast or by accident', task: 'A picture is 300 pixels wide. Would half of it be a better limit than 50?', js: "function decide({ dx, dy, ms }) {\n  if (Math.abs(dy) > Math.abs(dx)) return 'nothing (more down than sideways)';\n  const speed = Math.abs(dx) / ms;                      // pixels per millisecond\n  const enough = Math.abs(dx) > 50 || (Math.abs(dx) > 15 && speed > 0.4);\n  if (!enough) return 'back to the old place';\n  return dx < 0 ? 'next' : 'previous';                  // the finger goes left: the next one comes\n}\nconsole.log('slow, 80 px left:   ', decide({ dx: -80, dy: 5, ms: 600 }));\nconsole.log('quick flick, 30 px: ', decide({ dx: -30, dy: 4, ms: 60 }));\nconsole.log('hesitating, 30 px:  ', decide({ dx: -30, dy: 4, ms: 500 }));\nconsole.log('scrolling down:     ', decide({ dx: -60, dy: 140, ms: 300 }));\nconsole.log('to the right:       ', decide({ dx: 90, dy: 0, ms: 200 }));" } },
           'Why does "the finger goes left" mean "next"? Imagine paper cards in a row. You push the row to the left, and the next card comes in from the right.',
@@ -155,7 +165,7 @@
     walk: [
       'The complete component:',
       { code: { label: 'Carousel.jsx', lang: 'jsx', src: "function Carousel({ label, slides, delay = 5000 }) {\n  const [index, setIndex] = useState(0);\n  const [playing, setPlaying] = useState(\n    () => !matchMedia('(prefers-reduced-motion: reduce)').matches,\n  );\n  const [resting, setResting] = useState(false);          // mouse or focus on it\n  const [seen, setSeen] = useState(() => new Set([0]));\n  const startX = useRef(null);\n  const count = slides.length;\n\n  function show(next) {\n    const i = (next + count) % count;\n    setIndex(i);\n    setSeen(old => new Set(old).add(i));\n  }\n  function go(step) {              // a person has decided\n    setPlaying(false);\n    show(index + step);\n  }\n\n  useEffect(() => {\n    if (!playing || resting) return;\n    const timer = setTimeout(() => show(index + 1), delay);\n    return () => clearTimeout(timer);\n  }, [playing, resting, index, delay]);\n\n  const isNear = i => i === (index + 1) % count || i === (index - 1 + count) % count;\n\n  return (\n    <section\n      aria-label={label}\n      aria-roledescription=\"carousel\"\n      onPointerEnter={() => setResting(true)}\n      onPointerLeave={() => setResting(false)}\n      onFocus={() => setResting(true)}\n      onBlur={() => setResting(false)}\n    >\n      <button onClick={() => setPlaying(!playing)}>{playing ? 'Stop' : 'Play'}</button>\n      <button onClick={() => go(-1)} aria-label=\"Previous slide\">←</button>\n      <button onClick={() => go(1)} aria-label=\"Next slide\">→</button>\n\n      <div\n        className=\"slides\"\n        aria-live={playing ? 'off' : 'polite'}\n        onPointerDown={event => { startX.current = event.clientX; }}\n        onPointerCancel={() => { startX.current = null; }}\n        onPointerUp={event => {\n          if (startX.current === null) return;\n          const moved = event.clientX - startX.current;\n          startX.current = null;\n          if (Math.abs(moved) > 50) go(moved < 0 ? 1 : -1);\n        }}\n      >\n        {slides.map((slide, i) => (\n          <div key={slide.id} role=\"group\" aria-label={`${i + 1} of ${count}`} hidden={i !== index}>\n            {(seen.has(i) || isNear(i)) && (\n              <img\n                src={slide.src}\n                alt={slide.alt}\n                width={800}\n                height={450}\n                draggable={false}\n                fetchPriority={i === 0 ? 'high' : 'low'}\n              />\n            )}\n            <p>{slide.text}</p>\n          </div>\n        ))}\n      </div>\n\n      <div className=\"dots\">\n        {slides.map((slide, i) => (\n          <button\n            key={slide.id}\n            aria-label={`Slide ${i + 1}`}\n            aria-current={i === index}\n            onClick={() => { setPlaying(false); show(i); }}\n          />\n        ))}\n      </div>\n    </section>\n  );\n}", notes: [
-        '**Two values for the timer:** `playing` is the decision of the user, `resting` only a short pause. If you mix them up, it starts again after the mouse leaves, although somebody has pressed Stop.',
+        '**Two values for the timer:** `playing` is the decision of the user, `resting` only a short pause. If you mix them up, it starts again after the mouse leaves, although someone has pressed Stop.',
         '**`hidden`** takes the other slides out completely. So `inert` is not needed here.',
         '**`seen`:** a picture that was once loaded remains in the page.',
         '**`matchMedia` in the function of `useState`** is asked only once, at the beginning.'
@@ -163,7 +173,7 @@
       { code: { label: 'carousel.css', lang: 'css', src: ".slides { touch-action: pan-y; }              /* the page can still be scrolled */\n.slides img { width: 100%; height: auto; }\n.dots button { width: 24px; height: 24px; }   /* large enough for a finger */\n.dots button[aria-current=true] { background: navy; }" } }
     ],
     mistakes: [
-      { wrong: 'One `setInterval` for everything.', right: 'A `setTimeout` per slide, so that the time begins anew after a click.' },
+      { wrong: 'One `setInterval` for everything.', right: 'A `setTimeout` per slide, so that the time begins again after a click.' },
       { wrong: 'No stop button, because it pauses with the mouse.', right: 'On a phone there is no mouse. The button is required.' },
       { wrong: '`touch-action: none`', right: '`pan-y`, otherwise the page cannot be scrolled.' },
       { wrong: 'Hidden slides can be reached with Tab.', right: '`hidden` or `inert`.' },
@@ -193,7 +203,7 @@
     ],
     takeaways: [
       'One number, and modulo.',
-      'Whoever presses something takes over the control.',
+      'Anyone who presses something takes over the control.',
       'Always a stop button.',
       '`touch-action: pan-y` for swiping.',
       'Load the first one and its neighbours.'
@@ -227,8 +237,8 @@
           const $ = s => root.querySelector(s);
           function draw(t) { const p = $('.ap-p').checked, m = $('.ap-m').checked; G.put($('.ap-o'), p && !m ? 'runs' : 'stands still'); G.put($('.ap-t'), t || (!p ? 'Stopped for good. Only the Play button starts it again.' : m ? 'A short pause. It goes on as soon as the mouse is gone.' : 'After 5 seconds comes the next slide.')); }
           $('.ap-p').addEventListener('change', () => draw()); $('.ap-m').addEventListener('change', () => draw());
-          $('.ap-r').addEventListener('change', e => { if (e.target.checked) { $('.ap-p').checked = false; draw('It does not start by itself. Whoever wants it can press Play.'); } else draw(); });
-          $('.ap-n').addEventListener('click', () => { $('.ap-p').checked = false; draw('Somebody has decided. From now on, only the person moves the slides.'); }); draw();
+          $('.ap-r').addEventListener('change', e => { if (e.target.checked) { $('.ap-p').checked = false; draw('It does not start by itself. Anyone who wants it can press Play.'); } else draw(); });
+          $('.ap-n').addEventListener('click', () => { $('.ap-p').checked = false; draw('Someone has decided. From now on, only the person moves the slides.'); }); draw();
         },
         read: 'Pause and stop are two different things.'
       },

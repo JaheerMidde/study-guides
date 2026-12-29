@@ -43,7 +43,7 @@
           { play: { id: 'inner', title: 'Try it: text or HTML?', run: true, height: 110, html: "<p id=\"a\"></p>\n<p id=\"b\"></p>\n\n<script>\n  const name = 'Asha <b>big</b> <img src=x onerror=\"console.log(\\'the foreign code is running\\')\">';\n\n  document.querySelector('#a').innerHTML = name;     // wrong\n  document.querySelector('#b').textContent = name;   // right\n</script>", task: 'Look at the console. Then delete the line with `innerHTML` and run it again.' } },
           '`innerHTML` reads the text as HTML. The picture cannot be loaded, so `onerror` runs. `textContent` only shows the characters.',
           { word: ['Sink', 'The most important ones: `innerHTML`, `outerHTML`, `document.write`, `eval`, and `href` with an unchecked address.'] },
-          { think: { q: 'Somebody says: "We remove `<script>` from the text, so we are safe." Is that right?', a: 'No. The example has no `<script>` at all. There are hundreds of other ways, such as `onerror`, `onload` or `javascript:` addresses.' } }
+          { think: { q: 'Someone says: "We remove `<script>` from the text, so we are safe." Is that right?', a: 'No. The example has no `<script>` at all. There are hundreds of other ways, such as `onerror`, `onload` or `javascript:` addresses.' } }
         ]
       },
       {
@@ -52,7 +52,7 @@
           { word: ['Stored XSS', 'The most dangerous one: everybody who opens the page is hit.'] },
           { word: ['Reflected XSS', 'The attacker sends a link such as `/search?q=<img …>`. The server writes `q` unchecked into the page.'] },
           { word: ['DOM-based XSS', 'The server is not involved at all. The script reads the address and puts it into `innerHTML`.'] },
-          { table: { title: 'Compared', head: ['Kind', 'Where is the harmful text?', 'Who makes the mistake?'], rows: [['Stored', 'In the database', 'Whoever shows it'], ['Reflected', 'In the link', 'The server'], ['DOM-based', 'In the link, often after `#`', 'The script in the browser']] } },
+          { table: { title: 'Compared', head: ['Kind', 'Where is the harmful text?', 'Who makes the mistake?'], rows: [['Stored', 'In the database', 'Anyone who shows it'], ['Reflected', 'In the link', 'The server'], ['DOM-based', 'In the link, often after `#`', 'The script in the browser']] } },
           { stepper: 'stored' },
           { think: { q: 'Why does the server not notice a DOM-based attack with `#`?', a: 'What stands after `#` is not sent to the server at all. It appears in no log.' } }
         ]
@@ -61,13 +61,13 @@
         title: 'From the source to the sink',
         body: [
           'A sink alone is not a hole. The hole is the **way** from a place with foreign text to a place that runs it. So learn the beginning of the way as well:',
-          { word: ['Source', 'A place whose content somebody else can decide.'] },
+          { word: ['Source', 'A place whose content someone else can decide.'] },
           { table: { title: 'Sources that people forget', head: ['Source', 'Who decides about it?'], rows: [
-            ['`location.search`, `location.hash`', 'whoever has written the link'],
+            ['`location.search`, `location.hash`', 'anyone who has written the link'],
             ['`document.referrer`, `window.name`', 'the page before'],
             ['`event.data` in a `message` listener', '**any** page that has a connection to your window'],
             ['`localStorage`', 'an earlier hole, or a colleague who saved it without checking'],
-            ['The answer of your own API', 'whoever has typed it in at some time'],
+            ['The answer of your own API', 'anyone who has typed it in at some time'],
             ['The name of an uploaded file', 'the user, for example `<img src=x onerror=…>.png`']
           ] } },
           'The case with `message` comes up often in interviews. A small widget listens for messages and shows them:',
@@ -80,7 +80,7 @@
           ] } },
           { play: { id: 'flow', title: 'Try it: follow the way', task: 'The last two are safe for different reasons. Which ones?', js: "const paths = [\n  ['location.hash', 'innerHTML'],\n  ['event.data (no origin check)', 'eval'],\n  ['API answer', 'textContent'],\n  ['constant in the code', 'innerHTML'],\n];\nconst foreign = source => !source.startsWith('constant');\nconst runs = sink => ['innerHTML', 'eval', 'href'].includes(sink);\n\nfor (const [source, sink] of paths) {\n  console.log(foreign(source) && runs(sink) ? 'HOLE' : 'ok  ', source, '->', sink);\n}" } },
           'In a review, go **backwards**: search for the sinks, because there are only a few of them. From each one, ask where the value comes from.',
-          { think: { q: '"The text comes from our own database, so it is safe." Is that right?', a: 'No. Somebody has written it into the database, and that can be a user from years ago. What counts is who decided the content and not where it lies.' } }
+          { think: { q: '"The text comes from our own database, so it is safe." Is that right?', a: 'No. Someone has written it into the database, and that can be a user from years ago. What counts is who decided the content and not where it lies.' } }
         ]
       },
       {
@@ -130,7 +130,7 @@
           ] } },
           'The third row is the trap. The attacker does not need your page. They send around the link to the file, and it lies on **your** domain, so it has the rights of your page. The same applies to uploaded `.html` files.',
           'What helps, best of all together:',
-          { list: ['**Another domain** for files of users, for example `example-usercontent.com`. There is nothing to steal.', 'Send them with `Content-Disposition: attachment`, so that they are downloaded and not opened.', 'Send `X-Content-Type-Options: nosniff`, so that the browser does not guess a "picture" to be HTML.', 'For profile pictures: allow only PNG, JPEG and WebP, and let the server draw the picture anew.'] },
+          { list: ['**Another domain** for files of users, for example `example-usercontent.com`. There is nothing to steal.', 'Send them with `Content-Disposition: attachment`, so that they are downloaded and not opened.', 'Send `X-Content-Type-Options: nosniff`, so that the browser does not guess a "picture" to be HTML.', 'For profile pictures: allow only PNG, JPEG and WebP, and let the server draw the picture again.'] },
           { think: { q: 'You only check that the name ends in `.png`. Why is this not enough?', a: 'The name says nothing about the content. The server must look into the file, decide the type itself, and send this type with it.' } }
         ]
       },
@@ -140,7 +140,18 @@
           'React encodes everything that you write in curly brackets. `<p>{comment}</p>` is safe, whatever is in it.',
           'But there are holes that React does not close:',
           { table: { title: 'Look here', head: ['Code', 'Problem'], rows: [['`dangerouslySetInnerHTML`', 'The same as `innerHTML`. Only with sanitised HTML.'], ['`<a href={link}>`', 'Check the beginning of the address. React stops `javascript:` in the newest version, but not everything.'], ['`ref.current.innerHTML = …`', 'React knows nothing about it.'], ['`<div {...data} />`', 'Foreign data could bring `dangerouslySetInnerHTML` along.']] } },
-          { code: { label: 'a safe link', lang: 'jsx', src: "function UserLink({ url, children }) {\n  let safe = null;\n  try {\n    const u = new URL(url);\n    if (u.protocol === 'https:' || u.protocol === 'http:') safe = u.href;\n  } catch {\n    // not a valid address\n  }\n  return safe ? <a href={safe} rel=\"noopener\">{children}</a> : <span>{children}</span>;\n}" } },
+          { lines: { title: 'a safe link', lang: 'jsx', rows: [
+            ['function UserLink({ url, children }) {', 'The address comes from a user, so do not trust it.'],
+            ['  let safe = null;', 'Start with "not safe".'],
+            ['  try {', 'Taking the address apart can fail.'],
+            ['    const u = new URL(url);', 'Let the browser take the address apart. If it makes no sense, this throws an error.'],
+            ['    if (u.protocol === \'https:\' || u.protocol === \'http:\') safe = u.href;', 'Only these two kinds are allowed. `javascript:` addresses are dropped here.'],
+            ['  } catch {', 'The browser could not read it as an address.'],
+            ['    // not a valid address', 'A text that is not an address. `safe` stays `null`.'],
+            ['  }', ''],
+            ['  return safe ? <a href={safe} rel="noopener">{children}</a> : <span>{children}</span>;', 'Make a link only if it is safe. Otherwise show just the text.'],
+            ['}', '']
+          ] } },
           { think: { q: 'How do you find the dangerous places in a large React app?', a: 'Search for `dangerouslySetInnerHTML`, `innerHTML` and `href={`. This takes minutes and finds most of them.' } }
         ]
       },

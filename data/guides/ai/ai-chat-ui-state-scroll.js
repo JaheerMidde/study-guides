@@ -18,7 +18,7 @@
     concepts: ['ai', 'state', 'ux', 'react'],
     verified: '2026-12-29',
     goal: 'After this guide you can build a chat with an AI: storing the conversation, stop and try again, scrolling properly, and the keyboard.',
-    ask: ['How do you **store** the conversation?', 'Somebody presses Stop and at once "Try again". How do you make sure that **late words** of the first answer do not land in the second?', 'What does "**another answer**" do with the question?', 'When does the page **scroll** by itself, and when never?'],
+    ask: ['How do you **store** the conversation?', 'Someone presses Stop and at once "Try again". How do you make sure that **late words** of the first answer do not land in the second?', 'What does "**another answer**" do with the question?', 'When does the page **scroll** by itself, and when never?'],
     plain: 'You know chats with an AI: a field at the bottom, question and answer above. It looks simple. What do you have to think of so that nothing gets mixed up and nothing jumps?',
     start: {
       know: 'You know React with a reducer, and that an answer arrives in pieces (streaming). You know a chat between people. New here is a partner that answers in pieces, and can be stopped or asked again.',
@@ -39,7 +39,19 @@
         body: [
           'The obvious thing is a flat list: question, answer, question, answer. But what do you do with "Another answer"? Then there are two answers to one question, and in a flat list you can no longer see what belongs together.',
           { word: ['Turn', 'So store **turns**: a question, and a list of its answers.'] },
-          { code: { label: 'a conversation', lang: 'js', src: "[\n  {\n    id: 't1',\n    question: 'What is a closure?',\n    answers: [\n      { id: 'a1', text: 'A function that …', status: 'done' },\n      { id: 'a2', text: 'Imagine …', status: 'writing' },\n    ],\n    shown: 1,            // which answer is visible\n  },\n]" } },
+          { lines: { title: 'a conversation', lang: 'js', rows: [
+            ['[', 'The conversation is a list. Each entry is one turn: a question with its answers.'],
+            ['  {', ''],
+            ['    id: \'t1\',', 'Every turn needs an id. React uses it as the `key`.'],
+            ['    question: \'What is a closure?\',', 'What the user typed.'],
+            ['    answers: [', 'There can be several answers, because the user may press "Try again".'],
+            ['      { id: \'a1\', text: \'A function that …\', status: \'done\' },', 'The first answer. `done` means that it is complete.'],
+            ['      { id: \'a2\', text: \'Imagine …\', status: \'writing\' },', 'The second answer. `writing` means that text is still arriving.'],
+            ['    ],', ''],
+            ['    shown: 1,', 'The position of the visible answer. Counting starts at 0, so 1 is the second one.'],
+            ['  },', ''],
+            [']', '']
+          ] } },
           { think: { q: 'The model needs the conversation so far. What do you send?', a: 'For each turn the question and only the **shown** answer. The hidden one would confuse it.' } }
         ]
       },
@@ -69,13 +81,13 @@
           'If you sent the question once more as a new message, it would be there twice, for the person and for the model.',
           { demo: 0 },
           'With two answers you show "2 of 2" and arrows for switching. That is only `shown`, nothing has to be loaded.',
-          { think: { q: 'The person changes an earlier question. What happens to what comes after it?', a: 'It no longer fits. The simplest way: cut the conversation off there. More convenient: keep the old branch, so that one can go back.' } }
+          { think: { q: 'The person changes an earlier question. What happens to what comes after it?', a: 'It no longer fits. The simplest way: cut the conversation off there. More convenient: keep the old branch, so that you can go back.' } }
         ]
       },
       {
         title: 'Where does it say so? Sources',
         body: [
-          '"You may send it back within 30 days." Is this true? An answer without a source must be believed. With a source one can check it with one click.',
+          '"You may send it back within 30 days." Is this true? An answer without a source must be believed. With a source you can check it with one click.',
           { word: ['Citation', 'A number in the text, `[1]`, that belongs to a statement. Below or beside it stands the source.'] },
           'How does the number get into the text? Not by the model inventing addresses. It would sometimes invent some. Instead your server gives it the documents **with numbers**, and the model only writes the number:',
           { lines: { title: 'three steps', lang: 'text', rows: [
@@ -104,18 +116,31 @@
           'Rules that make the difference:',
           { ordered: ['**Do not make people wait.** Colour the thumb at once, send it in the background.', 'It can be **taken back**: a second press removes it.', 'Ask for the reason only after "down", with three or four buttons and an **optional** text field.', 'The buttons have names: "Helpful", "Not helpful", with `aria-pressed`.', 'Say what is stored, if the conversation goes along with it.'] },
           { callout: { kind: 'warn', title: 'Few people press', paras: ['Usually about one in a hundred. And mostly those who are annoyed. So the share of thumbs down does not say how good the answers are. It is good for **finding** bad examples.'] } },
-          'What does one do with it? Each week somebody reads twenty of them. Typical ones go into the collection of test questions. So the same mistake does not come back. More honest than thumbs is what people **do**: do they copy the answer? Do they ask the same thing again? Do they call after all?',
+          'What do you do with it? Each week someone reads twenty of them. Typical ones go into the collection of test questions. So the same mistake does not come back. More honest than thumbs is what people **do**: do they copy the answer? Do they ask the same thing again? Do they call after all?',
           { think: { q: 'May you use the feedback to train a model?', a: 'Only if people know it and have agreed, depending on the country. And first remove everything private. For looking at bad examples the same care applies.' } }
         ]
       },
       {
         title: 'Scroll along, but do not pull',
         body: [
-          { word: ['Follow', 'While an answer grows, the page should stay at the bottom. But as soon as somebody scrolls **up** to read, it must stop at once.'] },
-          { code: { label: 'useFollow.js', lang: 'jsx', src: "function useFollow(content) {\n  const box = useRef(null);\n  const [follows, setFollows] = useState(true);\n\n  useLayoutEffect(() => {\n    if (follows) box.current.scrollTop = box.current.scrollHeight;     // to the bottom\n  }, [content, follows]);\n\n  function onScroll() {\n    const { scrollTop, clientHeight, scrollHeight } = box.current;\n    setFollows(scrollHeight - scrollTop - clientHeight < 40);          // at the bottom?\n  }\n  return { box, onScroll, follows, resume: () => setFollows(true) };\n}" } },
+          { word: ['Follow', 'While an answer grows, the page should stay at the bottom. But as soon as someone scrolls **up** to read, it must stop at once.'] },
+          { lines: { title: 'useFollow.js', lang: 'jsx', rows: [
+            ['function useFollow(content) {', 'A custom hook. It gets the content, so that it notices when the text grows.'],
+            ['  const box = useRef(null);', 'A ref to the box that scrolls. We need the real element to read its measurements.'],
+            ['  const [follows, setFollows] = useState(true);', '`true` as long as the user is at the bottom.'],
+            ['  useLayoutEffect(() => {', 'This effect runs after the page was changed, but **before** it is painted. So nothing jumps visibly.'],
+            ['    if (follows) box.current.scrollTop = box.current.scrollHeight;', '`scrollHeight` is the full height of the content. Setting `scrollTop` to it goes to the very bottom.'],
+            ['  }, [content, follows]);', 'Run again when new text arrives or when following is switched on.'],
+            ['  function onScroll() {', 'Called whenever the box is scrolled, by the user or by our own code.'],
+            ['    const { scrollTop, clientHeight, scrollHeight } = box.current;', '`scrollTop` is how far we have scrolled, and `clientHeight` is the visible height.'],
+            ['    setFollows(scrollHeight - scrollTop - clientHeight < 40);', 'This is the distance to the bottom. Below 40 pixels we count it as "at the bottom".'],
+            ['  }', ''],
+            ['  return { box, onScroll, follows, resume: () => setFollows(true) };', 'The component gets the ref, the handler, the state, and a function for the button "To the newest".'],
+            ['}', '']
+          ] } },
           'If `follows` is off, a button "To the newest" appears.',
           { demo: 1 },
-          { think: { q: 'Why 40 and not exactly 0?', a: 'Positions can have decimal places. And whoever is almost at the bottom wants to be at the bottom.' } }
+          { think: { q: 'Why 40 and not exactly 0?', a: 'Positions can have decimal places. And anyone who is almost at the bottom wants to be at the bottom.' } }
         ]
       },
       {
@@ -125,7 +150,7 @@
           { code: { label: 'in the text field', lang: 'jsx', src: "function onKeyDown(event) {\n  if (event.key !== 'Enter' || event.shiftKey) return;\n  if (event.nativeEvent.isComposing || event.keyCode === 229) return;   // a word is being chosen\n  event.preventDefault();\n  send();\n}" } },
           { word: ['memo', 'With each new word React would render all old messages as well. `memo` around a turn prevents that: only the growing one is drawn.'] },
           { word: ['Live region', 'The growing text must **not** be a live region, otherwise a screen reader stammers. One line with `role="status"` is enough: "Answer is being written", "Answer complete".'] },
-          { list: ['After sending, the focus stays in the field.', 'While an answer is running, one can go on typing, but not send.', 'If sending fails, the text is still there.'] },
+          { list: ['After sending, the focus stays in the field.', 'While an answer is running, you can go on typing, but not send.', 'If sending fails, the text is still there.'] },
           { think: { q: 'Why is `memo` effective here?', a: 'The reducer creates a new object only for the turn that changes. All others are the same object as before, so `memo` skips them.' } }
         ]
       }
@@ -164,7 +189,7 @@
     say: [
       'I store turns, not messages: a question with all its answers. "Try again" and "Another answer" only add an answer, so a question never appears twice.',
       'Each answer has an id and exactly one status. New words carry the id, and a closed answer no longer changes. So late words after Stop do no harm.',
-      'The page scrolls along until somebody scrolls up, then a button appears. Enter sends, except while a word is being chosen. Finished turns are not drawn again, and a small status line speaks for screen readers.'
+      'The page scrolls along until someone scrolls up, then a button appears. Enter sends, except while a word is being chosen. Finished turns are not drawn again, and a small status line speaks for screen readers.'
     ],
     follow: [
       ['Would you use a library?', 'Gladly, for example the AI SDK. But I check how it behaves with stop and try again, with input methods and with scrolling.'],
@@ -231,7 +256,7 @@
           x.addEventListener('scroll', () => set(x.scrollHeight - x.scrollTop - x.clientHeight < 40)); $('.fo-d').addEventListener('click', () => { x.scrollTop = x.scrollHeight; set(true); });
           $('.fo-b').addEventListener('click', () => { clearInterval(tm); let k = 0; tm = setInterval(() => { add(); if (++k === 40) clearInterval(tm); }, 400); }); for (let i = 0; i < 4; i++) add(); G.put($('.fo-r'), 'Press Start, then scroll up.');
         },
-        read: 'Whoever reads must not be pulled away. That is the most important rule for scrolling.'
+        read: 'Anyone who reads must not be pulled away. That is the most important rule for scrolling.'
       }
     ],
     prereqs: [['streaming', 'how the words arrive, and how Stop reaches the model'], ['react-basics', 'components, state and effects'], ['state-store-design', 'one place for the state, and actions that change it']],

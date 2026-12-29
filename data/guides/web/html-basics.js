@@ -144,7 +144,7 @@
           ] } },
           { demo: 0 },
           { think: { q: '"Log out" and "Go to settings": which one is the button?', a: '"Log out" is the button, because it does something. "Go to settings" is a link, because it leads to another page.' } },
-          'Some code uses a `<div>` with a **click handler**. That is JavaScript that runs when somebody clicks. It works with a mouse, but it has nothing from the table above. The Tab key skips it, and a screen reader does not say that it can be pressed.'
+          'Some code uses a `<div>` with a **click handler**. That is JavaScript that runs when someone clicks. It works with a mouse, but it has nothing from the table above. The Tab key skips it, and a screen reader does not say that it can be pressed.'
         ]
       },
       {
@@ -247,7 +247,7 @@
           '**Remember:** the head is information for the browser. The body is what the user sees.',
           '**What does the doctype really do?** In the 1990s, browsers followed their own rules. Old pages were built for those rules. So browsers kept them, under the name **quirks mode**. A page without a doctype gets this old mode, and sizes can be calculated in another way.',
           '`<!doctype html>` says: "Use **standards mode**." Then all browsers follow the same rules. It is not an HTML element, and it has no closing tag.',
-          'When somebody shares your page in a chat, a small card with a title and an image appears. It is filled from more `<meta>` lines in the head:',
+          'When someone shares your page in a chat, a small card with a title and an image appears. It is filled from more `<meta>` lines in the head:',
           { lines: { lang: 'html', rows: [
             ['<meta property="og:title" content="Learn HTML">', 'The title on the card. `og` stands for Open Graph, the name of these tags.'],
             ['<meta property="og:image" content="https://example.com/card.png">', 'The image on the card. It needs the full URL.']
@@ -271,7 +271,7 @@
             ['`<section>`', 'One part of a page with its own topic. It has a heading.', '"Prices" or "Contact" on a home page'],
             ['`<div>`', 'A box without any meaning, only for the design.', 'a box that puts two things side by side']
           ] } },
-          'Ask yourself: could I send only this part to somebody, and it would still make sense? Then it is an `<article>`. Does it have a heading and a topic? Then it is a `<section>`. If neither is true, take a `<div>`.',
+          'Ask yourself: could I send only this part to someone, and it would still make sense? Then it is an `<article>`. Does it have a heading and a topic? Then it is a `<section>`. If neither is true, take a `<div>`.',
           { think: { q: 'Two pages look exactly the same. Can one of them still be the better one?', a: 'Yes, the one with the right elements. Screen readers and search engines understand it, and links and buttons work with the keyboard.' } }
         ]
       }

@@ -22,7 +22,7 @@
     plain: 'Twelve teams build pages for the same company. There are 14 different buttons, five of them cannot be used with the keyboard, and nobody knows the right blue. "We build a component library." That is quickly said. But after a year the card has 30 properties, one team is stuck on version 2, and another builds its own again. What makes the difference?',
     start: {
       know: 'You know CSS custom properties, components with `children`, and what npm packages are.',
-      need: 'A design system is a **product**, and its customers are the other teams. The components are only one part. As important are **names** for colours and distances, a package that one can take apart, and a calm way of changing something.'
+      need: 'A design system is a **product**, and its customers are the other teams. The components are only one part. As important are **names** for colours and distances, a package that you can take apart, and a calm way of changing something.'
     },
     words: [
       ['Design system', 'Shared rules, names and components.'], ['Token', 'A name for a design value, for example `action`.'], ['Raw value', 'The bare colour or number, `#2456d6`.'], ['Purpose', 'What a colour is for, not what it looks like.'], ['Theme', 'One set of values for all tokens.'], ['@layer', 'Orders CSS, so that others can overwrite it easily.'], ['Headless', 'A component with behaviour but without looks.'], ['Tree shaking', 'The bundler leaves out what is not used.'], ['SemVer', 'Version numbers with a meaning: 3.2.1.'], ['Codemod', 'A program that changes code automatically.']
@@ -36,7 +36,7 @@
         title: 'Begin with the teams',
         body: [
           { word: ['Design system', 'Do not begin with a button. Look first: what do the teams build again and again, and what do they get **wrong**?'] },
-          'Often it is the form field: label, hint, error, and the connection between them for screen readers. Whoever takes this off the teams is welcome.',
+          'Often it is the form field: label, hint, error, and the connection between them for screen readers. Anyone who takes this off the teams is welcome.',
           { play: { id: 'first', title: 'Try it: what first?', js: "const parts = [\n  { name: 'Button', used: 400, wrong: 0.1, days: 3 },\n  { name: 'Form field', used: 250, wrong: 0.6, days: 6 },\n  { name: 'Date picker', used: 20, wrong: 0.8, days: 25 },\n  { name: 'Dialog', used: 60, wrong: 0.7, days: 5 },\n];\nfor (const p of parts) p.worth = Math.round(p.used * p.wrong / p.days);\nconsole.log(parts.sort((a, b) => b.worth - a.worth).map(p => p.name + ' ' + p.worth));", task: 'Why does the date picker come last, although almost everybody gets it wrong?' } },
           { think: { q: 'When is a design system **not** worth it?', a: 'With one or two teams that sit together. A folder with shared components is enough. The effort pays off only with several apps.' } }
         ]
@@ -105,7 +105,7 @@
         body: [
           { word: ['Tree shaking', 'A team imports **one** button. Then only this should land in its bundle, not all 40 components. The bundler can only leave out what it can prove to be unused.'] },
           { list: ['One file per component, not one large one.', '`CardHeader` as its own name and not `Card.Header = …`. Such an assignment ties both together.', 'In `package.json` say which files do something when loaded: `"sideEffects": ["*.css"]`.'] },
-          { play: { id: 'shake', title: 'Try it: what comes along?', js: "const files = { Button: [6, []], Card: [4, []], Dialog: [18, ['Button']], DatePicker: [70, ['Button', 'Dialog']] };   // KB, needs\nfunction bundle(wanted) {\n  const all = new Set();\n  const add = n => { if (!all.has(n)) { all.add(n); files[n][1].forEach(add); } };\n  wanted.forEach(add);\n  return [...all].reduce((s, n) => s + files[n][0], 0) + ' KB (' + [...all].join(', ') + ')';\n}\nconsole.log('one file per part:', bundle(['Button']));\nconsole.log('dialog:           ', bundle(['Dialog']));\nconsole.log('all in one file:  ', bundle(Object.keys(files)));", task: 'Now somebody lets `Button` show a date picker. What does each button cost from then on?' } },
+          { play: { id: 'shake', title: 'Try it: what comes along?', js: "const files = { Button: [6, []], Card: [4, []], Dialog: [18, ['Button']], DatePicker: [70, ['Button', 'Dialog']] };   // KB, needs\nfunction bundle(wanted) {\n  const all = new Set();\n  const add = n => { if (!all.has(n)) { all.add(n); files[n][1].forEach(add); } };\n  wanted.forEach(add);\n  return [...all].reduce((s, n) => s + files[n][0], 0) + ' KB (' + [...all].join(', ') + ')';\n}\nconsole.log('one file per part:', bundle(['Button']));\nconsole.log('dialog:           ', bundle(['Dialog']));\nconsole.log('all in one file:  ', bundle(Object.keys(files)));", task: 'Now someone lets `Button` show a date picker. What does each button cost from then on?' } },
           'React itself does not belong in the package but in `peerDependencies`. Otherwise there are two Reacts on the page, and hooks break.',
           { think: { q: 'Why not `"sideEffects": false`?', a: 'Then the bundler may also leave out the CSS files, since nobody uses a value from them. The button comes, but without its looks.' } }
         ]
@@ -153,7 +153,7 @@
         'Behaviour with Testing Library, accessibility with axe, and pictures of all variants in all themes (visual regression). The pictures find what no other test finds.'
       ] },
       { title: 'Finished or own?', body: [
-        'With shadcn/ui one copies the source into one\'s own project. This is a good beginning, but then there are twelve copies again. For many teams a package is better.'
+        'With shadcn/ui one copies the source into your own project. This is a good beginning, but then there are twelve copies again. For many teams a package is better.'
       ] },
       { title: 'Several frameworks', body: [
         'The tokens work everywhere, since they are CSS. For components there are web components, or only shared CSS classes. Begin with the tokens.'
@@ -185,7 +185,7 @@
     ],
     follow: [
       ['One team does not want to join in. What do you do?', 'Ask why. Often something is missing or gets in their way. This is the most valuable feedback. Forcing them only leads to copies.'],
-      ['How do you handle a component that only one team needs?', 'It stays with the team. Only when two or three need it does it move into the library. Too early is worse than too late, because one can hardly take it back.'],
+      ['How do you handle a component that only one team needs?', 'It stays with the team. Only when two or three need it does it move into the library. Too early is worse than too late, because you can hardly take it back.'],
       ['Does it fit Server Components?', 'Most components are only HTML and CSS and need no `"use client"`. Put it only into the files that need state, so that a team can use the rest on the server.'],
       ['How large should the team be?', 'Two to four people for about a dozen teams, designers among them. More important than the size: a fixed time for questions, and a short way for contributions.'],
       ['How do you prepare a library for several languages?', 'Logical properties in the CSS, `start` and `end` in the props, texts through a provider, no fixed widths, arrow keys by direction. Pictures of all components in both directions at each change.'],

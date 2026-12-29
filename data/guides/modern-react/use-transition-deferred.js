@@ -37,7 +37,17 @@
         title: 'Why the letter waits',
         body: [
           { word: ['Main thread', 'JavaScript, layout and painting share one worker. As long as React renders a list for 200 ms, the browser cannot show a letter.'] },
-          { code: { label: 'one state for both', lang: 'jsx', src: "function Search({ products }) {\n  const [text, setText] = useState('');\n  return (\n    <>\n      <input value={text} onChange={e => setText(e.target.value)} />\n      <ProductList products={products} query={text} />\n    </>\n  );\n}" } },
+          { lines: { title: 'one state for both', lang: 'jsx', rows: [
+            ['function Search({ products }) {', 'The component gets all products.'],
+            ['  const [text, setText] = useState(\'\');', 'One single state for the field and the list.'],
+            ['  return (', ''],
+            ['    <>', ''],
+            ['      <input value={text} onChange={e => setText(e.target.value)} />', 'The field shows `text`. Each key press changes it and starts a render.'],
+            ['      <ProductList products={products} query={text} />', 'The slow list uses the same `text`. So it renders at each key press too.'],
+            ['    </>', ''],
+            ['  );', ''],
+            ['}', '']
+          ] } },
           'One change of `text`, one render: field **and** list together. The field must wait until the list is ready.',
           { word: ['Urgent update', 'What the user does directly must be visible at once. The list may come a moment later. Nobody minds that.'] },
           { think: { q: 'What should you try first, before you use one of these hooks?', a: 'To make the list itself faster: fewer rows, pages, no expensive calculation. The hooks do not make anything faster, they only change the order.' } }
@@ -48,10 +58,21 @@
         body: [
           { word: ['Transition', 'We split it: `text` for the field, `query` for the list. Only `query` is set as a transition.'] },
           { word: ['startTransition', 'Everything you set inside it may wait.'] },
-          { code: { label: 'separated', lang: 'jsx', src: "const [text, setText] = useState('');\nconst [query, setQuery] = useState('');\nconst [isPending, startTransition] = useTransition();\n\nfunction change(event) {\n  const next = event.target.value;\n  setText(next);                            // at once\n  startTransition(() => setQuery(next));    // when there is time\n}\n\n<input value={text} onChange={change} />\n<ProductList products={products} query={query} />" } },
+          { lines: { title: 'separated', lang: 'jsx', rows: [
+            ['const [text, setText] = useState(\'\');', 'The text in the field. It must always be up to date.'],
+            ['const [query, setQuery] = useState(\'\');', 'The search term for the list. It may lag behind a little.'],
+            ['const [isPending, startTransition] = useTransition();', '`startTransition` marks a change as "not urgent". `isPending` says whether it is still being worked on.'],
+            ['function change(event) {', 'Called for each key press.'],
+            ['  const next = event.target.value;', 'Read the new text.'],
+            ['  setText(next);', 'The urgent change: the letter appears at once.'],
+            ['  startTransition(() => setQuery(next));', 'The change that may wait. If a new letter arrives, React stops this work and begins again with the new text.'],
+            ['}', ''],
+            ['<input value={text} onChange={change} />', 'The field uses the urgent state.'],
+            ['<ProductList products={products} query={query} />', 'The list uses the other one.']
+          ] } },
           { word: ['isPending', 'Show with it that something is coming, for example the list a little paler: `style={{ opacity: isPending ? 0.6 : 1 }}`.'] },
           '**Important:** never put the state of the **field** into the transition. React would show the old text again, and letters would get lost.',
-          { think: { q: 'How many renders does one letter cause now?', a: 'Two: one urgent with the new `text`, then one for the list with the new `query`. (And `isPending` is set in the first.)' } }
+          { think: { q: 'How many renders do you letter cause now?', a: 'Two: one urgent with the new `text`, then one for the list with the new `query`. (And `isPending` is set in the first.)' } }
         ]
       },
       {
@@ -93,7 +114,17 @@
         title: 'useDeferredValue: when you only receive the value',
         body: [
           { word: ['useDeferredValue', 'You are the list, and `query` comes as a prop. You cannot change the setter. So you make a copy that may lag behind.'] },
-          { code: { label: 'in the receiving component', lang: 'jsx', src: "function Results({ query, products }) {\n  const slowQuery = useDeferredValue(query);\n  const isOld = query !== slowQuery;\n\n  return (\n    <div style={{ opacity: isOld ? 0.6 : 1 }}>\n      <ProductList products={products} query={slowQuery} />\n    </div>\n  );\n}" } },
+          { lines: { title: 'in the receiving component', lang: 'jsx', rows: [
+            ['function Results({ query, products }) {', 'The component receives `query` from outside. It has no influence on how it is set.'],
+            ['  const slowQuery = useDeferredValue(query);', 'A copy of the value that may lag behind.'],
+            ['  const isOld = query !== slowQuery;', 'As long as the two differ, the list still shows the old result.'],
+            ['  return (', ''],
+            ['    <div style={{ opacity: isOld ? 0.6 : 1 }}>', 'So we make it paler during this time.'],
+            ['      <ProductList products={products} query={slowQuery} />', 'The slow list gets the late value. It must be wrapped in `memo`, otherwise it renders with the old value too.'],
+            ['    </div>', ''],
+            ['  );', ''],
+            ['}', '']
+          ] } },
           'First render: `slowQuery` is still the old value, the `memo` list is skipped. Then a second render in the background with the new one.',
           'Here you calculate "outdated" yourself: the two values are different.',
           { think: { q: 'Which one would you take if you could use both?', a: '`useTransition` if you also want `isPending` or change several states. `useDeferredValue` if it should be only one line.' } }

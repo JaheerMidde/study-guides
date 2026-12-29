@@ -25,7 +25,7 @@
       need: 'Think of **two programs** that work together. One runs on the server, the other in the browser. We draw the border between them.'
     },
     words: [
-      ['Server component', 'Runs only on the server. Its code never reaches the browser.'], ['Client component', 'Also runs in the browser. It can have state and clicks.'], ['use client', 'The line at the top of a file that marks the border.'], ['Hydration', 'React brings the finished HTML in the browser to life.'], ['RSC payload', 'The description of the finished page that the server sends.'], ['Serialisable', 'Can be written as text and sent.'], ['Slot', 'A place that somebody else fills, for example through `children`.'], ['server-only', 'A package that prevents a file from getting into the browser.'],
+      ['Server component', 'Runs only on the server. Its code never reaches the browser.'], ['Client component', 'Also runs in the browser. It can have state and clicks.'], ['use client', 'The line at the top of a file that marks the border.'], ['Hydration', 'React brings the finished HTML in the browser to life.'], ['RSC payload', 'The description of the finished page that the server sends.'], ['Serialisable', 'Can be written as text and sent.'], ['Slot', 'A place that someone else fills, for example through `children`.'], ['server-only', 'A package that prevents a file from getting into the browser.'],
       ['client-only', 'An import that stops the build if a server file uses this file.']
     ],
     big: [
@@ -51,7 +51,7 @@
           { word: ['use client', 'The line does not mark one component, but a **door**. The file with this line and **everything it imports** go into the browser.'] },
           { figure: 'tree' },
           'So only the files that are imported **by a server file** need the line. Everything behind the door comes along by itself.',
-          'A component without the line belongs to whoever imports it. `Price.jsx` can run on the server on one page, and in the browser on another.',
+          'A component without the line belongs to anyone who imports it. `Price.jsx` can run on the server on one page, and in the browser on another.',
           { think: { q: 'What happens if you write `\'use client\'` at the top of the root layout?', a: 'Everything the layout imports goes into the browser. You lose the advantages. Put the line as far down as possible: at the button, not at the page.' } }
         ]
       },
@@ -82,7 +82,7 @@
         body: [
           'Everything that crosses the border stands readable in the page source. Even if you display only the name:',
           { code: { label: 'a leak', lang: 'jsx', src: "const user = await db.getUser(id);      // contains email and passwordHash\nreturn <Avatar user={user} />;          // everything is in the page source!\n\nreturn <Avatar name={user.name} />;     // right: only what is needed" } },
-          { word: ['server-only', '`import \'server-only\'` at the top of a file makes the build fail if somebody imports it into the browser. This protects secret keys. But it does not protect against props that are too large.'] },
+          { word: ['server-only', '`import \'server-only\'` at the top of a file makes the build fail if someone imports it into the browser. This protects secret keys. But it does not protect against props that are too large.'] },
           { play: { id: 'payload', title: 'Try it: what does the browser see?', wait: 100, js: "const user = { name: 'Asha', email: 'asha@example.com', passwordHash: 'x9f…' };\n\nconst send = props => JSON.stringify(['Avatar', props]);\n\nconsole.log('wrong:', send({ user }));\nconsole.log('right:', send({ name: user.name }));", task: 'How would you find such a leak in a finished page? (Right click, "View page source", then search.)' } },
           { think: { q: 'A text is hidden with CSS. Is it secret?', a: 'No. It is in the page source. Do not send what nobody may see.' } }
         ]
@@ -108,7 +108,23 @@
           'You have a box that opens and closes: that needs state, so client. Its content is a long text from the database: that should stay on the server. How does it fit together?',
           'A client component cannot **import** a server component. The import would pull it over the border into the browser.',
           { word: ['Slot', 'But it can **receive** it, as `children`. The server fills the slot with finished content:'] },
-          { code: { label: 'put together on the server', lang: 'jsx', src: "// page.jsx (server)\n<Fold title=\"Details\">\n  <ProductText id={7} />      {/* server component */}\n</Fold>\n\n// Fold.jsx (client)\n'use client';\nexport function Fold({ title, children }) {\n  const [open, setOpen] = useState(false);\n  return (\n    <section>\n      <button aria-expanded={open} onClick={() => setOpen(!open)}>{title}</button>\n      {open && children}\n    </section>\n  );\n}" } },
+          { lines: { title: 'put together on the server', lang: 'jsx', rows: [
+            ['// page.jsx (server)', 'The first file runs on the server.'],
+            ['<Fold title="Details">', '`Fold` runs in the browser, and we give it something to show.'],
+            ['  <ProductText id={7} />', 'This part is finished on the server. The browser gets only its result.'],
+            ['</Fold>', ''],
+            ['// Fold.jsx (client)', 'The second file.'],
+            ['\'use client\';', 'This line marks the file as client code. Here it may use state and clicks.'],
+            ['export function Fold({ title, children }) {', '`children` is the finished content from the server. `Fold` does not know what is inside.'],
+            ['  const [open, setOpen] = useState(false);', 'Remember whether it is open.'],
+            ['  return (', ''],
+            ['    <section>', ''],
+            ['      <button aria-expanded={open} onClick={() => setOpen(!open)}>{title}</button>', 'The button switches it. `aria-expanded` tells screen readers whether it is open.'],
+            ['      {open && children}', 'Show the content only if it is open.'],
+            ['    </section>', ''],
+            ['  );', ''],
+            ['}', '']
+          ] } },
           { stepper: 'slot' },
           { think: { q: 'Does the browser get the code of `ProductText`?', a: 'No, only its result. If it uses a large library for formatting, that library stays on the server.' } }
         ]
@@ -162,7 +178,7 @@
       'A client component cannot import a server component, but it can receive it as children. If something needs data and clicks, I split it, and keep the client part small.'
     ],
     follow: [
-      ['Why does a server component have no state?', 'It runs once and is finished. There is nothing left that could change when somebody clicks.'],
+      ['Why does a server component have no state?', 'It runs once and is finished. There is nothing left that could change when someone clicks.'],
       ['How does a client component get new data?', 'From props after a refresh, with a server action, or with TanStack Query through an API.'],
       ['How do you find out what is in the browser?', 'With the bundle analyser, and with a search in the page source.'],
       ['Which errors do you see most often?', '"You\'re importing a component that needs useState": the line `\'use client\'` is missing. And "Functions cannot be passed directly to Client Components".'],

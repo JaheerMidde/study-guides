@@ -74,9 +74,9 @@
           ] } },
           'Three dots inside brackets are called **catch-all**, because the folder catches everything that comes after it. It fits for documentation or a menu whose depth you do not know.',
           'What is a group good for? Two parts of the site need different frames. Put the shop into `(shop)` and the login into `(auth)`. Each group gets a `layout.tsx` of its own, and the addresses stay short.',
-          'There is also a cousin of the layout: `template.js` (or `.tsx`). It also gets `children`. The difference: a layout **stays** when you change the page, and a template is created **anew** each time.',
+          'There is also a cousin of the layout: `template.js` (or `.tsx`). It also gets `children`. The difference: a layout **stays** when you change the page, and a template is created **again** each time.',
           { table: { title: 'Layout or template?', head: ['', '`layout.tsx`', '`template.tsx`'], rows: [
-            ['Going to the next page', 'stays', 'is built anew'],
+            ['Going to the next page', 'stays', 'is built again'],
             ['Its state, for example an open menu', 'is kept', 'is lost'],
             ['Effects run', 'once', 'at each page'],
             ['Good for', 'menu, frame, nearly everything', 'an animation when the page appears, counting page views']
@@ -148,7 +148,7 @@
           ] } },
           'You do not need all of them. With 100,000 products, prepare the 200 that are visited most. The others are made at their first visit. That keeps the build short.',
           'In a project with `cacheComponents`, the list must contain at least one entry. Next.js uses it to check that the page can be prepared at all.',
-          { think: { q: 'What happens if somebody asks for `/products/abc`, which does not exist?', a: 'Next.js calls your page with this id. Your code finds nothing and calls `notFound()`. So the check in the page is always necessary.' } }
+          { think: { q: 'What happens if someone asks for `/products/abc`, which does not exist?', a: 'Next.js calls your page with this id. Your code finds nothing and calls `notFound()`. So the check in the page is always necessary.' } }
         ]
       },
       {
@@ -190,7 +190,7 @@
           ] } },
           'It only looks whether a cookie **exists**, not whether it is valid. So this is comfort for the visitor and no protection. The real check stands where the data is read: in the page and in each Server Action.',
           'And keep it quick. Whatever it does is added to **every** request that fits.',
-          { think: { q: 'Somebody writes a cookie `session=abc` by hand and opens `/account`. What do they see?', a: 'The proxy lets them through. Then the page asks for the session, finds none, and leads to the login. If the page did not check, it would be a hole.' } }
+          { think: { q: 'Someone writes a cookie `session=abc` by hand and opens `/account`. What do they see?', a: 'The proxy lets them through. Then the page asks for the session, finds none, and leads to the login. If the page did not check, it would be a hole.' } }
         ]
       }
     ],
@@ -239,7 +239,7 @@
       ['What is the difference between a layout and a page?', 'The page is the content of one address. The layout lies around several pages and stays when the user changes between them.'],
       ['Do you always need Next.js for React?', 'No. For an app behind a login that does not need search engines, Vite and React are often simpler.'],
       ['How can a server component be inside a client component?', 'As `children`. The page puts both together, and the client component only shows what it has got.'],
-      ['What is the difference between a layout and a template?', 'A layout stays with its state when the page changes. A template is built anew at each page, so its effects run again.'],
+      ['What is the difference between a layout and a template?', 'A layout stays with its state when the page changes. A template is built again at each page, so its effects run again.'],
       ['What is `generateStaticParams` for?', 'It tells Next.js at the build which values a dynamic folder has, so that these pages are prepared in advance.']
     ],
     quiz: [

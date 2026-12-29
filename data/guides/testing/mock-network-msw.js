@@ -49,7 +49,17 @@
           { word: ['MSW', 'It catches requests at the edge of your program and answers them.'] },
           { word: ['Handler', 'One rule per address. All of them together describe a server on which everything works:'] },
           { word: ['HttpResponse', '`HttpResponse.json(data)` builds an answer with JSON and the right header.'] },
-          { code: { label: 'handlers.js', lang: 'js', src: "import { http, HttpResponse } from 'msw/http';\n\nexport const handlers = [\n  http.get('*/api/products', () =>\n    HttpResponse.json([{ id: 1, name: 'Pen' }, { id: 2, name: 'Bag' }])),\n\n  http.post('*/api/products', async ({ request }) => {\n    const product = await request.json();\n    return HttpResponse.json({ id: 3, ...product }, { status: 201 });\n  }),\n];" } },
+          { lines: { title: 'handlers.js', lang: 'js', rows: [
+            ['import { http, HttpResponse } from \'msw/http\';', '`http` describes requests, and `HttpResponse` builds answers.'],
+            ['export const handlers = [', 'The list of all pretended answers.'],
+            ['  http.get(\'*/api/products\', () =>', 'For a `GET` request to this address …'],
+            ['    HttpResponse.json([{ id: 1, name: \'Pen\' }, { id: 2, name: \'Bag\' }])),', '… answer with two products.'],
+            ['  http.post(\'*/api/products\', async ({ request }) => {', 'For a `POST` request to it …'],
+            ['    const product = await request.json();', '… read what was sent.'],
+            ['    return HttpResponse.json({ id: 3, ...product }, { status: 201 });', 'Give it back with an id and status 201 ("created"), as the real server does.'],
+            ['  }),', ''],
+            ['];', '']
+          ] } },
           'The `*` in front means: on any host. The handler can look at everything: `request`, the parts of the address (`params`), cookies.',
           { think: { q: 'Should the handlers contain all rules of the real server?', a: 'No, otherwise you build it a second time. Simple, realistic answers are enough.' } }
         ]
@@ -88,7 +98,20 @@
         title: 'Check what was sent',
         body: [
           'Sometimes you want to know whether the right thing was sent. Collect it in the handler, and compare **in the test**:',
-          { code: { label: 'in the test', lang: 'jsx', src: "test('sends the name', async () => {\n  let sent;\n  server.use(http.post('*/api/products', async ({ request }) => {\n    sent = await request.json();\n    return HttpResponse.json({ id: 9, ...sent }, { status: 201 });\n  }));\n\n  render(<Products />);\n  await userEvent.type(await screen.findByLabelText('New product'), 'Book');\n  await userEvent.click(screen.getByRole('button', { name: 'Add' }));\n\n  expect(await screen.findByText('Book')).toBeVisible();\n  expect(sent).toEqual({ name: 'Book' });\n});" } },
+          { lines: { title: 'in the test', lang: 'jsx', rows: [
+            ['test(\'sends the name\', async () => {', 'This test checks the request and the page.'],
+            ['  let sent;', 'Room for what the page sends.'],
+            ['  server.use(http.post(\'*/api/products\', async ({ request }) => {', 'For this test only, replace the answer for `POST`.'],
+            ['    sent = await request.json();', 'Remember what arrived.'],
+            ['    return HttpResponse.json({ id: 9, ...sent }, { status: 201 });', 'Answer as usual.'],
+            ['  }));', ''],
+            ['  render(<Products />);', 'Show the component.'],
+            ['  await userEvent.type(await screen.findByLabelText(\'New product\'), \'Book\');', 'Type a name. `findBy…` waits until the field exists.'],
+            ['  await userEvent.click(screen.getByRole(\'button\', { name: \'Add\' }));', 'Click on the button.'],
+            ['  expect(await screen.findByText(\'Book\')).toBeVisible();', 'The new product must appear on the page.'],
+            ['  expect(sent).toEqual({ name: \'Book\' });', 'Now compare what was sent. This is safe here, because the request has been answered.'],
+            ['});', '']
+          ] } },
           'Never put an `expect` inside the handler. An error there becomes a failed request, and the test shows a misleading message.',
           { word: ['Drift', 'And one thing MSW cannot do: know whether the real server still answers like this. For that there are contract tests, or types generated from the description of the API.'] },
           { demo: 1 },
@@ -131,7 +154,7 @@
             ["import { ws } from 'msw/ws';", 'For WebSockets.'],
             ["const chat = ws.link('wss://example.com/chat');", 'Which address?'],
             ['const handlers = [', 'They stand together with the others.'],
-            ["  chat.addEventListener('connection', ({ client }) => {", 'Somebody connects. `client` is the page.'],
+            ["  chat.addEventListener('connection', ({ client }) => {", 'Someone connects. `client` is the page.'],
             ["    client.send(JSON.stringify({ text: 'Hello!' }));", 'A message to the page, as if it came from the server.'],
             ["    client.addEventListener('message', event => {", 'The page has sent something.'],
             ['      const { text } = JSON.parse(event.data);', 'Read it.'],

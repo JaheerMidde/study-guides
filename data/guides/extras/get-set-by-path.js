@@ -25,7 +25,7 @@
       need: 'The task has two halves: turn the **text into a list of keys**, and then **walk** along this list. Each half alone is easy.'
     },
     words: [
-      ['Path', 'A text that describes the way to a value: `items[0].name`.'], ['Key', 'One step on the way: `items`, `0` or `name`.'], ['Fallback', 'The value that is returned if nothing is there.'], ['Mutate', 'Change an object itself.'], ['Immutable', 'Do not change, but make a changed copy.'], ['Own property', 'A field of the object itself, not inherited.'], ['Prototype', 'The object from which others inherit.'], ['Prototype pollution', 'Somebody changes the prototype, and suddenly all objects have a strange field.'],
+      ['Path', 'A text that describes the way to a value: `items[0].name`.'], ['Key', 'One step on the way: `items`, `0` or `name`.'], ['Fallback', 'The value that is returned if nothing is there.'], ['Mutate', 'Change an object itself.'], ['Immutable', 'Do not change, but make a changed copy.'], ['Own property', 'A field of the object itself, not inherited.'], ['Prototype', 'The object from which others inherit.'], ['Prototype pollution', 'Someone changes the prototype, and suddenly all objects have a strange field.'],
       ['Quoted key', "A name in quotation marks in brackets: `['first name']`."]
     ],
     big: [
@@ -75,7 +75,7 @@
             ['`\\]`', 'the closing bracket']
           ] } },
           "Why \"as little as possible\"? Take the path `['a']['b']`. Without the question mark, `.*` would run on to the **last** quotation mark and read `a']['b` as one name.",
-          "Where does the short pattern end? Names that themselves contain a quotation mark, `['it\\'s']`, would need a rule for `\\'`. For this, one no longer writes a pattern but a small reader that goes from sign to sign.",
+          "Where does the short pattern end? Names that themselves contain a quotation mark, `['it\\'s']`, would need a rule for `\\'`. For this, you no longer write a pattern but a small reader that goes from sign to sign.",
           { callout: { kind: 'warn', title: 'The best answer: accept a list', paras: ["A text path is comfortable for people. For programs, a list is always clear: `get(user, ['first.name', 'length'])`. One line does it: `const keys = Array.isArray(path) ? path : toKeys(path)`."] } },
           { think: { q: 'Why must the quoted part stand before the ordinary one in the pattern?', a: 'The pattern tries its parts from left to right at each place. An ordinary name may not contain brackets, so here it would also work the other way round. But with the special part first, you do not have to think about this when you change something later.' } }
         ]
@@ -123,7 +123,7 @@
         title: 'Danger: paths from outside',
         body: [
           { word: ['Prototype', 'All normal objects inherit from one common object. You reach it with `__proto__` or `constructor.prototype`.'] },
-          { word: ['Prototype pollution', 'If somebody may choose the path, they can write there:'] },
+          { word: ['Prototype pollution', 'If someone may choose the path, they can write there:'] },
           { code: { label: 'the attack', lang: 'js', src: "set({}, '__proto__.isAdmin', true);\n\nconst user = {};\nuser.isAdmin;            // true! For every object in the program" } },
           { word: ['Own property', 'So refuse these names, and walk only through fields that belong to the object itself (`Object.hasOwn`).'] },
           { code: { label: 'the protection', lang: 'js', src: "const forbidden = new Set(['__proto__', 'constructor', 'prototype']);\n\nif (keys.some(key => forbidden.has(String(key)))) {\n  throw new Error('This path is not allowed: ' + path);\n}" } },
@@ -182,7 +182,7 @@
       ['What does `get({ n: 0 }, \'n\', 5)` return?', '0'],
       ['How does `set` decide between array and object?', 'By the next key: a number means array.'],
       ['Which objects does `setIn` copy?', 'Only those along the path.'],
-      ['Why is `__proto__` dangerous?', 'Whoever writes there changes all objects.'],
+      ['Why is `__proto__` dangerous?', 'Anyone who writes there changes all objects.'],
       ['What does the `?` in `.*?` do?', 'It takes as few signs as possible. So the name ends at the **first** closing quotation mark.']
     ],
     takeaways: [
@@ -222,7 +222,7 @@
       },
       {
         title: 'Is this path allowed?',
-        intro: 'Paths that somebody could send from outside.',
+        intro: 'Paths that someone could send from outside.',
         markup: `<div class="demo-controls"><label>Path <select class="pp-s"><option>user.name</option><option>__proto__.isAdmin</option><option>constructor.prototype.isAdmin</option><option>items[0].constructor</option><option>items[0].price</option></select></label></div><div class="demo-stage"><b class="pp-o"></b></div><p class="demo-readout pp-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {

@@ -25,7 +25,7 @@
       need: 'Install Node.js from its website if you want to try the commands. Choose the version with the letters LTS. npm comes with it.'
     },
     words: [
-      ['Node.js', 'A program that runs JavaScript without a browser.'], ['Package', 'Code from somebody else that you can use in your project.'], ['npm', 'The program that installs packages.'], ['package.json', 'The file that describes your project.'], ['Dependency', 'A package that your project needs.'], ['Version range', 'Which versions of a package are allowed.'], ['Lock file', 'The list of the exact versions that were installed.'], ['Bundler', 'A tool that puts your many files together into a few small ones.'], ['Dev server', 'A program that shows your project while you are working on it.'],
+      ['Node.js', 'A program that runs JavaScript without a browser.'], ['Package', 'Code from someone else that you can use in your project.'], ['npm', 'The program that installs packages.'], ['package.json', 'The file that describes your project.'], ['Dependency', 'A package that your project needs.'], ['Version range', 'Which versions of a package are allowed.'], ['Lock file', 'The list of the exact versions that were installed.'], ['Bundler', 'A tool that puts your many files together into a few small ones.'], ['Dev server', 'A program that shows your project while you are working on it.'],
       ['Registry', 'The server from which npm downloads packages.'],
       ['Library', 'Code that you call when you need it.'],
       ['Framework', 'Code that gives your project a fixed structure and calls your code.'],
@@ -36,7 +36,7 @@
     ],
     big: [
       'You could write a website with three files and no tools at all. But most projects use code from others, for example React. Then two questions come up.',
-      '**React** is a tool for building user interfaces. You do not need to know it yet. Here it is only an example of code that somebody else wrote.',
+      '**React** is a tool for building user interfaces. You do not need to know it yet. Here it is only an example of code that someone else wrote.',
       '**Where does the foreign code come from?** npm downloads it. **How does it get into the browser?** A bundler puts it together with your code.',
       { figure: 'way' },
       'The files that you write are not the files that the user gets. The tools in the middle change them.'
@@ -198,7 +198,7 @@
       ] }
     ],
     walk: [
-      'This is how a new project starts. Each command does one thing:',
+      'This is how a new project starts. Each command do you thing:',
       { code: { label: 'terminal', lang: 'bash', src: 'npm create vite@latest my-app\ncd my-app\nnpm install\nnpm run dev\n\n# later: add a package\nnpm install date-fns\ngit add package.json package-lock.json\ngit commit -m "Add date-fns"\n\n# before publishing\nnpm run build\nnpm run preview', notes: [
         '**`npm create`** downloads a template and asks which kind of project you want.',
         '**`npm run dev`** prints an address such as `http://localhost:5173`. `localhost` is your own computer.',

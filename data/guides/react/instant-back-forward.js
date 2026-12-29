@@ -19,18 +19,18 @@
     verified: '2026-12-29',
     goal: 'After this guide you can say which of two caches makes "Back" instant, what breaks them, and how you keep both working.',
     ask: ['Back **within** our app, or back from **another** website?', 'Next.js with the App Router, or an app without it?', 'What must be right after going back: scroll position, filters, typed text?', 'Which data must never be old, for example a balance?'],
-    plain: 'Somebody opens an article from a list, reads it, and presses Back. They expect the list at once, exactly where they were. Instead they see a loading wheel, and then the list from the top. How do you make "Back" instant?',
+    plain: 'Someone opens an article from a list, reads it, and presses Back. They expect the list at once, exactly where they were. Instead they see a loading wheel, and then the list from the top. How do you make "Back" instant?',
     start: {
-      know: 'You know links, and that in Next.js `<Link>` changes the page without loading everything anew.',
+      know: 'You know links, and that in Next.js `<Link>` changes the page without loading everything again.',
       need: 'There are **two** kinds of "Back" and for each its own memory. Within the app the router remembers, otherwise the **browser**. First find out which one it is about, because the repairs have nothing to do with each other.'
     },
     words: [
-      ['Soft navigation', 'A change of page inside the app. The document stays.'], ['Full navigation', 'The browser loads a whole new document.'], ['Router cache', 'Next.js remembers visited pages in the browser.'], ['bfcache', 'The browser freezes the whole page and thaws it on Back.'], ['Prefetching', 'Load a page before somebody clicks.'], ['pagehide', 'Event: the page is left or frozen.'], ['pageshow', 'Event: the page is shown, also after thawing.'], ['persisted', 'In `pageshow`: true if it was thawed.'], ['unload', 'An old event. Prevents freezing.'], ['no-store', 'Header: do not keep this page.'],
+      ['Soft navigation', 'A change of page inside the app. The document stays.'], ['Full navigation', 'The browser loads a whole new document.'], ['Router cache', 'Next.js remembers visited pages in the browser.'], ['bfcache', 'The browser freezes the whole page and thaws it on Back.'], ['Prefetching', 'Load a page before someone clicks.'], ['pagehide', 'Event: the page is left or frozen.'], ['pageshow', 'Event: the page is shown, also after thawing.'], ['persisted', 'In `pageshow`: true if it was thawed.'], ['unload', 'An old event. Prevents freezing.'], ['no-store', 'Header: do not keep this page.'],
       ['Speculation Rules', 'A list in the page. It tells the browser which pages it may fetch or draw before the click.']
     ],
     big: [
       { figure: 'two' },
-      { ordered: ['Which Back is it?', 'Within the app: do not break what works.', 'Keep what somebody has set.', 'The first click: load in advance.', 'From outside: let the browser freeze the page.', 'After thawing: refresh what must not be old.'] }
+      { ordered: ['Which Back is it?', 'Within the app: do not break what works.', 'Keep what someone has set.', 'The first click: load in advance.', 'From outside: let the browser freeze the page.', 'After thawing: refresh what must not be old.'] }
     ],
     lesson: [
       {
@@ -44,38 +44,49 @@
             ['no "document"', 'Soft. Responsible: the router cache of Next.js.']
           ] } },
           { demo: 0 },
-          { think: { q: 'Somebody clicks on a payment page and comes back. Which memory helps?', a: 'The bfcache. The router cache lived in the old document, and that one was gone in the meantime.' } }
+          { think: { q: 'Someone clicks on a payment page and comes back. Which memory helps?', a: 'The bfcache. The router cache lived in the old document, and that one was gone in the meantime.' } }
         ]
       },
       {
         title: 'Within the app: it already works',
         body: [
           { word: ['Router cache', 'Next.js keeps the pages you have visited. With Back it shows them at once and puts the scroll position back. This works by itself.'] },
-          'If it does not, somebody has broken it. The usual ways:',
+          'If it does not, someone has broken it. The usual ways:',
           { table: { title: 'What breaks it', head: ['In the code', 'Effect'], rows: [
             ['`<Link href="/list">Back</Link>`', 'a **new** visit, begins at the top'],
-            ['`<a href="/list">`', 'loads everything anew'],
+            ['`<a href="/list">`', 'loads everything again'],
             ['`router.refresh()` in an effect', 'throws the cache away'],
             ['list only in the state, loaded in an effect', 'empty at first, so no position']
           ] } },
           'The first one is the most frequent. It says "Back", but it is a link forward. Better:',
-          { code: { label: 'BackButton.jsx', lang: 'jsx', src: "'use client';\nimport { useRouter } from 'next/navigation';\n\nexport function BackButton({ fallback }) {\n  const router = useRouter();\n  const back = () => {\n    if (window.navigation?.canGoBack) router.back();     // a page of ours lies before this one\n    else router.push(fallback);                          // came directly? Then to the list\n  };\n  return <button onClick={back}>Back</button>;\n}" } },
-          { think: { q: 'Why does the button need a `fallback`?', a: 'If somebody opened the article directly from a mail, there is no list before it. Back would lead out of the app.' } }
+          { lines: { title: 'BackButton.jsx', lang: 'jsx', rows: [
+            ['\'use client\';', 'A click handler needs the browser.'],
+            ['import { useRouter } from \'next/navigation\';', 'The router of Next.js.'],
+            ['export function BackButton({ fallback }) {', '`fallback` is the address to go to if there is no way back.'],
+            ['  const router = useRouter();', 'Get the router, so that we can change the page from code.'],
+            ['  const back = () => {', 'Runs on a click.'],
+            ['    if (window.navigation?.canGoBack) router.back();', 'There is a page of our own website before this one: go back. `?.` helps in browsers that do not know `navigation`.'],
+            ['    else router.push(fallback);', 'Otherwise the visitor came directly, for example from a mail. Then open the list.'],
+            ['  };', ''],
+            ['  return <button onClick={back}>Back</button>;', 'A normal button.'],
+            ['}', '']
+          ] } },
+          { think: { q: 'Why does the button need a `fallback`?', a: 'If someone opened the article directly from a mail, there is no list before it. Back would lead out of the app.' } }
         ]
       },
       {
         title: 'Keep what was set',
         body: [
           'The list is there again, but the filter is gone. State from `useState` disappears together with the component.',
-          { ordered: ['**Into the address:** `?sort=price&color=red`. Then Back restores it, one can share the link, and a reload does no harm. The best way for filters, sorting and page number.', '**Into `sessionStorage`:** for typed text that does not belong in the address.', '**Keep the page:** with Cache Components, Next.js does not remove the old page but hides it, together with its state.'] },
-          { play: { id: 'url', title: 'Try it: history with addresses', js: "// a tiny browser history\nconst history = [], open = address => history.push(address);\nconst read = address => Object.fromEntries(new URL(address, 'https://example.com').searchParams);\n\nopen('/list');\nhistory[history.length - 1] = '/list?color=red';           // filter: replace, not a new entry\nhistory[history.length - 1] = '/list?color=red&sort=price';\nopen('/article/7');\n\nhistory.pop();                                              // Back\nconsole.log('address:', history.at(-1));\nconsole.log('filters:', read(history.at(-1)));\nconsole.log('steps back needed: 1');", task: 'Use `open` for each filter instead of replacing. How often must somebody press Back then?' } },
+          { ordered: ['**Into the address:** `?sort=price&color=red`. Then Back restores it, you can share the link, and a reload does no harm. The best way for filters, sorting and page number.', '**Into `sessionStorage`:** for typed text that does not belong in the address.', '**Keep the page:** with Cache Components, Next.js does not remove the old page but hides it, together with its state.'] },
+          { play: { id: 'url', title: 'Try it: history with addresses', js: "// a tiny browser history\nconst history = [], open = address => history.push(address);\nconst read = address => Object.fromEntries(new URL(address, 'https://example.com').searchParams);\n\nopen('/list');\nhistory[history.length - 1] = '/list?color=red';           // filter: replace, not a new entry\nhistory[history.length - 1] = '/list?color=red&sort=price';\nopen('/article/7');\n\nhistory.pop();                                              // Back\nconsole.log('address:', history.at(-1));\nconsole.log('filters:', read(history.at(-1)));\nconsole.log('steps back needed: 1');", task: 'Use `open` for each filter instead of replacing. How often must someone press Back then?' } },
           { think: { q: 'So when `replace`, and when `push`?', a: '`replace` for small changes to the same page (filter, typing in a search). `push` for something that feels like a new page.' } }
         ]
       },
       {
         title: 'The first click: in advance',
         body: [
-          'Back is quick because the page is already there. For the **first** visit one can achieve the same: load it before the click.',
+          'Back is quick because the page is already there. For the **first** visit you can achieve the same: load it before the click.',
           { word: ['Prefetching', '`<Link>` does this by itself as soon as the link becomes visible. But **only in the finished version**, never with `npm run dev`.'] },
           { table: { title: 'What is loaded in advance?', head: ['Page', 'In advance'], rows: [
             ['static (the same for all)', 'everything'],
@@ -92,7 +103,19 @@
         body: [
           '`<Link>` helps only within your app. But what about a jump to a page that loads completely, for example from the blog to the shop, which is another project? For this the browser has a function of its own:',
           { word: ['Speculation Rules', 'A piece of JSON in the page. With `prefetch` the browser fetches only the HTML of the next page. With `prerender` it draws the whole page in an invisible tab. At the click it only swaps them.'] },
-          { code: { label: 'in the blog', lang: 'html', src: "<script type=\"speculationrules\">\n{\n  \"prerender\": [{\n    \"where\": { \"and\": [\n      { \"href_matches\": \"/shop/*\" },\n      { \"not\": { \"href_matches\": \"/shop/logout\" } }\n    ] },\n    \"eagerness\": \"moderate\"\n  }]\n}\n</script>" } },
+          { lines: { title: 'in the blog', lang: 'html', rows: [
+            ['<script type="speculationrules">', 'A `<script>` with rules for the browser. It is not a program.'],
+            ['{', ''],
+            ['  "prerender": [{', '`prerender` means: load the page and draw it invisibly in advance.'],
+            ['    "where": { "and": [', 'Which links are meant? Both conditions must be true.'],
+            ['      { "href_matches": "/shop/*" },', 'All links into the shop …'],
+            ['      { "not": { "href_matches": "/shop/logout" } }', '… except the logout. Loading this address in advance could sign the visitor out.'],
+            ['    ] },', ''],
+            ['    "eagerness": "moderate"', 'Begin when the mouse rests on a link for a moment.'],
+            ['  }]', ''],
+            ['}', ''],
+            ['</script>', '']
+          ] } },
           { table: { title: 'When does it begin?', head: ['`eagerness`', 'Begins', 'For what'], rows: [
             ['`conservative`', 'when the mouse button goes down', 'many links, dear pages'],
             ['`moderate`', 'when the mouse rests on the link for a moment', 'the normal choice'],
@@ -100,7 +123,7 @@
           ] } },
           'Look at the exception for `/shop/logout`. A page drawn in advance is really **opened** on the server. If a `GET` address does something, such as signing out or adding to the cart, it would happen without a click. Another reason for the rule that a `GET` never changes anything.',
           'And the page also runs its scripts before anybody sees it. Statistics and videos should wait:',
-          { lines: { title: 'Only when somebody really looks', lang: 'js', rows: [
+          { lines: { title: 'Only when someone really looks', lang: 'js', rows: [
             ['if (document.prerendering) {', 'Are we being drawn in advance at the moment?'],
             ["  document.addEventListener('prerenderingchange', start, { once: true });", 'Then begin only when the person has clicked.'],
             ['} else {', 'An ordinary visit.'],
@@ -128,9 +151,9 @@
       {
         title: 'How large is the gain?',
         body: [
-          'People press Back more often than one thinks: on phones about every fifth change of page is a Back or Forward. Let us calculate what the freezing is worth for them:',
+          'People press Back more often than you think: on phones about every fifth change of page is a Back or Forward. Let us calculate what the freezing is worth for them:',
           { play: { id: 'gain', title: 'Try it: the average change of page', task: 'Raise `restored` to 0.9. How much does the average fall?', js: "const visits = 1000, backShare = 0.2;\nconst time = { load: 2400, thawed: 50 };                  // ms until the page is visible\n\nfor (const restored of [0, 0.5, 0.9]) {\n  const back = visits * backShare;\n  const total = (visits - back) * time.load + back * (restored * time.thawed + (1 - restored) * time.load);\n  console.log('thawed', restored * 100 + ' %', '-> average', Math.round(total / visits), 'ms');\n}" } },
-          'No picture has become smaller and no script quicker, and still the average falls clearly. For the people who press Back it is not a little better but immediate.',
+          'No picture has become smaller and no script quicker, and the average still falls clearly. For the people who press Back it is not a little better but immediate.',
           'For the measured values this counts as well: a thawed page is a visit of its own, with a very good LCP and a CLS of 0. So each reason that you remove also improves your numbers.',
           { think: { q: 'Your share of thawed pages falls from 70 to 10 percent, without a release of yours. Where do you look?', a: 'At the reasons in `notRestoredReasons`. Very often a foreign script has a new `unload` listener. Forbid it for all with the header `Permissions-Policy: unload=()`.' } }
         ]
@@ -142,7 +165,7 @@
           { word: ['pageshow', 'After thawing **no effect** runs and nothing is loaded. Only this event tells you about it.'] },
           { word: ['persisted', 'It is `true` if the page was thawed:'] },
           { code: { label: 'thaw.js', lang: 'js', src: "addEventListener('pageshow', async event => {\n  if (!event.persisted) return;                    // an ordinary load\n  const { user } = await (await fetch('/api/me')).json();\n  if (!user) return location.reload();             // signed out: show nothing old\n  refreshCart();                                   // only what must not be old\n});" } },
-          'Only refresh what really must be fresh. If you load everything anew, the advantage is gone.',
+          'Only refresh what really must be fresh. If you load everything again, the advantage is gone.',
           { demo: 1 },
           'And measure in live operation how many Back visits were thawed: with `event.persisted`, and the reasons for refusal from `performance.getEntriesByType(\'navigation\')[0].notRestoredReasons`. A new foreign script can spoil it overnight.',
           { think: { q: 'Is it dangerous that a thawed page shows an old price?', a: 'For looking, no. When buying, the server checks the price anyway. But cart and sign-in should be refreshed.' } }
@@ -154,7 +177,7 @@
         'For a **new** visit through a link: static ones five minutes, dynamic ones not at all by default. For **Back** it always takes the kept one. This can be changed with `staleTimes`.'
       ] },
       { title: 'After a change', body: [
-        'If somebody edits an article and goes back, the list must be new. For this there is `revalidatePath` in the server action: it empties exactly the right thing, instead of `router.refresh()` everywhere.'
+        'If someone edits an article and goes back, the list must be new. For this there is `revalidatePath` in the server action: it empties exactly the right thing, instead of `router.refresh()` everywhere.'
       ] },
       { title: 'An app without Next.js', body: [
         'React Router and TanStack Query together do the same: a kept answer is shown at once and refreshed in the background. You must take care of the scroll position with `<ScrollRestoration />`.'
@@ -225,7 +248,7 @@
       {
         id: 'freeze', viewBox: '0 0 360 150', title: 'Freeze and thaw',
         desc: 'Page running. Leaving: pagehide, frozen with state. Back: pageshow persisted true, running again. With unload: thrown away.',
-        svg: frames([['running', 'f-green', 'scroll 1200, text typed', 'The page is in use. Somebody clicks on a link to another website.'], ['frozen', 'f-blue', 'pagehide', 'The browser fires pagehide and freezes the page, with position, text and JavaScript.'], ['thawed', 'f-green', 'pageshow, persisted: true', 'Back: the page is there again at once. No request, no effect, only pageshow.'], ['thrown away', 'f-red', 'because of unload', 'With a listener for unload the browser refuses. Back then means: load everything anew.']].map(([s, c, d, t]) => [t, `${B(90, 28, 180, 60, c, s)}${T(180, 120, d, 'd-dim d-small d-mid')}`]))
+        svg: frames([['running', 'f-green', 'scroll 1200, text typed', 'The page is in use. Someone clicks on a link to another website.'], ['frozen', 'f-blue', 'pagehide', 'The browser fires pagehide and freezes the page, with position, text and JavaScript.'], ['thawed', 'f-green', 'pageshow, persisted: true', 'Back: the page is there again at once. No request, no effect, only pageshow.'], ['thrown away', 'f-red', 'because of unload', 'With a listener for unload the browser refuses. Back then means: load everything again.']].map(([s, c, d, t]) => [t, `${B(90, 28, 180, 60, c, s)}${T(180, 120, d, 'd-dim d-small d-mid')}`]))
       }
     ],
     demos: [
@@ -236,18 +259,18 @@
         css: '',
         js(root, G) {
           const $ = s => root.querySelector(s);
-          function draw() { const f = $('.wb-f').value === '1', u = $('.wb-u').checked, r = $('.wb-r').checked; const bad = f ? u : r; G.put($('.wb-o'), bad ? 'Loads anew' : 'At once'); G.put($('.wb-t'), f ? (u ? 'The browser refuses to freeze the page.' : 'Thawed from the bfcache.' + (r ? ' The effect does not run at all.' : '')) : (r ? 'The list was in the router cache, but the effect throws it away.' : 'From the router cache.' + (u ? ' The unload listener does not matter here: the document stays.' : ''))); }
+          function draw() { const f = $('.wb-f').value === '1', u = $('.wb-u').checked, r = $('.wb-r').checked; const bad = f ? u : r; G.put($('.wb-o'), bad ? 'Loads again' : 'At once'); G.put($('.wb-t'), f ? (u ? 'The browser refuses to freeze the page.' : 'Thawed from the bfcache.' + (r ? ' The effect does not run at all.' : '')) : (r ? 'The list was in the router cache, but the effect throws it away.' : 'From the router cache.' + (u ? ' The unload listener does not matter here: the document stays.' : ''))); }
           for (const e of root.querySelectorAll('select, input')) e.addEventListener('change', draw); draw();
         },
-        read: 'Each of the two mistakes harms only one kind of Back. That is why one asks first which one it is.'
+        read: 'Each of the two mistakes harms only one kind of Back. That is why you ask first which one it is.'
       },
       {
         title: 'Refresh after thawing?',
-        intro: 'The page was frozen for two hours. What do you load anew?',
+        intro: 'The page was frozen for two hours. What do you load again?',
         markup: `<div class="demo-stage"><b class="rt-q"></b></div><div class="demo-controls"><button type="button" data-a="0">Refresh</button><button type="button" data-a="1">Leave as it is</button><button type="button" class="rt-n">Next</button></div><p class="demo-readout rt-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s); const Q = [['Is the person still signed in?', 0, 'On a shared computer this is a question of security.'], ['The number in the cart', 0, 'It may have changed in another tab.'], ['The article text', 1, 'Nobody minds if it is two hours old.'], ['The scroll position', 1, 'Exactly this is why one wants to thaw.'], ['The live connection for prices', 0, 'It was closed when freezing. Connect it again.']]; let at = 0;
+          const $ = s => root.querySelector(s); const Q = [['Is the person still signed in?', 0, 'On a shared computer this is a question of security.'], ['The number in the cart', 0, 'It may have changed in another tab.'], ['The article text', 1, 'Nobody minds if it is two hours old.'], ['The scroll position', 1, 'Exactly this is why you want to thaw.'], ['The live connection for prices', 0, 'It was closed when freezing. Connect it again.']]; let at = 0;
           function draw() { G.put($('.rt-q'), Q[at][0]); G.put($('.rt-r'), 'Thing ' + (at + 1) + ' of ' + Q.length); }
           for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => { const [, a, w] = Q[at]; G.put($('.rt-r'), (+b.dataset.a === a ? 'Right. ' : (a ? 'Leave it. ' : 'Refresh it. ')) + w); });
           $('.rt-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();

@@ -22,7 +22,7 @@
     plain: 'A side menu slides in and jerks. On the internet you read: "Write `will-change: transform`, then it is quick." You write it on all elements. Now the phone gets hot, and everything has become **slower**. What does this line really do?',
     start: {
       know: 'You know that the browser calculates positions (layout), draws colours (paint), and puts everything together (composite).',
-      need: 'Some parts get a **picture of their own**, a layer. The graphics chip can move such a picture without anything being drawn anew. That is quick. But each picture costs **memory**. So a few layers help, and hundreds harm.'
+      need: 'Some parts get a **picture of their own**, a layer. The graphics chip can move such a picture without anything being drawn again. That is quick. But each picture costs **memory**. So a few layers help, and hundreds harm.'
     },
     words: [
       ['Layout', 'Calculate where everything is and how large.'], ['Paint', 'Fill in the pixels.'], ['Composite', 'Put the finished layers together.'], ['Layer', 'A picture of its own for a part of the page.'], ['Compositor', 'The part of the browser that moves layers, beside your JavaScript.'], ['will-change', 'Tells the browser: this will change soon.'], ['Device pixel ratio', 'How many real pixels per CSS pixel.'], ['Containment', 'The promise: nothing in here has an effect outside.'], ['content-visibility', 'Skip what nobody sees.'], ['Jank', 'Visible jerking.'],
@@ -37,7 +37,7 @@
         title: 'The right properties',
         body: [
           'With each picture (60 times a second) the browser goes through up to three steps:',
-          { word: ['Layout', 'Where is everything? If you animate `left`, `top`, `width` or `height`, this has to be calculated anew each time.'] },
+          { word: ['Layout', 'Where is everything? If you animate `left`, `top`, `width` or `height`, this has to be calculated again each time.'] },
           { word: ['Paint', 'Fill the pixels. Necessary for `background` or `box-shadow`.'] },
           { word: ['Composite', 'Only put finished pictures together. For `transform` and `opacity` this step is enough.'] },
           { word: ['Compositor', 'And this last step does not even run in the same place as your JavaScript. So the menu goes on sliding even if a calculation is running.'] },
@@ -66,7 +66,7 @@
           'If the beginning really falters: set it shortly before and take it away afterwards.',
           { code: { label: 'menu.js', lang: 'js', src: "const button = document.querySelector('.menu-button');\nconst menu = document.querySelector('.menu');\n\nconst prepare = () => { menu.style.willChange = 'transform'; };\nbutton.addEventListener('pointerenter', prepare);       // the mouse is coming\nbutton.addEventListener('focus', prepare);\nmenu.addEventListener('transitionend', () => { menu.style.willChange = ''; });" } },
           { stepper: 'borrow' },
-          { think: { q: 'Somebody writes `* { will-change: transform }`, "to be on the safe side". What do you say?', a: 'Then everything becomes a layer: hundreds of megabytes and a lot of managing. If everything is special, nothing is. A browser may even ignore such hints if they become too many.' } }
+          { think: { q: 'Someone writes `* { will-change: transform }`, "to be on the safe side". What do you say?', a: 'Then everything becomes a layer: hundreds of megabytes and a lot of managing. If everything is special, nothing is. A browser may even ignore such hints if they become too many.' } }
         ]
       },
       {
@@ -107,7 +107,7 @@
       {
         title: 'Skip what nobody sees',
         body: [
-          'A long page with twenty sections. The visitor sees the first one. Nevertheless the browser calculates and draws all twenty.',
+          'A long page with twenty sections. The visitor sees the first one. Still, the browser calculates and draws all twenty.',
           { word: ['content-visibility', 'With `auto` it skips sections far outside the window and does the work only when they come near:'] },
           { code: { label: 'long page', lang: 'css', src: ".section {\n  content-visibility: auto;\n  contain-intrinsic-size: auto 800px;      /* so tall it probably is */\n}" } },
           { lines: { title: 'Why the second line?', lang: 'css', rows: [
@@ -178,7 +178,7 @@
       ['Which two properties need only composite?', '`transform` and `opacity`.'],
       ['Why do they go on during a blockade?', 'The compositor does not run in the thread of the JavaScript.'],
       ['How much memory does a pixel need?', '4 bytes.'],
-      ['When does one set `will-change`?', 'Shortly before the movement, and takes it away afterwards.'],
+      ['When do you set `will-change`?', 'Shortly before the movement, and takes it away afterwards.'],
       ['What does `contain: content` promise?', 'Nothing inside has an effect outside.'],
       ['What belongs to `content-visibility: auto`?', '`contain-intrinsic-size` as an estimated height.'],
       ['What must you not do inside `startViewTransition`?', 'Load for a long time. The page stands still until the function is finished.']

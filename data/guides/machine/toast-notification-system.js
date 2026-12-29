@@ -18,12 +18,12 @@
     concepts: ['react', 'context', 'timers', 'accessibility', 'live regions', 'machine coding'],
     verified: '2026-12-29',
     build: { time: '60 min', needs: ['Call it from anywhere', 'Queue with a maximum', 'Pauses on hover and focus', 'Announced without stealing focus'], hints: ['Keep the list of messages and their timers in a store outside React, so that every file can add one.', 'Store why the timers wait in a `Set`: mouse, focus, hidden tab. The timers run only while the set is empty.', 'Put the live regions on the page from the start. A region that is added together with its text is often not announced.'] },
-    goal: 'After this guide you can build small messages that any code can send, that wait while somebody is reading, and that a screen reader reads out.',
+    goal: 'After this guide you can build small messages that any code can send, that wait while someone is reading, and that a screen reader reads out.',
     ask: ['How many may be visible at the same time?', 'Do errors disappear by themselves as well?', 'Are there buttons in them, such as "Undo"?', 'Must they be callable from code outside of React?'],
-    plain: 'After saving, "Saved" appears at the bottom and disappears after five seconds. Simple? Then twenty come at once. Somebody is reading, and it disappears in the middle of the sentence. Somebody with a screen reader notices nothing. And an error that vanishes by itself was never seen by anyone. What belongs to it?',
+    plain: 'After saving, "Saved" appears at the bottom and disappears after five seconds. Simple? Then twenty come at once. Someone is reading, and it disappears in the middle of the sentence. Someone with a screen reader notices nothing. And an error that vanishes by itself was never seen by anyone. What belongs to it?',
     start: {
       know: 'You know `setTimeout` and a store, that is an object that holds state and informs listeners.',
-      need: 'A toast has two sides: a **list with clocks** and a **picture** of it. The list belongs outside of React. Then every piece of code can send something. And all clocks can be stopped together while somebody is reading.'
+      need: 'A toast has two sides: a **list with clocks** and a **picture** of it. The list belongs outside of React. Then every piece of code can send something. And all clocks can be stopped together while someone is reading.'
     },
     words: [
       ['Toast', 'A small message that appears and goes away.'], ['Store', 'Holds the list and tells listeners.'], ['useSyncExternalStore', 'Connects React with something outside.'], ['Queue', 'Those that still have to wait.'], ['Hold', 'A reason to stop the clocks.'], ['Live region', 'An area whose changes are read out.'], ['role="status"', 'Read out politely, when there is a pause.'], ['role="alert"', 'Read out at once.'], ['Snapshot', 'The state at this moment, as an unchanged object.'], ['Undo', 'Take the action back.'],
@@ -52,31 +52,31 @@
         body: [
           { word: ['Queue', 'If twenty come, nobody can read them. Show three, the others wait until there is room.'] },
           'Two rules belong to it:',
-          { ordered: ['The clock of a message starts only when it is **visible**. Otherwise the fourth has already expired while waiting.', '**Errors** stay until somebody closes them. They do not count towards the three. Otherwise three errors would block everything after them for ever.'] },
+          { ordered: ['The clock of a message starts only when it is **visible**. Otherwise the fourth has already expired while waiting.', '**Errors** stay until someone closes them. They do not count towards the three. Otherwise three errors would block everything after them for ever.'] },
           { play: { id: 'shown', title: 'Try it: who is visible?', js: "const MAX = 3;\nconst stays = t => t.ms === Infinity;\nconst shown = list => {\n  const timed = list.filter(t => !stays(t)).slice(0, MAX);\n  return list.filter(t => stays(t) || timed.includes(t)).map(t => t.text);\n};\nconst ms = 5000;\nconst list = [{ text: 'A', ms }, { text: 'Error 1', ms: Infinity }, { text: 'B', ms }, { text: 'C', ms }, { text: 'D', ms }];\nconsole.log(shown(list));\nconsole.log(shown(list.filter(t => t.text !== 'A')));", task: 'Let errors count as well (`list.slice(0, 3)`) and put three errors at the front. What happens to A?' } },
-          { think: { q: 'Somebody writes `setTimeout(remove, Infinity)` for errors. What happens?', a: 'It is removed **at once**: `Infinity` becomes 0. For those that stay, set no clock at all.' } }
+          { think: { q: 'Someone writes `setTimeout(remove, Infinity)` for errors. What happens?', a: 'It is removed **at once**: `Infinity` becomes 0. For those that stay, set no clock at all.' } }
         ]
       },
       {
         title: 'One message for a whole task',
         body: [
-          'Somebody saves a file. First "Saving …", then "Saved". With two separate toasts, the first one disappears and a second one pops up. That flickers, and two messages lie on top of each other.',
+          'Someone saves a file. First "Saving …", then "Saved". With two separate toasts, the first one disappears and a second one pops up. That flickers, and two messages lie on top of each other.',
           { word: ['Promise toast', '**One** entry that changes: "Saving …", then "Saved" or "That did not work". It keeps its `id` and its place.'] },
           { play: { id: 'promise', title: 'Try it: the entry changes', task: 'Let the second task fail with another text. Where does the text come from?', js: "let list = [], id = 0;\nconst show = () => console.log(list.map(t => `[${t.id} ${t.kind}] ${t.text}`).join('  ') || '(empty)');\nconst add = t => { list = [...list, { id: ++id, ...t }]; show(); return id; };\nconst update = (key, change) => { list = list.map(t => t.id === key ? { ...t, ...change } : t); show(); };\n\nfunction follow(promise, { loading, success, error }) {\n  const key = add({ kind: 'loading', text: loading });        // no clock while it is running\n  promise.then(\n    value => update(key, { kind: 'status', text: success(value) }),   // from now on 5 seconds\n    reason => update(key, { kind: 'error', text: error(reason) }),    // errors stay\n  );\n  return promise;                                             // the caller can still wait for it\n}\nconst texts = { loading: 'Saving …', success: n => n + ' saved', error: e => 'Not saved: ' + e.message };\nfollow(Promise.resolve('report.pdf'), texts);\nfollow(Promise.reject(new Error('no connection')), texts).catch(() => {});" } },
           'Four details that make the difference:',
           { ordered: ['While it is running there is **no** clock. The time begins only with the result.', 'It returns the promise, so that the caller can go on: `await follow(save(), …)`.', 'If the task takes less than about half a second, do not show "Saving …" at all. Otherwise it only flickers.', 'A screen reader gets "Saving …" and "Saved" in the area with `role="status"`, and an error in the one with `role="alert"`.'] },
-          'What if somebody closes the message while it is still running? Then `update` finds no entry with this id and does nothing. For a success this is fine. But an **error** must appear again, because otherwise nobody learns of it.',
-          { think: { q: 'Somebody saves the same file three times quickly. Three messages?', a: 'Better one. Give it a key such as `save-7`, and let a newer task take over the entry. An answer of an older task is then ignored.' } }
+          'What if someone closes the message while it is still running? Then `update` finds no entry with this id and does nothing. For a success this is fine. But an **error** must appear again, because otherwise nobody learns of it.',
+          { think: { q: 'Someone saves the same file three times quickly. Three messages?', a: 'Better one. Give it a key such as `save-7`, and let a newer task take over the entry. An answer of an older task is then ignored.' } }
         ]
       },
       {
         title: 'Clocks that can pause',
         body: [
-          'If the mouse is on a message, somebody is reading. The clock should stand still and later go on with the **rest**.',
+          'If the mouse is on a message, someone is reading. The clock should stand still and later go on with the **rest**.',
           'A `setTimeout` cannot be paused. So: remember when it started, clear it, and calculate the rest.',
           { play: { id: 'clock', title: 'Try it: a clock with a rest', wait: 900, js: "function createClock(ms, done) {\n  let left = ms, since = null, timer;\n  return {\n    start() { if (since !== null) return; since = Date.now(); timer = setTimeout(done, left); },\n    stop() { if (since === null) return; clearTimeout(timer); left -= Date.now() - since; since = null; },\n    left: () => Math.round(left / 50) * 50,\n  };\n}\nconst begin = Date.now();\nconst clock = createClock(300, () => console.log('gone after about', Math.round((Date.now() - begin) / 100) * 100, 'ms'));\nclock.start();\nsetTimeout(() => { clock.stop(); console.log('mouse on it, left:', clock.left()); }, 100);\nsetTimeout(() => { console.log('mouse away'); clock.start(); }, 400);", task: 'Remove the first check in `stop`, and call `stop` twice. What does the clock then calculate with?' } },
           { stepper: 'pause' },
-          'And pause **all** visible ones, not only the one under the mouse. Otherwise the upper ones disappear, the list slides, and somebody presses the wrong button.',
+          'And pause **all** visible ones, not only the one under the mouse. Otherwise the upper ones disappear, the list slides, and someone presses the wrong button.',
           { think: { q: 'How long should a message without a pause be visible?', a: 'At least 5 seconds, longer with longer texts. As a rule of thumb: one second per ten characters, but never under five.' } }
         ]
       },
@@ -95,9 +95,9 @@
             ['>', 'The text and the buttons follow.']
           ] } },
           'While pulling, do not store the distance in the state of React. It changes 60 times per second. Write it directly into the style: `element.style.transform`.',
-          { play: { id: 'away', title: 'Try it: far or fast', task: 'A message at the bottom left should only go to the left. What do you change?', js: "function decide(dx, ms, width = 320) {\n  const share = Math.abs(dx) / width;                    // how much of its own width?\n  const speed = Math.abs(dx) / ms;                       // pixels per millisecond\n  if (share > 0.4 || (Math.abs(dx) > 20 && speed > 0.5)) return dx > 0 ? 'away to the right' : 'away to the left';\n  return 'slides back';\n}\n// While pulling it becomes paler: one sees that something will happen.\nconst opacity = (dx, width = 320) => Math.max(0.2, 1 - Math.abs(dx) / width).toFixed(2);\n\nconsole.log('150 px, slowly:', decide(150, 900), '| opacity at the end', opacity(150));\nconsole.log('60 px, slowly: ', decide(60, 900), '| opacity at the end', opacity(60));\nconsole.log('60 px, quickly:', decide(-60, 80));" } },
+          { play: { id: 'away', title: 'Try it: far or fast', task: 'A message at the bottom left should only go to the left. What do you change?', js: "function decide(dx, ms, width = 320) {\n  const share = Math.abs(dx) / width;                    // how much of its own width?\n  const speed = Math.abs(dx) / ms;                       // pixels per millisecond\n  if (share > 0.4 || (Math.abs(dx) > 20 && speed > 0.5)) return dx > 0 ? 'away to the right' : 'away to the left';\n  return 'slides back';\n}\n// While pulling it becomes paler: you see that something will happen.\nconst opacity = (dx, width = 320) => Math.max(0.2, 1 - Math.abs(dx) / width).toFixed(2);\n\nconsole.log('150 px, slowly:', decide(150, 900), '| opacity at the end', opacity(150));\nconsole.log('60 px, slowly: ', decide(60, 900), '| opacity at the end', opacity(60));\nconsole.log('60 px, quickly:', decide(-60, 80));" } },
           { callout: { kind: 'warn', title: 'Never the only way', paras: ['Pulling is not possible with a keyboard, and hard for some hands. The button "Close" always stays. That is the rule WCAG 2.5.7: everything that needs dragging must also work with a single press.'] } },
-          'And think of the buttons in the message. Somebody presses "Undo" and moves the finger by three pixels. This is a press and no swipe. So begin to pull only after about 10 pixels.',
+          'And think of the buttons in the message. Someone presses "Undo" and moves the finger by three pixels. This is a press and no swipe. So begin to pull only after about 10 pixels.',
           { think: { q: 'Should pushing away an "Order deleted. Undo" also mean "do not undo"?', a: 'Yes. The message is closed, and the action stays. But nothing may happen that would not have happened after waiting.' } }
         ]
       },
@@ -114,13 +114,13 @@
       {
         title: 'Reading out',
         body: [
-          'A toast must **never** take the focus. Somebody may be typing right now. It must be read out nevertheless:',
+          'A toast must **never** take the focus. Someone may be typing right now. It must still be read out:',
           { word: ['Live region', 'An area of which the screen reader reads out every change, without the focus moving.'] },
           { word: ['role="status"', 'For ordinary messages. Read out when there is a pause.'] },
           { word: ['role="alert"', 'For errors. Interrupts at once.'] },
           { lines: { title: 'Three rules', lang: 'jsx', rows: [
             ['<div role="status" className="sr-only">{…}</div>', 'It must be in the page **from the beginning**, empty. If it comes together with the text, many read nothing.'],
-            ['only the text', 'Not the buttons. Otherwise one hears "Saved, Undo, button, Close, button".'],
+            ['only the text', 'Not the buttons. Otherwise you hear "Saved, Undo, button, Close, button".'],
             ['two regions', 'One polite, one for errors.']
           ] } },
           { demo: 0 },
@@ -130,9 +130,9 @@
       {
         title: 'Undo, and duplicates',
         body: [
-          { word: ['Undo', 'A button in the message. With the mouse it is easy. With the keyboard one would have to go through the whole page to get there. So offer a key (often F8) that jumps to the messages.'] },
+          { word: ['Undo', 'A button in the message. With the mouse it is easy. With the keyboard you would have to go through the whole page to get there. So offer a key (often F8) that jumps to the messages.'] },
           'If the button is pressed, the message disappears together with the focus. Remember where it was before, and put it back.',
-          'And if the same message comes ten times ("No connection")? Do not show ten of them. Count: "No connection (10)", and start the clock anew.',
+          'And if the same message comes ten times ("No connection")? Do not show ten of them. Count: "No connection (10)", and start the clock again.',
           { demo: 1 },
           { think: { q: 'With "Deleted. Undo": when does the server really delete?', a: 'Two ways: only when the message has gone (but then closing the tab must be thought of), or at once, and Undo restores it. The second one is safer.' } }
         ]
@@ -149,7 +149,7 @@
         'The store is ordinary code. With fake timers (`vi.useFakeTimers()`) one tests waiting and pausing in milliseconds, without a page.'
       ] },
       { title: 'When not a toast?', body: [
-        'If the message belongs to a field, write it at the field. If one must decide something, a dialog. A toast is for "by the way".'
+        'If the message belongs to a field, write it at the field. If you must decide something, a dialog. A toast is for "by the way".'
       ] }
     ],
     walk: [
@@ -160,7 +160,7 @@
       { lines: { title: 'The core in one sentence each', lang: 'js', rows: [
         ['timed', 'The first three that have a clock.'],
         ['run', 'It may run if it is visible and nobody is holding.'],
-        ['since === null', 'The clock stands still. So one never starts or stops twice.'],
+        ['since === null', 'The clock stands still. So you never start or stops twice.'],
         ['update', 'The only place where something changes. After each change, all clocks are put right.']
       ] } }
     ],
@@ -174,7 +174,7 @@
     ],
     say: [
       'I divide it: a store with list and clocks, a component that draws it, and two live regions with only the text. The store lies outside of React, so any code can call `toast`.',
-      'Three with a clock are visible. The clock starts only when one is visible. Errors stay until somebody closes them, and do not count.',
+      'Three with a clock are visible. The clock starts only when one is visible. Errors stay until someone closes them, and do not count.',
       'For pausing I keep a set of reasons: mouse, focus, hidden tab. The clocks run only if it is empty, and always all together.',
       'The focus stays where it is. F8 jumps to the messages, and after pressing a button the focus goes back.'
     ],
@@ -239,12 +239,12 @@
         markup: `<div class="demo-stage"><b class="wk-q"></b></div><div class="demo-controls"><button type="button" data-a="0">Toast, polite</button><button type="button" data-a="1">Toast that stays (alert)</button><button type="button" data-a="2">Text at the field</button><button type="button" data-a="3">Dialog</button><button type="button" class="wk-n">Next</button></div><p class="demo-readout wk-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s); const N = ['Toast, polite. ', 'Toast that stays. ', 'Text at the field. ', 'Dialog. ']; const Q = [['The link was copied', 0, 'Nice to know, no harm if one misses it.'], ['The mail address is wrong', 2, 'Where one can correct it.'], ['Saving failed, please try again', 1, 'It must not disappear by itself.'], ['Really delete the account?', 3, 'Here somebody has to decide.'], ['Bag deleted. Undo', 0, 'With a button and enough time.']]; let at = 0;
+          const $ = s => root.querySelector(s); const N = ['Toast, polite. ', 'Toast that stays. ', 'Text at the field. ', 'Dialog. ']; const Q = [['The link was copied', 0, 'Nice to know, no harm if one misses it.'], ['The mail address is wrong', 2, 'Where you can correct it.'], ['Saving failed, please try again', 1, 'It must not disappear by itself.'], ['Really delete the account?', 3, 'Here someone has to decide.'], ['Bag deleted. Undo', 0, 'With a button and enough time.']]; let at = 0;
           function draw() { G.put($('.wk-q'), Q[at][0]); G.put($('.wk-r'), 'Case ' + (at + 1) + ' of ' + Q.length); }
           for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => { const [, a, w] = Q[at]; G.put($('.wk-r'), (+b.dataset.a === a ? 'Right. ' : N[a]) + w); });
           $('.wk-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();
         },
-        read: 'Question: is it bad if somebody misses it? Then not a toast that disappears.'
+        read: 'Question: is it bad if someone misses it? Then not a toast that disappears.'
       }
     ],
     prereqs: [['pubsub-broker', 'a list of listeners'], ['choosing-state-management', 'reading a store in React'], ['keyboard-navigation-focus', 'where the focus goes']],

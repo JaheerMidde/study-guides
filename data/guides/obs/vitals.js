@@ -22,7 +22,7 @@
     plain: '"Our LCP is 4.1 seconds. What do you do?" Many people begin at once with smaller pictures. A good answer begins with a question: **where** do these 4.1 seconds go?',
     start: {
       know: 'You have heard the three letters LCP, INP and CLS, and you know that JavaScript can do only one thing at a time. The React stage explained what the three values are. New here is how to take a bad value apart.',
-      need: 'Each of the three numbers consists of **pieces**. Whoever knows the pieces does not have to guess what to repair.'
+      need: 'Each of the three numbers consists of **pieces**. Anyone who knows the pieces does not have to guess what to repair.'
     },
     words: [
       ['LCP', 'When the largest thing in the window is visible.'], ['INP', 'How long the page needs to react to a click.'], ['CLS', 'How much the page jumps.'], ['75th percentile', 'Three out of four visits are at least this good.'], ['Field data', 'Measured with real visitors.'], ['Lab data', 'Measured in a test, for example with Lighthouse.'], ['TTFB', 'Time until the first byte from the server.'], ['Long task', 'Work that blocks the page for more than 50 milliseconds.'], ['Preload scanner', 'The part of the browser that searches the HTML for files in advance.'], ['Session window', 'A group of jumps shortly after one another.'],
@@ -144,7 +144,7 @@
         title: 'What the numbers do not see',
         body: [
           'Three limits that you should know:',
-          { list: ['**Page changes without loading:** in an app with one page, LCP mostly counts only for the first one. The change after a click has to be measured separately.', '**After the first drawing:** INP ends when something changes. If a loading wheel appears quickly and the result only after 6 seconds, INP is good.', '**Who left:** whoever gives up after 5 seconds may not send any number at all.'] },
+          { list: ['**Page changes without loading:** in an app with one page, LCP mostly counts only for the first one. The change after a click has to be measured separately.', '**After the first drawing:** INP ends when something changes. If a loading wheel appears quickly and the result only after 6 seconds, INP is good.', '**Who left:** anyone who gives up after 5 seconds may not send any number at all.'] },
           'So the vitals are a good beginning, but no replacement for the question: can people do what they came for?',
           { think: { q: 'Are good vitals enough for a good place in the search?', a: 'They are one signal among many, and the content counts far more. The better reason for them is that people stay.' } }
         ]
@@ -175,7 +175,7 @@
         'LCP and INP are measured by Chrome, Edge, Firefox and newer versions of Safari. CLS only by browsers with Chromium. The report from Google contains only Chrome.'
       ] },
       { title: 'Foreign scripts', body: [
-        'Chat windows and advertising are often the reason for a bad INP. Load them only after the page is usable, or only when somebody clicks. And ask who needs them at all.'
+        'Chat windows and advertising are often the reason for a bad INP. Load them only after the page is usable, or only when someone clicks. And ask who needs them at all.'
       ] },
       { title: 'fetchpriority', body: [
         'Give `high` to exactly one picture. If everything is urgent, nothing is.'
@@ -270,7 +270,7 @@
         css: '',
         js(root, G) {
           const $ = s => root.querySelector(s);
-          function draw() { const a = $('.cj-a').value / 100, m = $('.cj-m').value / 100, c = a * m; G.put($('.cj-o'), a.toFixed(2) + ' × ' + m.toFixed(2) + ' = ' + c.toFixed(3)); G.put($('.cj-r'), c <= 0.1 ? 'Good, if it remains the only one.' : c <= 0.25 ? 'One single jump, and you are already above the limit.' : 'Poor. Probably somebody has just clicked on the wrong thing.'); }
+          function draw() { const a = $('.cj-a').value / 100, m = $('.cj-m').value / 100, c = a * m; G.put($('.cj-o'), a.toFixed(2) + ' × ' + m.toFixed(2) + ' = ' + c.toFixed(3)); G.put($('.cj-r'), c <= 0.1 ? 'Good, if it remains the only one.' : c <= 0.25 ? 'One single jump, and you are already above the limit.' : 'Poor. Probably someone has just clicked on the wrong thing.'); }
           for (const e of root.querySelectorAll('input')) e.addEventListener('input', draw); draw();
         },
         read: 'Something small that jumps far is less bad than the whole page moving a little.'
@@ -280,7 +280,7 @@
     related: ['core-web-vitals-lcp-inp-cls', 'real-user-monitoring', 'performance-basics', 'tame-third-party-scripts', 'frontend-observability', 'performance-rapid-fire', 'lcp-38s-nextjs-pdp'],
     staff: [
       'Sort by visits × pain.',
-      'Would somebody notice it?',
+      'Would someone notice it?',
       'Add two measuring points of your own.',
       'Agree beforehand when work stops for it.'
     ],

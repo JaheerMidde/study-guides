@@ -77,7 +77,7 @@
           { word: ['Canary', 'The first small group is called this. If something is wrong, only few people are concerned.'] },
           'How do you choose 5 per cent? Not by chance on every visit. Otherwise Asha sees the new checkout today, the old one tomorrow, and the new one again the day after. Everybody needs a **fixed place** from 0 to 99, worked out from their id:',
           { play: { id: 'place', title: 'Try it: a fixed place', js: "function place(person, flag) {\n  let h = 0;\n  for (const c of flag + ':' + person) h = (h * 31 + c.charCodeAt(0)) >>> 0;\n  h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13;      // mix well\n  return (h >>> 0) % 100;\n}\nconst people = Array.from({ length: 1000 }, (_, i) => 'user' + i);\nconst group = percent => people.filter(p => place(p, 'new-checkout') < percent);\n\nconsole.log('asha, three times:', [1, 2, 3].map(() => place('asha', 'new-checkout')).join(', '));\nfor (const percent of [5, 25, 100]) console.log(percent + ' per cent:', group(percent).length, 'of 1000');\nconsole.log('all of the 5 are in the 25:', group(5).every(p => group(25).includes(p)));", task: 'Give the flag another name. Does \"asha\" get another place? Why is that good?' } },
-          'Whoever has a place below 5 sees the new version. If you raise it to 25, these people keep it, and others join them. Nobody jumps back and forth.',
+          'Anyone who has a place below 5 sees the new version. If you raise it to 25, these people keep it, and others join them. Nobody jumps back and forth.',
           { think: { q: 'Why does the name of the flag go into the calculation?', a: 'Otherwise the same people would always come first, for every experiment. They would get all the faults, and your numbers would always come from the same group.' } }
         ]
       },
@@ -126,7 +126,7 @@
             ['  saveForm(); location.reload();', 'keep the text, and fetch the new version.'],
             ['}', 'The end of `catch (error)`.']
           ] } },
-          { think: { q: 'How long do tabs live?', a: 'Longer than one thinks. On phones they often stay open for weeks. Send the version of the page with every request. Then you see how many old ones are still there.' } }
+          { think: { q: 'How long do tabs live?', a: 'Longer than you think. On phones they often stay open for weeks. Send the version of the page with every request. Then you see how many old ones are still there.' } }
         ]
       },
       {
@@ -155,7 +155,7 @@
             ['2', 'old and new', 'new'],
             ['3, weeks later', 'only new', 'new']
           ] } },
-          { play: { id: 'format', title: 'Try it: can one go back?', js: "const versions = {\n  before: { reads: ['old'], writes: 'old' },\n  step1: { reads: ['old', 'new'], writes: 'old' },\n  step2: { reads: ['old', 'new'], writes: 'new' },\n};\nfunction goBack(from, to) {\n  const stored = versions[from].writes;                    // what is in the database now\n  const ok = versions[to].reads.includes(stored);\n  console.log(from, '->', to + ':', ok ? 'works' : to + ' cannot read \"' + stored + '\"');\n}\ngoBack('step1', 'before');\ngoBack('step2', 'step1');\ngoBack('step2', 'before');          // both steps in one deployment", task: 'Why is it not enough to do step 1 and step 2 on the same day, with an hour between them?' } },
+          { play: { id: 'format', title: 'Try it: can you go back?', js: "const versions = {\n  before: { reads: ['old'], writes: 'old' },\n  step1: { reads: ['old', 'new'], writes: 'old' },\n  step2: { reads: ['old', 'new'], writes: 'new' },\n};\nfunction goBack(from, to) {\n  const stored = versions[from].writes;                    // what is in the database now\n  const ok = versions[to].reads.includes(stored);\n  console.log(from, '->', to + ':', ok ? 'works' : to + ' cannot read \"' + stored + '\"');\n}\ngoBack('step1', 'before');\ngoBack('step2', 'step1');\ngoBack('step2', 'before');          // both steps in one deployment", task: 'Why is it not enough to do step 1 and step 2 on the same day, with an hour between them?' } },
           'And at the end, **tidy up**. When everybody has the new version and it has been quiet for two weeks, remove the flag and the old code. Give each flag an end date from the start, and let CI complain when it has passed.',
           { demo: 1 },
           { think: { q: 'When did you last try out the way back?', a: 'If the answer is "never", you do not have one, only a hope. Practise it on a quiet day, with a stopwatch.' } }
@@ -176,14 +176,14 @@
           ] } },
           { play: { id: 'dora', title: 'Try it: calculate your own', task: 'Leave out the failed one. Which numbers change?', js: "const releases = [                                             // hours since the beginning of the week\n  { commit: 1, live: 4, failed: false }, { commit: 5, live: 9, failed: true, repaired: 9.5 },\n  { commit: 26, live: 29, failed: false }, { commit: 50, live: 52, failed: false }, { commit: 74, live: 98, failed: false },\n];\nconst middle = list => list.toSorted((a, b) => a - b)[Math.floor(list.length / 2)];\nconst failed = releases.filter(r => r.failed);\nconsole.log('how often:     ', (releases.length / 5).toFixed(1), 'per working day');\nconsole.log('how fast:      ', middle(releases.map(r => r.live - r.commit)), 'hours (the middle one)');\nconsole.log('how many fail: ', failed.length / releases.length * 100 + ' %');\nconsole.log('back again:    ', middle(failed.map(r => r.repaired - r.live)), 'hours');" } },
           'The surprising result of the research: quick teams are **also** the reliable ones. It is no choice between fast and safe. Both come from the same habit: small steps, tested automatically, with a quick way back.',
-          'But do not use the numbers as a school report. If somebody is judged by "how often", they divide one change into five. They are good for one thing: comparing your own team with itself half a year ago.',
+          'But do not use the numbers as a school report. If someone is judged by "how often", they divide one change into five. They are good for one thing: comparing your own team with itself half a year ago.',
           { think: { q: 'Your team releases once a month, with 200 changes. What do you change first?', a: 'Make the tests in the pipeline reliable, then release weekly, then more often. With flags, unfinished things can go along. Jumping at once to "ten times a day" without tests goes wrong.' } }
         ]
       }
     ],
     deeper: [
       { title: 'Flag in the browser or on the server?', body: [
-        'For what one sees at once, decide on the server. Otherwise the old version flashes up first. For things deeper in the page the browser is enough. Never put a secret behind a flag in the browser: the code is there for everyone to read.'
+        'For what you see at once, decide on the server. Otherwise the old version flashes up first. For things deeper in the page the browser is enough. Never put a secret behind a flag in the browser: the code is there for everyone to read.'
       ] },
       { title: 'Letting a program decide', body: [
         'The function `decide` can run every few minutes and switch off by itself if the answer is "go back". Going **on** is better left to a person, because they also see what no number shows.'
@@ -192,7 +192,7 @@
         '"I will have repaired it in a moment" often takes an hour. So first take the damage away with the flag, then repair calmly. If there is no flag, set a limit: 15 minutes, then the last build.'
       ] },
       { title: 'Old flags are dangerous', body: [
-        'A flag that has been on for a year is never tested in the other position. If somebody switches it by mistake, code from last year comes to life. Fewer flags are safer flags.'
+        'A flag that has been on for a year is never tested in the other position. If someone switches it by mistake, code from last year comes to life. Fewer flags are safer flags.'
       ] }
     ],
     walk: [

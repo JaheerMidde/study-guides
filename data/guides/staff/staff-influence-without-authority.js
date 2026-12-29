@@ -25,7 +25,7 @@
       need: 'People change something if two things come together: it solves **their** problem, and it costs them **little**. You can work on both, without any power. A thumbs up is neither of the two.'
     },
     words: [
-      ['Influence', 'Others do something although they do not have to.'], ['Standard', 'We all do it this way.'], ['Paved road', 'The recommended way is also the easiest one.'], ['Switching cost', 'What changing over costs a team.'], ['Pilot', 'One team goes first, for real.'], ['Codemod', 'A program that changes code by itself.'], ['Brake', 'A check: the old way may not become more.'], ['Holdout', 'A team that does not take part.'], ['Escalation', 'Ask somebody with more authority to decide.']
+      ['Influence', 'Others do something although they do not have to.'], ['Standard', 'We all do it this way.'], ['Paved road', 'The recommended way is also the easiest one.'], ['Switching cost', 'What changing over costs a team.'], ['Pilot', 'One team goes first, for real.'], ['Codemod', 'A program that changes code by itself.'], ['Brake', 'A check: the old way may not become more.'], ['Holdout', 'A team that does not take part.'], ['Escalation', 'Ask someone with more authority to decide.']
     ],
     big: [
       { figure: 'scale' },
@@ -63,7 +63,7 @@
         title: 'One page',
         body: [
           { word: ['Standard', 'Then write it down. Not ten pages, but **one**, with four parts:'] },
-          { ordered: ['**What hurts**, with a number: "31 complaints about wrong prices in twelve months, from six teams."', '**The proposal**, in three sentences.', '**What it costs you**: "about four hours for each team, of which we take over three."', '**The way out**: "Whoever has a good reason can do it differently and writes it down here."'] },
+          { ordered: ['**What hurts**, with a number: "31 complaints about wrong prices in twelve months, from six teams."', '**The proposal**, in three sentences.', '**What it costs you**: "about four hours for each team, of which we take over three."', '**The way out**: "Anyone who has a good reason can do it differently and writes it down here."'] },
           { word: ['Switching cost', 'The third point is missing in nearly every proposal. But it is the first thing that a team thinks about. If you name it honestly, they believe the rest as well.'] },
           { think: { q: 'Why a way out? Does it not weaken the standard?', a: 'The other way round. Without it, one single special case brings down the whole thing. With it, there are eight teams on the standard and one well-founded exception.' } }
         ]
@@ -76,7 +76,7 @@
           { stepper: 'grow' },
           'You will find mistakes in your solution. That is good: better with one team than with eight.',
           'And then let **them** tell about it. "It took us one afternoon, and the complaints have stopped." From the basket team, this is worth more than any presentation by you.',
-          { play: { id: 'pilot', title: 'Try it: which team first?', js: "const teams = [\n  { name: 'yours', trouble: 2, heard: 1, effort: 1 }, { name: 'help', trouble: 0, heard: 1, effort: 1 },\n  { name: 'basket', trouble: 9, heard: 3, effort: 2 }, { name: 'invoice', trouble: 12, heard: 2, effort: 5 },\n];\nconst value = t => t.name === 'yours' ? 0 : t.trouble * t.heard / t.effort;\nfor (const t of teams.toSorted((a, b) => value(b) - value(a))) console.log(t.name.padEnd(8), value(t).toFixed(1));", task: 'The invoice team has the most trouble. Why is it nevertheless not first?' } },
+          { play: { id: 'pilot', title: 'Try it: which team first?', js: "const teams = [\n  { name: 'yours', trouble: 2, heard: 1, effort: 1 }, { name: 'help', trouble: 0, heard: 1, effort: 1 },\n  { name: 'basket', trouble: 9, heard: 3, effort: 2 }, { name: 'invoice', trouble: 12, heard: 2, effort: 5 },\n];\nconst value = t => t.name === 'yours' ? 0 : t.trouble * t.heard / t.effort;\nfor (const t of teams.toSorted((a, b) => value(b) - value(a))) console.log(t.name.padEnd(8), value(t).toFixed(1));", task: 'The invoice team has the most trouble. Why is it still not first?' } },
           { think: { q: 'The pilot team says after two weeks: "It does not work for us." Is the whole thing dead?', a: 'No, now you know something that you did not know before. Improve it with them. If it cannot be solved, you have saved seven teams from it.' } }
         ]
       },
@@ -106,7 +106,7 @@
         body: [
           '"How is the standard doing?" If you answer "quite well", nobody believes you. You need one picture that everybody can open, and that makes itself every night:',
           { play: { id: 'progress', title: 'Try it: who is where?', task: 'Which team would you call tomorrow, and what would you say?', js: "const teams = [\n  { name: 'basket',  old: 0,  weekAgo: 0,  owner: 'Asha' },\n  { name: 'search',  old: 6,  weekAgo: 14, owner: 'Ravi' },\n  { name: 'account', old: 21, weekAgo: 21, owner: 'Meena' },\n  { name: 'invoice', old: 33, weekAgo: 30, owner: 'Tom' },\n];\nfor (const t of teams.toSorted((a, b) => a.old - b.old)) {\n  const change = t.old - t.weekAgo;\n  const state = t.old === 0 ? 'done' : change < 0 ? `moving, about ${Math.ceil(t.old / -change)} weeks left` : change === 0 ? 'standing still' : 'getting WORSE';\n  console.log(t.name.padEnd(8), '#'.repeat(t.old).padEnd(34), String(t.old).padStart(2), state);\n}" } },
-          'Look at the change and not at the number. "21" can be fine if last week it was 40. "33, and rising" means: here somebody does not know about the new way, or it does not fit.',
+          'Look at the change and not at the number. "21" can be fine if last week it was 40. "33, and rising" means: here someone does not know about the new way, or it does not fit.',
           'Do not use this picture to put a team in the pillory. If you show it in front of everybody with a red mark, you get a no for the next five years.',
           'Call instead: "I see that new ones are being added in your code. Is something missing in the new way?" In half of the cases, something **is** missing.',
           { think: { q: 'Management asks for a ranking list of the teams. Do you make it?', a: 'Rather a list of obstacles: "Two teams are waiting for the currencies, one has a freeze until March." A ranking list leads to teams deleting places without solving the problem.' } }
@@ -126,7 +126,7 @@
     ],
     deeper: [
       { title: 'If you are new', body: [
-        'Nobody knows you, so first solve something small for others. Whoever has helped three teams is listened to when making the fourth suggestion.'
+        'Nobody knows you, so first solve something small for others. Anyone who has helped three teams is listened to when making the fourth suggestion.'
       ] },
       { title: 'Borrowed authority', body: [
         '"The director wants it" works once. After that, people do only what is checked. Use it for deadlines that come from outside, such as a law, and say honestly where they come from.'
@@ -171,9 +171,9 @@
     ],
     follow: [
       ['What if a team refuses without a good reason?', 'First ask once more whether you have understood it. Then ask what it costs the others. If little, let it be and come back in half a year. If much, the two managers decide, with your facts.'],
-      ['Is that not the task of a manager?', 'A manager can decide **that** something is done. That it fits, is easy and is really used, somebody has to see to who knows the code.'],
+      ['Is that not the task of a manager?', 'A manager can decide **that** something is done. That it fits, is easy and is really used, someone has to see to who knows the code.'],
       ['How long does something like this take?', 'For nine teams, reckon with months, not weeks. The first half goes quickly, the last two teams take as long as all the others.'],
-      ['How do you keep it alive afterwards?', 'With a name behind it: who maintains it, where does one ask, how quickly does one get an answer? Without an owner, the next own version arises after a year.'],
+      ['How do you keep it alive afterwards?', 'With a name behind it: who maintains it, where do you ask, how quickly do you get an answer? Without an owner, the next own version arises after a year.'],
       ['Whom do you talk to first?', 'To the person who has seen an earlier attempt fail. They tell me what my plan is missing. Then to those on whom the others wait. In the large meeting nobody is surprised.'],
       ['How do you measure adoption?', 'The number of old places per team, automatically every night, and its change. If it stands still, I ask what is missing in the new way.']
     ],
@@ -241,7 +241,7 @@
       'Two or three standards a year. Influence is a purse.',
       'Settle who repairs it before you ask the first team.',
       'Keep your sponsor informed, name the people who did it.',
-      'It has worked when somebody else answers the question.'
+      'It has worked when someone else answers the question.'
     ],
     sources: [
       ['Will Larson: Staying aligned with authority', 'https://staffeng.com/guides/staying-aligned-with-authority/'],

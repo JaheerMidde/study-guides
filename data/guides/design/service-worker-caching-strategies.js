@@ -18,7 +18,7 @@
     concepts: ['offline', 'caching', 'browser', 'performance'],
     verified: '2026-12-29',
     goal: 'After this guide you can make a website usable without a network, and choose the right caching strategy for each kind of request.',
-    ask: ['The app should work **without a network**. Which parts, and which must not pretend to?', 'For each request you can take the **copy** first or the **network** first. How do you decide?', 'You release a **new version**, and somebody has the old one open. What happens?', 'Something wrong is in the cache of 10,000 phones. How do you get it **out** again?'],
+    ask: ['The app should work **without a network**. Which parts, and which must not pretend to?', 'For each request you can take the **copy** first or the **network** first. How do you decide?', 'You release a **new version**, and someone has the old one open. What happens?', 'Something wrong is in the cache of 10,000 phones. How do you get it **out** again?'],
     plain: 'You are on a train, in a tunnel, and open a website. Usually an error page of the browser appears. How can your website still work?',
     start: {
       know: 'You know `fetch`, and roughly what a cache is.',
@@ -79,16 +79,16 @@
             ['size', 'the browser counts much more than the real size, in Chrome several **megabytes** for each', 'store few of them, or none'],
             ['`if (answer.ok)`', 'is always `false`, so nothing is ever stored', 'ask with CORS']
           ] } },
-          'Why the wrong size? If a page could see exactly how many bytes were stored, it could guess what is in the answer. For example, whether somebody is logged in at another website. So the browser adds a random amount.',
+          'Why the wrong size? If a page could see exactly how many bytes were stored, it could guess what is in the answer. For example, whether someone is logged in at another website. So the browser adds a random amount.',
           'The clean solution is to ask **with permission**. If the other server sends `Access-Control-Allow-Origin`, you get a normal answer:',
           { lines: { title: 'with permission', lang: 'js', rows: [
-            ["const answer = await fetch('https://fonts.example/a.woff2', { mode: 'cors' });", 'Ask with CORS. If the server does not allow it, this is an error, and one notices it.'],
+            ["const answer = await fetch('https://fonts.example/a.woff2', { mode: 'cors' });", 'Ask with CORS. If the server does not allow it, this is an error, and you notice it.'],
             ['console.log(answer.type, answer.status);', '`cors 200` and not `opaque 0`.']
           ] } },
           'In the HTML write `crossorigin` on the tag: `<img src="…" crossorigin>`. Then the request that arrives at your worker is one with CORS.',
           'And the simplest way of all: put the file on your own domain. Then you have no envelope, no second connection, and no foreign server that can fail.',
           { play: { id: 'opaque', title: 'Try it: may I store it?', task: 'Which answer changes if you allow opaque ones for "stale while revalidate"?', js: "function mayStore(answer, strategy) {\n  if (answer.type === 'opaque') return strategy === 'stale while revalidate' ? 'only in small numbers' : 'no: could be an error page, for ever';\n  if (answer.status === 206) return 'no: only a part of a file (video)';\n  return answer.status === 200 ? 'yes' : 'no: status ' + answer.status;\n}\nconsole.log(mayStore({ type: 'basic', status: 200 }, 'cache first'));\nconsole.log(mayStore({ type: 'basic', status: 503 }, 'cache first'));\nconsole.log(mayStore({ type: 'opaque', status: 0 }, 'cache first'));\nconsole.log(mayStore({ type: 'cors', status: 200 }, 'cache first'));" } },
-          { think: { q: 'Why is an opaque answer less bad with "stale while revalidate"?', a: 'If an error was stored once, the next visit fetches it anew in the background. With "cache first" it would stay for ever.' } }
+          { think: { q: 'Why is an opaque answer less bad with "stale while revalidate"?', a: 'If an error was stored once, the next visit fetches it again in the background. With "cache first" it would stay for ever.' } }
         ]
       },
       {
@@ -97,7 +97,18 @@
           { word: ['Network first', 'Pages should be fresh. So ask the network, and take the copy only if that fails.'] },
           'But a weak network is worse than none: the request does not fail, it hangs. So set a **limit** of about three seconds. After that comes the copy.',
           { stepper: 'limit' },
-          { code: { label: 'in sw.js', lang: 'js', src: "async function networkFirst(request) {\n  const cache = await caches.open('pages');\n  try {\n    const answer = await fetch(request, { signal: AbortSignal.timeout(3000) });\n    if (answer.ok) await cache.put(request, answer.clone());\n    return answer;\n  } catch {\n    return await cache.match(request) ?? await caches.match('/offline.html');\n  }\n}" } },
+          { lines: { title: 'in sw.js', lang: 'js', rows: [
+            ['async function networkFirst(request) {', 'Network first: we want the newest page, and the cache is only the reserve.'],
+            ['  const cache = await caches.open(\'pages\');', 'Open the store with the name `pages`. If it does not exist, it is created.'],
+            ['  try {', 'The network can fail, so we need `try`.'],
+            ['    const answer = await fetch(request, { signal: AbortSignal.timeout(3000) });', 'Ask the network, but give up after 3 seconds.'],
+            ['    if (answer.ok) await cache.put(request, answer.clone());', 'Store only good answers. An error page has no place in the cache.'],
+            ['    return answer;', 'The page gets the fresh answer.'],
+            ['  } catch {', 'We come here if there is no network or the 3 seconds are over.'],
+            ['    return await cache.match(request) ?? await caches.match(\'/offline.html\');', 'Take the stored page. If there is none, `??` goes on to the prepared offline page.'],
+            ['  }', ''],
+            ['}', '']
+          ] } },
           { think: { q: 'Why `answer.clone()`?', a: 'An answer can be read only once. One copy goes into the cache, and the other one to the page.' } }
         ]
       },

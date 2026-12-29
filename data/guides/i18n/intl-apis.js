@@ -41,7 +41,7 @@
           'The **currency**, however, does not come from the language. A price of 500 rupees stays 500 rupees, even if a German reads it. So it belongs to the price: `{ minor: 50000, currency: \'INR\' }`.',
           { word: ['Minor unit', 'Store money as a whole number in the smallest unit. But careful: not every currency has 100 of them. The yen has none, the Kuwaiti dinar has 1000.'] },
           { play: { id: 'money', title: 'Try it: three currencies', js: "function price({ minor, currency }, locale) {\n  const formatter = new Intl.NumberFormat(locale, { style: 'currency', currency });\n  const digits = formatter.resolvedOptions().maximumFractionDigits;   // INR 2, JPY 0, KWD 3\n  return formatter.format(minor / 10 ** digits);\n}\n\nfor (const p of [{ minor: 12345678, currency: 'INR' }, { minor: 5000, currency: 'JPY' }, { minor: 12500, currency: 'KWD' }]) {\n  console.log(price(p, 'en-IN'), '|', price(p, 'de-DE'));\n}", task: 'Replace `10 ** digits` by `100`. Which two prices are now wrong?' } },
-          { think: { q: 'Somebody derives the currency from the language: German means euro. What happens?', a: 'A product for 500 rupees suddenly costs 500 euros. That is about a hundred times too much.' } }
+          { think: { q: 'Someone derives the currency from the language: German means euro. What happens?', a: 'A product for 500 rupees suddenly costs 500 euros. That is about a hundred times too much.' } }
         ]
       },
       {
@@ -99,7 +99,7 @@
           { word: ['Collator', '`[…].sort()` sorts by the number of the characters. Then "Z" comes before "a", and "Ä" comes after "z".'] },
           { play: { id: 'sort', title: 'Try it: put it in order', js: "const names = ['Zebra', 'apfel', 'Ärmel', 'Box 10', 'Box 9'];\n\nconsole.log('sort()    ', [...names].sort());\nconst german = new Intl.Collator('de', { numeric: true });\nconsole.log('German    ', [...names].sort(german.compare));\nconst swedish = new Intl.Collator('sv', { numeric: true });\nconsole.log('Swedish   ', [...names].sort(swedish.compare));\n\nconst search = new Intl.Collator('de', { sensitivity: 'base' });\nconsole.log('found:', names.filter(n => search.compare(n, 'armel') === 0));", task: 'Where does "Ärmel" stand in Swedish, and why is this not a mistake?' } },
           '`numeric: true` puts "Box 9" before "Box 10". `sensitivity: \'base\'` ignores capital letters and accents. This is what people expect when searching.',
-          { think: { q: 'Should the database sort, or the browser?', a: 'Whoever cuts into pages must also sort. If the server delivers page 1 of 50, it must sort in the language of the reader. Then the browser does not sort again.' } }
+          { think: { q: 'Should the database sort, or the browser?', a: 'Anyone who cuts into pages must also sort. If the server delivers page 1 of 50, it must sort in the language of the reader. Then the browser does not sort again.' } }
         ]
       },
       {

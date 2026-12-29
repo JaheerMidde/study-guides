@@ -21,7 +21,7 @@
     plain: 'A text field may contain at most 100 characters. How do I show how many are left, and what happens at the end?',
     start: {
       know: 'You know controlled inputs in React: `value` and `onChange`.',
-      need: 'The first version takes five minutes. After that come two questions that hardly anybody expects: what is a character, and what does somebody hear who cannot see the counter?'
+      need: 'The first version takes five minutes. After that come two questions that hardly anybody expects: what is a character, and what does someone hear who cannot see the counter?'
     },
     words: [
       ['Textarea', 'A text field with several lines.'], ['Derived value', 'A value that you calculate and do not store.'], ['Soft limit', 'The user may go over it, but cannot send.'], ['Hard limit', 'The field accepts nothing more.'], ['Code unit', 'What `.length` counts. An emoji often has several.'], ['Grapheme', 'What a person sees as one character.'], ['Live region', 'An area whose changes a screen reader reads aloud.'], ['aria-describedby', 'Connects a field with an explaining text.']
@@ -96,7 +96,7 @@
           { word: ['Soft limit', 'The user can go on typing and sees "12 too many". Then they shorten the text and send it.'] },
           { table: { title: 'Which one?', head: ['', 'Hard limit', 'Soft limit'], rows: [['Pasting a long text', 'The end is missing, often unnoticed', 'Everything is there, and you can shorten it'], ['Writing first, shortening later', 'Not possible', 'Possible'], ['Code', 'One attribute', 'A little more'], ['Good for', 'Post code, codes', 'Comments, messages']] } },
           'For a comment, the soft limit is friendlier. `maxLength` also counts code units, so an emoji counts double.',
-          { think: { q: 'Somebody pastes an address of 120 characters into a field with a hard limit of 100. What happens?', a: 'The last 20 are gone, and nothing tells them. Maybe they notice it only when the parcel does not arrive.' } }
+          { think: { q: 'Someone pastes an address of 120 characters into a field with a hard limit of 100. What happens?', a: 'The last 20 are gone, and nothing tells them. Maybe they notice it only when the parcel does not arrive.' } }
         ]
       },
       {
@@ -125,7 +125,7 @@
             ["const [spoken, setSpoken] = useState('');", 'What should be read aloud.'],
             ['useEffect(() => {', 'After each change of the text:'],
             ["  const t = setTimeout(() => setSpoken(left <= 20 ? message : ''), 1000);", 'Wait one second. Say something only near the limit.'],
-            ['  return () => clearTimeout(t);', 'If somebody types on: cancel and wait again.'],
+            ['  return () => clearTimeout(t);', 'If someone types on: cancel and wait again.'],
             ['}, [left, message]);', 'When the number changes.']
           ] } },
           { think: { q: 'This is a debounce. Where do you see it?', a: 'Each key press cancels the old timer and starts a new one. Only when there is a pause of one second does it run.' } }

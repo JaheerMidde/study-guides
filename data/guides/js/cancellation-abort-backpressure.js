@@ -19,13 +19,13 @@
     verified: '2026-12-29',
     goal: 'After this guide you can really stop work that nobody needs any more, combine several reasons for stopping, and prevent a fast source from flooding a slow reader.',
     ask: ['Is it enough to ignore the result, or should the work **stop**?', 'Who may cancel: the user, leaving the page, a time limit?', 'Is it reading or **saving**? Saving one does not simply cancel.', 'Do the data come in one piece or as a stream?'],
-    plain: 'Somebody types "p", "pe", "pen" into a search box. Three requests are on their way, and only the last one counts. How do you stop the other two, not only on the screen but really?',
+    plain: 'Someone types "p", "pe", "pen" into a search box. Three requests are on their way, and only the last one counts. How do you stop the other two, not only on the screen but really?',
     start: {
       know: 'You know `fetch`, `await`, and perhaps the problem that an old answer arrives after a new one.',
       need: 'A promise cannot be cancelled. It is only the box for the result. What one cancels is the **work**, and for that one hands it a signal.'
     },
     words: [
-      ['AbortController', 'The switch with which you cancel.'], ['AbortSignal', 'The cable from the switch to the work.'], ['Abort reason', 'Why it was cancelled.'], ['throwIfAborted', 'Throws if it has already been cancelled.'], ['Async generator', 'A function that delivers values one after the other.'], ['Push source', 'Sends whenever it wants.'], ['Pull source', 'Sends only when somebody asks.'], ['Backpressure', 'The reader slows down the source.'], ['High water mark', 'How much may be waiting at most.'],
+      ['AbortController', 'The switch with which you cancel.'], ['AbortSignal', 'The cable from the switch to the work.'], ['Abort reason', 'Why it was cancelled.'], ['throwIfAborted', 'Throws if it has already been cancelled.'], ['Async generator', 'A function that delivers values one after the other.'], ['Push source', 'Sends whenever it wants.'], ['Pull source', 'Sends only when someone asks.'], ['Backpressure', 'The reader slows down the source.'], ['High water mark', 'How much may be waiting at most.'],
       ['Idempotent', 'Doing it twice has the same effect as doing it once.']
     ],
     big: [
@@ -44,7 +44,7 @@
             ['let controller;', ''],
             ['async function search(text) {', ''],
             ['  controller?.abort();', 'Stop the previous one.'],
-            ['  controller = new AbortController();', 'A new switch. One can use it only once.'],
+            ['  controller = new AbortController();', 'A new switch. You can use it only once.'],
             ["  const answer = await fetch('/search?q=' + encodeURIComponent(text), { signal: controller.signal });", 'Connect the cable.'],
             ['  show(await answer.json());', ''],
             ['}', '']
@@ -69,7 +69,7 @@
           'Whichever is first wins, and its reason arrives. So you can still distinguish afterwards.',
           { word: ['throwIfAborted', 'After several steps, check once more: perhaps it was cancelled between two of them. `signal.throwIfAborted()` throws the reason in this case.'] },
           { demo: 0 },
-          { think: { q: 'Between `await answer.json()` and `show(…)` nothing more is loaded. Why check there nevertheless?', a: 'If you calculate something in between with `await`, somebody may meanwhile have typed on. Then the old result must not be shown.' } }
+          { think: { q: 'Between `await answer.json()` and `show(…)` nothing more is loaded. Why check there anyway?', a: 'If you calculate something in between with `await`, someone may meanwhile have typed on. Then the old result must not be shown.' } }
         ]
       },
       {
@@ -134,7 +134,7 @@
         ['current?.abort()', 'With each letter the previous request ends.'],
         ['AbortSignal.any([…])', 'Three reasons, one cable.'],
         ["error.name === 'AbortError'", 'Silent: we wanted it ourselves.'],
-        ["'TimeoutError'", 'Now somebody is waiting. So say something.']
+        ["'TimeoutError'", 'Now someone is waiting. So say something.']
       ] } },
       'And reading a large answer line by line, with everything from this guide:',
       { code: { label: 'lines.js', lang: 'js', src: "async function* lines(url, signal) {\n  const answer = await fetch(url, { signal });\n  let rest = '';\n  for await (const part of answer.body.pipeThrough(new TextDecoderStream())) {\n    const found = (rest + part).split('\\n');\n    rest = found.pop();                // the last one is perhaps not complete\n    yield* found;\n  }\n  if (rest) yield rest;\n}\n\nfor await (const line of lines('/products.ndjson', page.signal)) {\n  await addRow(JSON.parse(line));      // slow? Then the network waits as well\n  if (enough()) break;                 // ends the download, too\n}" } }
@@ -197,7 +197,7 @@
         markup: `<div class="demo-controls"><button type="button" data-a="0">Next letter typed</button><button type="button" data-a="1">Page left</button><button type="button" data-a="2">Eight seconds over</button><button type="button" data-a="3">Network gone</button><button type="button" data-a="4">Answer arrives</button></div><div class="demo-stage"><b class="us-o">Loading …</b></div><p class="demo-readout us-r" aria-live="polite">The search is running.</p>`,
         css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s); const R = [['Loading …', 'AbortError. Say nothing: the new search is already running.'], ['(nobody is looking any more)', 'AbortError. Say nothing.'], ['This is taking too long. Please try again.', 'TimeoutError. Somebody is still waiting, so speak.'], ['The search does not work at the moment.', 'TypeError from fetch. A real error: report it and say so.'], ['12 products', 'Everything went well. The time limit no longer matters.']];
+          const $ = s => root.querySelector(s); const R = [['Loading …', 'AbortError. Say nothing: the new search is already running.'], ['(nobody is looking any more)', 'AbortError. Say nothing.'], ['This is taking too long. Please try again.', 'TimeoutError. Someone is still waiting, so speak.'], ['The search does not work at the moment.', 'TypeError from fetch. A real error: report it and say so.'], ['12 products', 'Everything went well. The time limit no longer matters.']];
           for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => { const [o, r] = R[b.dataset.a]; G.put($('.us-o'), o); G.put($('.us-r'), r); });
         },
         read: 'Three of the five end in the same `catch`. Without looking at the name you cannot tell them apart.'

@@ -23,7 +23,7 @@
     plain: 'The classic task: a to-do list. How do I build it so that the interviewer sees that I can do more than the basics?',
     start: {
       know: 'You know state, lists with `map` and `key`, and forms in React.',
-      need: 'Build it in this order: **data, then changes, then the page, then the details**. Whoever begins with the page usually gets lost.'
+      need: 'Build it in this order: **data, then changes, then the page, then the details**. Anyone who begins with the page usually gets lost.'
     },
     words: [
       ['Item', 'One entry in the list: id, text, done.'], ['Derived value', 'Calculated from the state, for example the number of open items.'], ['Immutable', 'You never change the old list but make a new one.'], ['Reducer', 'One function with all changes: old state in, new state out.'], ['Action', 'A small object that says what happened.'], ['dispatch', 'Sends an action to the reducer.'], ['localStorage', 'A small memory in the browser that survives a reload.']
@@ -46,7 +46,7 @@
             ['const openCount = items.filter(i => !i.done).length;', 'The number of open ones.']
           ] } },
           { play: { id: 'filter', title: 'Try it', task: 'Change `filter` to "open" and to "done". Read the line with `i.done ===` until you understand it.', js: "const items = [\n  { id: 'x1', text: 'Buy a pen', done: false },\n  { id: 'x2', text: 'Send the email', done: true },\n  { id: 'x3', text: 'Call Ravi', done: false }\n];\nconst filter = 'all';\n\nconst visible = items.filter(i =>\n  filter === 'all' || i.done === (filter === 'done'));\n\nconsole.log(visible.map(i => i.text));\nconsole.log(items.filter(i => !i.done).length, 'open');" } },
-          { think: { q: 'Somebody stores `visibleItems` in a second state. What must they never forget?', a: 'To change it at every adding, ticking, deleting, editing and filtering. If one place is forgotten, the page shows something wrong.' } }
+          { think: { q: 'Someone stores `visibleItems` in a second state. What must they never forget?', a: 'To change it at every adding, ticking, deleting, editing and filtering. If one place is forgotten, the page shows something wrong.' } }
         ]
       },
       {
@@ -78,7 +78,7 @@
             ['`reverse`', '`toReversed`'],
             ['`items[0] = x`', '`items.with(0, x)`, `map`']
           ] } },
-          { think: { q: 'Somebody writes `items.sort(byName); setItems(items)`. What is on the page?', a: 'The old order. `sort` changed the list itself, so it is the same object, and React does not draw. Sometimes the new order appears later by accident, when something else draws. Such mistakes are hard to find.' } }
+          { think: { q: 'Someone writes `items.sort(byName); setItems(items)`. What is on the page?', a: 'The old order. `sort` changed the list itself, so it is the same object, and React does not draw. Sometimes the new order appears later by accident, when something else draws. Such mistakes are hard to find.' } }
         ]
       },
       {
@@ -150,7 +150,7 @@
             ['the server', 'one place decides', 'the new row needs a temporary id first, and it must be exchanged later']
           ] } },
           'Libraries such as TanStack Query do much of this for you. But in an interview they want to hear the three moments and what you do with the failed one.',
-          { think: { q: 'Somebody ticks the same item twice quickly, and the first answer comes after the second. What can go wrong?', a: 'The server may store the older value last. Send the changes of one item one after the other, or give each a number so that the server ignores older ones.' } }
+          { think: { q: 'Someone ticks the same item twice quickly, and the first answer comes after the second. What can go wrong?', a: 'The server may store the older value last. Send the changes of one item one after the other, or give each a number so that the server ignores older ones.' } }
         ]
       },
       {
@@ -158,7 +158,7 @@
         body: [
           'Which item is being edited? That is a state of its own: `const [editing, setEditing] = useState(null);` with the id. So only one can be open.',
           { table: { title: 'What users expect', head: ['Action', 'What happens'], rows: [['Click on "Edit"', 'A field with the old text appears, and the cursor is in it'], ['Enter', 'Save'], ['Escape', 'Cancel, the old text comes back'], ['Empty text and Enter', 'Do not save. Keep the old one, or ask about deleting.']] } },
-          'While typing, the new text is only a draft. The list changes only when somebody saves. You know this from the quantity field: draft and real value.',
+          'While typing, the new text is only a draft. The list changes only when someone saves. You know this from the quantity field: draft and real value.',
           { think: { q: 'Must the draft be in the reducer?', a: 'No. Only this one row needs it. Keep it in the component of the row, or simply in the field itself with `defaultValue`.' } }
         ]
       },

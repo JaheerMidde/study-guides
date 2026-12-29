@@ -42,7 +42,7 @@
           { table: { title: 'What speaks for it, and what against', head: ['For', 'Against'], rows: [
             ['a change to `ui` and to all its users is **one** step, tested together', 'the CI needs a tool, otherwise it becomes slow'],
             ['no versions to publish and to update', 'access rights for single folders are difficult'],
-            ['the same tools and rules for everybody', 'somebody has to look after it']
+            ['the same tools and rules for everybody', 'someone has to look after it']
           ] } },
           'So the question to decide by is: **how often do changes touch several parts at once?** Look at the last 50 changes. If it is often, a monorepo saves a lot. If the projects only share a logo, separate repositories are simpler.',
           { think: { q: '"Google has a monorepo, so we should have one." What do you answer?', a: 'Large companies also have large teams for the tools around it. What counts is whether **our** changes often belong together.' } }
@@ -89,7 +89,7 @@
       {
         title: 'TypeScript in many packages',
         body: [
-          'The repository has 40 packages. In the editor, "Go to definition" takes five seconds, and `tsc` checks everything anew each time. How does TypeScript learn the packages?',
+          'The repository has 40 packages. In the editor, "Go to definition" takes five seconds, and `tsc` checks everything again each time. How does TypeScript learn the packages?',
           { word: ['Project references', 'Each package has its own `tsconfig.json` and says on which others it depends. Then TypeScript checks one after the other, and remembers what is finished.'] },
           { code: { label: 'packages/ui/tsconfig.json', lang: 'json', src: "{\n  \"compilerOptions\": { \"composite\": true, \"declaration\": true, \"outDir\": \"dist\" },\n  \"references\": [{ \"path\": \"../utils\" }]\n}", notes: ['`composite` is the condition: "This package can be checked by itself." `declaration` makes `.d.ts` files, which only contain the types.'] } },
           'With `tsc --build` it looks for the order itself. If nothing in `utils` has changed, it is not checked again. And for `shop` it is enough to read the small `.d.ts` files of `ui`, and not all the source code.',
@@ -161,10 +161,10 @@
         'One repository does not mean one release. Each app goes live by itself. The graph says which ones are affected, and only these are released.'
       ] },
       { title: 'Packages for others', body: [
-        'If somebody outside the repository uses `ui` too, it does need versions. A tool such as Changesets collects a short note with each change, and makes the version number and the list of changes from them.'
+        'If someone outside the repository uses `ui` too, it does need versions. A tool such as Changesets collects a short note with each change, and makes the version number and the list of changes from them.'
       ] },
       { title: 'Not everybody may see everything', body: [
-        'Whoever can read the repository can read all of it. If a partner may see only one app, this app needs a repository of its own. A folder with rights of its own does not exist in Git.'
+        'Anyone who can read the repository can read all of it. If a partner may see only one app, this app needs a repository of its own. A folder with rights of its own does not exist in Git.'
       ] }
     ],
     walk: [
@@ -221,7 +221,7 @@
       {
         id: 'graph', viewBox: '0 0 360 200', title: 'Who uses whom?',
         desc: 'shop and admin use ui, shop uses api, both use utils.',
-        caption: 'The arrows mean "uses". One builds from the bottom to the top, and a change spreads in the same direction.',
+        caption: 'The arrows mean "uses". You build from the bottom to the top, and a change spreads in the same direction.',
         svg: `${B(40, 8, 110, 42, 'f-green', 'shop')}${B(210, 8, 110, 42, 'f-green', 'admin')}${B(8, 80, 110, 42, 'f-blue', 'api')}${B(170, 80, 110, 42, 'f-blue', 'ui')}${B(90, 152, 120, 42, 'f-yellow', 'utils')}${A('M82 54 L66 76')}${A('M118 54 L196 76')}${A('M258 54 L234 76')}${A('M76 126 L122 148')}${A('M214 126 L172 148')}`
       }
     ],
@@ -268,7 +268,7 @@
     related: ['bundlers', 'shipping-safely', 'gitlab-ci-mfe-pipeline', 'design-system-component-library', 'mfe-design-system-distribution'],
     staff: [
       'Every month: how many packages does an average change affect?',
-      'Whoever writes to the cache writes to the live page.',
+      'Anyone who writes to the cache writes to the live page.',
       'Once a night, everything without the cache.',
       'Exceptions only with a date.'
     ],
@@ -282,7 +282,7 @@
       ['GitHub: About code owners', 'https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners']
     ],
     portal: {
-      good: ['Worth it if parts **change together**: one change instead of release, update, wait. Workspaces link (`workspace:*`), the **graph** gives the order and what is affected, the **key** (own files, keys of the used packages, lockfile, command, named variables) decides what does not run. If a variable is missing from the key, test and live are the same, and the store delivers the wrong address in green: name it, strict mode, only CI on main writes.', '**Walls** from the first day: one door (`exports`), apps never import apps, packages never import apps, owners in CODEOWNERS, no large `shared` (then every change affects everybody). Each app is released by itself. Costs: somebody has to look after it, and rights for single folders do not exist in Git.'],
+      good: ['Worth it if parts **change together**: one change instead of release, update, wait. Workspaces link (`workspace:*`), the **graph** gives the order and what is affected, the **key** (own files, keys of the used packages, lockfile, command, named variables) decides what does not run. If a variable is missing from the key, test and live are the same, and the store delivers the wrong address in green: name it, strict mode, only CI on main writes.', '**Walls** from the first day: one door (`exports`), apps never import apps, packages never import apps, owners in CODEOWNERS, no large `shared` (then every change affects everybody). Each app is released by itself. Costs: someone has to look after it, and rights for single folders do not exist in Git.'],
       code: { lang: 'js', tags: ['monorepo', 'cache', 'graph', 'ci'], src: "// Who is ready? Groups run at the same time.\nfunction order(packages) {\n  const done = new Set(), groups = [], left = new Set(Object.keys(packages));\n  while (left.size) {\n    const ready = [...left].filter(p => packages[p].uses.every(d => done.has(d)));\n    if (!ready.length) throw new Error(`a circle: ${[...left].join(', ')}`);\n    ready.forEach(p => { done.add(p); left.delete(p); });\n    groups.push(ready);\n  }\n  return groups;\n}\n\n// Changed, and everybody who uses it, directly or indirectly\nfunction affected(packages, changed) {\n  const hit = new Set(changed);\n  for (const g of order(packages)) for (const p of g) if (packages[p].uses.some(d => hit.has(d))) hit.add(p);\n  return hit;\n}\n\n// The key: command + lockfile + own files + named variables + keys of the used packages.\n// Something missing here = a wrong hit: quick, green and wrong.\n\n// turbo.json\n// { \"tasks\": { \"build\": { \"dependsOn\": [\"^build\"], \"outputs\": [\"dist/**\"], \"env\": [\"PAY_URL\"] } } }" }
     }
   });

@@ -19,7 +19,7 @@
     verified: '2026-12-29',
     goal: 'After this guide you can say what `"use client"` really marks, find the line that made the bundle large, and put it in the right place.',
     ask: ['Has the JavaScript grown, the HTML, or both?', 'Which page, and since which release?', 'What on this page really reacts to clicks?', 'Which data are handed over to client components?'],
-    plain: 'A page shows an article with comments. After a small change the JavaScript is three times as large, and the HTML twice. Only one line was added: `"use client"`. How can one line do so much?',
+    plain: 'A page shows an article with comments. After a small change the JavaScript is three times as large, and the HTML twice. Only one line was added: `"use client"`. How can you line do so much?',
     start: {
       know: 'You know that in Next.js components run on the server by default, and that `useState` needs `"use client"`.',
       need: 'The line does not mark **one component** but a **door**: from here on everything goes to the browser. Everything that this file imports passes through the door as well. And everything you hand over as props too.'
@@ -38,8 +38,8 @@
           { word: ['Server component', 'The normal case in the App Router. It fetches data and gives finished HTML. The visitor does not receive its code.'] },
           { word: ['Client component', 'Needs something from the browser: `useState`, `onClick`, `useEffect`. For this the browser needs its code.'] },
           { word: ['Boundary', '`"use client"` at the top of a file says: **here is the door**. The file and **everything it imports** goes along, also if nothing is written there:'] },
-          { play: { id: 'graph', title: 'Try it: what goes through the door?', js: "const files = {\n  'page':        { imports: ['Article', 'LikeButton'], kb: 2 },\n  'Article':     { imports: ['markdown', 'Comments'], kb: 3 },\n  'markdown':    { imports: [], kb: 180 },\n  'Comments':    { imports: ['dates'], kb: 4 },\n  'dates':       { imports: [], kb: 70 },\n  'LikeButton':  { imports: [], kb: 1 },\n};\n\nfunction shipped(doors) {\n  const found = new Set(doors);\n  for (const file of found) files[file].imports.forEach(f => found.add(f));\n  return { files: [...found], kb: [...found].reduce((s, f) => s + files[f].kb, 0) };\n}\n\nconsole.log('door at LikeButton:', shipped(['LikeButton']));\nconsole.log('door at Article:   ', shipped(['Article', 'LikeButton']));", task: 'Somebody needs `useState` in Comments. How much does it cost if the door is put there?' } },
-          { think: { q: 'So must one write the line in every file with a hook?', a: 'No. It is only needed at the entrance. Below it has no effect. Too high up it is expensive.' } }
+          { play: { id: 'graph', title: 'Try it: what goes through the door?', js: "const files = {\n  'page':        { imports: ['Article', 'LikeButton'], kb: 2 },\n  'Article':     { imports: ['markdown', 'Comments'], kb: 3 },\n  'markdown':    { imports: [], kb: 180 },\n  'Comments':    { imports: ['dates'], kb: 4 },\n  'dates':       { imports: [], kb: 70 },\n  'LikeButton':  { imports: [], kb: 1 },\n};\n\nfunction shipped(doors) {\n  const found = new Set(doors);\n  for (const file of found) files[file].imports.forEach(f => found.add(f));\n  return { files: [...found], kb: [...found].reduce((s, f) => s + files[f].kb, 0) };\n}\n\nconsole.log('door at LikeButton:', shipped(['LikeButton']));\nconsole.log('door at Article:   ', shipped(['Article', 'LikeButton']));", task: 'Someone needs `useState` in Comments. How much does it cost if the door is put there?' } },
+          { think: { q: 'So must you write the line in every file with a hook?', a: 'No. It is only needed at the entrance. Below it has no effect. Too high up it is expensive.' } }
         ]
       },
       {
@@ -67,7 +67,7 @@
           { word: ['Bundle', '**The JavaScript** grows through **imports**: the code that goes through the door.'] },
           { word: ['Payload', '**The HTML** grows through **props**: so that React can go on in the browser, the data must go along. They stand as text at the end of the HTML.'] },
           { word: ['Serialise', 'Everything you hand over to a client component is turned into text for this, also what you never show:'] },
-          { play: { id: 'props', title: 'Try it: what is in the HTML?', js: "const article = {\n  title: 'Notebooks', likes: 12, text: 'Lorem ipsum '.repeat(300),\n  author: { name: 'Asha', email: 'asha@example.com', passwordHash: 'x9f…' },\n};\nconst size = props => (JSON.stringify(props).length / 1000).toFixed(1) + ' KB';\n\nconsole.log('<LikeButton article={article} />   ', size({ article }));\nconsole.log('<LikeButton likes={article.likes} />', size({ likes: article.likes }));\nconsole.log('contains the mail address:', JSON.stringify({ article }).includes('asha@'));", task: 'Nothing on the page shows the mail address. Can a visitor read it nevertheless?' } },
+          { play: { id: 'props', title: 'Try it: what is in the HTML?', js: "const article = {\n  title: 'Notebooks', likes: 12, text: 'Lorem ipsum '.repeat(300),\n  author: { name: 'Asha', email: 'asha@example.com', passwordHash: 'x9f…' },\n};\nconst size = props => (JSON.stringify(props).length / 1000).toFixed(1) + ' KB';\n\nconsole.log('<LikeButton article={article} />   ', size({ article }));\nconsole.log('<LikeButton likes={article.likes} />', size({ likes: article.likes }));\nconsole.log('contains the mail address:', JSON.stringify({ article }).includes('asha@'));", task: 'Nothing on the page shows the mail address. Can a visitor still read it?' } },
           'So this is not only about size. **Whatever is a prop of a client component can be read by everybody**, in the source code of the page.',
           { think: { q: 'A server component receives the whole article as a prop. Is that a problem, too?', a: 'No. It stays on the server. Only what goes through the door is sent.' } }
         ]
@@ -75,7 +75,7 @@
       {
         title: 'Find the culprit',
         body: [
-          'Three steps, and one knows the line:',
+          'Three steps, and you know the line:',
           { ordered: ['`npx next experimental-analyze` (or the bundle analyzer): choose the page, the view "client", and look for the largest box.', 'Follow the chain of imports up to the first file with `"use client"`.', 'Ask: what in this file really needs the browser?'] },
           { code: { label: 'the chain', lang: 'text', src: "markdown (180 KB)\n  imported by  Article.jsx      \"use client\"   <- here is the door\n                 why?           const [open, setOpen] = useState(false)\n                 for what?      folding up the comments" } },
           'So 257 KB for one button that opens and closes.',
@@ -88,9 +88,9 @@
         body: [
           '"77 KB, that is only one photo." You often hear this sentence. But a photo and a script of the same size are not equal.',
           'A photo is unpacked beside the page. A script must be read, translated and run, all in the **one** line in which clicks also wait. And packed files are deceptive: 77 KB over the network are about 260 KB of real code.',
-          { play: { id: 'cost', title: 'Try it: the same size, another price', task: 'Take 40 KB of code away. How much sooner can somebody click?', js: "const phone = { mbit: 8, runPerKb: 1.6 };                    // a cheap phone: ms per KB of unpacked code\nconst files = [\n  { name: 'photo  80 KB', kb: 80, unpacked: 0 },\n  { name: 'script 80 KB', kb: 80, unpacked: 270 },\n];\nfor (const f of files) {\n  const load = f.kb * 8 / phone.mbit;\n  const run = f.unpacked * phone.runPerKb;\n  console.log(f.name, 'load', Math.round(load), 'ms, blocks the page for', Math.round(run), 'ms');\n}" } },
+          { play: { id: 'cost', title: 'Try it: the same size, another price', task: 'Take 40 KB of code away. How much sooner can someone click?', js: "const phone = { mbit: 8, runPerKb: 1.6 };                    // a cheap phone: ms per KB of unpacked code\nconst files = [\n  { name: 'photo  80 KB', kb: 80, unpacked: 0 },\n  { name: 'script 80 KB', kb: 80, unpacked: 270 },\n];\nfor (const f of files) {\n  const load = f.kb * 8 / phone.mbit;\n  const run = f.unpacked * phone.runPerKb;\n  console.log(f.name, 'load', Math.round(load), 'ms, blocks the page for', Math.round(run), 'ms');\n}" } },
           'That is why "the page looks finished, but nothing reacts" is the typical picture of too much client code. The HTML from the server is there quickly. The buttons only work when all scripts of the page have run.',
-          { think: { q: 'So why is the HTML from the server useful at all, if one cannot click yet?', a: 'People read first. Links work without JavaScript, also a form with a Server Action. But a menu that only opens by `onClick` is dead until then.' } }
+          { think: { q: 'So why is the HTML from the server useful at all, if you cannot click yet?', a: 'People read first. Links work without JavaScript, also a form with a Server Action. But a menu that only opens by `onClick` is dead until then.' } }
         ]
       },
       {
@@ -108,8 +108,29 @@
         body: [
           'Now the more difficult case: the **wrapping** is interactive, the content is not. The comments should open and close. The box needs `useState`, and it lies **around** the comments.',
           'If the box imports the comments, they go through the door. But it does not have to import them. It can **receive** them:',
-          { word: ['Slot', '`children` is a place into which somebody else puts something. The server file puts both together:'] },
-          { code: { label: 'three files', lang: 'jsx', src: "// Foldable.jsx\n'use client';\nexport function Foldable({ label, children }) {\n  const [open, setOpen] = useState(false);\n  return (\n    <section>\n      <button aria-expanded={open} onClick={() => setOpen(!open)}>{label}</button>\n      {open && children}\n    </section>\n  );\n}\n\n// Comments.jsx: no line, stays on the server, may use the large package\nexport async function Comments({ id }) {\n  const list = await loadComments(id);\n  return <ul>{list.map(c => <li key={c.id}>{formatDate(c.time)}: {c.text}</li>)}</ul>;\n}\n\n// page.jsx: server, knows both\n<Foldable label=\"Comments\">\n  <Comments id={id} />\n</Foldable>" } },
+          { word: ['Slot', '`children` is a place into which someone else puts something. The server file puts both together:'] },
+          { lines: { title: 'three files', lang: 'jsx', rows: [
+            ['// Foldable.jsx', 'The first file.'],
+            ['\'use client\';', 'Only this file goes to the browser.'],
+            ['export function Foldable({ label, children }) {', 'It gets a label and finished content.'],
+            ['  const [open, setOpen] = useState(false);', 'It needs a state, so it has to be a client component.'],
+            ['  return (', ''],
+            ['    <section>', ''],
+            ['      <button aria-expanded={open} onClick={() => setOpen(!open)}>{label}</button>', 'The button for opening and closing.'],
+            ['      {open && children}', 'Show the content if it is open.'],
+            ['    </section>', ''],
+            ['  );', ''],
+            ['}', ''],
+            ['// Comments.jsx: no line, stays on the server, may use the large package', 'The second file has no `\'use client\'`. So the large package for dates never reaches the browser.'],
+            ['export async function Comments({ id }) {', 'A server component that loads its data itself.'],
+            ['  const list = await loadComments(id);', 'Fetch the comments.'],
+            ['  return <ul>{list.map(c => <li key={c.id}>{formatDate(c.time)}: {c.text}</li>)}</ul>;', 'Turn them into HTML on the server.'],
+            ['}', ''],
+            ['// page.jsx: server, knows both', 'The third file is a server component too, and it puts the other two together.'],
+            ['<Foldable label="Comments">', 'The client component from the first file.'],
+            ['  <Comments id={id} />', 'The server component is passed in as `children`. It is not imported there.'],
+            ['</Foldable>', '']
+          ] } },
           'The rule: a client component may not **import** a server component, but may **receive** one.',
           { demo: 1 },
           { think: { q: 'What does `Foldable` receive as `children`?', a: 'The finished result of the server, as a description. Not the component `Comments` itself. It does not know how it came into being.' } }
@@ -119,7 +140,7 @@
         title: 'Only what is shown',
         body: [
           'For the second size, the HTML: hand over single values, never the whole object from the database.',
-          { word: ['server-only', 'And protect the files that fetch data. With this line the build stops if somebody imports them in the browser:'] },
+          { word: ['server-only', 'And protect the files that fetch data. With this line the build stops if someone imports them in the browser:'] },
           { code: { label: 'data/article.js', lang: 'js', src: "import 'server-only';\n\nexport async function getArticle(id) {\n  const row = await db.article.find(id);\n  return { id: row.id, title: row.title, html: toHtml(row.text), likes: row.likes, author: row.author.name };\n}" } },
           'What does not leave this function cannot end up in a prop by mistake.',
           { word: ['Budget', 'And so that it does not come back: a limit in the pipeline, for the JavaScript **and** for the HTML of the most important pages.'] },
@@ -138,7 +159,7 @@
         'Load it with `dynamic(() => import(\'./Chart\'), { ssr: false })` in a client component. Then the large package comes only when the chart is shown.'
       ] },
       { title: 'Functions as props', body: [
-        'From the server to the client one cannot hand over ordinary functions, they cannot be turned into text. Exception: server actions with `"use server"`.'
+        'From the server to the client you cannot hand over ordinary functions, they cannot be turned into text. Exception: server actions with `"use server"`.'
       ] }
     ],
     walk: [
@@ -169,7 +190,7 @@
     ],
     follow: [
       ['Does splitting the bundle help instead?', 'It delays the loading, but the code is still sent. First move the door, then split what is left.'],
-      ['Should one therefore do everything on the server?', 'No. Something that reacts to every key press belongs in the browser. Otherwise each press would be a request.'],
+      ['Should you therefore do everything on the server?', 'No. Something that reacts to every key press belongs in the browser. Otherwise each press would be a request.'],
       ['How large may the limit be?', 'I take today\'s value after the clean-up plus ten percent. It is more important that it exists than how large it is.'],
       ['How do you prevent it in a team?', 'In the review everybody looks at new `"use client"` lines: is this the smallest possible place? And the pipeline checks both sizes.'],
       ['A file is imported by a server and by a client component. How often does it exist?', 'Twice, once in each bundle. So a variable in it is not shared.'],

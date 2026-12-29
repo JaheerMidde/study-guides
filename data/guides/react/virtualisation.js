@@ -126,7 +126,7 @@
     ],
     deeper: [
       { title: 'A real table?', body: [
-        '`position: absolute` does not work well with `<tr>`. Instead, one uses an empty row above and one below, each with the height of the missing rows.'
+        '`position: absolute` does not work well with `<tr>`. Instead, you use an empty row above and one below, each with the height of the missing rows.'
       ] },
       { title: 'Loading in portions', body: [
         'If the last visible row comes near the end of the loaded data, load the next 100. TanStack Query has `useInfiniteQuery` for this. If you know the total number, show placeholders.'
@@ -144,7 +144,7 @@
         '**`slice(from, to)`:** only these rows are created.',
         '**`from + i`** is the real number of the row in the whole list.',
         '**`aria-posinset` and `aria-setsize`:** "row 26 of 10,000" for screen readers. In a table they are called `aria-rowindex` and `aria-rowcount`.',
-        '**`tabIndex={0}`:** so that one can scroll the box with the keyboard.'
+        '**`tabIndex={0}`:** so that you can scroll the box with the keyboard.'
       ] } },
       'And the same with TanStack Virtual, as you would do it in a project:',
       { code: { label: 'with a library', lang: 'js', src: "const boxRef = useRef(null);\nconst list = useVirtualizer({\n  count: items.length,\n  getScrollElement: () => boxRef.current,\n  estimateSize: () => 40,\n  overscan: 5\n});\n\nlist.getTotalSize();      // height of the spacer\nlist.getVirtualItems();   // the rows: { index, start, key }" } }
@@ -158,7 +158,7 @@
       { wrong: 'Only `position: sticky` on the headings of a virtual list.', right: 'The heading is removed once it is out of view. Calculate the active one, and always render it.' }
     ],
     say: [
-      'First I ask whether somebody really needs 10,000 rows in one list. Often a search with pages is better, because every page has an address and Ctrl+F works.',
+      'First I ask whether someone really needs 10,000 rows in one list. Often a search with pages is better, because every page has an address and Ctrl+F works.',
       'If yes, I create only the visible rows. An empty element has the height of all rows. From scrollTop divided by the row height I get the first row, plus a few as a reserve, and I put each one at its number times the height.',
       'I name the price: search, printing, screen readers and focus. For different heights I take TanStack Virtual, and for a few hundred rows one line with content-visibility is enough.'
     ],

@@ -199,7 +199,7 @@
       {
         id: 'partner', viewBox: '0 0 360 160', title: 'Each entry looks for a partner',
         desc: 'Set A has id 1 and id 2, set B has id 2 and id 1. Each entry finds its partner at a different place.',
-        caption: 'Whoever has found a partner is taken and no longer free.',
+        caption: 'Anyone who has found a partner is taken and no longer free.',
         svg: `${T(70, 20, 'Set A', 'd-bold d-mid')}${T(290, 20, 'Set B', 'd-bold d-mid')}${A('M120 54 L236 116')}${A('M120 118 L236 56')}${B(20, 34, 100, 40, 'f-blue', '{ id: 1 }')}${B(20, 98, 100, 40, 'f-yellow', '{ id: 2 }')}${B(240, 34, 100, 40, 'f-yellow', '{ id: 2 }')}${B(240, 98, 100, 40, 'f-blue', '{ id: 1 }')}`
       }
     ],
@@ -246,7 +246,7 @@
     prereqs: [['equality-coercion', 'what `===` compares'], ['shallow-deep-copy', 'nested and shared objects'], ['big-o-basics', 'why a loop in a loop is slow']],
     related: ['equality-coercion', 'shallow-deep-copy', 'deep-clone-full', 'prototypes-classes', 'test-what'],
     staff: [
-      'Compare references in the interface, and repair the place that makes equal objects anew.',
+      'Compare references in the interface, and repair the place that makes equal objects again.',
       'Test deep data and shared data separately: one fills the stack, the other multiplies the work.',
       'Prefer a ready-made function, and write down the rules in which yours differs.',
       'Give data a version or an id, so that no tree has to be compared.'

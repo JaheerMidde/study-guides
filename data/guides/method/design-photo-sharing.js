@@ -29,11 +29,11 @@
     ],
     big: [
       { figure: 'parts' },
-      { table: { title: 'What does one photo weigh?', head: ['Version', 'Size', 'Bytes'], rows: [['original from the phone', '4000 × 5000', '12 MB'], ['feed on a phone', '1080 × 1350, AVIF', 'about 150 KB'], ['tile in the grid', '320 × 320, AVIF', 'about 15 KB'], ['blur placeholder', '20 × 25', 'about 30 bytes as text']] } }
+      { table: { title: 'What do you photo weigh?', head: ['Version', 'Size', 'Bytes'], rows: [['original from the phone', '4000 × 5000', '12 MB'], ['feed on a phone', '1080 × 1350, AVIF', 'about 150 KB'], ['tile in the grid', '320 × 320, AVIF', 'about 15 KB'], ['blur placeholder', '20 × 25', 'about 30 bytes as text']] } }
     ],
     lesson: [
       { title: 'Ask, and set the limits', body: [
-        { ordered: ['What can one do? **Feed, profile with grid, upload, like, comment.**', 'Which devices? **Mostly phones, many with slow connections.**', 'How large? **Photos up to 20 MB, one to ten per post.**', 'Not today: **video, messages, search, advertising.**'] },
+        { ordered: ['What can you do? **Feed, profile with grid, upload, like, comment.**', 'Which devices? **Mostly phones, many with slow connections.**', 'How large? **Photos up to 20 MB, one to ten per post.**', 'Not today: **video, messages, search, advertising.**'] },
         { think: { q: 'Which two goals would you write down as numbers?', a: '"The first photo is visible within 2.5 seconds" (LCP) and "nothing jumps while loading" (CLS below 0.1). A third one is useful for this product: at most 2 megabytes for the first ten posts, because many people pay for their data.' } }
       ] },
       { title: 'Pictures in the right size', body: [
@@ -62,11 +62,11 @@
         { word: ['Normalised store', 'Feed, profile and detail view show the same photo. If each had its own copy, a heart in one view would be missing in the other.'] },
         { play: { id: 'like', title: 'Try it: one like, three places', task: 'Let the server refuse the like. What do all three places show afterwards?', js: 'const posts = { p1: { likes: 7, mine: false }, p2: { likes: 0, mine: false } };\nconst lists = { feed: [\'p2\', \'p1\'], profile: [\'p1\'], open: \'p1\' };\nfunction setLike(id, mine) {\n  const post = posts[id];\n  if (post.mine === mine) return;                       // pressing twice changes nothing\n  posts[id] = { mine, likes: post.likes + (mine ? 1 : -1) };\n}\nconst show = () => console.log(\'feed\', lists.feed.map(id => posts[id].likes), \'profile\', posts[lists.profile[0]].likes, \'open\', posts[lists.open].likes);\nshow(); setLike(\'p1\', true); setLike(\'p1\', true); show();' } },
         'The heart is optimistic. The request says `PUT /likes/p1` or `DELETE /likes/p1`, never "switch". Then it can be repeated without harm.',
-        { think: { q: 'Somebody taps the heart five times quickly. What do you send?', a: 'Only the last state. Each tap changes the page at once. The request waits 300 milliseconds and then sends what is shown. If a request is already running, wait for it and then compare: is the wish still the same as what the server knows? If so, send nothing.' } }
+        { think: { q: 'Someone taps the heart five times quickly. What do you send?', a: 'Only the last state. Each tap changes the page at once. The request waits 300 milliseconds and then sends what is shown. If a request is already running, wait for it and then compare: is the wish still the same as what the server knows? If so, send nothing.' } }
       ] },
       { title: 'Quality', body: [
         { ordered: ['**Alt texts:** offer a field for a description when uploading. Suggest one if there is a model for it, and let the person confirm it.', '**Double tap for a like** is an extra. The heart is a real button with a name and `aria-pressed`.', '**Safety:** the server checks the type by the content of the file and not by its name, and stores photos on a domain of their own.', '**Private accounts:** addresses of photos carry a signature that expires. Otherwise anybody with the link can see them.', '**Measuring:** LCP of the feed, share of finished uploads, bytes per visit.'] },
-        { think: { q: 'How should the CDN cache photos?', a: 'For a year and `immutable`, because a photo under a certain address never changes. If somebody edits it, it gets a new address. When a photo is deleted, it must also disappear from the CDN: delete by tag, and do not wait until the time is over.' } }
+        { think: { q: 'How should the CDN cache photos?', a: 'For a year and `immutable`, because a photo under a certain address never changes. If someone edits it, it gets a new address. When a photo is deleted, it must also disappear from the CDN: delete by tag, and do not wait until the time is over.' } }
       ] }
     ],
     deeper: [

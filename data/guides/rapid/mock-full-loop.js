@@ -23,10 +23,10 @@
     plain: 'A single round is one thing. Four in a row, with strangers, tired and hungry, are another. This page puts everything together once, before it counts.',
     start: {
       know: 'You have done each of the other mock rounds at least once.',
-      need: 'Reserve half a day. Best ask somebody to read the tasks to you. Alone it works too, if you do not read ahead. Take tasks from the lists below that you have **not** practised yet.'
+      need: 'Reserve half a day. Best ask someone to read the tasks to you. Alone it works too, if you do not read ahead. Take tasks from the lists below that you have **not** practised yet.'
     },
     words: [
-      ['Loop', 'All interviews with one company, often on one or two days.'], ['Debrief', 'The meeting in which all interviewers compare their notes and decide.'], ['Levelling', 'Deciding for which level somebody fits, for example SDE 2 or senior.'], ['Hiring bar', 'The standard that a candidate must reach. It is the same for everybody.'], ['Weak signal', 'The interviewer could not tell whether you can do something.'], ['Bar raiser', 'An interviewer from another team who watches over the standard.']
+      ['Loop', 'All interviews with one company, often on one or two days.'], ['Debrief', 'The meeting in which all interviewers compare their notes and decide.'], ['Levelling', 'Deciding for which level someone fits, for example SDE 2 or senior.'], ['Hiring bar', 'The standard that a candidate must reach. It is the same for everybody.'], ['Weak signal', 'The interviewer could not tell whether you can do something.'], ['Bar raiser', 'An interviewer from another team who watches over the standard.']
     ],
     big: [
       { figure: 'day' },
@@ -54,7 +54,7 @@
         { ordered: ['**A calendar for teams** with invitations and time zones.', '**A widget for comments** that other websites embed.', '**A kitchen screen** with new orders, for a restaurant with a bad network.', '**An editor for forms** with a public page to fill in.'] },
         'Go by the method: questions, page, data, loading, two deep dives, quality, summary.',
         { play: { id: 'dice', title: 'Let chance choose', task: 'Change the number to your date, and take what comes. In the real loop, you cannot choose either.', js: 'const seed = 29;\nconst tasks = {\n  coding: [\'throttle\', \'async pipe\', \'expiring map\', \'groupBy\'],\n  build: [\'expenses\', \'quiz\', \'cart\', \'habits\'],\n  design: [\'calendar\', \'comments widget\', \'kitchen screen\', \'form editor\'],\n  story: [\'conflict\', \'failure\', \'initiative\', \'disagreement\']\n};\nObject.entries(tasks).forEach(([round, list], i) => console.log(round.padEnd(7), list[(seed * (i + 3) + i) % list.length]));' } },
-        { think: { q: 'You do not know the field of the task at all, for example kitchens. Is that a disadvantage?', a: 'No, it is a chance to ask good questions: how many orders per hour, how far away does one stand from the screen, what happens if one is overlooked? The interviewer does not expect knowledge about restaurants. They want to see how you get into a new subject.' } }
+        { think: { q: 'You do not know the field of the task at all, for example kitchens. Is that a disadvantage?', a: 'No, it is a chance to ask good questions: how many orders per hour, how far away do you stand from the screen, what happens if one is overlooked? The interviewer does not expect knowledge about restaurants. They want to see how you get into a new subject.' } }
       ] },
       { title: 'Round 4: behavioural, 45 minutes', body: [
         'Your introduction, four stories, two questions about the role, and your own questions. Now, after three hours, comes the round in which people see how you are to work with.',

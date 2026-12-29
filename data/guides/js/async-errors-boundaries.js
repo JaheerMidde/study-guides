@@ -22,7 +22,7 @@
     plain: 'A customer says: "I press Save and nothing happens." The console is empty, and so is the error report. Somewhere on the way the error has disappeared. Where does this happen, and how do you prevent it?',
     start: {
       know: 'You know `try/catch`, `await`, and that a promise can fail.',
-      need: 'An error travels upwards until somebody catches it. In async code this way has **gaps**. There are only about five of them, and one can learn them.'
+      need: 'An error travels upwards until someone catches it. In async code this way has **gaps**. There are only about five of them, and you can learn them.'
     },
     words: [
       ['Stack trace', 'The list of functions that led to the error.'], ['Swallowed error', 'One that nobody notices.'], ['Floating promise', 'A promise nobody waits for.'], ['cause', 'The original error inside a new one.'], ['AggregateError', 'One error with several inside.'], ['Error boundary', 'A React component that catches errors while drawing.'], ['Safety net', 'A listener for everything that nobody caught.'], ['Request id', 'A number that connects browser and server.']
@@ -62,7 +62,7 @@
           { stepper: 'ret' },
           { play: { id: 'gaps', title: 'Try it: which one reports?', js: "const load = async () => { throw new Error('no network'); };\n\nasync function a() { try { return load(); } catch { return 'a: caught'; } }\nasync function b() { try { return await load(); } catch { return 'b: caught'; } }\nasync function c() { try { await load(); } finally { return 'c: all fine?'; } }\n\nasync function main() {\n  for (const f of [a, b, c]) {\n    try { console.log(await f()); } catch (error) { console.log(f.name + ': only noticed outside'); }\n  }\n}\nmain();", task: 'Which of the three is the most dangerous, and why?' } },
           { demo: 0 },
-          { think: { q: 'What is so bad about c?', a: 'It reports success although there was an error. In a and b at least somebody finds out.' } }
+          { think: { q: 'What is so bad about c?', a: 'It reports success although there was an error. In a and b at least someone finds out.' } }
         ]
       },
       {
@@ -72,7 +72,7 @@
           { word: ['cause', 'The new error says what you wanted to do, and the old one is inside it, complete with its stack trace:'] },
           { play: { id: 'cause', title: 'Try it: with and without cause', js: "async function request() {\n  const error = new Error('answer 503');\n  error.status = 503;\n  throw error;\n}\nasync function saveOrder(id) {\n  try {\n    await request();\n  } catch (error) {\n    throw new Error('Order ' + id + ' could not be saved', { cause: error });\n  }\n}\n\nsaveOrder(17).catch(error => {\n  let step = error, depth = 0;\n  while (step) {\n    console.log('  '.repeat(depth++) + step.message, step.status ?? '');\n    step = step.cause;\n  }\n});", task: 'Write `\'…\' + error.message` instead of `cause`. What is lost?' } },
           'Do not wrap on every level. Only where you **know something** that is not in there yet.',
-          { think: { q: 'How does the page above find out whether it was a 503, so that it can offer "Try again"?', a: 'With `error.cause.status`. Or better: an error class of your own, such as `class NetworkError extends Error`, that one can ask for with `instanceof`.' } },
+          { think: { q: 'How does the page above find out whether it was a 503, so that it can offer "Try again"?', a: 'With `error.cause.status`. Or better: an error class of your own, such as `class NetworkError extends Error`, that you can ask for with `instanceof`.' } },
           '**Your own error class** is the cleaner way if the page has to decide something:',
           { lines: { lang: 'js', rows: [
             ['class NetworkError extends Error {', 'A kind of its own.'],
@@ -84,7 +84,7 @@
             ['}', 'The end.'],
             ['if (error instanceof NetworkError && error.status >= 500) …', 'The page asks for the **kind** and never compares texts.']
           ] } },
-          'Never decide by the text of the message. Somebody corrects a typing mistake in it, and your `if` silently stops working.'
+          'Never decide by the text of the message. Someone corrects a typing mistake in it, and your `if` silently stops working.'
         ]
       },
       {
@@ -93,7 +93,7 @@
           'Ten pictures are uploaded, three fail. With `Promise.all` you see only the first error. So wait for all of them and then collect:',
           { word: ['AggregateError', 'One error with a list `errors`:'] },
           { play: { id: 'many', title: 'Try it: upload three', js: "const upload = async name => {\n  if (name.endsWith('.gif')) throw new Error(name + ' is not allowed');\n  return name;\n};\n\nasync function uploadAll(names) {\n  const results = await Promise.allSettled(names.map(upload));\n  const failed = results.filter(r => r.status === 'rejected').map(r => r.reason);\n  if (failed.length) throw new AggregateError(failed, failed.length + ' of ' + names.length + ' failed');\n  return results.map(r => r.value);\n}\n\nuploadAll(['a.png', 'b.gif', 'c.gif']).catch(error => {\n  console.log(error.message);\n  error.errors.forEach(e => console.log('-', e.message));\n});", task: 'What happens to a.png? Is it uploaded?' } },
-          { think: { q: 'When would `Promise.all` nevertheless be right?', a: 'If the whole is worthless as soon as one part is missing, for example product **and** price.' } }
+          { think: { q: 'When would `Promise.all` be the right choice?', a: 'If the whole is worthless as soon as one part is missing, for example product **and** price.' } }
         ]
       },
       {
@@ -108,8 +108,24 @@
             ['`setTimeout`, `then`', 'no']
           ] } },
           'So there are two ways for a handler. If the page can go on, keep the error in the state and show it beside the button. If it makes no sense without the result, hand it over to the boundary:',
-          { code: { label: 'both ways', lang: 'jsx', src: "// 1. show it beside the button\nasync function onSave() {\n  setError(null);\n  try {\n    await saveOrder(order);\n  } catch (error) {\n    report(error);\n    setError('Not saved. Your entries are still here.');\n  }\n}\n\n// 2. an error in it goes to the nearest boundary\nconst [isPending, startTransition] = useTransition();\nconst onOpen = () => startTransition(async () => {\n  setOrder(await loadOrder(id));\n});" } },
-          { think: { q: 'Saving fails. Boundary or message beside the button?', a: 'Message. The boundary would throw away the whole form, together with what somebody has typed.' } }
+          { lines: { title: 'both ways', lang: 'jsx', rows: [
+            ['// 1. show it beside the button', 'The first way.'],
+            ['async function onSave() {', 'Runs on a click on "Save".'],
+            ['  setError(null);', 'Remove the message of the last attempt.'],
+            ['  try {', 'From here on, watch for errors.'],
+            ['    await saveOrder(order);', '`await` is important. Without it, `catch` would never see the error.'],
+            ['  } catch (error) {', 'We get here if saving has failed.'],
+            ['    report(error);', 'Tell the monitoring tool, so that **you** find out about it.'],
+            ['    setError(\'Not saved. Your entries are still here.\');', 'Tell the user. The form and everything typed in it remain.'],
+            ['  }', ''],
+            ['}', ''],
+            ['// 2. an error in it goes to the nearest boundary', 'The second way.'],
+            ['const [isPending, startTransition] = useTransition();', '`startTransition` runs work in the background. `isPending` says whether it is still running.'],
+            ['const onOpen = () => startTransition(async () => {', 'The click starts the work. React watches the promise of this function.'],
+            ['  setOrder(await loadOrder(id));', 'If `loadOrder` fails, React passes the error to the nearest error boundary. Here there is no `try`, on purpose.'],
+            ['});', '']
+          ] } },
+          { think: { q: 'Saving fails. Boundary or message beside the button?', a: 'Message. The boundary would throw away the whole form, together with what someone has typed.' } }
         ]
       },
       {
@@ -178,7 +194,7 @@
     ],
     takeaways: [
       'Write `await`, and `return await` in a `try`.',
-      'No promise without somebody who waits.',
+      'No promise without someone who waits.',
       'Pass on with `cause`.',
       'Handlers tell the user, nets tell you.'
     ],
@@ -204,7 +220,7 @@
         markup: `<div class="demo-stage"><code class="wg-q"></code></div><div class="demo-controls"><button type="button" data-a="0">Caught here</button><button type="button" data-a="1">Goes to the caller</button><button type="button" data-a="2">Disappears here</button><button type="button" class="wg-n">Next</button></div><p class="demo-readout wg-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s); const N = ['Caught here', 'Goes to the caller', 'Disappears here']; const Q = [['try { return save(); } catch { warn(); }', 1, 'Only await would keep it in the try.'], ['try { await save(); } catch { warn(); }', 0, 'This is how it should be.'], ['try { await save(); } finally { busy = false; }', 1, 'finally clears up, and the error goes on. That is fine.'], ['try { await save(); } finally { return null; }', 2, 'The return covers up the error.'], ['orders.forEach(async o => await save(o));', 2, 'forEach ignores the promises. It ends up in the net at best.'], ['await Promise.all(orders.map(save));', 1, 'The first error arrives at whoever is waiting.']]; let at = 0;
+          const $ = s => root.querySelector(s); const N = ['Caught here', 'Goes to the caller', 'Disappears here']; const Q = [['try { return save(); } catch { warn(); }', 1, 'Only await would keep it in the try.'], ['try { await save(); } catch { warn(); }', 0, 'This is how it should be.'], ['try { await save(); } finally { busy = false; }', 1, 'finally clears up, and the error goes on. That is fine.'], ['try { await save(); } finally { return null; }', 2, 'The return covers up the error.'], ['orders.forEach(async o => await save(o));', 2, 'forEach ignores the promises. It ends up in the net at best.'], ['await Promise.all(orders.map(save));', 1, 'The first error arrives at anyone who is waiting.']]; let at = 0;
           function draw() { G.put($('.wg-q'), Q[at][0]); G.put($('.wg-r'), 'Line ' + (at + 1) + ' of ' + Q.length); }
           for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => { const [, a, w] = Q[at]; G.put($('.wg-r'), (+b.dataset.a === a ? 'Right. ' : N[a] + '. ') + w); });
           $('.wg-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();

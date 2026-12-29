@@ -38,7 +38,19 @@
         body: [
           { word: ['Action', 'Instead of an address you give `action` a function. No `preventDefault`, no `onSubmit`.'] },
           { word: ['FormData', 'It contains all fields that have a `name`. `formData.get(\'email\')` reads one.'] },
-          { code: { label: 'without a single useState', lang: 'jsx', src: "function Newsletter({ subscribe }) {\n  async function send(formData) {\n    await subscribe(formData.get('email'));\n  }\n  return (\n    <form action={send}>\n      <label>Email <input name=\"email\" type=\"email\" required /></label>\n      <button>Subscribe</button>\n    </form>\n  );\n}" } },
+          { lines: { title: 'without a single useState', lang: 'jsx', rows: [
+            ['function Newsletter({ subscribe }) {', 'The form gets a function that stores the address on the server.'],
+            ['  async function send(formData) {', 'React calls this function on sending and passes all fields along in a `FormData` object.'],
+            ['    await subscribe(formData.get(\'email\'));', '`get(\'email\')` reads the field with the `name` "email". `await` keeps the form in the "pending" state until it is done.'],
+            ['  }', ''],
+            ['  return (', ''],
+            ['    <form action={send}>', 'Here `action` is a function and not an address. React prevents the page from loading again.'],
+            ['      <label>Email <input name="email" type="email" required /></label>', 'The field needs a `name`, otherwise it is missing in the data. `required` makes the browser check it.'],
+            ['      <button>Subscribe</button>', 'A button in a form sends it by default.'],
+            ['    </form>', ''],
+            ['  );', ''],
+            ['}', '']
+          ] } },
           { word: ['Uncontrolled field', 'There is no `value` and no `onChange`. The browser keeps the text itself.'] },
           { ordered: ['The browser checks `required` and `type`.', 'React collects the fields in a `FormData`.', 'React calls your function in a transition.', 'When it is finished, React **empties** the fields.'] },
           { think: { q: 'Why does the field need a `name`?', a: 'Without a name it does not get into the `FormData`. This is an old rule of HTML.' } }
@@ -75,7 +87,7 @@
             ['  return [state, send, isPending];', 'The three values you know.'],
             ['}', 'The end.']
           ] } },
-          'One important thing is missing in this copy: the **queue**. If somebody presses twice, the real one waits until the first call is finished. Then it hands its result to the second one as "previous". So the answers cannot get mixed up.',
+          'One important thing is missing in this copy: the **queue**. If someone presses twice, the real one waits until the first call is finished. Then it hands its result to the second one as "previous". So the answers cannot get mixed up.',
           { play: { id: 'queue', title: 'Try it: one after the other', task: 'Let the second call be quicker than the first. Does the order change?', js: "function createActionState(action, state) {\n  let last = Promise.resolve();\n  return input => (last = last.then(async () => {\n    state = await action(state, input);\n    console.log('state:', JSON.stringify(state));\n  }));\n}\nconst pause = ms => new Promise(done => setTimeout(done, ms));\n\nconst send = createActionState(async (previous, item) => {\n  await pause(item === 'Pen' ? 30 : 5);          // the first one is slow\n  return [...previous, item];\n}, []);\n\nsend('Pen');\nsend('Bag');" } },
           'The other side: with five clicks, the user waits for five requests one after the other. So lock the button while `isPending` is true. And for a search field, `useActionState` is the wrong tool: there only the **newest** answer counts.',
           { think: { q: 'Your action throws an error. What happens to the calls that are still waiting?', a: 'React cancels them and shows the nearest error boundary. So return expected errors, and throw only when nothing can go on.' } }
@@ -236,7 +248,7 @@
         css: '',
         js(root, G) {
           const $ = s => root.querySelector(s), N = { as: 'useActionState', fs: 'useFormStatus', op: 'useOptimistic' };
-          const Q = [['Show "This name is taken" under the field', 'as', 'The returned value becomes the state.'], ['One button for all forms that shows "Sending…"', 'fs', 'It asks the form above itself.'], ['A chat message should appear at once, before the server answers', 'op', 'A guess until the answer comes.'], ['Count how often somebody has tried', 'as', 'The previous state is the first argument.']]; let at = 0;
+          const Q = [['Show "This name is taken" under the field', 'as', 'The returned value becomes the state.'], ['One button for all forms that shows "Sending…"', 'fs', 'It asks the form above itself.'], ['A chat message should appear at once, before the server answers', 'op', 'A guess until the answer comes.'], ['Count how often someone has tried', 'as', 'The previous state is the first argument.']]; let at = 0;
           function draw() { G.put($('.hk-q'), Q[at][0]); G.put($('.hk-r'), 'Case ' + (at + 1) + ' of ' + Q.length); }
           for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => G.put($('.hk-r'), (b.dataset.a === Q[at][1] ? 'Right. ' : 'Better: ' + N[Q[at][1]] + '. ') + Q[at][2]));
           $('.hk-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();

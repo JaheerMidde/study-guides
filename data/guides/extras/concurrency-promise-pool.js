@@ -64,7 +64,7 @@
             ['results[i] = …', 'Not `push`! The place comes from the item, not from the speed.'],
             ['Promise.all(workers)', 'Finished when all workers have nothing left to do.']
           ] } },
-          { think: { q: 'Can two workers read the same number at the same moment?', a: 'No. JavaScript does one thing after the other. Another worker can only continue at an `await`.' } }
+          { think: { q: 'Can two workers read the same number at the same moment?', a: 'No. JavaScript do you thing after the other. Another worker can only continue at an `await`.' } }
         ]
       },
       {
@@ -89,9 +89,31 @@
         body: [
           { word: ['Fail fast', 'If one task throws an error, `Promise.all` fails at once. But attention: the **other workers go on**, and start further tasks, although nobody needs the results any more.'] },
           { word: ['AbortSignal', 'So we tell them. No new starts, and the running requests get the signal and stop:'] },
-          { code: { label: 'stop the others', lang: 'js', src: "const controller = new AbortController();\n\nasync function worker() {\n  while (next < items.length && !controller.signal.aborted) {\n    const i = next++;\n    try {\n      results[i] = await task(items[i], controller.signal);\n    } catch (error) {\n      controller.abort();       // tell everybody\n      throw error;\n    }\n  }\n}" } },
+          { lines: { title: 'stop the others', lang: 'js', rows: [
+            ['const controller = new AbortController();', 'One controller for all workers together.'],
+            ['async function worker() {', 'Several of these workers run at the same time.'],
+            ['  while (next < items.length && !controller.signal.aborted) {', 'Take a new item only if there is one left **and** nobody has stopped the work.'],
+            ['    const i = next++;', 'Take the next number and count up at once. So no two workers get the same item.'],
+            ['    try {', 'A task can fail, so watch it.'],
+            ['      results[i] = await task(items[i], controller.signal);', 'Do the work. The task gets the signal, so that it can cancel its own request.'],
+            ['    } catch (error) {', 'One task has failed.'],
+            ['      controller.abort();', 'Tell everybody: running requests are cancelled, and the loops end.'],
+            ['      throw error;', 'Pass the error on, so that the whole call fails with it.'],
+            ['    }', ''],
+            ['  }', ''],
+            ['}', '']
+          ] } },
           { word: ['Settle', 'Sometimes this is wrong: with 200 pictures, 199 should not fail because of one. Then collect both, as `Promise.allSettled` does:'] },
-          { code: { label: 'a report for each item', lang: 'js', src: "const report = await mapLimit(files, 5, async file => {\n  try {\n    return { ok: true, value: await upload(file) };\n  } catch (error) {\n    return { ok: false, error };\n  }\n});\nconst failed = files.filter((_, i) => !report[i].ok);     // offer to try again" } },
+          { lines: { title: 'a report for each item', lang: 'js', rows: [
+            ['const report = await mapLimit(files, 5, async file => {', 'Upload all files, but never more than 5 at the same time.'],
+            ['  try {', 'Watch each file separately.'],
+            ['    return { ok: true, value: await upload(file) };', 'It worked. We do not give back the bare value, but a small report.'],
+            ['  } catch (error) {', 'This upload has failed.'],
+            ['    return { ok: false, error };', 'It failed. The error goes into the report too, and is not thrown. So the other files go on.'],
+            ['  }', ''],
+            ['});', ''],
+            ['const failed = files.filter((_, i) => !report[i].ok);', '`_` is the file, which we do not need here. We look at the report with the same position and keep the failed files.']
+          ] } },
           { think: { q: 'Loading the parts of a page, or uploading pictures: when do you stop at the first error?', a: 'With the page, if it cannot be shown without this part. With pictures, go on and report at the end.' } }
         ]
       },
@@ -103,7 +125,7 @@
           'And check the input: a limit of 0 would start **no** worker, and the function would return an empty result without an error. So better throw one:',
           { code: { label: 'at the beginning of the function', lang: 'js', src: "if (!(limit >= 1)) throw new RangeError('limit must be at least 1');" } },
           { demo: 1 },
-          { think: { q: 'Why `!(limit >= 1)` and not `limit < 1`?', a: 'If somebody hands over `undefined` or `NaN`, every comparison is `false`. The form with `!` also catches this.' } }
+          { think: { q: 'Why `!(limit >= 1)` and not `limit < 1`?', a: 'If someone hands over `undefined` or `NaN`, every comparison is `false`. The form with `!` also catches this.' } }
         ]
       },
       {
@@ -121,7 +143,7 @@
           { word: ['Token bucket', 'The usual way to keep to it. A bucket holds, for example, 10 tokens. Each call takes one. Every 100 milliseconds a new one comes. If the bucket is empty, the call waits.'] },
           { play: { id: 'bucket', title: 'Try it: five at once, then slowly', task: 'Set `size` to 1. What changes in the first line?', js: "function createBucket({ size, everyMs }) {\n  let tokens = size, last = 0;\n  return function startTime(now) {                       // when may this call begin?\n    tokens = Math.min(size, tokens + (now - last) / everyMs);   // refill for the time that has passed\n    last = now;\n    tokens -= 1;\n    return tokens >= 0 ? now : now + -tokens * everyMs;  // not enough: wait until the token is there\n  };\n}\nconst startTime = createBucket({ size: 3, everyMs: 100 });\nconsole.log(Array.from({ length: 7 }, () => startTime(0) + ' ms').join(', '));   // seven calls at once\nconsole.log('after a pause of 2 seconds:', startTime(2000) + ' ms');" } },
           'The first three begin at once, because the bucket was full. After that one begins every 100 milliseconds. So short peaks are allowed, but on average the rule holds.',
-          'In real work you often need **both**: the bucket decides when a call may begin, and the pool decides how many are running. And if a 429 comes nevertheless, look at the header `Retry-After`. It says how many seconds you should wait.',
+          'In real work you often need **both**: the bucket decides when a call may begin, and the pool decides how many are running. And if a 429 comes anyway, look at the header `Retry-After`. It says how many seconds you should wait.',
           { think: { q: 'Three tabs of the same page are open. Each keeps to 10 per second. What does the server see?', a: '30 per second. A limit in the browser is only politeness. The real one is always on the server.' } }
         ]
       }
@@ -222,7 +244,7 @@
           function draw() { const a = A[$('.of-s').value]; G.put($('.of-a'), a[0]); G.put($('.of-b'), a[1]); G.put($('.of-r'), a[2]); }
           $('.of-s').addEventListener('change', draw); draw();
         },
-        read: 'Ask: can somebody use a part of the results?'
+        read: 'Ask: can someone use a part of the results?'
       }
     ],
     prereqs: [['promise-all-allsettled-polyfills', 'how `Promise.all` waits and fails'], ['async-js', '`async` and `await`'], ['cancellation-abort-backpressure', 'stopping with a signal']],
@@ -242,7 +264,7 @@
       ['p-limit on GitHub', 'https://github.com/sindresorhus/p-limit']
     ],
     portal: {
-      good: ['`min(limit, items)` async workers share `next++`; results go to `results[i]`. A freed place is refilled at once, while groups wait for their slowest task.', 'On failure abort a shared signal, so nobody starts anew and running tasks can stop; or collect a report for each item. Validate the limit. One thread, so only for waiting work.'],
+      good: ['`min(limit, items)` async workers share `next++`; results go to `results[i]`. A freed place is refilled at once, while groups wait for their slowest task.', 'On failure abort a shared signal, so no new task starts and running tasks can stop; or collect a report for each item. Validate the limit. One thread, so only for waiting work.'],
       code: { lang: 'js', tags: ['async', 'promises', 'performance'], src: "async function mapLimit(items, limit, task) {\n  if (!(limit >= 1)) throw new RangeError('limit must be at least 1');\n  const results = new Array(items.length);\n  let next = 0;\n\n  async function worker() {\n    while (next < items.length) {\n      const i = next++;                      // before any await\n      results[i] = await task(items[i], i);  // at its place\n    }\n  }\n  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));\n  return results;\n}" }
     }
   });

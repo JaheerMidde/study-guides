@@ -69,7 +69,26 @@
         title: 'Metadata from data',
         body: [
           'For a product page, the title comes from the database. Then export a function:',
-          { code: { label: 'app/product/[id]/page.jsx', lang: 'jsx', src: "import { cache } from 'react';\n\nconst getProduct = cache(id => db.products.find(id));   // asks only once per visit\n\nexport async function generateMetadata({ params }) {\n  const { id } = await params;\n  const product = await getProduct(id);\n  if (!product) return {};\n  return {\n    title: product.name,\n    description: product.summary,\n    alternates: { canonical: '/product/' + id },\n  };\n}\n\nexport default async function Page({ params }) {\n  const { id } = await params;\n  const product = await getProduct(id);\n  if (!product) notFound();\n  return <h1>{product.name}</h1>;\n}" } },
+          { lines: { title: 'app/product/[id]/page.jsx', lang: 'jsx', rows: [
+            ['import { cache } from \'react\';', 'The helper from React for the next line.'],
+            ['const getProduct = cache(id => db.products.find(id));', '`cache` remembers the result during one visit. Both functions below need the product, but the database is asked once.'],
+            ['export async function generateMetadata({ params }) {', 'Next.js calls this function to fill the `<head>`.'],
+            ['  const { id } = await params;', '`params` is a promise in the newer versions, so it needs `await`.'],
+            ['  const product = await getProduct(id);', 'Fetch the product.'],
+            ['  if (!product) return {};', 'There is no such product, so there is no metadata. The page itself takes care of the 404.'],
+            ['  return {', 'These values end up in the `<head>`.'],
+            ['    title: product.name,', 'The title in the tab and in the search results.'],
+            ['    description: product.summary,', 'The short text below it in the search results.'],
+            ['    alternates: { canonical: \'/product/\' + id },', 'The main address of this page.'],
+            ['  };', ''],
+            ['}', ''],
+            ['export default async function Page({ params }) {', 'The page itself.'],
+            ['  const { id } = await params;', 'The same number from the address.'],
+            ['  const product = await getProduct(id);', 'This call gets the remembered product.'],
+            ['  if (!product) notFound();', 'Stops here and shows the 404 page, with the right status code.'],
+            ['  return <h1>{product.name}</h1>;', 'The visible content.'],
+            ['}', '']
+          ] } },
           { word: ['Canonical address', '`/product/7`, `/product/7?ref=mail` and `/product/7?sort=new` show the same page. The canonical address says which one counts.'] },
           { think: { q: 'Why must you not write the canonical address into the root layout?', a: 'Every page would inherit it. Then all pages would say: "The official page is the home page." Search engines would drop them.' } }
         ]
@@ -96,7 +115,7 @@
           { word: ['Index', 'Then it decides whether the page goes **into the list**.'] },
           { table: { title: 'Two switches', head: ['Switch', 'What it says'], rows: [['`Disallow: /admin` in `robots.txt`', 'Do not **fetch** these pages.'], ['`robots: { index: false }` in the metadata (noindex)', 'Do not **show** this page.']] } },
           { demo: 0 },
-          '`Disallow` does **not** hide a page. If somebody links to it, it can still appear in the results, without a description. And whoever may not fetch the page never sees the `noindex` in it. So for "do not show": allow fetching and set `noindex`.',
+          '`Disallow` does **not** hide a page. If someone links to it, it can still appear in the results, without a description. And anyone who may not fetch the page never sees the `noindex` in it. So for "do not show": allow fetching and set `noindex`.',
           { word: ['Sitemap', 'Create `app/sitemap.js`. It returns a list of addresses. Crawlers find new pages faster with it.'] },
           { think: { q: 'Is `noindex` enough for a page with private data?', a: 'No. Everybody with the address can still open it. Private data needs a login.' } }
         ]
@@ -106,7 +125,18 @@
         body: [
           'A page that does not exist must say so with **status 404**. Otherwise search engines collect thousands of empty pages. Call `notFound()` before the first piece of the page has been sent. After that, the status is already 200; then Next.js at least adds a `noindex`.',
           { word: ['Structured data', 'With JSON you tell a search engine facts such as the price. The results can then show it.'] },
-          { code: { label: 'in the product page', lang: 'jsx', src: "const data = {\n  '@context': 'https://schema.org',\n  '@type': 'Product',\n  name: product.name,\n  offers: { '@type': 'Offer', price: product.price, priceCurrency: 'INR' },\n};\n\n<script\n  type=\"application/ld+json\"\n  dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, '\\\\u003c') }}\n/>" } },
+          { lines: { title: 'in the product page', lang: 'jsx', rows: [
+            ['const data = {', 'An object that describes the product for machines.'],
+            ['  \'@context\': \'https://schema.org\',', 'It says which vocabulary we use. Schema.org is a common one that search engines understand.'],
+            ['  \'@type\': \'Product\',', 'The thing is a product.'],
+            ['  name: product.name,', 'The same name as on the page. The facts must agree with what people see.'],
+            ['  offers: { \'@type\': \'Offer\', price: product.price, priceCurrency: \'INR\' },', 'The offer, with price and currency.'],
+            ['};', ''],
+            ['<script', 'A `<script>` that does not run.'],
+            ['  type="application/ld+json"', 'This type says that it only contains data.'],
+            ['  dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, \'\\\\u003c\') }}', 'React would change the quotation marks in normal text, so we insert the text directly. `replace` makes every `<` harmless.'],
+            ['/>', '']
+          ] } },
           { think: { q: 'What is the `.replace(/</g, …)` for?', a: 'If a product name contains `</script>`, the element would end there, and the rest would run as HTML. This is an XSS hole.' } }
         ]
       },
@@ -120,7 +150,18 @@
             ['  sizes="(width < 600px) 100vw, 400px"', 'How wide will it be? Then the browser chooses the right version.'],
             ['  loading="eager" fetchPriority="high" />', 'Only for the **one** large picture at the top. All others load late.']
           ] } },
-          { code: { label: 'next/font and next/script', lang: 'jsx', src: "import { Inter } from 'next/font/google';\nimport Script from 'next/script';\n\nconst inter = Inter({ subsets: ['latin'] });\n// the font file lies on your own server, with a matching replacement font\n\n<html lang=\"en\" className={inter.className}>\n  <body>\n    {children}\n    <Script src=\"/chat.js\" strategy=\"lazyOnload\" />\n  </body>\n</html>" } },
+          { lines: { title: 'next/font and next/script', lang: 'jsx', rows: [
+            ['import { Inter } from \'next/font/google\';', 'A Google font. It is downloaded at the build, not when someone visits.'],
+            ['import Script from \'next/script\';', 'The component for scripts from elsewhere.'],
+            ['const inter = Inter({ subsets: [\'latin\'] });', 'Take only the characters for Latin writing. This keeps the file small.'],
+            ['// the font file lies on your own server, with a matching replacement font', 'So the browser of the visitor never talks to Google. The replacement font has almost the same width, so nothing jumps.'],
+            ['<html lang="en" className={inter.className}>', '`className` switches the font on for the whole page.'],
+            ['  <body>', ''],
+            ['    {children}', 'The page.'],
+            ['    <Script src="/chat.js" strategy="lazyOnload" />', '`lazyOnload` loads the chat only after everything else.'],
+            ['  </body>', ''],
+            ['</html>', '']
+          ] } },
           { demo: 1 },
           { think: { q: 'Does `next/script` make a slow script fast?', a: 'No. It only chooses **when** it runs. The work remains the same. The best script is the one you leave out.' } }
         ]

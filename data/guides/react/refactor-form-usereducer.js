@@ -35,7 +35,17 @@
       {
         title: 'What is the problem?',
         body: [
-          { code: { label: 'nine states', lang: 'jsx', src: "const [name, setName] = useState('');\nconst [email, setEmail] = useState('');\nconst [city, setCity] = useState('');\nconst [errors, setErrors] = useState({});\nconst [isSending, setIsSending] = useState(false);\nconst [isDone, setIsDone] = useState(false);\nconst [hasFailed, setHasFailed] = useState(false);\nconst [message, setMessage] = useState('');\nconst [isValid, setIsValid] = useState(false);" } },
+          { lines: { title: 'nine states', lang: 'jsx', rows: [
+            ['const [name, setName] = useState(\'\');', 'The first of three fields.'],
+            ['const [email, setEmail] = useState(\'\');', 'The second field.'],
+            ['const [city, setCity] = useState(\'\');', 'The third.'],
+            ['const [errors, setErrors] = useState({});', 'The messages for wrong fields.'],
+            ['const [isSending, setIsSending] = useState(false);', 'Is the form being sent?'],
+            ['const [isDone, setIsDone] = useState(false);', 'Has it been sent successfully?'],
+            ['const [hasFailed, setHasFailed] = useState(false);', 'Has the sending failed?'],
+            ['const [message, setMessage] = useState(\'\');', 'What the user should read.'],
+            ['const [isValid, setIsValid] = useState(false);', 'Are all fields correct? This can be calculated from the others, so it should not be a state at all.']
+          ] } },
           'The number is not the problem. The problem: **one** event must change **several** of them. Sending means: `isSending` on, `hasFailed` off, `errors` empty, `message` empty.',
           { word: ['Impossible state', 'If you forget one line, the page shows "Sending…" and "Failed" at the same time. With four yes/no values there are 16 combinations. Only four of them make sense.'] },
           { demo: 0 },
@@ -65,7 +75,7 @@
       {
         title: 'Into the component',
         body: [
-          { word: ['dispatch', '`useReducer` returns the state and `dispatch`. You send an action, React calls the reducer and renders anew.'] },
+          { word: ['dispatch', '`useReducer` returns the state and `dispatch`. You send an action, React calls the reducer and renders again.'] },
           { lines: { title: 'From setters to events', lang: 'jsx', rows: [
             ['const [state, dispatch] = useReducer(formReducer, start);', 'One line instead of nine.'],
             ['dispatch({ type: \'field_changed\', name, value });', 'One handler for all fields.'],
@@ -89,7 +99,7 @@
           ] } },
           'From this follows a quiet advantage. A reducer **always** gets the newest state, no matter how old the function is that calls `dispatch`. So a timer or a late answer cannot overwrite anything with an old value.',
           'And another thing becomes clear: `dispatch` gives nothing back and does not wait. It puts a message on a pile. React works off the pile at the next render.',
-          { think: { q: 'Can one also build `useState` out of `useReducer`?', a: 'Yes: `useReducer((old, next) => typeof next === \'function\' ? next(old) : next, start)`. That is very close to what React does itself.' } }
+          { think: { q: 'Can you also build `useState` out of `useReducer`?', a: 'Yes: `useReducer((old, next) => typeof next === \'function\' ? next(old) : next, start)`. That is very close to what React does itself.' } }
         ]
       },
       {
@@ -97,7 +107,18 @@
         body: [
           { word: ['Pure function', 'It only calculates. No request, no timer, no `localStorage`. In StrictMode, React calls it twice, to uncover mistakes.'] },
           'So the request stays in the handler, and the reducer only learns the result:',
-          { code: { label: 'the request is in the handler', lang: 'jsx', src: "async function handleSubmit(event) {\n  event.preventDefault();\n  dispatch({ type: 'submit_started' });\n  try {\n    await save(state.values);\n    dispatch({ type: 'submit_succeeded' });\n  } catch (error) {\n    dispatch({ type: 'submit_failed', error: error.message });\n  }\n}" } },
+          { lines: { title: 'the request is in the handler', lang: 'jsx', rows: [
+            ['async function handleSubmit(event) {', 'The handler does everything that reaches outside.'],
+            ['  event.preventDefault();', 'Stop the browser from loading the page again.'],
+            ['  dispatch({ type: \'submit_started\' });', 'Report that sending has begun. The reducer changes all the states that belong to it.'],
+            ['  try {', 'Saving can fail.'],
+            ['    await save(state.values);', 'The request. It must stand here and not in the reducer.'],
+            ['    dispatch({ type: \'submit_succeeded\' });', 'Report success.'],
+            ['  } catch (error) {', 'We get here if it did.'],
+            ['    dispatch({ type: \'submit_failed\', error: error.message });', 'Report the failure, with its message.'],
+            ['  }', ''],
+            ['}', '']
+          ] } },
           '**Second rule:** never change the old state. `state.values.name = …; return state;` returns the same object. React compares, sees no difference, and does not render.',
           { lines: { title: 'Copy every level on the way', lang: 'js', rows: [
             ['{ ...state,', 'A new outer object.'],
@@ -151,7 +172,7 @@
       { wrong: 'Storing `isValid`.', right: 'Calculate it from the fields.' }
     ],
     say: [
-      'I would not change the form because of the number nine, but because one event changes several values, and somebody forgets a line.',
+      'I would not change the form because of the number nine, but because one event changes several values, and someone forgets a line.',
       'First I replace the boolean flags with one status, so that impossible combinations cannot be written down. Then I write a reducer whose actions describe events. The request stays in the handler.',
       'The reducer is a pure function. I test it with a list of actions, without rendering. And dispatch always stays the same function, which helps memoised children.'
     ],

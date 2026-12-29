@@ -17,20 +17,20 @@
     title: 'SOLID and the factory, strategy and adapter patterns in frontend code',
     concepts: ['low-level design', 'design patterns', 'solid', 'refactoring'],
     verified: '2026-12-29',
-    goal: 'After this guide you can explain the five letters of SOLID with frontend examples, and rebuild a growing if/else into something that one can extend safely.',
-    ask: ['This function has a growing `if / else`. How do you improve it **without breaking** anything?', 'What does the L in SOLID mean for a **component**?', 'When do you need an **adapter**?', 'What does a **factory** decide?', 'Can one have **too many** patterns?'],
-    plain: 'SOLID, factory, strategy, adapter: these words come from books on object-oriented programming. What of it does one need in frontend code, and how do you recognise the moment?',
+    goal: 'After this guide you can explain the five letters of SOLID with frontend examples, and rebuild a growing if/else into something that you can extend safely.',
+    ask: ['This function has a growing `if / else`. How do you improve it **without breaking** anything?', 'What does the L in SOLID mean for a **component**?', 'When do you need an **adapter**?', 'What does a **factory** decide?', 'Can you have **too many** patterns?'],
+    plain: 'SOLID, factory, strategy, adapter: these words come from books on object-oriented programming. What of it do you need in frontend code, and how do you recognise the moment?',
     start: {
       know: 'You know objects that contain functions, and components with props.',
       need: 'Do not learn the patterns by their definitions but by the **pain** that they take away. Each one is an answer to an annoyance that you have already had.'
     },
     words: [
-      ['SOLID', 'Five rules for code that one can change easily.'], ['Single responsibility', 'S: only one reason to change.'], ['Open/closed', 'O: add something new without changing the old.'], ['Liskov substitution', 'L: a stand-in must keep the promises of the original.'], ['Interface segregation', 'I: only ask for what you need.'], ['Dependency inversion', 'D: your rules do not depend on foreign details.'], ['Strategy', 'Several ways of doing the same thing, exchangeable.'], ['Factory', 'One place that decides what is created.'], ['Adapter', 'Translates a foreign shape into yours.'], ['Refactoring', 'Rebuilding code without changing its behaviour.'], ['Contract', 'What everybody may rely on.'],
+      ['SOLID', 'Five rules for code that you can change easily.'], ['Single responsibility', 'S: only one reason to change.'], ['Open/closed', 'O: add something new without changing the old.'], ['Liskov substitution', 'L: a stand-in must keep the promises of the original.'], ['Interface segregation', 'I: only ask for what you need.'], ['Dependency inversion', 'D: your rules do not depend on foreign details.'], ['Strategy', 'Several ways of doing the same thing, exchangeable.'], ['Factory', 'One place that decides what is created.'], ['Adapter', 'Translates a foreign shape into yours.'], ['Refactoring', 'Rebuilding code without changing its behaviour.'], ['Contract', 'What everybody may rely on.'],
       ['Composition', 'Put something together out of small parts.'],
       ['Inheritance', 'A class takes over everything from another one: `extends`.'],
       ['Singleton', 'There is exactly one of it in the whole program.'],
       ['Builder', 'Puts a complicated object together step by step.'],
-      ['Command', 'An action as an object that one can store, send or undo.']
+      ['Command', 'An action as an object that you can store, send or undo.']
     ],
     big: [
       { figure: 'five' },
@@ -44,7 +44,7 @@
           { word: ['Single responsibility', 'Ask: **who** could want a change here? If there are two different answers, there are two things in one file.'] },
           { table: { title: 'One component, three reasons', head: ['Line', 'Changes because of'], rows: [['`fetch(\'/api/cart\')`', 'the server team'], ['`price * 0.18`', 'the tax rules'], ['`<div className="card">`', 'the design']] } },
           'So split: a function for calculating, a hook for loading, a component for showing. You can then test the calculating without drawing anything.',
-          { think: { q: 'Does "one responsibility" mean: each function has five lines?', a: 'No. It is not about length but about reasons. A long function that does one thing can be fine.' } }
+          { think: { q: 'Does "one responsibility" mean: each function has five lines?', a: 'No. It is not about length but about reasons. A long function that do you thing can be fine.' } }
         ]
       },
       {
@@ -73,7 +73,16 @@
           { word: ['Liskov substitution', 'The name comes from Barbara Liskov. The idea: where the original fits, the stand-in must fit too, without surprises.'] },
           { word: ['Contract', 'In a shop: `price` always returns a number of at least 0. If one way returns `null` or throws, everything that relied on it breaks.'] },
           'With components you meet it every day. You build a prettier `<input>`:',
-          { code: { label: 'a stand-in with gaps, and a true one', lang: 'jsx', src: "// swallows onBlur, aria-describedby, autoComplete, ref …\nfunction PrettyInput({ value, onChange }) {\n  return <input className=\"pretty\" value={value} onChange={onChange} />;\n}\n\n// passes on everything\nfunction PrettyInput({ className = '', ...rest }) {\n  return <input {...rest} className={'pretty ' + className} />;\n}" } },
+          { lines: { title: 'a stand-in with gaps, and a true one', lang: 'jsx', rows: [
+            ['// swallows onBlur, aria-describedby, autoComplete, ref …', 'The first version. It loses everything in this list.'],
+            ['function PrettyInput({ value, onChange }) {', 'It accepts only two props by name. All others disappear without a message.'],
+            ['  return <input className="pretty" value={value} onChange={onChange} />;', 'So the real field gets only these two.'],
+            ['}', ''],
+            ['// passes on everything', 'The second version.'],
+            ['function PrettyInput({ className = \'\', ...rest }) {', '`...rest` collects **all** other props. Only `className` is taken out, because we want to add something to it.'],
+            ['  return <input {...rest} className={\'pretty \' + className} />;', '`{...rest}` puts them all on the real field. So the component behaves like a normal `<input>`.'],
+            ['}', '']
+          ] } },
           { demo: 0 },
           { think: { q: 'How do you check that all entries of the table keep the promise?', a: 'With **one** test that goes through all of them and asks the same questions. A new way is then checked automatically.' } }
         ]
@@ -85,7 +94,7 @@
           { word: ['Inheritance', '`class IconButton extends Button`. The new class **is** a button and gets everything from it, whether it wants it or not.'] },
           { word: ['Composition', 'The new thing **has** or **uses** other things: a button in which an icon stands.'] },
           'It begins harmlessly. Then come the wishes: a button with an icon, one with a loading state, one with both, one as a link with an icon:',
-          { play: { id: 'classes', title: 'Try it: how many classes?', task: 'Add a fourth wish. How many classes come out, and how many props would it be?', js: "const wishes = ['icon', 'loading', 'link'];\nconst classes = [''];\nfor (const w of wishes) for (const c of [...classes]) classes.push(c + w[0].toUpperCase() + w.slice(1));\nconsole.log('with inheritance:', classes.length, 'classes:', classes.map(c => c + 'Button').join(', '));\nconsole.log('put together:    ', 1, 'component with', wishes.length, 'things that one can put in');" } },
+          { play: { id: 'classes', title: 'Try it: how many classes?', task: 'Add a fourth wish. How many classes come out, and how many props would it be?', js: "const wishes = ['icon', 'loading', 'link'];\nconst classes = [''];\nfor (const w of wishes) for (const c of [...classes]) classes.push(c + w[0].toUpperCase() + w.slice(1));\nconsole.log('with inheritance:', classes.length, 'classes:', classes.map(c => c + 'Button').join(', '));\nconsole.log('put together:    ', 1, 'component with', wishes.length, 'things that you can put in');" } },
           'With inheritance there is one class for each **combination**. When put together, there is one part for each **wish**.',
           { code: { label: 'in React', lang: 'jsx', src: "<Button onClick={save} disabled={saving}>\n  {saving ? <Spinner /> : <DiskIcon />} Save\n</Button>", notes: ['The button knows nothing of icons or loading. It simply shows its `children`.'] } },
           'The React team writes that it has never found a case in which one component should inherit from another. With hooks it is the same: `useCart` **uses** `useLocalStorage` and does not inherit from it.',
@@ -115,7 +124,16 @@
         title: 'Factory, and stopping in time',
         body: [
           { word: ['Factory', 'One place that decides **what is created**. Here: which ways of shipping does this shop have?'] },
-          { code: { label: 'createShop', lang: 'js', src: "function createShop(ids) {\n  const chosen = ids.map(id => {\n    if (!Object.hasOwn(ways, id)) throw new Error('Unknown way: ' + id);\n    return ways[id];\n  });\n  return { offers: order => chosen.filter(way => way.possible(order)) };\n}\n\nconst shopInPune = createShop(['post', 'courier']);" } },
+          { lines: { title: 'createShop', lang: 'js', rows: [
+            ['function createShop(ids) {', 'A factory: a function that builds a finished object. It gets the ids of the shipping ways.'],
+            ['  const chosen = ids.map(id => {', 'Find the matching object for each id.'],
+            ['    if (!Object.hasOwn(ways, id)) throw new Error(\'Unknown way: \' + id);', 'Check that `ways` really has this name itself. `Object.hasOwn` ignores inherited names such as `toString`.'],
+            ['    return ways[id];', 'The way that was found.'],
+            ['  });', ''],
+            ['  return { offers: order => chosen.filter(way => way.possible(order)) };', 'The finished shop. `offers` asks each chosen way whether it is possible for this order.'],
+            ['}', ''],
+            ['const shopInPune = createShop([\'post\', \'courier\']);', 'This shop offers two ways. A typing mistake here would stop the program at once.']
+          ] } },
           'It refuses what it does not know, and at once: when the app starts and not only when a customer orders.',
           { demo: 1 },
           'And now the most important sentence: **with two cases leave the `if`**. Every pattern costs the reader one more jump. It has to have deserved it.',
@@ -129,11 +147,11 @@
           { word: ['Singleton', 'Exactly one. The analytics client or the query client exists only once in the whole program.'] },
           'In JavaScript you do not need a pattern for this. A module is run only once, so everything that it exports exists once:',
           { lines: { title: 'a module is enough', lang: 'js', rows: [
-            ['export const queryClient = new QueryClient();', 'Whoever imports this file gets the same object.']
+            ['export const queryClient = new QueryClient();', 'Anyone who imports this file gets the same object.']
           ] } },
           'The danger is known from stores: on the **server** all visitors share it. So only things without personal data may be singletons there.',
           { word: ['Builder', 'Step by step. An object with many optional parts is put together in a readable chain. Each step returns the builder again.'] },
-          { play: { id: 'builder', title: 'Try it: a query step by step', task: "Add `.orderBy('price')`. In which order may one call the steps?", js: "const from = table => {\n  const parts = { table, where: [], limit: null };\n  const api = {\n    where: (field, value) => { parts.where.push(`${field} = ${JSON.stringify(value)}`); return api; },   // give itself back\n    limit: n => { parts.limit = n; return api; },\n    text: () => `from ${parts.table}` + (parts.where.length ? ' where ' + parts.where.join(' and ') : '') + (parts.limit ? ' limit ' + parts.limit : ''),\n  };\n  return api;\n};\nconsole.log(from('products').where('colour', 'red').where('size', 42).limit(10).text());\nconsole.log(from('products').text());" } },
+          { play: { id: 'builder', title: 'Try it: a query step by step', task: "Add `.orderBy('price')`. In which order may you call the steps?", js: "const from = table => {\n  const parts = { table, where: [], limit: null };\n  const api = {\n    where: (field, value) => { parts.where.push(`${field} = ${JSON.stringify(value)}`); return api; },   // give itself back\n    limit: n => { parts.limit = n; return api; },\n    text: () => `from ${parts.table}` + (parts.where.length ? ' where ' + parts.where.join(' and ') : '') + (parts.limit ? ' limit ' + parts.limit : ''),\n  };\n  return api;\n};\nconsole.log(from('products').where('colour', 'red').where('size', 42).limit(10).text());\nconsole.log(from('products').text());" } },
           'You know this from Zod (`z.string().min(1).max(20)`) and from database libraries. For your own components props are the better way: `<Button size="l" primary />` says the same in one line.',
           { word: ['Command', 'An action as an object. Not "do it now" but "here is a note on which it is written".'] },
           'You can store such an object, send it, repeat it or turn it round. Redux actions are commands, and so are the steps of an undo.',
@@ -242,7 +260,7 @@
           function draw() { const all = $('.ts-c').checked; $('.ts-l').textContent = ''; for (const [n, always] of F) { const li = document.createElement('li'); li.textContent = (all || always ? '✓ ' : '✗ ') + n; $('.ts-l').append(li); } G.put($('.ts-r'), all ? 'It can do everything that the original can do.' : 'It looks right, and typing works. The other four are noticed only weeks later.'); }
           $('.ts-c').addEventListener('change', draw); draw();
         },
-        read: 'That is the L: whoever uses it must not notice that it is a stand-in.'
+        read: 'That is the L: anyone who uses it must not notice that it is a stand-in.'
       },
       {
         title: 'Leave it or rebuild it?',
@@ -251,7 +269,7 @@
         css: '',
         js(root, G) {
           const $ = s => root.querySelector(s);
-          function draw() { const n = +$('.lr-n').value, p = +$('.lr-p').value, m = $('.lr-m').checked, yes = p > 1 || (n >= 3 && m) || n >= 6; G.put($('.lr-o'), n + ' cases: ' + (yes ? 'make a table' : 'leave the if')); G.put($('.lr-r'), p > 1 ? 'Four places have to be kept the same by hand. That goes wrong.' : yes ? 'It will go on growing. In a table each case has its place.' : 'One can read it from top to bottom. A pattern would only be a detour.'); }
+          function draw() { const n = +$('.lr-n').value, p = +$('.lr-p').value, m = $('.lr-m').checked, yes = p > 1 || (n >= 3 && m) || n >= 6; G.put($('.lr-o'), n + ' cases: ' + (yes ? 'make a table' : 'leave the if')); G.put($('.lr-r'), p > 1 ? 'Four places have to be kept the same by hand. That goes wrong.' : yes ? 'It will go on growing. In a table each case has its place.' : 'You can read it from top to bottom. A pattern would only be a detour.'); }
           for (const e of root.querySelectorAll('input, select')) e.addEventListener('input', draw); draw();
         },
         read: 'It is a rule of thumb. The reason you give is what counts.'

@@ -123,7 +123,7 @@
         ]
       },
       {
-        title: 'Tabs that one can close',
+        title: 'Tabs that you can close',
         body: [
           'In an editor or a browser, a tab has a small cross. The state then changes from a fixed list to a list that can shrink. One question decides everything: **which tab is active afterwards**, and where is the focus?',
           { play: { id: 'close', title: 'Try it: who takes over?', task: 'Guess all four results. What must the page show if the last tab is closed?', js: "function close(state, id) {\n  const i = state.ids.indexOf(id);\n  const ids = state.ids.filter(x => x !== id);\n  if (id !== state.active) return { ids, active: state.active };   // another one: nothing changes\n  return { ids, active: ids[i] ?? ids[i - 1] ?? null };             // right neighbour, else left, else none\n}\n\nconst start = { ids: ['a', 'b', 'c'], active: 'b' };\nconsole.log('close b:', close(start, 'b').active);\nconsole.log('close a:', close(start, 'a').active);\nconsole.log('close c, active c:', close({ ...start, active: 'c' }, 'c').active);\nconsole.log('close the only one:', close({ ids: ['a'], active: 'a' }, 'a').active);" } },

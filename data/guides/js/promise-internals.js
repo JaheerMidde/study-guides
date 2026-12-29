@@ -40,7 +40,7 @@
           { word: ['Fulfilled', 'It has succeeded, and there is a value.'] },
           { word: ['Rejected', 'It has failed, and there is an error.'] },
           { word: ['Settled', 'One of these two. The change happens **exactly once**. After that nothing can change it.'] },
-          { play: { id: 'once', title: 'Try it: the first one wins', js: "const p = new Promise((resolve, reject) => {\n  resolve('first');\n  resolve('second');          // ignored\n  reject(new Error('third')); // ignored as well\n  console.log('the function runs on nevertheless');\n});\n\np.then(value => console.log(value));\np.then(value => console.log(value, 'once more'));", task: 'Put a `return` after the first line. What is no longer printed?' } },
+          { play: { id: 'once', title: 'Try it: the first one wins', js: "const p = new Promise((resolve, reject) => {\n  resolve('first');\n  resolve('second');          // ignored\n  reject(new Error('third')); // ignored as well\n  console.log('the function runs on anyway');\n});\n\np.then(value => console.log(value));\np.then(value => console.log(value, 'once more'));", task: 'Put a `return` after the first line. What is no longer printed?' } },
           'You can ask the same promise as often as you like. It keeps its result, and everybody receives the same.',
           { think: { q: 'What does this mean for a function with a time limit?', a: 'A timer and the real answer can run against each other. Whoever calls `resolve` or `reject` first wins, and the other one is ignored.' } }
         ]
@@ -51,7 +51,7 @@
           'A promise needs a state, a value, and a list of those who are waiting. This is enough for the core:',
           { play: { id: 'tiny', title: 'A tiny promise', js: "class Tiny {\n  state = 'pending';\n  value = undefined;\n  waiting = [];\n\n  constructor(executor) {\n    executor(value => this.settle('fulfilled', value), error => this.settle('rejected', error));\n  }\n  settle(state, value) {\n    if (this.state !== 'pending') return;            // only once\n    this.state = state;\n    this.value = value;\n    this.waiting.forEach(run => queueMicrotask(run));\n  }\n  then(onValue, onError) {\n    return new Tiny((resolve, reject) => {            // a NEW promise\n      const run = () => {\n        const f = this.state === 'fulfilled' ? onValue : onError;\n        if (!f) return this.state === 'fulfilled' ? resolve(this.value) : reject(this.value);\n        try { resolve(f(this.value)); } catch (error) { reject(error); }\n      };\n      if (this.state === 'pending') this.waiting.push(run);\n      else queueMicrotask(run);\n    });\n  }\n}\n\nnew Tiny(done => done(2))\n  .then(n => n * 10)\n  .then(n => { throw new Error('at ' + n); })\n  .then(() => console.log('is skipped'))\n  .then(null, error => console.log('caught:', error.message));\nconsole.log('I come first');", task: 'Find the line because of which "is skipped" never appears.' } },
           { lines: { title: 'Three things you see here', lang: 'js', rows: [
-            ["return new Tiny(…)", '`then` always gives a new promise. That is why one can chain.'],
+            ["return new Tiny(…)", '`then` always gives a new promise. That is why you can chain.'],
             ['queueMicrotask(run)', 'Your function never runs at once, even if the value has long been there.'],
             ['if (!f) …', 'Without a suitable function the result wanders on. So an error falls through to the next `catch`.']
           ] } },
@@ -63,9 +63,9 @@
         body: [
           { word: ['Resolved', 'What happens if you call `resolve` with **another promise**? Then its fate is decided: it follows the other one. But it does not have a result yet.'] },
           { word: ['Adoption', 'It takes over whatever comes out there. That may also be an error:'] },
-          { play: { id: 'adopt', title: 'Try it: resolved, and nevertheless an error', js: "const other = new Promise((_, reject) => setTimeout(() => reject(new Error('no stock')), 100));\n\nconst p = new Promise(resolve => {\n  resolve(other);          // decided: follow this one\n  resolve('something');    // too late\n});\n\np.then(value => console.log('value', value), error => console.log('error:', error.message));", task: '`resolve` was called, not `reject`. Why does the error branch run?' } },
+          { play: { id: 'adopt', title: 'Try it: resolved, and still an error', js: "const other = new Promise((_, reject) => setTimeout(() => reject(new Error('no stock')), 100));\n\nconst p = new Promise(resolve => {\n  resolve(other);          // decided: follow this one\n  resolve('something');    // too late\n});\n\np.then(value => console.log('value', value), error => console.log('error:', error.message));", task: '`resolve` was called, not `reject`. Why does the error branch run?' } },
           { word: ['Thenable', 'This works not only with real promises but with every object that has a `then` method. That is why different libraries can work together.'] },
-          { think: { q: 'What does one therefore say precisely: "The promise was resolved, so there is a value"?', a: 'Not correct. "Resolved" only means: nobody can change its fate any more. "Fulfilled" means: there is a value.' } }
+          { think: { q: 'What do you therefore say precisely: "The promise was resolved, so there is a value"?', a: 'Not correct. "Resolved" only means: nobody can change its fate any more. "Fulfilled" means: there is a value.' } }
         ]
       },
       {
@@ -100,7 +100,7 @@
           { word: ['AggregateError', 'If all fail with `any`, you receive one error with a list `errors` in it.'] },
           { demo: 0 },
           'None of them **stops** the others. With `race` the losers go on running. If you want to stop them, you need an `AbortController`.',
-          { think: { q: 'With `all` one request fails. What happens to the results of the others?', a: 'They arrive, but nobody sees them. If you need them nevertheless, take `allSettled`.' } }
+          { think: { q: 'With `all` one request fails. What happens to the results of the others?', a: 'They arrive, but nobody sees them. If you need them anyway, take `allSettled`.' } }
         ]
       },
       {
@@ -116,13 +116,13 @@
           'If you do not want to wait for something on purpose, add a `catch` right there: `sendStatistics(event).catch(report)`.',
           { demo: 1 },
           { think: { q: 'You start `const a = f(), b = g();` and write `await a; await b;`. What is wrong if `b` fails first?', a: 'While you are waiting for `a`, nobody is listening to `b`: unhandled. Better `await Promise.all([a, b])`.' } },
-          '**Caught too late.** What if you add the `catch` a little later? The browser looks after each task: are there failed promises without a handler? It reports them. If somebody adds a handler afterwards, there is a second event.',
+          '**Caught too late.** What if you add the `catch` a little later? The browser looks after each task: are there failed promises without a handler? It reports them. If someone adds a handler afterwards, there is a second event.',
           { word: ['Late handling', 'First `unhandledrejection`, and later `rejectionhandled` for the same promise. The error was handled after all, but the alarm has already gone off.'] },
           { lines: { title: 'When is it too late?', lang: 'js', rows: [
             ['const p = load();', 'Fails quickly.'],
             ['await wait(1000);', 'During this second nobody is listening to `p`. **Alarm.** Node ends the program here.'],
             ['try { await p; } catch { … }', 'Comes too late.'],
-            ['p.catch(() => {});', 'Remedy: directly after the first line. It marks `p` as "somebody looks after it". The later `await p` still throws.']
+            ['p.catch(() => {});', 'Remedy: directly after the first line. It marks `p` as "someone looks after it". The later `await p` still throws.']
           ] } },
           'The last line looks like swallowing, but it is not: it creates a **new** promise and leaves `p` as it is. Still, better start `p` only when you wait for it, or give both to `Promise.all`.'
         ]
@@ -172,10 +172,10 @@
       'And I leave no rejection without a handler: in Node it ends the program, in the browser it disappears in the console.'
     ],
     follow: [
-      ['Can one cancel a promise?', 'No. It is only the box for the result. One stops the **work**, with an `AbortSignal`, and the promise then fails with this reason.'],
+      ['Can you cancel a promise?', 'No. It is only the box for the result. One stops the **work**, with an `AbortSignal`, and the promise then fails with this reason.'],
       ['Why does `then` always return a new promise?', 'Because each step may have a result of its own. The first promise is already finished and can no longer change.'],
       ['How do you test that no error is lost?', 'In the tests listen for `unhandledrejection`, and let the test fail then. Vitest does this by itself.'],
-      ['Why does `race([])` not throw?', 'It waits for the first one to finish, and there is none. The standard has left it like this. One should catch the empty list oneself.'],
+      ['Why does `race([])` not throw?', 'It waits for the first one to finish, and there is none. The standard has left it like this. You should catch the empty list yourself.'],
       ['What is the event `rejectionhandled`?', 'It comes when a failed promise that was already reported gets a handler after all. A monitoring tool can then take the report back.'],
       ['What happens if you extend `Promise`?', '`then` creates its new promises with the constructor of the class. So each step gives an instance of my class, and the constructor must accept an executor.']
     ],
@@ -193,7 +193,7 @@
       'Resolved can still be waiting.',
       '`then` gives a new promise and never runs at once.',
       '`finally` clears up and passes on.',
-      'No promise without somebody who listens.',
+      'No promise without someone who listens.',
       'Attach the handler at once. A late one does not prevent the alarm.'
     ],
     figures: [

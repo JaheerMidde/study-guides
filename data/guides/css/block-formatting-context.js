@@ -121,7 +121,7 @@
         'A stacking context is about the order **on top of each other**: `z-index`. A block formatting context is about the arrangement **side by side and below each other**. `opacity: 0.9` creates the first one, `flow-root` the second one. Both are borders, for different things.'
       ] },
       { title: 'Isolation helps performance too', body: [
-        '`contain: layout` creates a formatting context and also promises the browser that nothing inside changes the outside. So after a change in a widget, the browser needs to calculate only this widget anew. For a page with many independent cards, this can be measured.'
+        '`contain: layout` creates a formatting context and also promises the browser that nothing inside changes the outside. So after a change in a widget, the browser needs to calculate only this widget again. For a page with many independent cards, this can be measured.'
       ] }
     ],
     walk: [
@@ -144,7 +144,7 @@
     follow: [
       ['Do horizontal margins collapse?', 'No, never. Neither do margins in flex or grid containers, nor those of floats and absolutely positioned elements.'],
       ['How do you find a collapsed margin?', 'In the DevTools I hover over the elements: the orange area shows the margin. If it lies outside of the parent, it has collapsed through the edge.'],
-      ['Should one prevent margin collapse in general?', 'Not in running text, there it is useful. For components I use `gap` or a rule such as `* + *` in a stack, so that a component has no outer margin of its own.'],
+      ['Should you prevent margin collapse in general?', 'Not in running text, there it is useful. For components I use `gap` or a rule such as `* + *` in a stack, so that a component has no outer margin of its own.'],
       ['Does `overflow: clip` create a formatting context?', 'No. It cuts off like `hidden`, but creates neither a scroll container nor a formatting context. With `flow-root` added, you get both.'],
       ['How large is the distance with margins of 30 and -10?', '20 pixels. The largest positive and the most negative one are added.'],
       ['How do you find out why there is a gap at the top?', 'In the developer tools: hovering shows the margins in orange. If it lies outside the parent although it belongs to a child, it has left its parent. `display: flow-root` on the parent proves it.']

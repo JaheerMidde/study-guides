@@ -75,13 +75,13 @@
         { table: { title: 'From urgent to patient', head: ['Lane', 'Comes from'], rows: [['Sync', 'click, key press, `flushSync`'], ['Continuous input', 'scrolling, moving the mouse'], ['Default', 'timers, network answers'], ['Transition', '`startTransition`, `useDeferredValue`'], ['Idle', 'preparing hidden content']] } },
         { play: { id: 'lanes', title: 'Try it: priorities as bits', task: 'Add a lane `Idle = 0b10000`. Does the choice still work?', js: 'const Sync = 0b0001, Default = 0b0100, Transition = 0b1000;\nlet waiting = 0;\nconst schedule = lane => { waiting |= lane; };\nconst mostUrgent = () => waiting & -waiting;           // the lowest bit that is set\n\nschedule(Transition);\nschedule(Sync);\nwhile (waiting) {\n  const lane = mostUrgent();\n  console.log(lane === Sync ? \'render the input\' : \'render the list\');\n  waiting &= ~lane;\n}' } },
         { word: ['Tearing', 'During a pause, a store outside of React can change. Components rendered before the pause show the old value, later ones the new one.'] },
-        { think: { q: 'React is rendering the list as a transition, and the person types another letter. What happens?', a: 'The letter is a sync update. React stops working on the list, renders and commits the input, and then starts the list anew with the newest text. The half-finished list was never shown.' } }
+        { think: { q: 'React is rendering the list as a transition, and the person types another letter. What happens?', a: 'The letter is a sync update. React stops working on the list, renders and commits the input, and then starts the list again with the newest text. The half-finished list was never shown.' } }
       ] }
     ],
     after: [{ demo: 0 }],
     deeper: [
       { title: 'Tearing and external stores', body: [
-        'An example: the header shows 3 items from the store, a pause follows, somebody adds an item, and the list below shows 4.',
+        'An example: the header shows 3 items from the store, a pause follows, someone adds an item, and the list below shows 4.',
         'State inside React is safe, because each render works with a fixed version. For stores outside there is `useSyncExternalStore`. If the value changes during a render, React repeats this render without breaks. Redux and Zustand use it.'
       ] },
       { title: 'Why the commit is not interrupted', body: [
@@ -111,8 +111,8 @@
       'The consequence for my code is that rendering must be pure. And the trade-off is that the total work does not get smaller, only the page stays responsive.'
     ],
     follow: [
-      ['What is the difference between Fiber and the virtual DOM?', 'The virtual DOM is the tree of elements that my components return: a description, created anew in each render. Fibers are React’s own working objects. They live as long as the component and hold its state.'],
-      ['How does reconciliation decide whether to keep a component?', 'By type and position, or by `key` in a list. If the type is the same, the fiber is reused with its state. If not, the whole branch is removed and created anew.'],
+      ['What is the difference between Fiber and the virtual DOM?', 'The virtual DOM is the tree of elements that my components return: a description, created again in each render. Fibers are React’s own working objects. They live as long as the component and hold its state.'],
+      ['How does reconciliation decide whether to keep a component?', 'By type and position, or by `key` in a list. If the type is the same, the fiber is reused with its state. If not, the whole branch is removed and created again.'],
       ['When is a normal `setState` rendered with breaks?', 'Only if it is a transition or belongs to `useDeferredValue`. All other updates, from a click, a timer or a network answer, are rendered without a break. So I have to mark the slow part myself with `startTransition`.'],
       ['How would you find out what blocks the page?', 'With the Performance panel I look for long tasks, and with the React Profiler for the components that take the time. Then I render less: smaller lists, state further down, memoised parts. A transition is the last step, not the first.']
     ],

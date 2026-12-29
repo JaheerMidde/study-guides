@@ -18,7 +18,7 @@
     concepts: ['dom', 'accessibility', 'focus', 'events'],
     verified: '2026-12-29',
     goal: 'After this guide you can build a modal window that works with mouse, keyboard and screen reader, and you know when `<dialog>` does the work for you.',
-    ask: ['Build an accessible **modal** with plain HTML, CSS and JavaScript.', 'What does **`<dialog>`** with `showModal()` give you, and what is left for you to do?', 'How do you keep the **keyboard** inside, and where does the **focus** go afterwards?', 'How do you close on a click outside, but **not** if somebody drags out of a text field?'],
+    ask: ['Build an accessible **modal** with plain HTML, CSS and JavaScript.', 'What does **`<dialog>`** with `showModal()` give you, and what is left for you to do?', 'How do you keep the **keyboard** inside, and where does the **focus** go afterwards?', 'How do you close on a click outside, but **not** if someone drags out of a text field?'],
     plain: 'A window opens over the page, and you must answer it first. What must be right so that everybody can use it?',
     start: {
       know: 'You can write HTML and CSS, and register listeners.',
@@ -55,7 +55,7 @@
         body: [
           { word: ['Accessible name', '`aria-labelledby="t"` connects the window with its heading. Without it, a screen reader only says "dialog".'] },
           { ordered: ['**The name:** `aria-labelledby`.', '**Scrolling:** the page behind can still be scrolled. With CSS: `html:has(dialog[open]) { overflow: hidden; }`.', '**Click outside:** does nothing at first. You can switch it on.', '**Unsaved text:** Escape closes without asking.'] },
-          'The first focus also deserves a thought. For a dangerous question, put `autofocus` on **Cancel**. Whoever presses Enter too quickly then deletes nothing.',
+          'The first focus also deserves a thought. For a dangerous question, put `autofocus` on **Cancel**. Anyone who presses Enter too quickly then deletes nothing.',
           { think: { q: 'Which element should get the focus in a window with a form?', a: 'Mostly the first field. For a long text, rather the heading (with `tabindex="-1"`), so that reading begins at the top.' } },
           '**How a screen reader gets to the name.** A screen reader does not read the HTML. The browser builds a second tree for it, the **accessibility tree**, with a role and a name for each part. `<dialog>` gives the role "dialog". The name comes from the element to which `aria-labelledby` points.',
           'So when the window opens, the user hears "Delete the product?, dialog". Without the name it is only "dialog", and nobody knows what is being asked.'
@@ -97,7 +97,7 @@
       {
         title: 'Close it without an accident',
         body: [
-          'Escape is simple. The click outside has a trap: somebody marks text in a field, drags too far, and releases the mouse **outside**. The browser then reports a click on the backdrop, and the window with all the text is gone.',
+          'Escape is simple. The click outside has a trap: someone marks text in a field, drags too far, and releases the mouse **outside**. The browser then reports a click on the backdrop, and the window with all the text is gone.',
           { figure: 'drag' },
           'So remember where the button was **pressed**. Close only if both, pressing and releasing, were on the backdrop:',
           { code: { label: 'close.js', lang: 'js', src: "let pressedOutside = false;\n\nbackdrop.addEventListener('pointerdown', e => {\n  pressedOutside = e.target === backdrop;\n});\nbackdrop.addEventListener('click', e => {\n  if (e.target === backdrop && pressedOutside) close();\n});" } },
@@ -127,12 +127,12 @@
             ['Promise.allSettled(…)', 'Wait for all of them. `allSettled`, because the promise **fails** if an animation is cancelled, and the box must go then as well.'],
             ['an empty list', 'If there is no animation, it is finished at once. So this also works for people who have switched off motion.']
           ] } },
-          '**Why not `setTimeout(remove, 300)`?** Then the time stands in two places, in the CSS and in the script. Somebody changes one of them, and the box disappears too early or hangs around. The event `animationend` has another trap: without an animation it **never** comes, and the box stays for ever.',
+          '**Why not `setTimeout(remove, 300)`?** Then the time stands in two places, in the CSS and in the script. Someone changes one of them, and the box disappears too early or hangs around. The event `animationend` has another trap: without an animation it **never** comes, and the box stays for ever.',
           'Note the order: unlock the page and return the focus **at once**, not only after the animation. The user should not have to wait for a decoration.',
           '**With `<dialog>`** there is a way in CSS alone. The difficulty is that `close()` sets `display: none` at once, and `display` has no steps in between:',
           { word: ['allow-discrete', 'Tells the browser: switch `display` only at the **end** of the transition when closing. Until then the window stays visible and can fade.'] },
           { code: { label: 'dialog.css', lang: 'css', src: "dialog {\n  opacity: 0;\n  transition: opacity .3s, display .3s allow-discrete, overlay .3s allow-discrete;\n}\ndialog[open] {\n  opacity: 1;\n}\n@starting-style {\n  dialog[open] { opacity: 0; }\n}", notes: ['**`dialog`** without `[open]` is the closed state, to which it fades.', '**`overlay`** keeps the window in the top layer until the end. The browser controls this property. You may only name it in the transition.', '**`@starting-style`** says from where the opening begins. A transition needs an old value, and a new element has none.', 'A browser that does not know one of these lines leaves it out. Then the window appears or disappears at once, and everything still works.'] } },
-          { think: { q: 'Somebody presses "Delete", and while the window is fading out, presses again. What happens?', a: 'With `box.inert = true` nothing. Without this line, the second click would count, and perhaps two orders to delete are sent.' } }
+          { think: { q: 'Someone presses "Delete", and while the window is fading out, presses again. What happens?', a: 'With `box.inert = true` nothing. Without this line, the second click would count, and perhaps two orders to delete are sent.' } }
         ]
       }
     ],
@@ -154,7 +154,7 @@
       'The complete version by hand. Open it and use only the keyboard:',
       { play: { id: 'full', title: 'A modal by hand', html: '<main>\n  <button id="open">Delete…</button>\n  <a href="#x">A link behind it</a>\n  <p id="out" aria-live="polite"></p>\n</main>\n\n<style>\n  .backdrop { position: fixed; inset: 0; display: grid; place-items: center; background: rgb(0 0 0 / .5); }\n  .box { background: Canvas; color: CanvasText; padding: 1rem; border-radius: 8px; }\n</style>\n<script>\nfunction openModal(title) {\n  return new Promise(resolve => {\n    const opener = document.activeElement;\n    const main = document.querySelector(\'main\');\n    const backdrop = document.createElement(\'div\');\n    backdrop.className = \'backdrop\';\n    backdrop.innerHTML = `\n      <div class="box" role="dialog" aria-modal="true" aria-labelledby="t">\n        <h2 id="t"></h2>\n        <button data-answer="no">Cancel</button>\n        <button data-answer="yes">Delete</button>\n      </div>`;\n    backdrop.querySelector(\'#t\').textContent = title;\n    document.body.append(backdrop);\n    main.inert = true;\n    document.documentElement.style.overflow = \'hidden\';\n    backdrop.querySelector(\'button\').focus();\n\n    function close(answer) {\n      backdrop.remove();\n      main.inert = false;\n      document.documentElement.style.overflow = \'\';\n      opener.focus();\n      resolve(answer);\n    }\n\n    backdrop.addEventListener(\'keydown\', e => {\n      if (e.key === \'Escape\') return close(\'no\');\n      if (e.key !== \'Tab\') return;\n      const all = [...backdrop.querySelectorAll(\'button:not(:disabled)\')];\n      const end = e.shiftKey ? all[0] : all.at(-1);\n      if (document.activeElement !== end) return;\n      e.preventDefault();\n      (e.shiftKey ? all.at(-1) : all[0]).focus();\n    });\n\n    let outside = false;\n    backdrop.addEventListener(\'pointerdown\', e => { outside = e.target === backdrop; });\n    backdrop.addEventListener(\'click\', e => {\n      if (e.target.dataset.answer) close(e.target.dataset.answer);\n      else if (e.target === backdrop && outside) close(\'no\');\n    });\n  });\n}\n\ndocument.querySelector(\'#open\').addEventListener(\'click\', async () => {\n  const answer = await openModal(\'Delete the product?\');\n  document.querySelector(\'#out\').textContent = \'Answer: \' + answer;\n});\n<\/script>', run: true, height: 260, task: 'Remove `main.inert = true`. Can you still reach the link behind it with the mouse?' } },
       { lines: { title: 'Read along', lang: 'js', rows: [
-        ['return new Promise(…)', 'Whoever opens the window can write `await openModal(…)` and gets the answer.'],
+        ['return new Promise(…)', 'Anyone who opens the window can write `await openModal(…)` and gets the answer.'],
         ['textContent = title', 'Never put foreign text into `innerHTML`.'],
         ['close(…)', 'One single way out for all buttons, keys and clicks.'],
         ['listeners on backdrop', 'They disappear together with it.']

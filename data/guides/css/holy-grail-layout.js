@@ -110,7 +110,7 @@
             ['put in one very long word', 'the main part breaks or scrolls inside, the page does not get wider'],
             ['make the window 320 pixels wide', 'one column, no scrolling sideways'],
             ['set the font size of the browser to 200 %', 'nothing is cut off'],
-            ['press Tab from the beginning', 'the order fits what one sees']
+            ['press Tab from the beginning', 'the order fits what you see']
           ] } },
           'How do you find what sticks out when the page scrolls sideways? A small script in the console finds it at once:',
           { lines: { title: 'Who is too wide?', lang: 'js', rows: [

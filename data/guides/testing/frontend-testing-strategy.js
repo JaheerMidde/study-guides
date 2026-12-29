@@ -99,10 +99,10 @@
           '"It works" is not enough. The page can work and take nine seconds, or be impossible to use with a keyboard. Both can be measured automatically, and both slowly get worse if nobody looks.',
           { table: { title: 'Three automatic guards', head: ['Guard', 'What does it stop?', 'Where?'], rows: [
             ['axe', 'a button without a name, too little contrast', 'in component tests and in the important journeys'],
-            ['limit for the bundle', 'somebody adds a library of 300 kB for one function', 'at each pull request, in seconds'],
+            ['limit for the bundle', 'someone adds a library of 300 kB for one function', 'at each pull request, in seconds'],
             ['Lighthouse CI', 'the page becomes slower', 'at the preview of the pull request']
           ] } },
-          { play: { id: 'budget', title: 'Try it: a limit for the size', task: 'Somebody adds 60 kB. Which message would you like to read?', js: "const limits = { 'checkout.js': 120, 'home.js': 90 };                 // kB, compressed\nconst now = { 'checkout.js': 128, 'home.js': 74 };\nconst before = { 'checkout.js': 97, 'home.js': 75 };\n\nfor (const [file, max] of Object.entries(limits)) {\n  const grown = now[file] - before[file];\n  const text = `${file}: ${now[file]} of ${max} kB (${grown >= 0 ? '+' : ''}${grown})`;\n  console.log(now[file] > max ? 'RED   ' + text + '. What came in? Look at the bundle report.' : 'green ' + text);\n}" } },
+          { play: { id: 'budget', title: 'Try it: a limit for the size', task: 'Someone adds 60 kB. Which message would you like to read?', js: "const limits = { 'checkout.js': 120, 'home.js': 90 };                 // kB, compressed\nconst now = { 'checkout.js': 128, 'home.js': 74 };\nconst before = { 'checkout.js': 97, 'home.js': 75 };\n\nfor (const [file, max] of Object.entries(limits)) {\n  const grown = now[file] - before[file];\n  const text = `${file}: ${now[file]} of ${max} kB (${grown >= 0 ? '+' : ''}${grown})`;\n  console.log(now[file] > max ? 'RED   ' + text + '. What came in? Look at the bundle report.' : 'green ' + text);\n}" } },
           'A measured **time** wavers: today 2.1 seconds, tomorrow 2.4, with the same code. A **size** in kB is always the same. So let the size stop the pull request, and let the time only warn. Otherwise you have built a flaky test.',
           { think: { q: 'Lighthouse gives 96 points for accessibility. Is this enough as a test?', a: 'No. It checks only a part, and only the page as it is after loading. It does not open the menu and does not press a single key.' } }
         ]
@@ -182,8 +182,8 @@
     ],
     follow: [
       ['400 slow browser tests that nobody trusts. What do you do first?', 'Take the flaky ones out, so that red means something again. Then keep the 15 most important journeys, and replace the others one after the other by component tests.'],
-      ['Who writes the tests?', 'Whoever writes the code. A separate team notices faults too late and does not know the code.'],
-      ['How do you convince somebody who says there is no time for tests?', 'With the faults of the last month: what did they cost, and which test would have found them? Start with one important place.'],
+      ['Who writes the tests?', 'Anyone who writes the code. A separate team notices faults too late and does not know the code.'],
+      ['How do you convince someone who says there is no time for tests?', 'With the faults of the last month: what did they cost, and which test would have found them? Start with one important place.'],
       ['Do you test components from a library again?', 'No. Only what you do with them.'],
       ['What is Storybook good for in tests?', 'Each state of a component is described once. From this come the catalogue, component tests, pictures and accessibility checks.'],
       ['What do you test on a preview environment?', 'The most important journeys against the real build, and people look at it. It never uses real customer data.']
@@ -216,7 +216,7 @@
       {
         id: 'when', viewBox: '0 0 360 150', title: 'The way of a change',
         desc: 'While typing, pull request, night, after the release. Each station has its own checks.',
-        svg: frames([[0, 'types, lint', 'While typing: you see mistakes after seconds.'], [1, 'all quick tests', 'Pull request: in under ten minutes. If this is red, nothing goes on.'], [2, 'browsers, pictures', 'At night: everything slow. In the morning somebody looks at it.'], [3, 'smoke tests', 'After the release: does it work in reality?']].map(([k, x, t]) => [t, `${['Typing', 'PR', 'Night', 'Live'].map((n, i) => B(6 + i * 90, 24, 78, 44, i === k ? 'f-yellow' : i < k ? 'f-green' : 'f-grey', n) + (i < 3 ? L('M' + (84 + i * 90) + ' 46 H' + (96 + i * 90)) : '')).join('')}${T(180, 108, x, 'd-bold d-mid')}`]))
+        svg: frames([[0, 'types, lint', 'While typing: you see mistakes after seconds.'], [1, 'all quick tests', 'Pull request: in under ten minutes. If this is red, nothing goes on.'], [2, 'browsers, pictures', 'At night: everything slow. In the morning someone looks at it.'], [3, 'smoke tests', 'After the release: does it work in reality?']].map(([k, x, t]) => [t, `${['Typing', 'PR', 'Night', 'Live'].map((n, i) => B(6 + i * 90, 24, 78, 44, i === k ? 'f-yellow' : i < k ? 'f-green' : 'f-grey', n) + (i < 3 ? L('M' + (84 + i * 90) + ' 46 H' + (96 + i * 90)) : '')).join('')}${T(180, 108, x, 'd-bold d-mid')}`]))
       }
     ],
     demos: [

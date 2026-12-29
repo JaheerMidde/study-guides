@@ -19,10 +19,10 @@
     verified: '2026-12-29',
     goal: 'After this guide you can explain how to move a large, running application to something new, without a standstill, and how to really bring it to an end.',
     ask: ['What hurts today, in numbers?', 'What exactly counts as "finished"?', 'How many pages or places are there, and which are still used?', 'How do we get back if it goes wrong?'],
-    plain: 'A shop with 60 pages runs on an old framework. Plan A: rebuild everything for a year, and switch over on one Sunday. On Monday nothing works, and nobody can go back. Plan B: page by page. After eight months 45 are finished, then there are more urgent things. Three years later both systems still run, and each change has to be built twice. Both plans have failed. How does one do it right?',
+    plain: 'A shop with 60 pages runs on an old framework. Plan A: rebuild everything for a year, and switch over on one Sunday. On Monday nothing works, and nobody can go back. Plan B: page by page. After eight months 45 are finished, then there are more urgent things. Three years later both systems still run, and each change has to be built twice. Both plans have failed. How do you do it right?',
     start: {
       know: 'You know how to win other teams over, and how to give an honest estimate.',
-      need: 'Two rules. First: move in small steps, each of which can be **taken back** at once. Second: the gain comes only at the very end, when the old thing has been **deleted**. In between, everything is dearer than before. So whoever stops at 80 percent has only paid.'
+      need: 'Two rules. First: move in small steps, each of which can be **taken back** at once. Second: the gain comes only at the very end, when the old thing has been **deleted**. In between, everything is dearer than before. So anyone who stops at 80 percent has only paid.'
     },
     words: [
       ['Migration', 'Moving a running system to something new.'], ['Big bang', 'Everything at once, on one day.'], ['Strangler fig', 'The new grows around the old, until this is no longer needed.'], ['Baseline', 'The number before you begin.'], ['Inventory', 'A list of everything there is.'], ['Running alongside', 'Both calculate, and the answers are compared.'], ['Switch', 'A setting decides who gets the new one.'], ['Rollback', 'Going back to the old one.'], ['The rest', 'The last, difficult fifth.']
@@ -48,7 +48,7 @@
           { word: ['Inventory', 'Make a list of all pages: how often used, how difficult, who knows about it. Look at the real numbers of the last three months, not at the menu.'] },
           { play: { id: 'inventory', title: 'Try it: what need not be moved at all?', js: "const pages = [\n  { path: '/product', visits: 90000, hard: 2 }, { path: '/basket', visits: 40000, hard: 5 }, { path: '/help', visits: 30000, hard: 1 },\n  { path: '/summer-2019', visits: 0, hard: 1 }, { path: '/fax-order', visits: 3, hard: 4 }, { path: '/compare', visits: 60, hard: 5 },\n];\nconst plan = p => p.visits < 10 ? 'delete' : p.visits < 100 ? 'ask whether anybody needs it' : 'move';\nfor (const p of pages) console.log(p.path.padEnd(13), String(p.visits).padStart(6), plan(p));\nconsole.log('to move:', pages.filter(p => plan(p) === 'move').length, 'of', pages.length);", task: '`/fax-order` has three visits. Before you delete it: whom do you ask?' } },
           'Often a quarter to a third drops out here. This is the cheapest progress of the whole project, and you have it in the first week.',
-          { think: { q: 'A page has no visits, and yet somebody says it is important. How do you find out?', a: 'Switch it off for two weeks, with a note "Do you need this? Write to us", and with the code still there. If nobody writes, delete it.' } }
+          { think: { q: 'A page has no visits, and yet someone says it is important. How do you find out?', a: 'Switch it off for two weeks, with a note "Do you need this? Write to us", and with the code still there. If nobody writes, delete it.' } }
         ]
       },
       {
@@ -65,7 +65,7 @@
       {
         title: 'One page all the way',
         body: [
-          { word: ['Big bang', 'Rebuilding everything and switching over on one day fails so often because one learns everything too late, and all of it at the same time.'] },
+          { word: ['Big bang', 'Rebuilding everything and switching over on one day fails so often because you learn everything too late, and all of it at the same time.'] },
           { word: ['Strangler fig', 'The better picture is a plant that grows around an old tree until this is no longer needed. Technically: a door in front of everything decides for each address whether the old or the new system answers.'] },
           { stepper: 'grow' },
           { play: { id: 'door', title: 'Try it: the door', js: "const moved = ['/help', '/product'];\nconst door = path => moved.some(m => path === m || path.startsWith(m + '/')) ? 'NEW' : 'old';\nfor (const p of ['/help', '/product/7', '/products', '/basket']) console.log(p.padEnd(12), door(p));", task: 'Why does `/products` still go to the old one? What would a simple `startsWith(\"/product\")` do?' } },
@@ -86,7 +86,7 @@
       {
         title: 'Switch over step by step',
         body: [
-          { word: ['Switch', 'A setting says which share of the visitors gets the new page. First colleagues, then 1, 10, 50, 100 percent. Whoever has the new one keeps it.'] },
+          { word: ['Switch', 'A setting says which share of the visitors gets the new page. First colleagues, then 1, 10, 50, 100 percent. Anyone who has the new one keeps it.'] },
           { word: ['Rollback', 'Going back is the same setting. Everybody who is on duty may press it, without asking. **First back, then look for the reason.**'] },
           { play: { id: 'steps', title: 'Try it: who gets the new one?', js: "function share(id) { let h = 2166136261; for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13; return (h >>> 0) % 100; }\nconst people = Array.from({ length: 2000 }, (_, i) => 'v' + i);\nfor (const percent of [1, 10, 50, 0]) console.log(String(percent).padStart(3) + ' %:', people.filter(p => share(p) < percent).length, 'of 2000 get the new page');", task: 'Between 50 and 0 a mistake was noticed. How long did going back take?' } },
           'Practise it: switch back once deliberately, on an ordinary Tuesday. A way back that nobody has ever tried is a hope.',
@@ -198,7 +198,7 @@
       {
         id: 'cost', viewBox: '0 0 360 180', title: 'What it costs each week',
         desc: 'Before level, during higher, after low; stop stays high.',
-        caption: 'In the middle everything is dearer than before. Whoever stops there keeps the dashed line for ever.',
+        caption: 'In the middle everything is dearer than before. Anyone who stops there keeps the dashed line for ever.',
         svg: `<path class="d-line" d="M30 150 H350"/><path class="f-red" d="M30 96 H100 L130 50 H230 L270 124 H350 V150 H30 Z"/>${T(64, 88, 'before', 'd-dim d-small d-mid')}${T(180, 42, 'two systems', 'd-bold d-mid')}${T(312, 116, 'after', 'd-dim d-small d-mid')}<path class="d-line d-dash" d="M230 50 H350"/>${T(302, 42, 'stopped', 'd-dim d-small d-mid')}${T(66, 170, 'begin', 'd-dim d-small d-mid')}${T(270, 170, 'deleted', 'd-dim d-small d-mid')}`
       }
     ],

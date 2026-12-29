@@ -36,7 +36,7 @@
       {
         title: 'The problem with global CSS',
         body: [
-          { word: ['Global CSS', 'Two people write `.title` in two files. Whoever is loaded last wins, for both.'] },
+          { word: ['Global CSS', 'Two people write `.title` in two files. Anyone who is loaded last wins, for both.'] },
           { play: { id: 'clash', title: 'Try it: two files, one name', height: 130, html: "<style>\n  /* card.css, by Asha */\n  .title { font-size: 1.2rem; color: seagreen; }\n</style>\n<style>\n  /* table.css, by Ravi */\n  .title { font-size: 0.8rem; text-transform: uppercase; }\n</style>\n\n<h3 class=\"title\">Asha's card</h3>\n<p class=\"title\">Ravi's table</p>", task: 'Asha did not change anything, and yet the card looks different. Repair it with longer names. What would you have to agree on in the team?' } },
           { word: ['Dead CSS', 'The second problem comes later: is `.title` still needed? Nobody knows, so nobody deletes it, and the file only ever grows.'] },
           'All four ways solve these two problems: names must not collide, and what is deleted should be gone completely.',
@@ -63,10 +63,19 @@
         title: 'CSS Modules',
         body: [
           { word: ['CSS Modules', 'You write ordinary CSS in a file `tag.module.css`. While building, each class gets a unique name:'] },
-          { code: { label: 'tag.module.css and Tag.jsx', lang: 'jsx', src: "/* tag.module.css */\n.tag { padding: 0.25rem 0.75rem; border-radius: 1rem; background: var(--color-surface-2); }\n.sale { background: var(--color-danger); color: white; }\n\n/* Tag.jsx */\nimport css from './tag.module.css';\n\nfunction Tag({ sale, children }) {\n  return <b className={sale ? `${css.tag} ${css.sale}` : css.tag}>{children}</b>;\n}" } },
+          { lines: { title: 'tag.module.css and Tag.jsx', lang: 'jsx', rows: [
+            ['/* tag.module.css */', 'The first file.'],
+            ['.tag { padding: 0.25rem 0.75rem; border-radius: 1rem; background: var(--color-surface-2); }', 'A normal class. The space and colours of every tag stand here.'],
+            ['.sale { background: var(--color-danger); color: white; }', 'An additional class for sale prices.'],
+            ['/* Tag.jsx */', 'The second file.'],
+            ['import css from \'./tag.module.css\';', '`css` is an object. It contains the real, unique class names.'],
+            ['function Tag({ sale, children }) {', 'The component for a tag.'],
+            ['  return <b className={sale ? `${css.tag} ${css.sale}` : css.tag}>{children}</b>;', 'With `sale`, both classes are used, otherwise only the first.'],
+            ['}', '']
+          ] } },
           'In the browser it then says for example `class="tag_x7f2a"`. Nobody else can hit this name by accident.',
           { table: { title: 'Weighed up', head: ['Good', 'Price'], rows: [['ordinary CSS, everything works', 'two files for each component'], ['no JavaScript in the browser', 'you have to invent names'], ['built into Vite and Next.js', 'shared rules need a place of their own']] } },
-          { think: { q: 'You misspell `css.tagg`. What happens?', a: 'It is `undefined`, and the element simply has no class. No error message. With TypeScript and a plugin one notices it.' } }
+          { think: { q: 'You misspell `css.tagg`. What happens?', a: 'It is `undefined`, and the element simply has no class. No error message. With TypeScript and a plugin you notice it.' } }
         ]
       },
       {
@@ -75,20 +84,20 @@
           { word: ['Utility class', 'No names of your own any more. You put small ready-made classes together, right in the HTML:'] },
           { code: { label: 'Tag.jsx', lang: 'jsx', src: "function Tag({ sale, children }) {\n  const colour = sale ? 'bg-danger text-white' : 'bg-surface-2';\n  return <b className={`px-3 py-1 rounded-full ${colour}`}>{children}</b>;\n}" } },
           { word: ['Tailwind', 'While building it searches your files for class names and writes only the used ones into the CSS file. So there is no dead CSS, and the file hardly grows any more.'] },
-          { play: { id: 'scan', title: 'Try it: why does this class not exist?', js: "// This is roughly how the search works: it reads text, it does not run your code\nconst known = ['bg-danger', 'bg-action', 'px-3'];\nconst find = source => known.filter(name => source.includes(name));\n\nconst wrong = 'className={`px-3 bg-${tone}`}';\nconst right = \"className={sale ? 'px-3 bg-danger' : 'px-3 bg-action'}\";\n\nconsole.log('found in the wrong one:', find(wrong));\nconsole.log('found in the right one:', find(right));", task: 'Explain to a colleague in one sentence why one must not put class names together.' } },
-          { table: { title: 'Weighed up', head: ['Good', 'Price'], rows: [['quick, everything in one place', 'long lines in the HTML'], ['distances and colours come from one scale', 'one has to learn the names'], ['no dead CSS', 'special things sometimes become awkward']] } },
+          { play: { id: 'scan', title: 'Try it: why does this class not exist?', js: "// This is roughly how the search works: it reads text, it does not run your code\nconst known = ['bg-danger', 'bg-action', 'px-3'];\nconst find = source => known.filter(name => source.includes(name));\n\nconst wrong = 'className={`px-3 bg-${tone}`}';\nconst right = \"className={sale ? 'px-3 bg-danger' : 'px-3 bg-action'}\";\n\nconsole.log('found in the wrong one:', find(wrong));\nconsole.log('found in the right one:', find(right));", task: 'Explain to a colleague in one sentence why you must not put class names together.' } },
+          { table: { title: 'Weighed up', head: ['Good', 'Price'], rows: [['quick, everything in one place', 'long lines in the HTML'], ['distances and colours come from one scale', 'you have to learn the names'], ['no dead CSS', 'special things sometimes become awkward']] } },
           { think: { q: 'Is it not the same as `style="padding: 12px"`?', a: 'No. Utility classes can do `hover:`, `dark:` and breakpoints, and their values come from a common scale.' } }
         ]
       },
       {
         title: 'Which class wins?',
         body: [
-          'In all four ways you eventually meet the same question: a component has `p-4`, and somebody passes `p-2` from outside. What applies?',
+          'In all four ways you eventually meet the same question: a component has `p-4`, and someone passes `p-2` from outside. What applies?',
           { play: { id: 'order', title: 'Try it: the order in the HTML does not matter', task: 'Write `p-2 p-4` and then `p-4 p-2` in `className`. Does the result change?', js: "const file = ['.p-2 { padding: 0.5rem }', '.p-4 { padding: 1rem }'];     // order in the CSS file\nfunction winner(className) {\n  const classes = className.split(' ');\n  return file.filter(rule => classes.includes(rule.slice(1, 4))).at(-1);  // the later RULE wins\n}\nconsole.log('class=\"p-4 p-2\" ->', winner('p-4 p-2'));\nconsole.log('class=\"p-2 p-4\" ->', winner('p-2 p-4'));" } },
           'Twice the same result! For the browser the order **in the class attribute** means nothing. Only the order of the rules in the file counts. Many people do not know this, and look for the mistake for hours.',
           'The solutions, from good to makeshift:',
           { ordered: ['**Offer a variant**: `<Tag size="small">`. Then the component decides, and nobody has to know its inside.', '**Remove the loser**: `tailwind-merge` knows which classes contradict each other, and deletes the earlier one. It costs a few kilobytes and work at each render.', '**Layers**: the basic rules of the library lie in `@layer components`, those from outside in a later layer. This works with plain CSS.', '`!important`: works once. The next person needs it too, and then nothing helps any more.'] },
-          { think: { q: 'With CSS Modules somebody passes `className` as well. Same problem?', a: 'Yes. Two files, and the order in the finished CSS decides. It depends on which file is imported first. So offer variants here too.' } }
+          { think: { q: 'With CSS Modules someone passes `className` as well. Same problem?', a: 'Yes. Two files, and the order in the finished CSS decides. It depends on which file is imported first. So offer variants here too.' } }
         ]
       },
       {
@@ -107,9 +116,21 @@
         body: [
           { word: ['Zero-runtime', 'The attempt to combine both: you write styles in TypeScript, but while **building** a normal CSS file is made from it. For example with vanilla-extract or Panda CSS.'] },
           { word: ['Variant', 'Versions are described in a table, and TypeScript knows them:'] },
-          { code: { label: 'tag.css.ts', lang: 'ts', src: "export const tag = recipe({\n  base: { padding: '0.25rem 0.75rem', borderRadius: '1rem' },\n  variants: {\n    tone: {\n      normal: { background: vars.color.surface2 },\n      sale: { background: vars.color.danger, color: 'white' },\n    },\n  },\n  defaultVariants: { tone: 'normal' },\n});\n\n// <b className={tag({ tone: 'sale' })}>   ->  tone: 'sael' is an error while writing" } },
+          { lines: { title: 'tag.css.ts', lang: 'ts', rows: [
+            ['export const tag = recipe({', '`recipe` describes a component with its variants. It is calculated at the build.'],
+            ['  base: { padding: \'0.25rem 0.75rem\', borderRadius: \'1rem\' },', 'These styles always apply.'],
+            ['  variants: {', 'What can be chosen.'],
+            ['    tone: {', 'The option is called `tone`.'],
+            ['      normal: { background: vars.color.surface2 },', 'The normal colour. `vars` contains the colours of your design.'],
+            ['      sale: { background: vars.color.danger, color: \'white\' },', 'The colour for sale prices.'],
+            ['    },', ''],
+            ['  },', ''],
+            ['  defaultVariants: { tone: \'normal\' },', 'If nobody chooses, take this one.'],
+            ['});', ''],
+            ['// <b className={tag({ tone: \'sale\' })}>   ->  tone: \'sael\' is an error while writing', 'In use, a typing mistake is marked while you write.']
+          ] } },
           { table: { title: 'Weighed up', head: ['Good', 'Price'], rows: [['nothing to do in the browser', 'an additional step while building'], ['typing mistakes are noticed', 'fewer people know it'], ['good for component libraries', 'values from the browser are not possible directly']] } },
-          { think: { q: 'Why can `width: 37%` from a progress bar not be a variant?', a: 'The value is known only in the browser. While building, one would have to write a rule for each possible number.' } }
+          { think: { q: 'Why can `width: 37%` from a progress bar not be a variant?', a: 'The value is known only in the browser. While building, you would have to write a rule for each possible number.' } }
         ]
       },
       {
@@ -167,9 +188,9 @@
       ['Is CSS-in-JS dead?', 'At runtime I would rarely begin a new project with it. In the form that is finished while building it is very much alive.'],
       ['Does the long HTML of Tailwind make the page slow?', 'Hardly. The same words repeat and are compressed very well. In return the CSS file stays small.'],
       ['How do you share styles between components with CSS Modules?', 'Mostly not through classes but through a component. For values there are the tokens.'],
-      ['What would you take for a component library?', 'Finished CSS files, for example from vanilla-extract or CSS Modules, so that nobody has to take over your tool. And CSS variables as the places where one may adapt it.'],
+      ['What would you take for a component library?', 'Finished CSS files, for example from vanilla-extract or CSS Modules, so that nobody has to take over your tool. And CSS variables as the places where you may adapt it.'],
       ['How do CSS Modules avoid collisions?', 'While building each class gets a new name made of file and class. In the component I use the finished name through an object.'],
-      ['Somebody passes `p-2`, the component has `p-4`. What applies?', 'The rule that stands later in the CSS file, not the one later in the attribute. So I offer a variant instead of classes from outside.']
+      ['Someone passes `p-2`, the component has `p-4`. What applies?', 'The rule that stands later in the CSS file, not the one later in the attribute. So I offer a variant instead of classes from outside.']
     ],
     quiz: [
       ['What is the problem with global CSS?', 'Names collide, and nobody dares to delete anything.'],

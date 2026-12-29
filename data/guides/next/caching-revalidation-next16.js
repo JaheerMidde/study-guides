@@ -22,10 +22,10 @@
     plain: 'Asha changes the price of a pen from 20 to 25 in the admin page. She goes to the shop and sees: 20. She reloads: 20. Ravi, on another computer, sees 25. Where does the old price come from, and how do you throw it away at the right moment?',
     start: {
       know: 'You know that Next.js draws pages on the server, and that a server action changes data. You know the caches of the browser and the CDN. New here are those inside Next.js.',
-      need: 'A cache **remembers** results, so that the work is not done anew each time. There is more than one of them, and each has its own rules. With each change you must say **which** entry has become wrong.'
+      need: 'A cache **remembers** results, so that the work is not done again each time. There is more than one of them, and each has its own rules. With each change you must say **which** entry has become wrong.'
     },
     words: [
-      ['Cache', 'A place that remembers finished results.'], ['use cache', 'The line that says: remember the result of this function.'], ['cacheLife', 'How long an entry counts.'], ['cacheTag', 'A label on an entry.'], ['Stale', 'Out of date.'], ['Invalidate', 'Declare an entry wrong.'], ['Revalidate', 'Calculate an entry anew.'], ['Static shell', 'The part of the page that is the same for all.'], ['Read your own writes', 'Whoever changes something sees the change at once.'], ['Instance', 'One of several servers that run at the same time.'],
+      ['Cache', 'A place that remembers finished results.'], ['use cache', 'The line that says: remember the result of this function.'], ['cacheLife', 'How long an entry counts.'], ['cacheTag', 'A label on an entry.'], ['Stale', 'Out of date.'], ['Invalidate', 'Declare an entry wrong.'], ['Revalidate', 'Calculate an entry again.'], ['Static shell', 'The part of the page that is the same for all.'], ['Read your own writes', 'Anyone who changes something sees the change at once.'], ['Instance', 'One of several servers that run at the same time.'],
       ['unstable_cache', 'The older function for remembering a result, from before `use cache`.']
     ],
     big: [
@@ -57,7 +57,7 @@
           { code: { label: 'data/products.js', lang: 'js', src: "import { cacheLife, cacheTag } from 'next/cache';\n\nexport async function getProduct(id) {\n  'use cache';\n  cacheLife('hours');\n  cacheTag('products', 'product-' + id);\n  return db.product.find(id);\n}" } },
           'How does Next.js know which result belongs to which call? The **arguments** are the key:',
           { play: { id: 'key', title: 'Try it: the arguments are the key', js: "// a small `use cache`\nconst cached = f => {\n  const entries = new Map();\n  return (...args) => {\n    const key = JSON.stringify(args);\n    const hit = entries.has(key);\n    if (!hit) entries.set(key, f(...args));\n    console.log(f.name, key, hit ? 'from the cache' : 'calculated');\n    return entries.get(key);\n  };\n};\n\nconst getProduct = cached(function getProduct(id, language) { return id + '/' + language; });\ngetProduct(7, 'en');\ngetProduct(7, 'en');\ngetProduct(7, 'hi');\ngetProduct(8, 'en');", task: 'What happens if you add `Date.now()` as a third argument?' } },
-          { think: { q: 'Inside the function somebody reads the cookie to greet the person. Why does Next.js report an error?', a: 'The cookie is not part of the key. Everybody would get the greeting of the first one. Read it outside, and hand over what you need as an argument.' } }
+          { think: { q: 'Inside the function someone reads the cookie to greet the person. Why does Next.js report an error?', a: 'The cookie is not part of the key. Everybody would get the greeting of the first one. Read it outside, and hand over what you need as an argument.' } }
         ]
       },
       {
@@ -77,7 +77,7 @@
             ['  return db.product.find(id);', 'The same work.'],
             ['}', 'The end of the new version.']
           ] } },
-          'The dangerous place in the old version is the second argument. If the function uses a variable **from outside**, for example the language, it is not in the key by itself. You have to write it into the list. If somebody forgets it, everybody gets the language of the first visitor.',
+          'The dangerous place in the old version is the second argument. If the function uses a variable **from outside**, for example the language, it is not in the key by itself. You have to write it into the list. If someone forgets it, everybody gets the language of the first visitor.',
           'With `use cache` the compiler finds such variables and puts them into the key.',
           { play: { id: 'closure', title: 'Try it: the forgotten variable', task: 'Put `language` into the key. What is printed now?', js: "const store = new Map();\nconst remember = (work, keyParts) => (...args) => {\n  const key = JSON.stringify([keyParts, args]);\n  if (!store.has(key)) store.set(key, work(...args));\n  return store.get(key);\n};\n\nfunction page(language) {\n  const getTitle = remember(id => (language === 'hi' ? 'Kalam ' : 'Pen ') + id, ['title']);\n  return getTitle(7);\n}\nconsole.log('first visitor, English:', page('en'));\nconsole.log('second visitor, Hindi: ', page('hi'));" } },
           { think: { q: 'Do both spellings give the same types back?', a: "No. `unstable_cache` stores JSON, so a `Date` comes back as text. `use cache` can keep more, for example `Date` and `Map`, because it uses React's own format." } }
@@ -90,11 +90,11 @@
           { lines: { title: 'cacheLife({ … }) in seconds', lang: 'js', rows: [
             ['stale: 300', 'For so long the **browser** does not ask at all.'],
             ['revalidate: 3600', 'After this, the next visitor starts a renewal.'],
-            ['expire: 86400', 'The hard end. After this, somebody has to wait.']
+            ['expire: 86400', 'The hard end. After this, someone has to wait.']
           ] } },
           { word: ['Revalidate', '"After one hour" does not mean: "At 10:00 the new one is fetched." It means: the first visitor **after** one hour still gets the old value, and causes the renewal by it.'] },
           { stepper: 'swr' },
-          'For pages with few visitors this is surprising: somebody comes after three days and sees a three-day-old price. If that must not happen, set `expire`.',
+          'For pages with few visitors this is surprising: someone comes after three days and sees a three-day-old price. If that must not happen, set `expire`.',
           { think: { q: 'Why does the first visitor not simply wait for the new value?', a: 'So that nobody ever has to wait. That is the idea: a slightly old value quickly, instead of the exact one slowly.' } }
         ]
       },
@@ -102,10 +102,23 @@
         title: 'Shell and personal part',
         body: [
           { word: ['Static shell', 'Next.js draws the page once in advance, with everything that is remembered. What depends on the visitor stays open as a **hole**. The hole is a `Suspense`:'] },
-          { code: { label: 'app/products/[id]/page.jsx', lang: 'jsx', src: "export default function Page({ params }) {\n  return (\n    <>\n      <Suspense fallback={<p>Loading …</p>}><Product params={params} /></Suspense>\n      <Suspense fallback={<span>Cart</span>}><CartCount /></Suspense>\n    </>\n  );\n}\n\nasync function CartCount() {                        // personal: no 'use cache'\n  const session = (await cookies()).get('session')?.value;\n  return <span>Cart ({await countItems(session)})</span>;\n}" } },
-          'If somebody uses `cookies()` without a `Suspense` around it, the build stops with an error. That is good: otherwise the whole page would secretly become slow.',
+          { lines: { title: 'app/products/[id]/page.jsx', lang: 'jsx', rows: [
+            ['export default function Page({ params }) {', 'The page itself fetches nothing. So its frame can be sent at once.'],
+            ['  return (', ''],
+            ['    <>', ''],
+            ['      <Suspense fallback={<p>Loading …</p>}><Product params={params} /></Suspense>', 'The product has a boundary of its own.'],
+            ['      <Suspense fallback={<span>Cart</span>}><CartCount /></Suspense>', 'The number in the cart has another one. So the two do not wait for each other.'],
+            ['    </>', ''],
+            ['  );', ''],
+            ['}', ''],
+            ['async function CartCount() {', 'This part is personal, so there is no `\'use cache\'` here.'],
+            ['  const session = (await cookies()).get(\'session\')?.value;', 'Read the session of the visitor.'],
+            ['  return <span>Cart ({await countItems(session)})</span>;', 'Count the products of this session and show the number.'],
+            ['}', '']
+          ] } },
+          'If someone uses `cookies()` without a `Suspense` around it, the build stops with an error. That is good: otherwise the whole page would secretly become slow.',
           { demo: 0 },
-          { think: { q: 'May one also remember personal data?', a: 'Yes, if the person is in the key: `getOrders(userId)`. But the gain is small, since only one single person uses the entry.' } }
+          { think: { q: 'May you also remember personal data?', a: 'Yes, if the person is in the key: `getOrders(userId)`. But the gain is small, since only one single person uses the entry.' } }
         ]
       },
       {
@@ -117,7 +130,20 @@
             ['a person on our page (server action)', '`updateTag(\'product-7\')`', 'waits briefly, sees the **new** one'],
             ['another system (webhook)', '`revalidateTag(\'product-7\', \'max\')`', 'gets the **old** one at once, the one after it the new one']
           ] } },
-          { code: { label: 'both ways', lang: 'js', src: "// server action\nexport async function setPrice(id, price) {\n  await requireAdmin();\n  await db.product.update(id, { price });      // first save …\n  updateTag('product-' + id);                  // … then throw away\n}\n\n// app/api/price-changed/route.js, called by the warehouse system\nexport async function POST(request) {\n  const { id } = await checkSignature(request);\n  revalidateTag('product-' + id, 'max');\n  return Response.json({ ok: true });\n}" } },
+          { lines: { title: 'both ways', lang: 'js', rows: [
+            ['// server action', 'The first way: a person changes something in your own app.'],
+            ['export async function setPrice(id, price) {', 'A server action for the new price.'],
+            ['  await requireAdmin();', 'First check whether this person may do that.'],
+            ['  await db.product.update(id, { price });', 'Save the change **first**.'],
+            ['  updateTag(\'product-\' + id);', 'Then throw away the stored entry. `updateTag` makes sure that this user sees the new price at once.'],
+            ['}', ''],
+            ['// app/api/price-changed/route.js, called by the warehouse system', 'The second way: another system reports a change.'],
+            ['export async function POST(request) {', 'A route handler that is called with `POST`.'],
+            ['  const { id } = await checkSignature(request);', 'Check that the message really comes from the warehouse system.'],
+            ['  revalidateTag(\'product-\' + id, \'max\');', 'Mark the entry as old. With `\'max\'`, visitors still get the old version for a moment, while the new one is made.'],
+            ['  return Response.json({ ok: true });', 'A short answer, so that the sender knows that it arrived.'],
+            ['}', '']
+          ] } },
           { play: { id: 'order', title: 'Try it: the order matters', js: "let database, cache;\nconst read = () => cache ??= database;\nconst save = () => { database = 25; }, clear = () => { cache = undefined; };\n\nfor (const [name, first, second] of [['clear, save', clear, save], ['save, clear', save, clear]]) {\n  database = 20; cache = 20;\n  first();\n  read();                              // a visitor comes in between\n  second();\n  console.log(name.padEnd(12), '-> shop shows', read(), '| database', database);\n}", task: 'For how long would the shop show the wrong price in the first case?' } },
           { think: { q: 'Asha saves, and the page uses `revalidateTag(…, \'max\')`. What does she see?', a: 'The old price, and she thinks: it did not work. She is exactly the "next visitor". For her own changes use `updateTag`.' } }
         ]
@@ -129,7 +155,7 @@
           { play: { id: 'two', title: 'Try it: two servers', js: "const database = { price: 20 };\nconst server = name => ({ name, cache: new Map(), read() { if (!this.cache.has('p')) this.cache.set('p', database.price); return this.cache.get('p'); } });\nconst a = server('A'), b = server('B');\na.read(); b.read();\n\ndatabase.price = 25;\na.cache.delete('p');                     // the webhook only reached A\n\nfor (let i = 0; i < 4; i++) { const s = [a, b][i % 2]; console.log('reload', i + 1, '-> server', s.name, 'shows', s.read()); }", task: 'Let both share the same `Map`. What changes?' } },
           'The price jumps back and forth on reloading. That is the typical sign. On Vercel this is solved for you. If you run it yourself, you enter a **common store** (`cacheHandlers`, for example with Redis).',
           { demo: 1 },
-          'And whatever the cache shows: when somebody **buys**, the price is read from the database again. The cache is for looking, never for charging.',
+          'And whatever the cache shows: when someone **buys**, the price is read from the database again. The cache is for looking, never for charging.',
           { think: { q: 'Why does nobody notice this while developing?', a: 'There only one server is running. Test it with two on different ports.' } }
         ]
       }
@@ -152,7 +178,7 @@
       'All of it in a small model, with a clock you can set forward:',
       { play: { id: 'model', title: 'The server cache in thirty lines', js: "let now = 0, database = { price: 20 }, reads = 0;\nconst cache = new Map();\nconst load = () => { reads++; return database.price; };\n\nfunction get(key, tags, { revalidate, expire }) {\n  const e = cache.get(key);\n  const age = e ? now - e.at : Infinity;\n  if (!e || e.gone || age >= expire) {                  // nothing usable: wait for it\n    cache.set(key, { value: load(), at: now, tags });\n    return cache.get(key).value + ' (waited)';\n  }\n  if (e.old || age >= revalidate) {                     // old one at once, new one afterwards\n    const answer = e.value + ' (old, renewing)';\n    cache.set(key, { value: load(), at: now, tags });\n    return answer;\n  }\n  return e.value + ' (remembered)';\n}\nconst mark = (tag, how) => { for (const e of cache.values()) if (e.tags.includes(tag)) e[how] = true; };\nconst updateTag = tag => mark(tag, 'gone'), revalidateTag = tag => mark(tag, 'old');\nconst visit = () => get('product-7', ['products', 'product-7'], { revalidate: 60, expire: 3600 });\n\nconsole.log(visit()); console.log(visit());\ndatabase.price = 25; revalidateTag('product-7');\nconsole.log('webhook: ', visit(), '|', visit());\ndatabase.price = 30; updateTag('product-7');\nconsole.log('own page:', visit(), '|', visit());\nnow += 61; console.log('after 61 s:', visit());\nconsole.log('database was asked', reads, 'times');", task: 'Set `now` forward by two hours. Why does the visitor then wait?' } },
       { lines: { title: 'The three cases in `get`', lang: 'js', rows: [
-        ['!e || e.gone || age >= expire', 'There is nothing one may show. Somebody waits.'],
+        ['!e || e.gone || age >= expire', 'There is nothing one may show. Someone waits.'],
         ['e.old || age >= revalidate', 'Show the old one, renew afterwards.'],
         ['otherwise', 'Remembered. The normal case, and quick.']
       ] } },
@@ -160,7 +186,7 @@
     ],
     mistakes: [
       { wrong: '"After `revalidateTag` the next one sees the new value."', right: 'With `max` the next one sees the old one, the one after that the new one.' },
-      { wrong: '"After one hour the new price is there."', right: 'Only if somebody has asked in the meantime.' },
+      { wrong: '"After one hour the new price is there."', right: 'Only if someone has asked in the meantime.' },
       { wrong: 'Throwing away first, then saving.', right: 'Save first.' },
       { wrong: '`updateTag` in a webhook.', right: 'It only works in server actions. There use `revalidateTag`.' },
       { wrong: '"It works on my computer."', right: 'You have one server. Test with two.' },
@@ -176,7 +202,7 @@
       ['Would you remember the stock?', 'For the display briefly, a minute perhaps. Whether something can really be bought is checked at the moment of buying.'],
       ['Is a cache the right answer to a slow query?', 'Not the first. An index often makes it quick enough. A cache hides the slowness until it is empty.'],
       ['How do you find out whether something comes from the cache?', 'In development Next.js writes it in the terminal. In live operation I look at the headers and measure the share of hits.'],
-      ['What if somebody has the old page open?', 'They see the old price until the next click or reload. Therefore the comparison when buying.'],
+      ['What if someone has the old page open?', 'They see the old price until the next click or reload. Therefore the comparison when buying.'],
       ['How do you move from `unstable_cache` to `use cache`?', 'Function by function: the time becomes `cacheLife`, the labels become `cacheTag`, and the key list disappears, because arguments and captured variables are the key.']
     ],
     quiz: [

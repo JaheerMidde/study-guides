@@ -58,7 +58,7 @@
           { play: { id: 'queue', title: 'Try it: how React works through the orders', js: "function run(count, orders) {\n  let value = count;\n  for (const order of orders) {\n    value = typeof order === 'function' ? order(value) : order;\n  }\n  return value;\n}\n\nconst count = 0;      // the photo of this render\nconsole.log(run(count, [count + 1, count + 1, count + 1]));\nconsole.log(run(count, [n => n + 1, n => n + 1, n => n + 1]));\nconsole.log(run(count, [count + 5, n => n + 1]));", task: 'What comes out with `[n => n + 1, 42, n => n + 1]`?' } },
           { word: ['Ref', '**6. State or ref?** Do people see it? State. Do you only have to remember it, for example the id of a timer? A ref. Changing a ref draws nothing.'] },
           '**7. How do I reset a component?** Give it another `key`: `<Form key={user.id} />`. For another key React builds a new component, with fresh state.',
-          { think: { q: 'Why not reset with an effect that empties all fields when `user.id` changes?', a: 'First the old values would be drawn, and then once more. And if a field is added, somebody forgets it. The key does it all at once.' } }
+          { think: { q: 'Why not reset with an effect that empties all fields when `user.id` changes?', a: 'First the old values would be drawn, and then once more. And if a field is added, someone forgets it. The key does it all at once.' } }
         ]
       },
       {
@@ -67,7 +67,7 @@
           '**16. useState or useReducer?** `useState` for single values. `useReducer` if several values change together, or if the next state follows rules.',
           { word: ['Reducer', 'A pure function `(state, action) => newState`. The component only says **what happened**. The reducer decides what follows from it.'] },
           { play: { id: 'reducer', title: 'Try it: without React', task: 'Add the action `clear`. What must it not do?', js: "function cart(state, action) {\n  switch (action.type) {\n    case 'added':   return { ...state, [action.id]: (state[action.id] ?? 0) + 1 };\n    case 'removed': { const { [action.id]: gone, ...rest } = state; return rest; }\n    default: throw new Error('unknown action: ' + action.type);\n  }\n}\nconst actions = [{ type: 'added', id: 'pen' }, { type: 'added', id: 'pen' }, { type: 'added', id: 'bag' }, { type: 'removed', id: 'bag' }];\nconsole.log(actions.reduce(cart, {}));" } },
-          'The last line shows where the name comes from: it is the same as with `reduce`. And because the function is pure, one can test it without React.',
+          'The last line shows where the name comes from: it is the same as with `reduce`. And because the function is pure, you can test it without React.',
           { think: { q: 'Which mistake do people often make in a reducer?', a: 'They change the old state: `state.pen++; return state`. React compares the reference, sees the same object and does not draw.' } }
         ]
       },
@@ -85,8 +85,8 @@
         title: 'Sharing: questions 11 and 12',
         body: [
           { word: ['Context', '**11. What does Context cost?** Each component that reads it renders at each change of the value, even through `memo`. So put values that change often and rarely into separate contexts, and keep the object stable.'] },
-          '**12. What do two components share through a hook?** Only the **logic**, not the state. Each call of `useCounter()` has its own number. Whoever wants to share the value lifts it up or takes a context or store.',
-          { think: { q: 'Two components call the same `useFetch(\'/api/user\')`. How many requests are there?', a: 'Two, with a hook written by oneself. Only a library with a common cache makes one out of it.' } }
+          '**12. What do two components share through a hook?** Only the **logic**, not the state. Each call of `useCounter()` has its own number. Anyone who wants to share the value lifts it up or takes a context or store.',
+          { think: { q: 'Two components call the same `useFetch(\'/api/user\')`. How many requests are there?', a: 'Two, with a hook written by yourself. Only a library with a common cache makes one out of it.' } }
         ]
       },
       {
@@ -96,7 +96,7 @@
           { word: ['Error boundary', '**14. What does an error boundary not catch?** It catches errors while drawing and in effects. **Not** in event handlers and **not** in promises. There you need `try/catch`.'] },
           { word: ['Controlled', '**15. Controlled or uncontrolled?** Controlled: `value` and `onChange`, React has the last word. Uncontrolled: `defaultValue`, the browser holds the value, and you read it when sending. Controlled if you want to react to each letter.'] },
           { demo: 1 },
-          { think: { q: 'An input has `value={name}` but no `onChange`. What happens?', a: 'One cannot type anything in it. React always sets it back to `name`, and warns about it in the console.' } }
+          { think: { q: 'An input has `value={name}` but no `onChange`. What happens?', a: 'You cannot type anything in it. React always sets it back to `name`, and warns about it in the console.' } }
         ]
       },
       {
@@ -105,7 +105,7 @@
           { word: ['Suspense', '`<Suspense fallback={<Spinner />}>`. If something inside is not ready yet, React shows the fallback, and later the content. It works with `lazy`, with `use(promise)` and with data from frameworks. **Not** with a `fetch` in an effect.'] },
           { lines: { title: 'lazy and Suspense', lang: 'jsx', rows: [
             ["const Chart = lazy(() => import('./Chart.jsx'));", 'The code of the chart becomes a file of its own. It is only loaded when it is drawn. Write this **outside** the component.'],
-            ['<Suspense fallback={<p>Loading the chart …</p>}>', 'The nearest Suspense above it decides what one sees meanwhile.'],
+            ['<Suspense fallback={<p>Loading the chart …</p>}>', 'The nearest Suspense above it decides what you see meanwhile.'],
             ['  <Chart data={data} />', 'Is drawn as soon as the file is there.'],
             ['</Suspense>', 'The end.']
           ] } },

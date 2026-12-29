@@ -19,7 +19,7 @@
     verified: '2026-12-29',
     goal: 'After this guide you can find out why a filter field feels slow, and repair it in a sensible order: less work first, then React.',
     ask: ['Where does the 620 ms come from: real visits or a test?', 'How many products are shown, and how many searched?', 'Is a debounce already in it?', 'What else runs on the page, for example advertising or statistics?'],
-    plain: 'A search field above 5,000 products. With every letter the page hangs for more than half a second. The letters appear in jerks. Somebody has already built in a debounce, and it hardly helps. What do you do?',
+    plain: 'A search field above 5,000 products. With every letter the page hangs for more than half a second. The letters appear in jerks. Someone has already built in a debounce, and it hardly helps. What do you do?',
     start: {
       know: 'You know `useState`, `filter`, and that JavaScript can do only one thing at a time.',
       need: 'INP measures the time from the key press until the page **shows** something. This time consists of three parts. First find out which one is long, and then make the work smaller. The clever hooks come last.'
@@ -57,7 +57,7 @@
         body: [
           { word: ['Debounce', 'It waits until nobody has typed for 300 ms, and only then filters. So the work happens less often, but it **does not become shorter**.'] },
           { stepper: 'debounce' },
-          'Whoever types slowly runs into the block with every letter. And whoever taps on a product just then waits as well. INP takes roughly the **slowest** interaction of the visit, so it hardly gets better.',
+          'Anyone who types slowly runs into the block with every letter. And anyone who taps on a product just then waits as well. INP takes roughly the **slowest** interaction of the visit, so it hardly gets better.',
           'In addition, everybody now waits 300 ms longer for the result.',
           { think: { q: 'What is a debounce good for, then?', a: 'For **requests** to a server: they cost something each time, and only the last one counts. Not for calculations on the page.' } }
         ]
@@ -98,7 +98,7 @@
         body: [
           'What does the filter do with each letter? For each product it puts name and category together, makes small letters out of them, removes accents, and only then compares. 5,000 times, for every letter.',
           { word: ['Search text', 'But the products do not change while typing. So prepare a finished text **once**, and afterwards only `includes` is left:'] },
-          { play: { id: 'prep', title: 'Try it: prepared and not', js: "const words = ['Café', 'Pen', 'Bag', 'Book', 'Lamp', 'Crème'];\nconst products = Array.from({ length: 5000 }, (_, i) => ({ id: i, name: words[i % 6] + ' ' + i, group: words[(i * 5) % 6] }));\nconst clean = text => text.normalize('NFD').replace(/\\p{M}/gu, '').toLowerCase();\n\nconst time = (name, f) => {\n  let hits; const t0 = performance.now();\n  for (let i = 0; i < 20; i++) hits = f();\n  console.log(name, ((performance.now() - t0) / 20).toFixed(2), 'ms per letter,', hits.length, 'hits');\n};\n\ntime('each time anew:', () => products.filter(p => clean(p.name + ' ' + p.group).includes(clean('cafe'))));\n\nconst ready = products.map(p => ({ p, text: clean(p.name + ' ' + p.group) }));      // once\ntime('prepared:      ', () => { const q = clean('cafe'); return ready.filter(r => r.text.includes(q)); });", task: 'How many times faster is it on your device? On a cheap phone multiply both by about 5.' } },
+          { play: { id: 'prep', title: 'Try it: prepared and not', js: "const words = ['Café', 'Pen', 'Bag', 'Book', 'Lamp', 'Crème'];\nconst products = Array.from({ length: 5000 }, (_, i) => ({ id: i, name: words[i % 6] + ' ' + i, group: words[(i * 5) % 6] }));\nconst clean = text => text.normalize('NFD').replace(/\\p{M}/gu, '').toLowerCase();\n\nconst time = (name, f) => {\n  let hits; const t0 = performance.now();\n  for (let i = 0; i < 20; i++) hits = f();\n  console.log(name, ((performance.now() - t0) / 20).toFixed(2), 'ms per letter,', hits.length, 'hits');\n};\n\ntime('calculated each time:', () => products.filter(p => clean(p.name + ' ' + p.group).includes(clean('cafe'))));\n\nconst ready = products.map(p => ({ p, text: clean(p.name + ' ' + p.group) }));      // once\ntime('prepared:      ', () => { const q = clean('cafe'); return ready.filter(r => r.text.includes(q)); });", task: 'How many times faster is it on your device? On a cheap phone multiply both by about 5.' } },
           'In React the preparation stands in a `useMemo` with `[products]`. Not with the query in it, otherwise it runs with every letter again.',
           { think: { q: 'And why does `useMemo(() => filter(…), [products, query])` not help?', a: 'With each letter `query` is new, so it is calculated each time. The memo never has a hit.' } }
         ]
@@ -124,7 +124,7 @@
       {
         title: 'The rest, and real visitors',
         body: [
-          { word: ['Long task', 'The 40 ms of waiting come from foreign scripts. Load them later, or only when somebody needs them.'] },
+          { word: ['Long task', 'The 40 ms of waiting come from foreign scripts. Load them later, or only when someone needs them.'] },
           'And afterwards look at the right number: the **75th percentile of real visits**, not your laptop. A cheap phone is about five times slower.',
           { play: { id: 'sum', title: 'The calculation once more', js: "const steps = [\n  ['at the beginning', 40, 380, 200],\n  ['only 40 cards', 40, 90, 20],\n  ['text prepared', 40, 45, 20],\n  ['letter goes first', 40, 12, 14],\n  ['statistics later', 8, 12, 14],\n];\nfor (const [name, wait, work, draw] of steps) {\n  const all = wait + work + draw;\n  console.log(name.padEnd(18), String(all).padStart(4), 'ms', all <= 200 ? 'good' : all <= 500 ? 'needs work' : 'poor');\n}", task: 'After which step were we below 200? What are the others still good for?' } },
           'If there will one day be 500,000 products, all this is not enough any more. Then the search belongs on the server or in a worker.',
@@ -161,7 +161,7 @@
         ['useDeferredValue + memo', 'The letter does not wait for the list.'],
         ["role=\"status\"", 'Screen readers hear the new number.']
       ] } },
-      'And how one looks at the parts with real visitors:',
+      'And how you look at the parts with real visitors:',
       { code: { label: 'measure.js', lang: 'js', src: "import { onINP } from 'web-vitals/attribution';\n\nonINP(({ value, attribution: a }) => {\n  send({\n    inp: Math.round(value),\n    waiting: Math.round(a.inputDelay),\n    working: Math.round(a.processingDuration),\n    drawing: Math.round(a.presentationDelay),\n    where: a.interactionTarget,\n  });\n});" } }
     ],
     mistakes: [
@@ -182,7 +182,7 @@
       ['Would you filter on the server right away?', 'With 5,000 products no: in the browser it is quicker and works without a request. With a hundred thousand yes.'],
       ['Does a worker help?', 'It takes the filtering off the main thread. But drawing the cards remains. So it is only worth it when the calculation itself is really large.'],
       ['How do you prevent it from becoming slow again?', 'A test with 5,000 products and a slowed-down processor in the pipeline, and an alarm on the number from real visits.'],
-      ['Does a virtual list help as well?', 'Yes, it is the elegant form of "show less". For a search I would nevertheless begin with 40 hits, because nobody scrolls through 3,000.'],
+      ['Does a virtual list help as well?', 'Yes, it is the elegant form of "show less". For a search I would still begin with 40 hits, because nobody scrolls through 3,000.'],
       ['What does `content-visibility` do for INP?', 'It makes the drawing cheap, because invisible cards are neither arranged nor painted. The work of React stays the same. So I first show fewer cards.']
     ],
     quiz: [

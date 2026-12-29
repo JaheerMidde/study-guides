@@ -36,10 +36,10 @@
       {
         title: 'First stop it',
         body: [
-          { word: ['Personal data', 'If somebody sees the cart, address or name of another person, this is not an ordinary bug but a data protection case. So the order is another one than usual:'] },
+          { word: ['Personal data', 'If someone sees the cart, address or name of another person, this is not an ordinary bug but a data protection case. So the order is another one than usual:'] },
           { ordered: ['Go back to the last version without the mistake.', 'Empty the caches (CDN), otherwise the wrong pages go on being delivered.', 'Keep the logs. They are needed to find out who was affected.', 'Inform the people responsible for data protection. There are legal deadlines.'] },
           'Only then look for the reason.',
-          { think: { q: 'Why is it important to say this in the interview before the technical part?', a: 'It shows that you have responsibility for people in view and not only for code. Every further minute somebody else could see foreign data.' } }
+          { think: { q: 'Why is it important to say this in the interview before the technical part?', a: 'It shows that you have responsibility for people in view and not only for code. Every further minute someone else could see foreign data.' } }
         ]
       },
       {
@@ -67,9 +67,9 @@
             ['}', 'The end.']
           ] } },
           { stepper: 'two' },
-          'It is insidious that it does not always happen: only if the process has already served somebody. After each start of the server the first visitor sees the right cart.',
+          'It is insidious that it does not always happen: only if the process has already served someone. After each start of the server the first visitor sees the right cart.',
           { demo: 0 },
-          { think: { q: 'A usual `export const useCart = create(() => ({ items: [] }))` lies at the top as well. Is this also dangerous?', a: 'Only if somebody writes visitor data into it on the server, for example with `useCart.setState({ items })` while drawing. As long as it stays empty there, all receive the same empty cart.' } }
+          { think: { q: 'A usual `export const useCart = create(() => ({ items: [] }))` lies at the top as well. Is this also dangerous?', a: 'Only if someone writes visitor data into it on the server, for example with `useCart.setState({ items })` while drawing. As long as it stays empty there, all receive the same empty cart.' } }
         ]
       },
       {
@@ -86,7 +86,25 @@
         body: [
           { word: ['Factory', 'Instead of **a** store, export a function that makes a new one:'] },
           { word: ['Provider', 'A component makes it once and hands it down. On the server a new provider is drawn for each request, so there is a new store each time:'] },
-          { code: { label: 'cart-store.jsx', lang: 'jsx', src: "'use client';\nimport { createContext, use, useState } from 'react';\nimport { createStore, useStore } from 'zustand';\n\nconst createCartStore = items => createStore(set => ({\n  items,\n  add: item => set(s => ({ items: [...s.items, item] })),\n}));\n\nconst CartContext = createContext(null);\n\nexport function CartProvider({ items, children }) {\n  const [store] = useState(() => createCartStore(items));     // exactly once\n  return <CartContext value={store}>{children}</CartContext>;\n}\n\nexport function useCart(selector) {\n  const store = use(CartContext);\n  if (!store) throw new Error('CartProvider is missing');\n  return useStore(store, selector);\n}" } },
+          { lines: { title: 'cart-store.jsx', lang: 'jsx', rows: [
+            ['\'use client\';', 'The provider needs a state, so it is client code.'],
+            ['import { createContext, use, useState } from \'react\';', '`use` reads the context, and the others you know.'],
+            ['import { createStore, useStore } from \'zustand\';', '`createStore` makes a store without a hook. `useStore` reads from it.'],
+            ['const createCartStore = items => createStore(set => ({', 'A function that builds a **new** store with given products.'],
+            ['  items,', 'The products at the beginning.'],
+            ['  add: item => set(s => ({ items: [...s.items, item] })),', 'Adds one product. The list is copied and not changed.'],
+            ['}));', ''],
+            ['const CartContext = createContext(null);', 'The context carries the store, not the data.'],
+            ['export function CartProvider({ items, children }) {', 'The page passes in the products of this visitor.'],
+            ['  const [store] = useState(() => createCartStore(items));', 'A function in `useState` runs only at the first render. So there is exactly one store per visit.'],
+            ['  return <CartContext value={store}>{children}</CartContext>;', 'Give it to everybody inside.'],
+            ['}', ''],
+            ['export function useCart(selector) {', 'The hook for the components.'],
+            ['  const store = use(CartContext);', 'Fetch the store from the context.'],
+            ['  if (!store) throw new Error(\'CartProvider is missing\');', 'A clear message if the provider was forgotten.'],
+            ['  return useStore(store, selector);', 'Read the wanted part and follow its changes.'],
+            ['}', '']
+          ] } },
           { word: ['Hydration', 'In the browser the provider receives the same `items` and makes the same store. So the HTML fits.'] },
           { lines: { title: 'Three details', lang: 'jsx', rows: [
             ['useState(() => createCartStore(items))', 'The function runs only the first time. Not `useMemo`: React may throw its value away.'],
@@ -100,18 +118,18 @@
         title: 'And in the browser: signing out',
         body: [
           'In the browser there is only one visitor. Really? A family shares a tablet, and in a shop several colleagues use one computer. Asha signs out, Ravi signs in, and in the store there is still **her** cart.',
-          'A change of page within the app does not empty the memory. So do it yourself when somebody signs out:',
+          'A change of page within the app does not empty the memory. So do it yourself when someone signs out:',
           { lines: { title: 'Everything that belongs to a person', lang: 'js', rows: [
             ['async function signOut() {', 'Runs at the click on "Sign out".'],
             ["  await fetch('/api/logout', { method: 'POST' });", 'End the session on the server first.'],
             ['  useCart.persist.clearStorage();', 'Delete the saved copy in `localStorage`. `setState` alone would write an empty one, but the key would stay.'],
             ['  queryClient.clear();', 'Throw away all answers of the server that were kept.'],
-            ["  window.location.assign('/');", '**Load the page anew.** So every variable that somebody has forgotten disappears as well.'],
+            ["  window.location.assign('/');", '**Load the page again.** So every variable that someone has forgotten disappears as well.'],
             ['}', 'The end.']
           ] } },
           'The last line looks clumsy, but it is the safest. You do not have to remember every single store.',
-          "If something is saved with `persist`, put the person into the name: `name: 'cart-' + user.id`. Then even a forgotten rest never appears at somebody else.",
-          'Think of the other tabs too. If somebody signs out in one, the others still show the old data. A `BroadcastChannel` or the event `storage` tells them about it.',
+          "If something is saved with `persist`, put the person into the name: `name: 'cart-' + user.id`. Then even a forgotten rest never appears at someone else.",
+          'Think of the other tabs too. If someone signs out in one, the others still show the old data. A `BroadcastChannel` or the event `storage` tells them about it.',
           { think: { q: "Ravi signs in, and for a moment he sees Asha's name. The server is right. Where does it come from?", a: 'From the browser: from a store with `persist`, from the query cache, or from the back/forward cache. Go through all three when signing out.' } }
         ]
       },
@@ -140,9 +158,22 @@
           'The same mistake exists in other clothes. Look for them at the same time:',
           { list: ['a `QueryClient` or a Redux store at the top of a file', 'a `Map` as a cache without the user in the key: `cache.get(\'cart\')`', 'a personal page that the CDN keeps for everybody', '`let user` in a helper file'] },
           'And then a test that would have found it. It needs **two people**, and it looks at the HTML from the server:',
-          { code: { label: 'cart.spec.js (Playwright)', lang: 'js', src: "test('nobody sees a foreign cart', async ({ playwright }) => {\n  const open = name => playwright.request.newContext({\n    baseURL: 'http://localhost:3000',\n    extraHTTPHeaders: { cookie: 'session=' + name },\n  });\n  const asha = await open('asha'), ravi = await open('ravi');\n  const html = async person => (await person.get('/cart')).text();\n\n  expect(await html(ravi)).toContain('Pen');\n  expect(await html(asha)).not.toContain('Pen');                      // one after the other\n\n  const pages = await Promise.all(Array.from({ length: 40 }, (_, i) => html(i % 2 ? asha : ravi)));\n  pages.forEach((page, i) => expect(page.includes('Pen')).toBe(i % 2 === 0));   // at the same time\n});" } },
+          { lines: { title: 'cart.spec.js (Playwright)', lang: 'js', rows: [
+            ['test(\'nobody sees a foreign cart\', async ({ playwright }) => {', 'This test uses no page, only requests.'],
+            ['  const open = name => playwright.request.newContext({', 'Creates a visitor. The visitor sends requests without a browser window.'],
+            ['    baseURL: \'http://localhost:3000\',', 'The app on this computer.'],
+            ['    extraHTTPHeaders: { cookie: \'session=\' + name },', 'Each request sends the cookie of this person.'],
+            ['  });', ''],
+            ['  const asha = await open(\'asha\'), ravi = await open(\'ravi\');', 'Two visitors.'],
+            ['  const html = async person => (await person.get(\'/cart\')).text();', 'Fetches the cart page of one person as text.'],
+            ['  expect(await html(ravi)).toContain(\'Pen\');', 'Ravi has a pen in the cart.'],
+            ['  expect(await html(asha)).not.toContain(\'Pen\');', 'Asha must not see it, one request after the other.'],
+            ['  const pages = await Promise.all(Array.from({ length: 40 }, (_, i) => html(i % 2 ? asha : ravi)));', 'Now 40 requests at the same time, alternating between the two. This is how a shared store shows itself.'],
+            ['  pages.forEach((page, i) => expect(page.includes(\'Pen\')).toBe(i % 2 === 0));', 'The pen may appear only in Ravi\'s answers.'],
+            ['});', '']
+          ] } },
           { demo: 1 },
-          { think: { q: 'Why the HTML and not what one sees in the browser?', a: 'In the browser hydration may repair the picture before anybody looks. The foreign data were nevertheless in the source code of the page.' } }
+          { think: { q: 'Why the HTML and not what you see in the browser?', a: 'In the browser hydration may repair the picture before anybody looks. The foreign data were still in the source code of the page.' } }
         ]
       }
     ],
@@ -173,7 +204,7 @@
       { wrong: 'Making the store with `useMemo`.', right: 'With `useState(() => …)`. It is certainly kept.' },
       { wrong: '"I cannot repeat it, so the customer is wrong."', right: 'You are alone. Test with two people.' },
       { wrong: 'Repaired, finished.', right: 'Empty caches, clear up who was affected, add the test.' },
-      { wrong: 'Only deleting the cookie when signing out.', right: 'Empty the stores, the saved copies and the query cache too, and load the page anew.' }
+      { wrong: 'Only deleting the cookie when signing out.', right: 'Empty the stores, the saved copies and the query cache too, and load the page again.' }
     ],
     say: [
       'First I treat it as a data protection case: go back, empty the caches, keep the logs, inform those responsible.',
@@ -209,7 +240,7 @@
       {
         id: 'shared', viewBox: '0 0 360 190', title: 'One variable for everybody',
         desc: 'Ravi and Asha ask the same process. The variable store was filled by Ravi. Asha gets his cart.',
-        caption: 'Whoever comes first fills the variable. All the others receive it.',
+        caption: 'Anyone who comes first fills the variable. All the others receive it.',
         svg: `${B(6, 16, 92, 52, 'f-blue', 'Ravi', 'Pen, Bag')}${B(6, 116, 92, 52, 'f-blue', 'Asha', 'Book')}${A('M98 42 L140 74')}${A('M98 142 L140 108')}<rect class="f-grey" x="144" y="40" width="112" height="106" rx="8"/>${T(200, 58, 'server process', 'd-dim d-small d-mid')}${B(154, 68, 92, 50, 'f-red', 'store', 'Pen, Bag')}${A('M246 80 L268 50')}${A('M246 106 L268 136')}${B(272, 18, 82, 50, 'f-green', 'Ravi', 'right')}${B(272, 118, 82, 50, 'f-red', 'Asha', 'Pen, Bag')}`
       }
     ],

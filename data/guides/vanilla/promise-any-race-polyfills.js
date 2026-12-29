@@ -44,7 +44,7 @@
           ['function race(iterable) {', 'One argument: the list.'],
           ['  return new Promise((resolve, reject) => {', 'The new promise. Its two functions are given to everybody.'],
           ['    for (const item of iterable) {', 'Go through the list. Nothing is awaited here.'],
-          ['      Promise.resolve(item).then(resolve, reject);', 'Whoever is settled first calls one of the two functions. The others come too late.']
+          ['      Promise.resolve(item).then(resolve, reject);', 'Anyone who is settled first calls one of the two functions. The others come too late.']
         ] } },
         { play: { id: 'race', title: 'Try it: race', wait: 500, task: 'Give the second one 10 ms. What is printed? And what if the list is empty?', js: 'const race = iterable => new Promise((resolve, reject) => {\n  for (const item of iterable) Promise.resolve(item).then(resolve, reject);\n});\nconst wait = (ms, value) => new Promise(r => setTimeout(r, ms, value));\nconst fail = (ms, text) => wait(ms).then(() => { throw new Error(text); });\n\nrace([wait(60, \'slow\'), wait(20, \'fast\')]).then(v => console.log(v));\nrace([wait(60, \'slow\'), fail(20, \'broken\')]).catch(e => console.log(e.message));\nrace([wait(20, \'later\'), 5]).then(v => console.log(v));' } },
         { think: { q: 'Why `then(resolve, reject)` and not `then(resolve).catch(reject)`?', a: 'Both work here. The first form registers both callbacks on the same promise, so a rejection arrives one microtask earlier. In a race of promises that are already settled, this can decide the winner. The built-in version uses the first form.' } }
@@ -117,7 +117,7 @@
         body: [
         { figure: 'choose' },
         { table: { title: 'Typical cases', head: ['Case', 'Choice'], rows: [['Load user, orders and settings, and show the page when all are there', '`all`'], ['Load six independent widgets, and show an error in the ones that failed', '`allSettled`'], ['The same file lies on three servers', '`any`'], ['Stop waiting after five seconds', '`race`, or better `AbortSignal.timeout`']] } },
-        { think: { q: 'Somebody uses `race` to ask three servers for the same file. What is wrong?', a: 'If the fastest answer is an error, `race` rejects, although two good servers are still working. A broken server often fails very quickly, so this is not a rare case. `any` is right here.' } }
+        { think: { q: 'Someone uses `race` to ask three servers for the same file. What is wrong?', a: 'If the fastest answer is an error, `race` rejects, although two good servers are still working. A broken server often fails very quickly, so this is not a rare case. `any` is right here.' } }
         ]
       },
       {

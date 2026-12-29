@@ -19,7 +19,7 @@
     verified: '2026-12-29',
     goal: 'After this guide you can design a chat in which no message is lost, none is there twice, and all see the same order, even with a bad network.',
     ask: ['How many people, and how large are the groups?', 'Must it work without network?', 'Are "delivered" and "read" needed?', 'Must the messages be encrypted from end to end?'],
-    plain: 'Two people write to each other. "I take a WebSocket and send the text through it." That works on the desk. Then somebody goes into a tunnel. A message was sent, but no answer came. Did it arrive? Another one was missed, and nobody knows. And the order is different on each phone. A chat is not a question of the connection, but of **what is true**.',
+    plain: 'Two people write to each other. "I take a WebSocket and send the text through it." That works on the desk. Then someone goes into a tunnel. A message was sent, but no answer came. Did it arrive? Another one was missed, and nobody knows. And the order is different on each phone. A chat is not a question of the connection, but of **what is true**.',
     start: {
       know: 'You know what a WebSocket is, and have seen how a chat window shows messages. You have built the message list. New here is what must never go wrong: order, gaps and lost connections.',
       need: 'The truth is a **numbered list** on the server, one per room: message 1, 2, 3 … Each phone only wants to have this list complete. The WebSocket is merely the quick way to get news. If it breaks, the list can always be fetched.'
@@ -53,9 +53,9 @@
           'Now each question can be answered by one of them:',
           { play: { id: 'tables', title: 'Try it: ask the tables', task: 'Which question needs more than one table?', js: "const rooms = [{ id: 'r1', last: 5 }];\nconst messages = [1, 2, 3, 4, 5].map(seq => ({ room: 'r1', seq, id: 'm' + seq, author: seq % 2 ? 'asha' : 'ravi', text: 'text ' + seq }));\nconst members = [{ room: 'r1', person: 'asha', read_up_to: 3 }, { room: 'r1', person: 'ravi', read_up_to: 5 }];\n\nconst after = (room, seq) => messages.filter(m => m.room === room && m.seq > seq);       // what have I missed?\nconst unread = person => members.filter(m => m.person === person)\n  .map(m => ({ room: m.room, count: rooms.find(r => r.id === m.room).last - m.read_up_to }));\nconst readBy = (room, seq) => members.filter(m => m.room === room && m.read_up_to >= seq).map(m => m.person);\n\nconsole.log('missed after 3:', after('r1', 3).map(m => m.seq));\nconsole.log('unread for asha:', unread('asha'));\nconsole.log('who has read number 4?', readBy('r1', 4));" } },
           'Look at `unread`: no message is counted. It is only a subtraction, `last - read_up_to`. With 300 rooms on the start page this makes the difference between quick and unusable.',
-          "There is one flaw: one's own messages count as unread too. The repair: whoever sends a message has read up to there. So sending also raises one's own `read_up_to`.",
+          "There is one flaw: your own messages count as unread too. The repair: anyone who sends a message has read up to there. So sending also raises your own `read_up_to`.",
           'And how is it divided if one database is no longer enough? By `room`. All messages of a room lie on the same machine, and so the numbering stays simple. A search over **all** rooms then becomes difficult. For this one uses a separate search service.',
-          { think: { q: 'Somebody edits a message. Does it get a new number?', a: 'The message keeps its place, so its `seq`. But the devices must hear of the change. So the change itself is an event with a number of its own, "message 4 now reads …".' } }
+          { think: { q: 'Someone edits a message. Does it get a new number?', a: 'The message keeps its place, so its `seq`. But the devices must hear of the change. So the change itself is an event with a number of its own, "message 4 now reads …".' } }
         ]
       },
       {
@@ -83,28 +83,28 @@
         title: 'Receive without gaps',
         body: [
           { word: ['WebSocket', 'New messages come over the open connection. But it can break at any time, and what was sent during this does not come again by itself.'] },
-          { word: ['Gap', 'With numbers one notices it: after 6 comes 8.'] },
+          { word: ['Gap', 'With numbers you notice it: after 6 comes 8.'] },
           { word: ['Complete up to', 'So the phone remembers **up to where it is complete**, and not the highest number it has seen. Then it always asks the same: "Give me everything after 6."'] },
           { stepper: 'gap' },
           { play: { id: 'upto', title: 'Try it: complete up to', js: "const have = new Map();\nlet upTo = 0;\nfunction take(seq) {\n  have.set(seq, true);                                  // twice does no harm\n  while (have.has(upTo + 1)) upTo++;\n  const gap = Math.max(...have.keys()) > upTo;\n  console.log('got', seq, '| complete up to', upTo, gap ? '| ask: ?after=' + upTo : '');\n}\n[1, 2, 4, 4, 5, 3].forEach(take);", task: 'If one remembered the highest number (5): what would be asked after a new start of the app?' } },
           'After **each** new connection, ask the same question. So there is no special case for "was away briefly".',
-          { think: { q: 'Somebody was away for two weeks, and 40,000 messages are missing. Fetch all?', a: 'No. Fetch the newest 50 and remember that there is a gap before them. It is filled when somebody scrolls up.' } }
+          { think: { q: 'Someone was away for two weeks, and 40,000 messages are missing. Fetch all?', a: 'No. Fetch the newest 50 and remember that there is a gap before them. It is filled when someone scrolls up.' } }
         ]
       },
       {
         title: 'Delivered and read',
         body: [
-          'One could store for each message who has read it. With 500 people and 1,000 messages that is half a million entries.',
+          'You could store for each message who has read it. With 500 people and 1,000 messages that is half a million entries.',
           'But people read from top to bottom. So **one number per person** is enough: "read up to 157". It only ever grows.',
           { play: { id: 'read', title: 'Try it: one number per person', js: "const readUpTo = { Asha: 157, Ravi: 160, Meena: 98 };\nconst newest = 160;\nconst readBy = seq => Object.keys(readUpTo).filter(p => readUpTo[p] >= seq);\nconsole.log('message 150 read by', readBy(150));\nconsole.log('unread for Meena:', newest - readUpTo.Meena);\nconst report = (person, seq) => { readUpTo[person] = Math.max(readUpTo[person], seq); };\nreport('Asha', 140);                                   // an old report arrives late\nconsole.log('Asha still', readUpTo.Asha);", task: 'What would happen without `Math.max`?' } },
-          { word: ['Fan-out', 'When a message arrives, the server passes it on to all who are connected. Since they hang on different servers, a distribution service such as Redis Pub/Sub sits in between. Whoever is not connected gets a push notification.'] },
+          { word: ['Fan-out', 'When a message arrives, the server passes it on to all who are connected. Since they hang on different servers, a distribution service such as Redis Pub/Sub sits in between. Anyone who is not connected gets a push notification.'] },
           { think: { q: 'If this distribution loses a message, is it gone?', a: 'No. It lies in the database. The phone notices the gap with the next number, or asks when connecting again.' } }
         ]
       },
       {
         title: 'When the line is dead',
         body: [
-          { word: ['Heartbeat', 'After a tunnel, the WebSocket often still says "open", although nobody is there. So send something small every 25 seconds. If no answer comes, close it and connect anew.'] },
+          { word: ['Heartbeat', 'After a tunnel, the WebSocket often still says "open", although nobody is there. So send something small every 25 seconds. If no answer comes, close it and connect again.'] },
           { word: ['Backoff', 'If connecting fails, wait 1, 2, 4, 8 seconds, up to about 30.'] },
           { word: ['Jitter', 'If a server fails, a million phones come back. If all wait exactly 1, 2, 4 seconds, they also come **together**. So take a random time between 0 and the limit.'] },
           { demo: 0 },

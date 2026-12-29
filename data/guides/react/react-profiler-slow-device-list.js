@@ -64,7 +64,7 @@
             ['Context changed', 'the value of a provider is new', 'the `value` of the provider'],
             ['This is the first time the component rendered', 'it is new', 'With an existing row: the `key` changes!']
           ] } },
-          'The last line is the most dangerous. If it stands beside **every** row after each click, then the rows are not rendered again but **built anew**. This is far more expensive, and typed text is lost. The reason is a random `key`, or a component that is defined inside another one.',
+          'The last line is the most dangerous. If it stands beside **every** row after each click, then the rows are not rendered again but **built from scratch**. This is far more expensive, and typed text is lost. The reason is a random `key`, or a component that is defined inside another one.',
           { play: { id: 'why', title: 'Try it: find the reason yourself', task: 'Which of the props is new? Then compare `device` by its content instead: is that a good idea?', js: "function whyDidItRender(before, after) {\n  const names = new Set([...Object.keys(before), ...Object.keys(after)]);\n  const changed = [...names].filter(n => !Object.is(before[n], after[n]));\n  return changed.length ? 'props changed: ' + changed.join(', ') : 'the parent rendered';\n}\n\nconst device = { id: 1, name: 'Printer' };\nconst toggle = () => {};\n\nconsole.log(whyDidItRender({ device, toggle }, { device, toggle }));\nconsole.log(whyDidItRender({ device, toggle }, { device, toggle: () => {} }));\nconsole.log(whyDidItRender({ device, toggle }, { device: { ...device }, toggle }));" } },
           { think: { q: 'It says "Hook 3 changed". The component has a `useState`, a `useCart()` of your own, and a `useMemo`. Which one is hook 3?', a: 'You cannot say it at once. A hook of your own counts with all hooks **inside** it. If `useCart` contains two, hook 3 is the second one in `useCart`. The Components tab shows the hooks as a tree.' } }
         ]
@@ -92,7 +92,17 @@
       {
         title: 'Repair one thing',
         body: [
-          { code: { label: 'before', lang: 'jsx', src: "{devices.map(d => (\n  <DeviceRow\n    key={d.id}\n    device={d}\n    checked={checked.has(d.id)}\n    onToggle={() => toggle(d.id)}\n    style={{ padding: 8 }}\n  />\n))}" } },
+          { lines: { title: 'before', lang: 'jsx', rows: [
+            ['{devices.map(d => (', 'Go through all devices.'],
+            ['  <DeviceRow', 'One row for each device.'],
+            ['    key={d.id}', 'The id as the key: right.'],
+            ['    device={d}', 'The same object as before: right.'],
+            ['    checked={checked.has(d.id)}', '`true` or `false`: right.'],
+            ['    onToggle={() => toggle(d.id)}', 'A new function at each render. This breaks `memo`.'],
+            ['    style={{ padding: 8 }}', 'A new object at each render. This breaks it too.'],
+            ['  />', ''],
+            ['))}', '']
+          ] } },
           { code: { label: 'after', lang: 'jsx', src: "const DeviceRow = memo(function DeviceRow({ device, checked, onToggle }) { … });\n\nconst toggle = useCallback(id => {\n  setChecked(old => {\n    const next = new Set(old);\n    if (!next.delete(id)) next.add(id);\n    return next;\n  });\n}, []);\n\n{devices.map(d => (\n  <DeviceRow key={d.id} device={d} checked={checked.has(d.id)} onToggle={toggle} />\n))}" } },
           { lines: { title: 'Three changes', lang: 'text', rows: [
             ['memo', 'The row may be skipped.'],
@@ -107,7 +117,7 @@
         title: 'If React is fast and it is still slow',
         body: [
           'The Profiler sees only React. After that the browser still has to calculate the layout and draw. For this, open the **Performance** panel and record the same click.',
-          { table: { title: 'What you see there', head: ['Colour', 'Means', 'Often because of'], rows: [['yellow', 'JavaScript', 'your code, or somebody else\'s script'], ['purple', 'styles and layout', 'too many elements, reading sizes in a loop'], ['green', 'painting', 'large shadows, blur']] } },
+          { table: { title: 'What you see there', head: ['Colour', 'Means', 'Often because of'], rows: [['yellow', 'JavaScript', 'your code, or someone else\'s script'], ['purple', 'styles and layout', 'too many elements, reading sizes in a loop'], ['green', 'painting', 'large shadows, blur']] } },
           'With thousands of rows the answer is then no longer `memo`, but: **fewer elements**, so pages or a virtual list.',
           { demo: 1 },
           { think: { q: 'How do you show in the pull request that your change helps?', a: 'With two recordings of the same action, before and after, and the two numbers. "It feels faster" is not proof.' } }

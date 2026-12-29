@@ -22,7 +22,7 @@
     plain: 'Libraries like Zustand or Redux look large. The core of them is surprisingly small. In this design question you build it yourself and explain each decision.',
     start: {
       know: 'You know the event emitter (`on` and `emit`), and you know that React draws again when state changes.',
-      need: 'A store is almost the same as an event emitter. It only additionally **remembers** the present value. So whoever comes later can also ask for it.'
+      need: 'A store is almost the same as an event emitter. It only additionally **remembers** the present value. So anyone who comes later can also ask for it.'
     },
     words: [
       ['Store', 'An object that holds state and tells others about changes.'], ['Observer pattern', 'One tells, any number of others listen.'], ['Subscribe', 'To register for changes.'], ['Immutable', 'Never changed, but replaced by something new.'], ['Snapshot', 'The state at one moment.'], ['Selector', 'A function that takes one part out of the state.'], ['useSyncExternalStore', 'The React hook for state that lives outside React.'], ['Tearing', 'Two components show different states at the same time.'], ['Singleton', 'There is exactly one of it in the whole program.'], ['Factory', 'A function that builds a new one each time.'], ['Middleware', 'Something you put around the store to extend it.']
@@ -46,7 +46,7 @@
         title: 'New instead of changed',
         body: [
           { word: ['Immutable', 'We never write into the old state. With each change a new object is made.'] },
-          'Why? Because this is how one can recognise a change **quickly**: is it the same object, or another one? Looking inside would be slow.',
+          'Why? Because this is how you can recognise a change **quickly**: is it the same object, or another one? Looking inside would be slow.',
           { code: { label: 'nobody notices the first one', lang: 'js', src: "store.getState().items.push('Pen');                      // changed secretly, no message\n\nstore.setState(s => ({ items: [...s.items, 'Pen'] }));   // new list, everybody is told" } },
           { word: ['Snapshot', 'As a bonus, each old state stays intact. You can keep it, for example for undo.'] },
           'And if nothing has changed, say nothing: `if (Object.keys(part).every(key => Object.is(part[key], state[key]))) return;`',
@@ -72,7 +72,7 @@
       {
         title: 'The bridge to React',
         body: [
-          { word: ['useSyncExternalStore', 'React does not know our store. This hook connects both. It wants two things: how one subscribes, and how one gets the present value.'] },
+          { word: ['useSyncExternalStore', 'React does not know our store. This hook connects both. It wants two things: how you subscribe, and how you get the present value.'] },
           { lines: { title: 'useStore', lang: 'jsx', rows: [
             ['function useStore(store, select = s => s) {', 'Without a selector one gets everything.'],
             ['  return useSyncExternalStore(', 'React asks for three functions.'],
@@ -93,7 +93,7 @@
         body: [
           'Follow a click on "Add pen" through the whole store. If you can tell this without looking, you have understood it:',
           { ordered: ['The button calls `add(pen)`. This calls `set({ items: [...] })`.', '`setState` puts old and new together into a **new** object. It compares: has any part really changed? Yes.', 'It calls every listener. Each `useStore` in the page is such a listener.', 'React asks each one again: `select(store.getState())`. The badge gets `3` instead of `2`: different, so draw it. The search field gets the same text as before: nothing to do.', 'Only the badge and the list are drawn.'] },
-          { play: { id: 'who', title: 'Try it: who is drawn?', task: 'Let the last component take the whole state, `s => s`. Who is drawn when somebody types?', js: "const state = { items: ['Pen'], search: '' };\nconst components = {\n  badge: s => s.items.length,\n  list: s => s.items,\n  searchField: s => s.search,\n  isEmpty: s => s.items.length === 0,\n};\nconst last = Object.fromEntries(Object.entries(components).map(([n, f]) => [n, f(state)]));\nfunction change(part, what) {\n  Object.assign(state, part);                                    // only for this small test\n  const drawn = Object.keys(components).filter(n => {\n    const now = components[n](state), differs = !Object.is(now, last[n]);\n    last[n] = now;\n    return differs;\n  });\n  console.log(what.padEnd(16), '-> drawn:', drawn.join(', ') || 'nobody');\n}\nchange({ items: ['Pen', 'Bag'] }, 'add a bag');\nchange({ search: 'p' }, 'type a letter');\nchange({ search: 'p' }, 'the same again');" } },
+          { play: { id: 'who', title: 'Try it: who is drawn?', task: 'Let the last component take the whole state, `s => s`. Who is drawn when someone types?', js: "const state = { items: ['Pen'], search: '' };\nconst components = {\n  badge: s => s.items.length,\n  list: s => s.items,\n  searchField: s => s.search,\n  isEmpty: s => s.items.length === 0,\n};\nconst last = Object.fromEntries(Object.entries(components).map(([n, f]) => [n, f(state)]));\nfunction change(part, what) {\n  Object.assign(state, part);                                    // only for this small test\n  const drawn = Object.keys(components).filter(n => {\n    const now = components[n](state), differs = !Object.is(now, last[n]);\n    last[n] = now;\n    return differs;\n  });\n  console.log(what.padEnd(16), '-> drawn:', drawn.join(', ') || 'nobody');\n}\nchange({ items: ['Pen', 'Bag'] }, 'add a bag');\nchange({ search: 'p' }, 'type a letter');\nchange({ search: 'p' }, 'the same again');" } },
           'See `isEmpty`: its selector ran, but `false` stayed `false`. So it is not drawn. A good selector returns as **little** as possible.',
           'And the costs? With 500 listeners, 500 selectors run at each change. As long as each one only reads something, this is far below a millisecond. It becomes slow if they calculate.',
           { think: { q: 'Context would also tell everybody. What is the difference?', a: 'With a context, everybody who reads it is drawn at **each** change. The store asks each one first whether its small part is different.' } }
@@ -115,7 +115,7 @@
         title: 'Extras go around it',
         body: [
           { word: ['Middleware', 'Undo, saving, logging do not belong in the core. Put them around it, as a wrapper that gets a store and gives something back:'] },
-          { play: { id: 'undo', title: 'Try it: undo', js: "function createStore(initial) {\n  let state = initial;\n  const listeners = new Set();\n  return {\n    getState: () => state,\n    setState(part) { const before = state; state = { ...state, ...part }; for (const l of [...listeners]) l(state, before); },\n    subscribe(l) { listeners.add(l); return () => listeners.delete(l); },\n  };\n}\n\nfunction withUndo(store, limit = 50) {\n  const past = [];\n  let undoing = false;\n  store.subscribe((now, before) => {\n    if (undoing) return;\n    past.push(before);                    // the old one is intact, so keeping it is enough\n    if (past.length > limit) past.shift();\n  });\n  return {\n    ...store,\n    undo() {\n      if (!past.length) return false;\n      undoing = true;\n      store.setState(past.pop());\n      undoing = false;\n      return true;\n    },\n  };\n}\n\nconst cart = withUndo(createStore({ items: [] }));\ncart.setState({ items: ['Pen'] });\ncart.setState({ items: ['Pen', 'Bag'] });\ncart.undo(); console.log(cart.getState().items);\ncart.undo(); console.log(cart.getState().items);\nconsole.log('one more?', cart.undo());", task: 'What would go wrong if somebody used `items.push(…)` instead of a new list?' } },
+          { play: { id: 'undo', title: 'Try it: undo', js: "function createStore(initial) {\n  let state = initial;\n  const listeners = new Set();\n  return {\n    getState: () => state,\n    setState(part) { const before = state; state = { ...state, ...part }; for (const l of [...listeners]) l(state, before); },\n    subscribe(l) { listeners.add(l); return () => listeners.delete(l); },\n  };\n}\n\nfunction withUndo(store, limit = 50) {\n  const past = [];\n  let undoing = false;\n  store.subscribe((now, before) => {\n    if (undoing) return;\n    past.push(before);                    // the old one is intact, so keeping it is enough\n    if (past.length > limit) past.shift();\n  });\n  return {\n    ...store,\n    undo() {\n      if (!past.length) return false;\n      undoing = true;\n      store.setState(past.pop());\n      undoing = false;\n      return true;\n    },\n  };\n}\n\nconst cart = withUndo(createStore({ items: [] }));\ncart.setState({ items: ['Pen'] });\ncart.setState({ items: ['Pen', 'Bag'] });\ncart.undo(); console.log(cart.getState().items);\ncart.undo(); console.log(cart.getState().items);\nconsole.log('one more?', cart.undo());", task: 'What would go wrong if someone used `items.push(…)` instead of a new list?' } },
           { demo: 1 },
           { think: { q: 'Would you use your own store in a project?', a: 'Rather Zustand: it has almost the same shape, but is tested, has types and finished extras. Writing it yourself shows that you know what happens inside.' } }
         ]
@@ -132,7 +132,7 @@
         'They do not belong in here. They get old, and for that there are query libraries. In the store there is only what belongs to the page.'
       ] },
       { title: 'Signals', body: [
-        'With signals one subscribes not to a whole store but to single values. Then no selector is needed. Preact, Solid and Angular do it like this. React does not have it built in.'
+        'With signals you subscribe not to a whole store but to single values. Then no selector is needed. Preact, Solid and Angular do it like this. React does not have it built in.'
       ] }
     ],
     walk: [
@@ -141,7 +141,7 @@
       { lines: { title: 'The important lines', lang: 'js', rows: [
         ['if (… every … Object.is …) return;', 'Nothing new? Then nobody is disturbed.'],
         ['const before = state;', 'The old state for extras such as undo.'],
-        ['for (const listener of [...listeners])', 'A copy: somebody may unsubscribe during the call.'],
+        ['for (const listener of [...listeners])', 'A copy: someone may unsubscribe during the call.'],
         ['state = init(setState, getState);', 'The start value with its actions.'],
         ['getInitialState', 'So that server and browser first draw the same.']
       ] } },
@@ -165,13 +165,13 @@
       ['How does it differ from Context?', 'With a context every reader is drawn when the value changes. With a store each one says by its selector what concerns it.'],
       ['How do you notice that a component is drawn too often?', 'With the React Profiler. Then I look at its selector: does it return something new each time?'],
       ['What would you test?', 'Without React: does a change tell, does an unchanged value stay silent, does unsubscribing work, does undo go back? Then one test with a component.'],
-      ['How does this compare with Redux?', 'Redux additionally prescribes that every change is a named action and goes through a reducer. That is more to write, but one can follow everything.'],
+      ['How does this compare with Redux?', 'Redux additionally prescribes that every change is a named action and goes through a reducer. That is more to write, but you can follow everything.'],
       ['What happens from the click to the new picture?', 'The action calls `set`, a new state object comes into being, all listeners are told. React runs each selector again and only draws components whose value differs.']
     ],
     quiz: [
       ['Which three functions does a store need?', '`getState`, `setState`, `subscribe`.'],
       ['How is a store different from an event emitter?', 'It remembers the present value.'],
-      ['Why a new object with each change?', 'So that one can recognise a change by comparing the object.'],
+      ['Why a new object with each change?', 'So that you can recognise a change by comparing the object.'],
       ['What does useSyncExternalStore need?', 'How to subscribe, and how to get the present value.'],
       ['Why does a singleton leak on the server?', 'All requests share the same module.'],
       ['Where does undo belong?', 'In a wrapper around the store.'],
@@ -213,7 +213,7 @@
           $('.wh-t').addEventListener('click', () => { set({ search: st.search + 'p' }); G.put($('.wh-r'), 'The number of articles does not care about the search. It was not drawn.'); });
           $('.wh-s').addEventListener('click', () => { set({ items: st.items }); G.put($('.wh-r'), 'Nothing new, so nobody was told anything.'); });
         },
-        read: 'Whoever selects the whole state is always drawn.'
+        read: 'Anyone who selects the whole state is always drawn.'
       },
       {
         title: 'Does it belong in the store?',

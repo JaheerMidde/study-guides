@@ -18,8 +18,8 @@
     concepts: ['testing', 'playwright', 'gitlab-ci', 'devops'],
     verified: '2026-12-29',
     goal: 'After this guide you can divide a slow browser test suite among several machines, and put the results together again so that nothing is missing.',
-    ask: ['How long do the tests take now, and how long may they take?', 'How many machines may we use at the same time?', 'Are the tests independent of one another? Otherwise that comes first.', 'What should somebody see when a test is red?'],
-    plain: 'The browser tests take 24 minutes. Nobody waits that long before a merge. The idea: four machines, each does a quarter. So 6 minutes? Not quite. And how does one report come out of four?',
+    ask: ['How long do the tests take now, and how long may they take?', 'How many machines may we use at the same time?', 'Are the tests independent of one another? Otherwise that comes first.', 'What should someone see when a test is red?'],
+    plain: 'The browser tests take 24 minutes. Nobody waits that long before a merge. The idea: four machines, each does a quarter. So 6 minutes? Not quite. And how do you report come out of four?',
     start: {
       know: 'You know what a browser test is, and that a pipeline runs commands on a foreign machine after each push.',
       need: 'Three tasks: **divide** the tests, let the machines work **in the same surroundings**, and put the results **together**. In the third one most of the mistakes are hidden, because nobody notices when a quarter is missing.'
@@ -39,7 +39,7 @@
           { word: ['Job', 'With `parallel: 4` GitLab starts the same job four times, each on its own machine. Each one receives two numbers: "I am 2 of 4".'] },
           { word: ['Shard', 'You pass these numbers on to Playwright. Then each machine takes only its part:'] },
           { lines: { title: '.gitlab-ci.yml', lang: 'yaml', rows: [
-            ['e2e:', 'The name of the job. One can choose it freely.'],
+            ['e2e:', 'The name of the job. You can choose it freely.'],
             ['  parallel: 4', 'Four times the same job.'],
             ['  script:', 'The commands that run in it, one after the other.'],
             ['    - npm ci', 'Install exactly what stands in the lock file.'],
@@ -90,7 +90,7 @@
       {
         title: 'Hand on half reports',
         body: [
-          'If each machine wrote a finished report, you would have four. Whoever looks for a mistake must open all of them.',
+          'If each machine wrote a finished report, you would have four. Anyone who looks for a mistake must open all of them.',
           { word: ['Blob report', 'So each one writes a **half-finished** one. You cannot open it yourself, but it can be put together.'] },
           { word: ['Artefact', 'And hands it on, because the machine is thrown away afterwards:'] },
           { lines: { title: 'still in the job e2e', lang: 'yaml', rows: [
@@ -107,7 +107,19 @@
         title: 'Put together, and count',
         body: [
           'A second job fetches the four parts and makes one report out of them:',
-          { code: { label: 'report job', lang: 'yaml', src: "report:\n  needs: [e2e]\n  when: always                    # also if e2e is red\n  script:\n    - test \"$(ls blob-report/*.zip | wc -l)\" -eq 4       # count first!\n    - npx playwright merge-reports --reporter=html,junit blob-report\n  artifacts:\n    when: always\n    paths: [playwright-report/]\n    reports:\n      junit: results.xml" } },
+          { lines: { title: 'report job', lang: 'yaml', rows: [
+            ['report:', 'A job that puts the partial reports together.'],
+            ['  needs: [e2e]', 'It waits for the tests and gets their files.'],
+            ['  when: always', 'Run also if the tests have failed. That is exactly when you need the report.'],
+            ['  script:', 'The commands of this job.'],
+            ['    - test "$(ls blob-report/*.zip | wc -l)" -eq 4', 'First count the partial reports. If there are not exactly 4, one part is missing and the job fails.'],
+            ['    - npx playwright merge-reports --reporter=html,junit blob-report', 'Turn the parts into one report: once as a web page, and once as a file for GitLab.'],
+            ['  artifacts:', 'The files that GitLab should keep.'],
+            ['    when: always', 'Keep them also if the job was red.'],
+            ['    paths: [playwright-report/]', 'The folder with the web page.'],
+            ['    reports:', 'Special files that GitLab understands.'],
+            ['      junit: results.xml', 'GitLab reads the test results from this file and shows them at the merge request.']
+          ] } },
           { word: ['JUnit report', 'GitLab shows it directly at the merge request: "2 tests failed", with names.'] },
           'Now to the line with `test … -eq 4`. If a machine crashes or runs into its time limit, its part is missing. `merge-reports` does **not** notice it. It says: "90 tests, all green." So count.',
           { stepper: 'merge' },
@@ -118,10 +130,23 @@
         title: 'Keep only what helps',
         body: [
           { word: ['Trace', 'The recording is what helps most with a red test in the pipeline. But it is large. So only when something goes wrong:'] },
-          { code: { label: 'playwright.config.js', lang: 'js', src: "import { defineConfig } from '@playwright/test';\n\nexport default defineConfig({\n  fullyParallel: true,\n  forbidOnly: !!process.env.CI,            // a forgotten test.only makes the pipeline red\n  retries: process.env.CI ? 1 : 0,\n  workers: process.env.CI ? 1 : undefined,\n  globalTimeout: process.env.CI ? 12 * 60_000 : undefined,\n  use: {\n    trace: 'on-first-retry',\n    screenshot: 'only-on-failure',\n  },\n});" } },
+          { lines: { title: 'playwright.config.js', lang: 'js', rows: [
+            ['import { defineConfig } from \'@playwright/test\';', 'The helper gives you suggestions and checks while you write.'],
+            ['export default defineConfig({', 'The settings for all tests.'],
+            ['  fullyParallel: true,', 'The tests inside one file also run side by side.'],
+            ['  forbidOnly: !!process.env.CI,', '`test.only` runs a single test and skips all others. In the pipeline, a forgotten one is an error. `!!` turns the text into `true` or `false`.'],
+            ['  retries: process.env.CI ? 1 : 0,', 'In the pipeline, try a failed test once more. On your own computer, do not.'],
+            ['  workers: process.env.CI ? 1 : undefined,', 'One test at a time in the pipeline, because the machines there are small. `undefined` means: Playwright decides.'],
+            ['  globalTimeout: process.env.CI ? 12 * 60_000 : undefined,', 'After 12 minutes the whole run is stopped, so that nothing hangs for hours.'],
+            ['  use: {', 'Settings for every test.'],
+            ['    trace: \'on-first-retry\',', 'A trace records each step. We record it only at the second try, because it takes time and space.'],
+            ['    screenshot: \'only-on-failure\',', 'Take a picture only if a test has failed.'],
+            ['  },', ''],
+            ['});', '']
+          ] } },
           { demo: 1 },
           'And ask who looks at it. The best report is useless if nobody finds it. A link in the merge request is worth more than a perfect page five clicks deep.',
-          { think: { q: 'What does `forbidOnly` protect you from?', a: 'Somebody has written `test.only` while searching and forgotten it. Then only this one test runs, and everything looks green.' } },
+          { think: { q: 'What does `forbidOnly` protect you from?', a: 'Someone has written `test.only` while searching and forgotten it. Then only this one test runs, and everything looks green.' } },
           '**From the red line to the reason, in four steps:**',
           { ordered: ['In the merge request, open the failed test in the list and read the **first** line of the message. It mostly says what was expected and what was there.', 'Open the HTML report from the job `report`, and click the test.', 'Open its trace. At the top there is a time line, on the left are the steps. Click the red step.', 'Compare **Before** and **After**, then look at **Network** and **Console**. Was an answer missing? Was there an error in the page?'] },
           'If the trace shows a page that looks right, but the test was already over, it is a matter of time. If it shows a wrong page, it is a matter of data or a real mistake.'
@@ -151,7 +176,7 @@
         ['--cache .npm --prefer-offline', 'Uses this store.'],
         ['when: always', 'Appears three times. Each time so that red results arrive as well.']
       ] } },
-      { play: { id: 'time', title: 'What does one more machine bring?', js: "const tests = 24, start = 2, longest = 3;      // minutes\n\nfor (const machines of [1, 2, 4, 8, 16]) {\n  const wait = start + Math.max(tests / machines, longest);\n  const paid = machines * start + tests;\n  console.log(String(machines).padStart(2), 'machines: wait', wait.toFixed(1), 'min | paid', paid, 'min');\n}", task: 'From which number on do you pay more without waiting less?' } }
+      { play: { id: 'time', title: 'What do you more machine bring?', js: "const tests = 24, start = 2, longest = 3;      // minutes\n\nfor (const machines of [1, 2, 4, 8, 16]) {\n  const wait = start + Math.max(tests / machines, longest);\n  const paid = machines * start + tests;\n  console.log(String(machines).padStart(2), 'machines: wait', wait.toFixed(1), 'min | paid', paid, 'min');\n}", task: 'From which number on do you pay more without waiting less?' } }
     ],
     mistakes: [
       { wrong: '"Four machines make it four times as fast."', right: 'Preparation and the slowest part decide.' },
@@ -171,7 +196,7 @@
       ['Several workers or several machines?', 'First use up one machine, as long as the tests do not become slower. Then more machines.'],
       ['Against which server do the tests run?', 'Best against one that the job starts itself, from exactly this version. A shared test server makes tests flaky.'],
       ['What if the tests get slower and slower?', 'I set a limit and show the ten slowest tests with every run. And I ask of each new one whether it really needs a browser.'],
-      ['How does somebody find the reason of a red test?', 'Merge request, name of the test, link to the report, open the trace. This way should take less than a minute.'],
+      ['How does someone find the reason of a red test?', 'Merge request, name of the test, link to the report, open the trace. This way should take less than a minute.'],
       ['Your tests are only red in the pipeline, and different ones each time. What do you suspect?', 'Shared data: several workers use the same account. I compare with one worker, and then give each machine and worker its own.']
     ],
     quiz: [
@@ -179,7 +204,7 @@
       ['How does Playwright divide without `fullyParallel`?', 'By whole files.'],
       ['Why blob and not HTML?', 'It can be put together.'],
       ['What does `when: always` do?', 'It hands on the files even if the job is red.'],
-      ['What happens if a part is missing when putting together?', 'No error. That is why one counts.'],
+      ['What happens if a part is missing when putting together?', 'No error. That is why you count.'],
       ['Which two versions must be the same?', 'The image and the package.'],
       ['Machine 1 and machine 2 both use `parallelIndex` for the account. What goes wrong?', 'On both it begins at 0. Two workers get the same account.']
     ],
@@ -202,7 +227,7 @@
       {
         id: 'merge', viewBox: '0 0 360 160', title: 'A part is missing',
         desc: 'Four parts, 30 tests each. Part 3 with the red test is lost. Merge says 90 passed. Counting stops with an error.',
-        svg: frames([[0, '120 tests, 30 per machine. In the third one a test is red.'], [1, 'This machine runs into its time limit. Its part is never handed on.'], [2, 'Putting together works without a complaint: 90 tests, all green. Nobody asks where the other 30 are.'], [3, 'With counting: 3 parts instead of 4. The job becomes red, and somebody looks.']].map(([n, t]) => [t, `${[1, 2, 3, 4].map((k, i) => B(6 + i * 89, 18, 82, 48, k === 3 ? (n ? 'f-grey d-dash' : 'f-red') : 'f-green', k === 3 && n ? 'missing' : '30')).join('')}${T(180, 118, ['119 green, 1 red', 'part 3 is gone', '90 of 90 green', '3 of 4 parts: stop'][n], 'd-bold d-mid')}`]))
+        svg: frames([[0, '120 tests, 30 per machine. In the third one a test is red.'], [1, 'This machine runs into its time limit. Its part is never handed on.'], [2, 'Putting together works without a complaint: 90 tests, all green. Nobody asks where the other 30 are.'], [3, 'With counting: 3 parts instead of 4. The job becomes red, and someone looks.']].map(([n, t]) => [t, `${[1, 2, 3, 4].map((k, i) => B(6 + i * 89, 18, 82, 48, k === 3 ? (n ? 'f-grey d-dash' : 'f-red') : 'f-green', k === 3 && n ? 'missing' : '30')).join('')}${T(180, 118, ['119 green, 1 red', 'part 3 is gone', '90 of 90 green', '3 of 4 parts: stop'][n], 'd-bold d-mid')}`]))
       }
     ],
     demos: [

@@ -19,7 +19,7 @@
     verified: '2026-12-29',
     goal: 'After this guide you can explain four abbreviations and choose the right way for each page of a website.',
     ask: ['What happens in **CSR, SSR, SSG and ISR** on the server, on the network and in the browser?', 'What is **hydration**, and why can a page be visible but not yet usable?', 'In **ISR**, who gets the old page, and when is the new one made?', 'Which way would you choose for each page of a real site, and why?'],
-    plain: 'Somebody has to turn data into finished HTML. Who does it, and when?',
+    plain: 'Someone has to turn data into finished HTML. Who does it, and when?',
     start: {
       know: 'You know React components, and that the browser needs HTML to show something.',
       need: 'All four abbreviations answer the same two questions: **where** is the HTML made, and **when**? Keep these two questions in mind.'
@@ -72,8 +72,8 @@
           { stepper: 'isr' },
           'Remember: the visitor who comes **after** the hour still gets the old page. They only start the renewal. The next one gets the new page.',
           { demo: 0 },
-          'You can also start it yourself. When somebody saves a new price, the system tells your website: "this page is out of date". Then you do not have to wait for the hour.',
-          { think: { q: 'The limit is one hour. For three days nobody visits the page. How old is what the next visitor sees?', a: 'Three days old. The limit only says when a renewal **may** start. Somebody has to come first.' } }
+          'You can also start it yourself. When someone saves a new price, the system tells your website: "this page is out of date". Then you do not have to wait for the hour.',
+          { think: { q: 'The limit is one hour. For three days nobody visits the page. How old is what the next visitor sees?', a: 'Three days old. The limit only says when a renewal **may** start. Someone has to come first.' } }
         ]
       },
       {
@@ -94,8 +94,8 @@
           { ordered: ['Is it **personal**? Then SSR, or CSR behind the login.', 'Must a **search engine** read it? Then not CSR alone.', 'How **old** may it be? Not at all: SSR. An hour: ISR. Until the next build: SSG.', 'How **many** pages are there? Very many: ISR, because the build does not have to make all of them.'] },
           { table: { title: 'An online shop', head: ['Page', 'Way', 'Reason'], rows: [['About us', 'SSG', 'Hardly ever changes'], ['Product page', 'ISR', 'Many, public, may be some minutes old'], ['Search results', 'SSR', 'Different for each question'], ['Cart, account', 'SSR or CSR', 'Personal']] } },
           { demo: 1 },
-          { callout: { kind: 'warn', title: 'Never store personal pages in a common cache', paras: ['Otherwise the next visitor sees the account of somebody else. Send such pages with `Cache-Control: private, no-store`.'] } },
-          { think: { q: 'The product page is ISR, but the price must always be right when buying. What do you do?', a: 'Show the stored price, and check it again on the server when somebody pays. If it is different, say so.' } }
+          { callout: { kind: 'warn', title: 'Never store personal pages in a common cache', paras: ['Otherwise the next visitor sees the account of someone else. Send such pages with `Cache-Control: private, no-store`.'] } },
+          { think: { q: 'The product page is ISR, but the price must always be right when buying. What do you do?', a: 'Show the stored price, and check it again on the server when someone pays. If it is different, say so.' } }
         ]
       },
       {

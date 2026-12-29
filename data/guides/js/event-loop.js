@@ -176,7 +176,7 @@
       ['What is `queueMicrotask`?', 'It puts a function directly into the microtask queue, without a promise. You need it rarely, for example to combine several changes.'],
       ['Is Node.js the same?', 'Similar. There is no drawing, but there are several phases, and `process.nextTick` runs even before the promises.'],
       ['Why does a web worker help?', 'It has a thread of its own and an event loop of its own. In exchange it cannot touch the DOM and only sends messages.'],
-      ['How can one thread wait for many things at once?', 'The waiting is done by the browser, outside of my thread. Only the reactions come into the queue and run one after the other.'],
+      ['How can you thread wait for many things at once?', 'The waiting is done by the browser, outside of my thread. Only the reactions come into the queue and run one after the other.'],
       ['When does a `MutationObserver` run?', 'As a microtask: once for all changes, after the present code and before the page is drawn.'],
       ['What is `requestIdleCallback` for?', 'For unimportant work in the breaks of the browser. It tells me how much time is left. I need a replacement, because not every browser has it.']
     ],
@@ -234,7 +234,7 @@
         css: '',
         js(root, G) {
           const $ = s => root.querySelector(s), K = ['It runs now', 'Microtask', 'Task'];
-          const Q = [['setTimeout(fn, 0)', 2, 'A timer always makes a new task.'], ['promise.then(fn)', 1, 'Promise callbacks are microtasks.'], ['the code after await', 1, 'await is a then in disguise.'], ['the code before the first await', 0, 'Up to there, an async function runs quite normally.'], ["button.addEventListener('click', fn), and somebody clicks", 2, 'A click is a task.'], ['queueMicrotask(fn)', 1, 'The name says it.'], ['new Promise(fn)', 0, 'Attention: this function runs immediately. Only then comes later.']];
+          const Q = [['setTimeout(fn, 0)', 2, 'A timer always makes a new task.'], ['promise.then(fn)', 1, 'Promise callbacks are microtasks.'], ['the code after await', 1, 'await is a then in disguise.'], ['the code before the first await', 0, 'Up to there, an async function runs quite normally.'], ["button.addEventListener('click', fn), and someone clicks", 2, 'A click is a task.'], ['queueMicrotask(fn)', 1, 'The name says it.'], ['new Promise(fn)', 0, 'Attention: this function runs immediately. Only then comes later.']];
           let at = 0;
           function draw() { G.put($('.tm-q'), Q[at][0]); G.put($('.tm-r'), 'Question ' + (at + 1) + ' of ' + Q.length); }
           for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => { const [, a, w] = Q[at]; G.put($('.tm-r'), (+b.dataset.a === a ? 'Right. ' : K[a] + '. ') + w); });

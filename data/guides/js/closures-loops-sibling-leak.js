@@ -45,7 +45,7 @@
       {
         title: 'What exactly happens with `let`?',
         body: [
-          'How can each round have its own variable, and `i++` count on nevertheless? The value is **copied** into the new one:',
+          'How can each round have its own variable, and `i++` still count on? The value is **copied** into the new one:',
           { stepper: 'copy' },
           'So the order is: run the body, make a new variable with the same value, then `i++` in the **new** one. The functions of the old round do not notice anything.',
           { play: { id: 'body', title: 'Try it: change it in the body', js: "const list = [];\nfor (let i = 0; i < 4; i++) {\n  list.push(() => i);\n  if (i === 1) i = 2;              // changed after the function was made\n}\nconsole.log(list.map(f => f()));", task: 'Three functions. Why does the second one give 2 and not 1?' } },
@@ -102,7 +102,7 @@
           { word: ['Retainer', 'Click on one of the old objects. Below you see who holds it. Here it says: `previous in system / Context`, and above it `share`.'] },
           'Now the repair. Three ways, the first one is the best:',
           { ordered: ['Move the short-lived work into a function **outside**: `logChange(card?.score, score)`. It has a scope of its own.', 'Keep only the number that you need, and not the whole object.', 'Make a method of the long-lived function that uses `this.score`. Then it captures nothing at all.'] },
-          'Setting `previous = null` at the end would work, too. But whoever adds a line later brings the leak back without noticing.',
+          'Setting `previous = null` at the end would work, too. But anyone who adds a line later brings the leak back without noticing.',
           { think: { q: 'How do you make sure that it stays repaired?', a: 'With a test that repeats the action a few hundred times and compares the memory before and after. It takes longer, so it perhaps runs only at night.' } },
           '**Two numbers beside each object.** In a snapshot you see two sizes, and beginners read the wrong one:',
           { table: { title: 'Shallow and retained size', head: ['Column', 'Meaning', 'Here'], rows: [['Shallow size', 'The object itself', 'One card: a few bytes'], ['Retained size', 'Everything that would become free together with it', 'One card with **all** its predecessors: many MB']] } },

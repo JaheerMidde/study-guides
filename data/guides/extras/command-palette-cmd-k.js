@@ -19,7 +19,7 @@
     verified: '2026-12-29',
     goal: 'After this guide you can build a search window for commands that opens with Cmd + K, forgives sloppy typing, and is used with the keyboard alone.',
     ask: ['Only commands, or also pages and people?', 'How many entries?', 'Should typing errors be forgiven?', 'Which shortcut, and does the page already use it?'],
-    plain: 'In many programs one presses Cmd + K, a field appears, one types "newf" and gets "New file". Quickly built: a field, a filter, a list. But why does "newf" find anything at all, although these four letters stand nowhere together? Which hit is on top? Where is the focus, if one types **and** walks through a list at the same time?',
+    plain: 'In many programs one presses Cmd + K, a field appears, you type "newf" and gets "New file". Quickly built: a field, a filter, a list. But why does "newf" find anything at all, although these four letters stand nowhere together? Which hit is on top? Where is the focus, if you type **and** walks through a list at the same time?',
     start: {
       know: 'You know `<dialog>` and how a list is controlled with the arrow keys.',
       need: 'There are three separate parts: a **shortcut** for the whole page, a **search** that gives points, and a **list** that is controlled from the text field. The search is a pure function and can be built first.'
@@ -35,7 +35,7 @@
       {
         title: 'Letters in the right order',
         body: [
-          { word: ['Command palette', 'Its commands are a simple list: `{ id, name, run }`. With `includes` one would find "New file" only by typing exactly a piece of it.'] },
+          { word: ['Command palette', 'Its commands are a simple list: `{ id, name, run }`. With `includes` you would find "New file" only by typing exactly a piece of it.'] },
           { word: ['Fuzzy search', 'People type abbreviations. So ask only: do the letters occur in **this order**? What lies in between does not matter.'] },
           { play: { id: 'order', title: 'Try it: does it fit?', js: "function fits(query, name) {\n  let from = 0;\n  for (const letter of query.toLowerCase()) {\n    const at = name.toLowerCase().indexOf(letter, from);\n    if (at < 0) return false;\n    from = at + 1;                       // go on looking behind it\n  }\n  return true;\n}\nconst names = ['New file', 'New window', 'Open file', 'Save all'];\nfor (const q of ['newf', 'nw', 'of', 'fo']) console.log(q.padEnd(5), names.filter(n => fits(q, n)));", task: 'Why does "fo" find nothing, although "Open file" contains both letters?' } },
           { think: { q: 'With short inputs a great deal fits. What is missing?', a: 'An order. The best has to be on top, because most people press Enter at once.' } }
@@ -45,8 +45,8 @@
         title: 'Where do the commands come from?',
         body: [
           'A palette is only as good as its list. In a large app, commands come from many places: the menu, the present page, a plugin. How do they get into the list without one file knowing everything?',
-          'The idea: a small **registry**. Whoever has a command registers it, and takes it back when it disappears.',
-          { play: { id: 'registry', title: 'Try it: register and take back', task: 'Let two pages register the same id. Which one should win? Decide, and write it.', js: "function createRegistry() {\n  const commands = new Map();\n  return {\n    register(list) {\n      for (const c of list) commands.set(c.id, c);\n      return () => { for (const c of list) if (commands.get(c.id) === c) commands.delete(c.id); };   // only one's own ones\n    },\n    visible: context => [...commands.values()].filter(c => c.when?.(context) ?? true),\n  };\n}\nconst registry = createRegistry();\nregistry.register([\n  { id: 'home', name: 'Go to the start page', run() {} },\n  { id: 'logout', name: 'Log out', when: c => c.loggedIn, run() {} },\n]);\nconst leaveOrders = registry.register([{ id: 'export', name: 'Export the orders', run() {} }]);\n\nconst names = c => registry.visible(c).map(x => x.id).join(', ');\nconsole.log('logged in, on the page \"orders\":', names({ loggedIn: true }));\nleaveOrders();                                                    // the page is left\nconsole.log('logged in, on another page:     ', names({ loggedIn: true }));\nconsole.log('logged out:                     ', names({ loggedIn: false }));" } },
+          'The idea: a small **registry**. Anyone who has a command registers it, and takes it back when it disappears.',
+          { play: { id: 'registry', title: 'Try it: register and take back', task: 'Let two pages register the same id. Which one should win? Decide, and write it.', js: "function createRegistry() {\n  const commands = new Map();\n  return {\n    register(list) {\n      for (const c of list) commands.set(c.id, c);\n      return () => { for (const c of list) if (commands.get(c.id) === c) commands.delete(c.id); };   // only your own ones\n    },\n    visible: context => [...commands.values()].filter(c => c.when?.(context) ?? true),\n  };\n}\nconst registry = createRegistry();\nregistry.register([\n  { id: 'home', name: 'Go to the start page', run() {} },\n  { id: 'logout', name: 'Log out', when: c => c.loggedIn, run() {} },\n]);\nconst leaveOrders = registry.register([{ id: 'export', name: 'Export the orders', run() {} }]);\n\nconst names = c => registry.visible(c).map(x => x.id).join(', ');\nconsole.log('logged in, on the page \"orders\":', names({ loggedIn: true }));\nleaveOrders();                                                    // the page is left\nconsole.log('logged in, on another page:     ', names({ loggedIn: true }));\nconsole.log('logged out:                     ', names({ loggedIn: false }));" } },
           'In React this is an effect: register when the page appears, and the returned function is the cleanup.',
           { lines: { title: 'in a page', lang: 'jsx', rows: [
             ['useEffect(() => registry.register([', 'The effect returns what `register` returns: the function for taking back.'],
@@ -61,7 +61,7 @@
             ['`keys`', '`⌘E`', 'shown at the right, so that people learn the shortcut'],
             ['`when`', 'logged in?', 'hide what is not possible at the moment']
           ] } },
-          'The field `words` is underestimated. People do not know what **you** have called the thing. Whoever searches "dark" should find "Change the theme".',
+          'The field `words` is underestimated. People do not know what **you** have called the thing. Anyone who searches "dark" should find "Change the theme".',
           { think: { q: 'Hide commands that are not possible, or show them in grey?', a: 'Hide them in a palette. A grey line in a list for quick typing is only in the way. In a menu it is different: there a grey entry shows that the thing exists.' } }
         ]
       },
@@ -77,7 +77,7 @@
           ] } },
           { play: { id: 'score', title: 'Try it: count points for a way', js: "function points(name, places) {\n  let sum = 0;\n  places.forEach((at, i) => {\n    sum += at === 0 || name[at - 1] === ' ' ? 9 : 1;\n    if (i > 0) sum += at === places[i - 1] + 1 ? 6 : -Math.min(3, at - places[i - 1] - 1);\n  });\n  return sum;\n}\nconsole.log('nf in [N]ew [f]ile: ', points('New file', [0, 4]));\nconsole.log('ne in [Ne]w file:   ', points('New file', [0, 1]));\nconsole.log('ne in Ope[n] th[e]: ', points('Open the', [3, 7]));", task: 'Calculate by hand: 9 + 9 - 3. For which line is it right?' } },
           'The numbers are not a law. Try them with real inputs of your app, and write down which hit should be on top.',
-          { think: { q: 'Somebody uses "New file" a hundred times a day. Should this count?', a: 'Yes, a few extra points for recently used ones. But fewer than for a word beginning, so that a clearly better hit still wins.' } }
+          { think: { q: 'Someone uses "New file" a hundred times a day. Should this count?', a: 'Yes, a few extra points for recently used ones. But fewer than for a word beginning, so that a clearly better hit still wins.' } }
         ]
       },
       {
@@ -99,7 +99,7 @@
           { play: { id: 'recent', title: 'Try it: often and recently', task: 'Was "Export" used too long ago? Set the half-life to 30 days.', js: "const now = 100;                                                     // today is day 100\nconst uses = { export: [40, 41, 42, 43, 44], invite: [99], theme: [92, 95, 98] };   // on which days?\nconst halfLife = 7;                                                  // days\n\nconst weight = days => days.reduce((sum, day) => sum + 0.5 ** ((now - day) / halfLife), 0);\nconst order = Object.entries(uses)\n  .map(([id, days]) => ({ id, uses: days.length, weight: Number(weight(days).toFixed(2)) }))\n  .toSorted((a, b) => b.weight - a.weight);\norder.forEach(x => console.log(x));" } },
           '"Export" was used most often, but 56 days ago. So it comes last. "Theme" was used three times this week.',
           'Use the same number when searching too, but only as a **small** addition to the score. Otherwise a favourite that fits badly pushes away the exact hit. And limit it: the hundredth use must not count a hundred times.',
-          { think: { q: 'Somebody types "ex" and presses Enter without looking, every day. What must not happen?', a: 'The first hit must not change from one day to the next. So let the habit help the entry that was chosen for **this input** before.' } }
+          { think: { q: 'Someone types "ex" and presses Enter without looking, every day. What must not happen?', a: 'The first hit must not change from one day to the next. So let the habit help the entry that was chosen for **this input** before.' } }
         ]
       },
       {
@@ -120,14 +120,14 @@
           ] } },
           'Each new letter sets the active row to the first one. And remember it by its **id**, not by its number.',
           { demo: 0 },
-          { think: { q: 'The active row is far down. Why does one not see it?', a: 'Without focus, the browser does not scroll by itself. So call `row.scrollIntoView({ block: "nearest" })`.' } }
+          { think: { q: 'The active row is far down. Why do you not see it?', a: 'Without focus, the browser does not scroll by itself. So call `row.scrollIntoView({ block: "nearest" })`.' } }
         ]
       },
       {
         title: 'The shortcut',
         body: [
           { word: ['metaKey', 'On a Mac, shortcuts use Cmd (`metaKey`), elsewhere Ctrl (`ctrlKey`). Do not simply accept both: on a Mac, Ctrl + K deletes to the end of the line in text fields.'] },
-          { word: ['repeat', 'Whoever holds the keys down sends the event 30 times a second. Without a check, the window flickers.'] },
+          { word: ['repeat', 'Anyone who holds the keys down sends the event 30 times a second. Without a check, the window flickers.'] },
           { play: { id: 'key', title: 'Try it: whose key is it?', js: "function isOurs(e, mac) {\n  if (e.repeat || e.defaultPrevented) return false;      // held down, or taken by an editor\n  if (e.shiftKey || e.altKey || e.key.toLowerCase() !== 'k') return false;\n  return !!(mac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey);\n}\nconst press = extra => ({ key: 'k', ...extra });\nconsole.log('Mac, Cmd+K:    ', isOurs(press({ metaKey: true }), true));\nconsole.log('Mac, Ctrl+K:   ', isOurs(press({ ctrlKey: true }), true));\nconsole.log('Windows, Ctrl+K:', isOurs(press({ ctrlKey: true }), false));\nconsole.log('held down:     ', isOurs(press({ metaKey: true, repeat: true }), true));\nconsole.log('in the editor: ', isOurs(press({ metaKey: true, defaultPrevented: true }), true));", task: 'Why is `defaultPrevented` the right question for a text editor on the page that uses Cmd + K for links?' } },
           'And always a visible button as well, with the shortcut on it. Otherwise only those find it who know it, and on a phone nobody.',
           { think: { q: 'Why `preventDefault()` when it is ours?', a: 'Some browsers use Ctrl + K for their search bar. Both would open.' } }

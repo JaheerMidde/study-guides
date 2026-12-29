@@ -77,14 +77,14 @@
           { lines: { title: 'Through two walls', lang: 'html', rows: [
             ['<!-- in the shadow DOM of shop-page -->', 'The middle layer. It knows the inside and the outside.'],
             ['<buy-box exportparts="button: buy-button"></buy-box>', 'The part "button" of buy-box is called "buy-button" outside.'],
-            ['<!-- in the page -->', 'Out here one only knows `shop-page`.'],
+            ['<!-- in the page -->', 'Out here you only know `shop-page`.'],
             ['<style>shop-page::part(buy-button) { background: green; }</style>', 'Reaches the button, two walls deep.']
           ] } },
           'The new name is worth it. If later there is a second box with a button, both remain distinguishable.',
           { play: { id: 'parts', title: 'Try it: how far does a name get?', task: 'Remove `exportparts`. Which names does the page still see?', js: "const page = {\n  tag: 'shop-page', parts: ['title'], children: [\n    { tag: 'buy-box', parts: ['button', 'price'], exportparts: { button: 'buy-button' }, children: [] },\n  ],\n};\nfunction visible(el) {\n  return [...el.parts, ...el.children.flatMap(c => visible(c).filter(p => c.exportparts?.[p]).map(p => c.exportparts[p]))];\n}\nconsole.log('shop-page::part(…) knows:', visible(page).join(', '));" } },
           '`price` is missing: nobody passed it on. This is intended. Everything that goes outside is a promise, and each layer decides for itself.',
           'CSS **variables**, on the other hand, go through any number of walls, since they are inherited. So for a colour that all layers need, a variable is simpler.',
-          { think: { q: 'When variable, and when `exportparts`?', a: 'Variable for single values that should reach far down. `exportparts` if somebody outside needs full control over one element deep inside.' } }
+          { think: { q: 'When variable, and when `exportparts`?', a: 'Variable for single values that should reach far down. `exportparts` if someone outside needs full control over one element deep inside.' } }
         ]
       },
       {
@@ -119,7 +119,7 @@
       {
         title: 'Every field needs a name',
         body: [
-          { word: ['Accessible name', 'A `<label for="q">` connects itself through the id. But ids do not get through the wall. The field then has **no name**, and one cannot see it:'] },
+          { word: ['Accessible name', 'A `<label for="q">` connects itself through the id. But ids do not get through the wall. The field then has **no name**, and you cannot see it:'] },
           { code: { label: 'broken', lang: 'html', src: "<label for=\"q\">Search</label>\n<search-box>\n  #shadow-root\n    <input id=\"q\">      <!-- the label does not find it -->\n</search-box>" } },
           'The same is true of `aria-labelledby` and `aria-describedby`, that is, also for error messages. There are three good solutions:',
           { ordered: ['**Both inside:** the text comes as an attribute, and label and input stand together in the shadow DOM.', '**Both outside:** the page brings label and input in the slot, and your component only arranges them.', '**The host is the field:** `formAssociated`, as in the last guide. Then `<label for>` finds the host.'] },
@@ -130,7 +130,7 @@
       {
         title: 'Events and focus',
         body: [
-          { word: ['Retargeting', 'If somebody clicks on a button inside, the page sees as `event.target` only the **host**. `document.activeElement` is also the host. The inside stays private.'] },
+          { word: ['Retargeting', 'If someone clicks on a button inside, the page sees as `event.target` only the **host**. `document.activeElement` is also the host. The inside stays private.'] },
           'So `event.target.closest(\'.more\')` in the page finds nothing. Send an event of your own instead:',
           { word: ['`composed`', 'If the event starts inside the shadow DOM, it needs `composed: true` to get out:'] },
           { code: { label: 'report', lang: 'js', src: "button.addEventListener('click', () => {\n  this.dispatchEvent(new CustomEvent('more', { bubbles: true }));     // from the host: enough\n});\n\ninner.dispatchEvent(new CustomEvent('more', { bubbles: true, composed: true }));   // from inside" } },

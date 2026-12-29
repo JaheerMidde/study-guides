@@ -39,7 +39,7 @@
         body: [
         { word: ['className', 'It is a single string, with a space between the names.'] },
         { play: { id: 'plain', title: 'Try it: with a template string', task: 'Look for the superfluous word and the double space. How would a third condition look?', js: 'const button = ({ active, size }) => `btn ${active && \'active\'} ${size}`;\nconsole.log(\'[\' + button({ active: true, size: \'large\' }) + \']\');\nconsole.log(\'[\' + button({ active: false }) + \']\');' } },
-        { think: { q: 'Is a class called "undefined" dangerous?', a: 'It breaks nothing by itself. But it is a sign of careless work, and it appears in every snapshot test and in the DevTools. If somebody ever writes a rule for `.false`, it becomes a real mistake.' } }
+        { think: { q: 'Is a class called "undefined" dangerous?', a: 'It breaks nothing by itself. But it is a sign of careless work, and it appears in every snapshot test and in the DevTools. If someone ever writes a rule for `.false`, it becomes a real mistake.' } }
         ]
       },
       {

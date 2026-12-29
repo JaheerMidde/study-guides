@@ -18,7 +18,7 @@
     concepts: ['microfrontends', 'architecture', 'reliability', 'bundling'],
     verified: '2026-12-29',
     goal: 'After this guide you can explain how six teams release parts of the same page independently of each other, without one of them breaking the page.',
-    ask: ['How many parts and teams are there?', 'How often does each one release?', 'How quickly must one be able to go back?', 'Who may change what is live?'],
+    ask: ['How many parts and teams are there?', 'How often does each one release?', 'How quickly must you be able to go back?', 'Who may change what is live?'],
     plain: 'A page is put together from six parts. Each one comes from another repository and is loaded in the browser by a small file, `remoteEntry.js`. Team "basket" renames a property on Tuesday. Its tests are green. On Wednesday the product page is empty, because **its** part still uses the old name. Who should have noticed that?',
     start: {
       know: 'You know that a bundler splits code into files (chunks), and roughly what Module Federation does: load a part of another app at run time.',
@@ -38,8 +38,8 @@
         title: 'Never overwrite',
         body: [
           { word: ['remoteEntry.js', 'The shell loads this file first. In it stands which other files belong to the part, for example `chunk-a1.js`.'] },
-          { word: ['Chunk', 'These are often loaded only later, when somebody opens a dialog.'] },
-          'Suppose each release overwrites the folder `/basket/latest/`. Somebody has had the page open since the morning. At noon there is a release. At one o\'clock they open the dialog:',
+          { word: ['Chunk', 'These are often loaded only later, when someone opens a dialog.'] },
+          'Suppose each release overwrites the folder `/basket/latest/`. Someone has had the page open since the morning. At noon there is a release. At one o\'clock they open the dialog:',
           { play: { id: 'latest', title: 'Try it: the page from this morning', js: "const files = new Set(['/latest/remoteEntry.js', '/latest/chunk-a1.js', '/41/remoteEntry.js', '/41/chunk-a1.js']);\nfunction release() {\n  files.delete('/latest/chunk-a1.js'); files.add('/latest/chunk-b2.js');       // overwritten\n  files.add('/42/remoteEntry.js'); files.add('/42/chunk-b2.js');               // a new folder\n}\nrelease();\nconst get = f => f + ' -> ' + (files.has(f) ? 200 : 404);\nconsole.log(get('/latest/chunk-a1.js'));\nconsole.log(get('/41/chunk-a1.js'));", task: 'How long must the folder `/41/` stay?' } },
           'So each version gets its **own folder**, and this is never changed again. As a bonus, browsers may keep these files for a year.',
           { think: { q: 'Does the storage not become full?', a: 'Files are cheap. Keep everything for about 90 days, and in any case what is still on the list.' } }
@@ -51,7 +51,7 @@
           { word: ['Manifest', 'If the version is in the address, the shell has to know which one counts. Not in its own code, or it would have to be released each time. But in a small list:'] },
           { code: { label: 'manifest.json', lang: 'json', src: "{ \"revision\": 118,\n  \"parts\": {\n    \"basket\": \"/basket/42/remoteEntry.js\",\n    \"search\": \"/search/17/remoteEntry.js\" } }" } },
           { word: ['Revision', 'Each change to the list gets a number. **Releasing** now means: change one line of the list. This takes a second, also when going back.'] },
-          { word: ['Shell', 'The page fetches the list **once** when loading and keeps to it until it is reloaded. If it asked anew for each part, parts from two lists could get mixed.'] },
+          { word: ['Shell', 'The page fetches the list **once** when loading and keeps to it until it is reloaded. If it asked again for each part, parts from two lists could get mixed.'] },
           { stepper: 'release' },
           { think: { q: 'How long may a browser keep the list?', a: 'Not at all, or only a few seconds (`no-cache`). It is small. The large files behind it may be kept for ever.' } }
         ]
@@ -116,12 +116,12 @@
       {
         title: 'Back, and without a list',
         body: [
-          'If a version has a mistake, put the old number into the list. This takes a second. But, as you have seen, going back needs the **same check**: perhaps somebody already uses what only the new one can do.',
+          'If a version has a mistake, put the old number into the list. This takes a second. But, as you have seen, going back needs the **same check**: perhaps someone already uses what only the new one can do.',
           { word: ['Remote', 'What if a part does not load? Only its place shows a replacement, and the rest works. Each place therefore gets a time limit and an error boundary.'] },
           'And if the **list** does not come? Then nothing would come at all. So there are three stages:',
           { play: { id: 'stages', title: 'Try it: three stages', wait: 300, js: "const builtIn = { revision: 100 };\nconst store = { last: { revision: 117 } };\nconst after = (ms, v) => new Promise(ok => setTimeout(() => ok(v), ms));\nasync function getList(load, limit = 60) {\n  const list = await Promise.race([load().catch(() => null), after(limit, null)]);\n  if (list) { store.last = list; return ['fresh', list.revision]; }\n  return store.last ? ['last good one', store.last.revision] : ['built in', builtIn.revision];\n}\nconst show = p => p.then(v => console.log(...v));\nshow(getList(() => after(10, { revision: 118 })));\nsetTimeout(() => show(getList(() => after(500, {}))), 100);                          // too slow\nsetTimeout(() => { store.last = null; show(getList(async () => { throw 1; })); }, 200);   // first visit, no answer", task: 'Why is a list from yesterday harmless? Think of the folders from step 1.' } },
           { demo: 1 },
-          { think: { q: 'What do you write into every error report?', a: 'The revision of the list. Then one sees at once: these errors began with 118. And 118 was "basket 42".' } }
+          { think: { q: 'What do you write into every error report?', a: 'The revision of the list. Then you see at once: these errors began with 118. And 118 was "basket 42".' } }
         ]
       }
     ],
@@ -141,14 +141,14 @@
     ],
     walk: [
       'The registry as a small module:',
-      { code: { label: 'registry.js', lang: 'js', src: "const optional = t => t.endsWith('?');\n\nexport function clashes(offers, uses, who) {\n  const why = [];\n  for (const [name, given] of Object.entries(uses)) {\n    const wanted = offers?.[name];\n    if (!wanted) { why.push(`${who}: ${name} does not exist`); continue; }\n    for (const [p, t] of Object.entries(wanted)) {\n      if (!optional(t) && !(p in given)) why.push(`${who}: ${name} needs ${p}`);\n    }\n    for (const [p, t] of Object.entries(given)) {\n      if (!(p in wanted)) why.push(`${who}: ${name} does not know ${p}`);\n      else if (wanted[p].replace('?', '') !== t) why.push(`${who}: ${name}.${p} is ${wanted[p]}, not ${t}`);\n    }\n  }\n  return why;\n}\n\nexport function createRegistry(first) {\n  const published = new Map();                                  // 'basket@42' -> contract\n  let live = { revision: 1, parts: first };\n  const log = [];\n\n  function check(parts) {                                       // always the WHOLE list\n    return Object.entries(parts).flatMap(([name, version]) => {\n      const contract = published.get(`${name}@${version}`);\n      if (!contract) return [`${name}@${version} was never published`];\n      return Object.entries(contract.uses ?? {}).flatMap(([target, uses]) =>\n        clashes(published.get(`${target}@${parts[target]}`)?.offers, uses, `${name}@${version}`));\n    });\n  }\n  return {\n    publish(name, version, contract) {\n      const id = `${name}@${version}`;\n      if (published.has(id)) throw new Error(`${id} exists already`);      // never overwrite\n      published.set(id, contract);\n    },\n    change(changes, { basedOn, by }) {\n      if (basedOn !== live.revision) return { ok: false, why: ['Somebody else was quicker. Please check again.'] };\n      const parts = { ...live.parts, ...changes }, why = check(parts);\n      if (why.length > 0) return { ok: false, why };\n      log.push({ revision: live.revision + 1, by, changes });\n      live = { revision: live.revision + 1, parts };                       // this IS the release\n      return { ok: true, revision: live.revision };\n    },\n    live: () => live,\n    log: () => log,\n  };\n}" } },
+      { code: { label: 'registry.js', lang: 'js', src: "const optional = t => t.endsWith('?');\n\nexport function clashes(offers, uses, who) {\n  const why = [];\n  for (const [name, given] of Object.entries(uses)) {\n    const wanted = offers?.[name];\n    if (!wanted) { why.push(`${who}: ${name} does not exist`); continue; }\n    for (const [p, t] of Object.entries(wanted)) {\n      if (!optional(t) && !(p in given)) why.push(`${who}: ${name} needs ${p}`);\n    }\n    for (const [p, t] of Object.entries(given)) {\n      if (!(p in wanted)) why.push(`${who}: ${name} does not know ${p}`);\n      else if (wanted[p].replace('?', '') !== t) why.push(`${who}: ${name}.${p} is ${wanted[p]}, not ${t}`);\n    }\n  }\n  return why;\n}\n\nexport function createRegistry(first) {\n  const published = new Map();                                  // 'basket@42' -> contract\n  let live = { revision: 1, parts: first };\n  const log = [];\n\n  function check(parts) {                                       // always the WHOLE list\n    return Object.entries(parts).flatMap(([name, version]) => {\n      const contract = published.get(`${name}@${version}`);\n      if (!contract) return [`${name}@${version} was never published`];\n      return Object.entries(contract.uses ?? {}).flatMap(([target, uses]) =>\n        clashes(published.get(`${target}@${parts[target]}`)?.offers, uses, `${name}@${version}`));\n    });\n  }\n  return {\n    publish(name, version, contract) {\n      const id = `${name}@${version}`;\n      if (published.has(id)) throw new Error(`${id} exists already`);      // never overwrite\n      published.set(id, contract);\n    },\n    change(changes, { basedOn, by }) {\n      if (basedOn !== live.revision) return { ok: false, why: ['Someone else was quicker. Please check again.'] };\n      const parts = { ...live.parts, ...changes }, why = check(parts);\n      if (why.length > 0) return { ok: false, why };\n      log.push({ revision: live.revision + 1, by, changes });\n      live = { revision: live.revision + 1, parts };                       // this IS the release\n      return { ok: true, revision: live.revision };\n    },\n    live: () => live,\n    log: () => log,\n  };\n}" } },
       'And how the shell loads a part, with a time limit:',
       { code: { label: 'load-part.js', lang: 'js', src: "export async function loadPart(list, name, { load, limit = 5000 }) {\n  const late = new Promise((_, no) => setTimeout(() => no(new Error(`${name} is too slow`)), limit));\n  try {\n    return await Promise.race([load(list.parts[name]), late]);\n  } catch (error) {\n    error.message += ` (list ${list.revision})`;              // for the error report\n    throw error;                                              // the error boundary of this place shows a replacement\n  }\n}" } }
     ],
     mistakes: [
       { wrong: 'Overwriting `/latest/remoteEntry.js`.', right: 'A folder per version that is never changed.' },
       { wrong: 'The address of the part stands in the code of the shell.', right: 'A list decides at run time.' },
-      { wrong: '"Our tests are green."', right: 'They only know their own part. Somebody must compare both.' },
+      { wrong: '"Our tests are green."', right: 'They only know their own part. Someone must compare both.' },
       { wrong: 'Both teams rename at 6 PM.', right: 'Expand, change over, contract.' },
       { wrong: '"We can always go back."', right: 'Going back needs the same check.' },
       { wrong: 'Calling `get` before `init`.', right: 'Then the part does not know the common packages yet and brings its own React.' }
@@ -161,7 +161,7 @@
     ],
     follow: [
       ['The check says no, and a team wants to go live urgently. What now?', 'The check is right more often than the hurry. There is a way for emergencies: two people confirm it, it is written down, and it is followed up on the next day.'],
-      ['How do you keep the contract honest?', 'It is generated from the TypeScript types when building, not written by hand. And in development, the shell warns if somebody gets something that is not in it.'],
+      ['How do you keep the contract honest?', 'It is generated from the TypeScript types when building, not written by hand. And in development, the shell warns if someone gets something that is not in it.'],
       ['How do you find mistakes in the meaning?', 'A few tests in a real browser with the next list: search, put into the basket, pay. They run between "contracts fit" and "live".'],
       ['Who looks after the registry?', 'The platform team. It must be available more reliably than any part, so it is as simple as possible: a file in the storage and a small service that writes it.'],
       ['What happens inside when a remote is loaded?', 'Load the entry, `init` with the shared packages, `get` with the name of the module, run the factory. If I know in which step it broke, I nearly know the reason.']
@@ -171,7 +171,7 @@
       ['What is a release in this design?', 'A change of one line in the list.'],
       ['What does the registry compare?', 'All contracts in the whole next list.'],
       ['In which order do you rename?', 'Expand, change over, contract.'],
-      ['Why may going back be refused?', 'Somebody may already use what only the new version has.'],
+      ['Why may going back be refused?', 'Someone may already use what only the new version has.'],
       ['What if the list does not come?', 'The last good one, then the built-in one.'],
       ['In which step are the chunks of a part loaded?', 'At `get`. The entry itself is only a small table of contents.']
     ],
@@ -242,7 +242,7 @@
     ],
     portal: {
       good: ['Each version lies in a folder of its own and is never overwritten, since open pages still need its files. A small list names the live version of each part. A release, or going back, is a change of one line.', 'Contracts are data: what a part offers and what others use. The registry checks the **whole next list** and refuses breaks, also when going back. Rename by expand, change over, contract. One list per page, then the last good one, then the built-in one. Each error report carries the revision.'],
-      code: { lang: 'js', tags: ['module federation', 'contracts', 'manifest', 'rollback'], src: "function change(changes, { basedOn, by }) {\n  if (basedOn !== live.revision) return { ok: false, why: ['somebody else was quicker'] };\n  const parts = { ...live.parts, ...changes };                    // the WHOLE next list\n  const why = [];\n  for (const [name, version] of Object.entries(parts))\n    for (const [target, uses] of Object.entries(contract(name, version).uses ?? {}))\n      why.push(...clashes(contract(target, parts[target]).offers, uses));\n  if (why.length) return { ok: false, why };\n  live = { revision: live.revision + 1, parts };                  // this is the release\n  log.push({ revision: live.revision, by, changes });\n  return { ok: true };\n}" }
+      code: { lang: 'js', tags: ['module federation', 'contracts', 'manifest', 'rollback'], src: "function change(changes, { basedOn, by }) {\n  if (basedOn !== live.revision) return { ok: false, why: ['someone else was quicker'] };\n  const parts = { ...live.parts, ...changes };                    // the WHOLE next list\n  const why = [];\n  for (const [name, version] of Object.entries(parts))\n    for (const [target, uses] of Object.entries(contract(name, version).uses ?? {}))\n      why.push(...clashes(contract(target, parts[target]).offers, uses));\n  if (why.length) return { ok: false, why };\n  live = { revision: live.revision + 1, parts };                  // this is the release\n  log.push({ revision: live.revision, by, changes });\n  return { ok: true };\n}" }
     }
   });
 })();

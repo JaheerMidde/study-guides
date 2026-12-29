@@ -41,7 +41,7 @@
           { word: ['Derived', 'The visible rows are **not** state. They follow from rows, search, sorting and page. So one pure function, always in the same order:'] },
           { play: { id: 'view', title: 'Try it: the order decides', js: "const rows = [5, 3, 9, 1, 7, 2].map(n => ({ id: n, name: 'Order ' + n }));\nconst size = 3;\n\nconst right = rows.toSorted((a, b) => a.id - b.id).slice(0, size);       // sort, then cut\nconst wrong = rows.slice(0, size).toSorted((a, b) => a.id - b.id);       // cut, then sort\nconsole.log('right:', right.map(r => r.id));\nconsole.log('wrong:', wrong.map(r => r.id));", task: 'Which row is missing on page 1 in the wrong version? Would you notice it when trying it out?' } },
           { ordered: ['**search:** keep what fits', '**sort:** all that fit, not only ten', '**cut:** the present page'] },
-          { think: { q: 'Somebody stores `filteredRows` in a `useState` and updates it in an effect. What is the disadvantage?', a: 'Two truths, and one drawing too many. For a moment one sees the old rows with the new search text. If a row changes, it must be updated in both.' } }
+          { think: { q: 'Someone stores `filteredRows` in a `useState` and updates it in an effect. What is the disadvantage?', a: 'Two truths, and one drawing too many. For a moment you see the old rows with the new search text. If a row changes, it must be updated in both.' } }
         ]
       },
       {
@@ -50,7 +50,7 @@
           { word: ['Comparator', 'Gives a negative number if `a` comes first, a positive one if `b` does. For numbers `a - b`. For texts it is more difficult:'] },
           { word: ['Intl.Collator', 'Knows languages and numbers in texts:'] },
           { play: { id: 'sort', title: 'Try it: three traps', js: "const texts = ['Item 10', 'item 9', 'Älm', 'Zoo'];\nconsole.log('simple:  ', [...texts].sort());\nconst names = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });     // make it once\nconsole.log('Collator:', [...texts].sort(names.compare));\n\nconst prices = [20, null, 5, null, 900];\nconst byPrice = down => (a, b) =>\n  a === null || b === null ? (a === null) - (b === null) : (down ? b - a : a - b);\nconsole.log('up:  ', prices.toSorted(byPrice(false)));\nconsole.log('down:', prices.toSorted(byPrice(true)));", task: 'Where are the empty ones when sorting downwards? Why is it good that they are not at the top there?' } },
-          { word: ['Stable sorting', 'JavaScript keeps the order of equal ones. So one can sort by name first and then by city, and within a city the names are still in order.'] },
+          { word: ['Stable sorting', 'JavaScript keeps the order of equal ones. So you can sort by name first and then by city, and within a city the names are still in order.'] },
           'And do not use `rows.sort()`: it changes the list of the parent. `toSorted()` gives a new one.',
           { think: { q: 'Why make the `Collator` only once, outside of the function?', a: 'Making it is expensive, comparing is cheap. `a.localeCompare(b, …)` with options makes a new one each time, and with ten thousand rows that is many times slower.' } }
         ]
@@ -58,9 +58,21 @@
       {
         title: 'Searching puts the page back',
         body: [
-          'Somebody is on page 4 and searches for "Bag". Three hits. Page 4 does not exist any more: an empty table.',
+          'Someone is on page 4 and searches for "Bag". Three hits. Page 4 does not exist any more: an empty table.',
           { word: ['Reducer', 'So search text and page must change **together**, in one step:'] },
-          { code: { label: 'reducer', lang: 'js', src: "function reducer(state, action) {\n  switch (action.type) {\n    case 'search': return { ...state, text: action.text, page: 1 };\n    case 'sort': {\n      const same = state.key === action.key;\n      return { ...state, key: action.key, down: same && !state.down, page: 1 };\n    }\n    case 'page': return { ...state, page: action.page };\n    case 'select': return { ...state, selected: action.selected };\n  }\n}" } },
+          { lines: { title: 'reducer', lang: 'js', rows: [
+            ['function reducer(state, action) {', 'The reducer gets the old state and what has happened, and gives back the new state.'],
+            ['  switch (action.type) {', 'Decide by the kind of event.'],
+            ['    case \'search\': return { ...state, text: action.text, page: 1 };', 'A new search text, and back to page 1 in the **same** step.'],
+            ['    case \'sort\': {', 'A click on a column heading.'],
+            ['      const same = state.key === action.key;', 'Was the table already sorted by this column?'],
+            ['      return { ...state, key: action.key, down: same && !state.down, page: 1 };', 'If so, turn the direction around. If not, begin upwards with the new column. In both cases go back to page 1.'],
+            ['    }', ''],
+            ['    case \'page\': return { ...state, page: action.page };', 'Turning the page changes only the page.'],
+            ['    case \'select\': return { ...state, selected: action.selected };', 'The new selection. The page stays where it is.'],
+            ['  }', ''],
+            ['}', '']
+          ] } },
           'With an effect ("if text changes, set the page to 1") React would first draw the empty page, and then the right one.',
           'In addition a net in the calculation: `Math.min(page, pages)`. If rows are deleted, the page can also become too large.',
           { stepper: 'search' },
@@ -72,7 +84,16 @@
         body: [
           'Store the **ids** in a `Set`, not the positions and not the rows. So the selection survives sorting, searching and changing the page.',
           { word: ['indeterminate', 'The box in the header has three states: none, some, all. "Some" is a line instead of a tick. There is no HTML attribute for it, only a property of the element:'] },
-          { code: { label: 'three states', lang: 'jsx', src: "const count = visible.filter(r => selected.has(r.id)).length;\n\n<input\n  type=\"checkbox\"\n  aria-label=\"Select this page\"\n  checked={visible.length > 0 && count === visible.length}\n  ref={box => { if (box) box.indeterminate = count > 0 && count < visible.length; }}\n  onChange={togglePage}\n/>" } },
+          { lines: { title: 'three states', lang: 'jsx', rows: [
+            ['const count = visible.filter(r => selected.has(r.id)).length;', 'How many of the visible rows are selected?'],
+            ['<input', 'The checkbox in the head of the table.'],
+            ['  type="checkbox"', 'A normal checkbox.'],
+            ['  aria-label="Select this page"', 'There is no visible text beside it, so screen readers get this name.'],
+            ['  checked={visible.length > 0 && count === visible.length}', 'Ticked if **all** visible rows are selected. An empty page does not count.'],
+            ['  ref={box => { if (box) box.indeterminate = count > 0 && count < visible.length; }}', 'The dash for "some of them". HTML has no attribute for it, so we set it on the element through a ref.'],
+            ['  onChange={togglePage}', 'A click selects the whole page, or removes the selection.'],
+            ['/>', '']
+          ] } },
           { think: { q: 'Why `visible.length > 0 &&`?', a: 'With an empty page 0 === 0 is true. The box would be ticked although there is nothing.' } }
         ]
       },
@@ -81,8 +102,8 @@
         body: [
           'The four steps run at each change: search, sort, cut, draw. How much time do they take? Do not guess, measure:',
           { play: { id: 'speed', title: 'Try it: where does the time go?', task: 'Change `count` to 100,000. Which step grows the most?', js: "const count = 5000;\nconst rows = Array.from({ length: count }, (_, i) => ({ id: i, name: 'Bag ' + (i * 7919) % count }));\nconst collator = new Intl.Collator('en', { numeric: true });\nconst time = (name, f) => { const t = performance.now(); const r = f(); console.log(name.padEnd(28), (performance.now() - t).toFixed(1), 'ms'); return r; };\n\nconst found = time('search', () => rows.filter(r => r.name.includes('1')));\ntime('sort with the collator', () => found.toSorted((a, b) => collator.compare(a.name, b.name)));\ntime('sort, a new one each time', () => found.slice(0, 500).toSorted((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true })));\ntime('cut out ten', () => found.slice(0, 10));" } },
-          'The third line sorts only 500 rows. `localeCompare` with settings may prepare everything anew for each comparison, and there are thousands of comparisons. That is why the `Collator` is made once.',
-          'A picture must be ready within 16 milliseconds, otherwise typing feels tough. For up to some thousand rows the calculation is far below that. The **drawing** costs more: 5,000 rows with 6 cells are 30,000 elements. That is why one cuts, and does not only calculate quickly.',
+          'The third line sorts only 500 rows. `localeCompare` with settings may prepare everything again for each comparison, and there are thousands of comparisons. That is why the `Collator` is made once.',
+          'A picture must be ready within 16 milliseconds, otherwise typing feels tough. For up to some thousand rows the calculation is far below that. The **drawing** costs more: 5,000 rows with 6 cells are 30,000 elements. That is why you cut, and does not only calculate quickly.',
           { table: { title: 'What helps?', head: ['Problem', 'Remedy'], rows: [
             ['the calculation runs although only a tick has changed', '`useMemo` with `rows, text, key, direction`'],
             ['typing is tough', '`useDeferredValue(text)`: the field reacts at once, the table a little later'],
@@ -95,7 +116,7 @@
       {
         title: 'What does "all" mean?',
         body: [
-          'This is the most important question in the whole guide, and one asks it **before** building. "Select all" can mean three things: these 10, all 43 that fit the search, or all 5,000 in the database.',
+          'This is the most important question in the whole guide, and you ask it **before** building. "Select all" can mean three things: these 10, all 43 that fit the search, or all 5,000 in the database.',
           'A good solution, known from mail programs: the box in the header selects **this page**. Then a line appears: "10 selected. Select all 43 matching?"',
           { word: ['Bulk action', 'And with "Delete" only what one **sees** may be hit. If a search hides three selected rows, say so:'] },
           { play: { id: 'bulk', title: 'Try it: what is deleted?', js: "const rows = ['Pen', 'Pencil', 'Bag', 'Book'].map((name, id) => ({ id, name }));\nconst selected = new Set([0, 2]);                          // Pen and Bag\nconst matching = rows.filter(r => r.name.startsWith('Pen'));  // search: \"Pen\"\n\nconst hit = matching.filter(r => selected.has(r.id));\nconst hidden = selected.size - hit.length;\nconsole.log('Delete ' + hit.length + ' row' + (hit.length === 1 ? '' : 's') + '?', hit.map(r => r.name));\nif (hidden) console.log(hidden + ' selected row is hidden by the search and stays.');", task: 'Instead, delete everything in `selected`. Which row would disappear without anybody having seen it?' } },
@@ -125,7 +146,7 @@
       {
         title: 'Change a value in the table',
         body: [
-          '"Can one edit the price directly?" This follow-up comes nearly always. It sounds small, but it brings a second mode into the table: **reading** and **editing**.',
+          '"Can you edit the price directly?" This follow-up comes nearly always. It sounds small, but it brings a second mode into the table: **reading** and **editing**.',
           { word: ['Editable cell', 'It shows a value. After a press it becomes a field. Then it is saved or cancelled, and it shows the value again.'] },
           { table: { title: 'What people expect', head: ['Action', 'Result'], rows: [
             ['press on the button in the cell, or Enter', 'a field with the old value, everything selected'],
@@ -136,7 +157,7 @@
             ['a value that is not allowed', 'the field stays open, with a message']
           ] } },
           { word: ['Draft', 'What is in the field while typing. It is not yet the value of the table.'] },
-          'The draft lives in the **cell** and not in the state of the table. Otherwise the table would sort anew at each letter, and the row would jump away under your fingers.',
+          'The draft lives in the **cell** and not in the state of the table. Otherwise the table would sort again at each letter, and the row would jump away under your fingers.',
           { lines: { title: 'one cell', lang: 'jsx', rows: [
             ['function PriceCell({ row, onSave }) {', 'Gets the row, and a function that saves.'],
             ['  const [draft, setDraft] = useState(null);', '`null` means: only reading.'],
@@ -154,9 +175,9 @@
             ['  }', 'The end.']
           ] } },
           'And after `setDraft(null)`: set the focus back to the button, in a layout effect, because the button comes into being only with the next drawing.',
-          '**The trap with sorting.** The table is sorted by price. Somebody changes 10 to 900. The row belongs on page 5 now and disappears. Correct, but confusing. Two answers:',
-          { ordered: ['Do not sort again at once. Keep the order until somebody presses the header or searches.', 'Or sort at once and say it: "Order 7 is now on page 5", with a link to it.'] },
-          { play: { id: 'order', title: 'Try it: keep the order while editing', task: 'Press "sort" again at the end. Where does order 2 go?', js: "let rows = [{ id: 1, price: 10 }, { id: 2, price: 20 }, { id: 3, price: 30 }];\nlet order = rows.toSorted((a, b) => a.price - b.price).map(r => r.id);      // remember only the ids\n\nconst byId = id => rows.find(r => r.id === id);\nconst show = title => console.log(title.padEnd(26), order.map(id => `#${id}: ${byId(id).price}`).join('  '));\nshow('sorted by price');\n\nrows = rows.map(r => r.id === 2 ? { ...r, price: 900 } : r);                // somebody edits order 2\nshow('edited, same order');                                                 // it stays under the mouse\n\norder = rows.toSorted((a, b) => a.price - b.price).map(r => r.id);          // only on request\nshow('sorted again');" } },
+          '**The trap with sorting.** The table is sorted by price. Someone changes 10 to 900. The row belongs on page 5 now and disappears. Correct, but confusing. Two answers:',
+          { ordered: ['Do not sort again at once. Keep the order until someone presses the header or searches.', 'Or sort at once and say it: "Order 7 is now on page 5", with a link to it.'] },
+          { play: { id: 'order', title: 'Try it: keep the order while editing', task: 'Press "sort" again at the end. Where does order 2 go?', js: "let rows = [{ id: 1, price: 10 }, { id: 2, price: 20 }, { id: 3, price: 30 }];\nlet order = rows.toSorted((a, b) => a.price - b.price).map(r => r.id);      // remember only the ids\n\nconst byId = id => rows.find(r => r.id === id);\nconst show = title => console.log(title.padEnd(26), order.map(id => `#${id}: ${byId(id).price}`).join('  '));\nshow('sorted by price');\n\nrows = rows.map(r => r.id === 2 ? { ...r, price: 900 } : r);                // someone edits order 2\nshow('edited, same order');                                                 // it stays under the mouse\n\norder = rows.toSorted((a, b) => a.price - b.price).map(r => r.id);          // only on request\nshow('sorted again');" } },
           '**Saving** goes as in the other guides: show the new value at once, send it, and take back only this cell if it fails. Then open the field again with the typed text and the reason. Nothing is worse than typing everything once more.',
           { think: { q: 'Two people edit the same order. The second one overwrites the first one without knowing it. How do you notice this?', a: 'Send the version of the row, a number that the server raises at each change. If it is no longer the current one, the server answers 409 (conflict), and you show both values.' } }
         ]
@@ -173,7 +194,7 @@
         'Let the table scroll sideways in a box (`overflow-x: auto`, focusable), with a fixed first column. Turning rows into cards by CSS often takes the table meaning away.'
       ] },
       { title: 'State in the address', body: [
-        'Search, sorting and page belong in the address, so that one can share the view. The selection does not.'
+        'Search, sorting and page belong in the address, so that you can share the view. The selection does not.'
       ] }
     ],
     walk: [
@@ -183,7 +204,7 @@
         ['view(…)', 'Pure. Search, sort, cut can be tested without React.'],
         ['const hit = matching.filter(isOn)', 'Only what fits the search may be deleted.'],
         ['full', 'Decides about the tick, the offer "all 43", and what a click does.'],
-        ['Math.min(page, pages)', 'After deleting, one never stands on an empty page.']
+        ['Math.min(page, pages)', 'After deleting, you never stand on an empty page.']
       ] } }
     ],
     mistakes: [
@@ -198,11 +219,11 @@
       'I begin with the state. Only four things come from the person: search, sorting, page, selected ids. Everything else I calculate in a pure function: search, sort, cut.',
       'I sort by type, texts with one `Intl.Collator`, empty values always at the end, and on a copy.',
       'Searching must put the page back to 1 in the same step. So I take a reducer, not an effect.',
-      'Before "select all" I ask what it means. The box selects this page, then I offer all matching ones with the number. An action hits only what one can see.'
+      'Before "select all" I ask what it means. The box selects this page, then I offer all matching ones with the number. An action hits only what you can see.'
     ],
     follow: [
       ['How do you do it with 100,000 rows?', 'On the server: search, sorting and page as parameters, with an index per sortable column. The browser shows ten rows. I cancel old requests, so that a late answer does not overwrite a newer one.'],
-      ['How does one sort by several columns?', 'A list of sortings. The comparator goes through them until one does not give 0.'],
+      ['How do you sort by several columns?', 'A list of sortings. The comparator goes through them until one does not give 0.'],
       ['How do you make the header stick?', '`position: sticky; top: 0` on the `<th>`, with a background colour. The box around it must be the one that scrolls.'],
       ['Which library would you take?', 'TanStack Table: it does exactly this calculation and leaves the HTML to you.'],
       ['How do you make a cell editable?', 'A button that becomes a field. Enter and leaving save, Escape cancels, the focus goes back to the button. The draft lives in the cell, and I do not sort again while editing.'],
@@ -215,7 +236,7 @@
       ['What must happen when searching?', 'The page goes back to 1, in the same step.'],
       ['How do you set the half state?', 'With the property `indeterminate` on the element.'],
       ['Which rows does "Delete" hit?', 'Only selected ones that fit the search.'],
-      ['The table is sorted by price, and somebody edits a price. Should the row jump at once?', 'Better not. Keep the order until somebody sorts or searches again, or tell where the row has gone.']
+      ['The table is sorted by price, and someone edits a price. Should the row jump at once?', 'Better not. Keep the order until someone sorts or searches again, or tell where the row has gone.']
     ],
     takeaways: [
       'Little state, calculate the rest.',
@@ -228,7 +249,7 @@
       {
         id: 'pipe', viewBox: '0 0 360 180', title: 'One way through',
         desc: '43 rows, search 12, sort 12, cut 10. State above feeds.',
-        caption: 'Yellow comes from the person. Blue is calculated anew each time.',
+        caption: 'Yellow comes from the person. Blue is calculated again each time.',
         svg: `${B(4, 90, 72, 50, 'f-grey', '43', 'rows')}${[['search', '12', 'fit'], ['sorting', '12', 'sorted'], ['page', '10', 'visible']].map(([s, n, l], i) => B(94 + i * 92, 10, 76, 36, 'f-yellow', s) + A(`M${132 + i * 92} 46 V86`) + A(`M${i ? 168 + (i - 1) * 92 : 76} 115 H${90 + i * 92}`) + B(94 + i * 92, 90, 74, 50, 'f-blue', n, l)).join('')}`
       }
     ],
@@ -254,11 +275,11 @@
       },
       {
         title: 'What does the screen reader say?',
-        intro: 'Somebody goes from cell to cell and lands on "900".',
+        intro: 'Someone goes from cell to cell and lands on "900".',
         markup: `<div class="demo-controls"><label>Built with <select class="sc-b"><option value="0">div and CSS grid</option><option value="1">table with td only</option><option value="2">table with th and scope</option></select></label></div><div class="demo-stage"><b class="sc-o"></b></div><p class="demo-readout sc-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s); const A = [['"900"', 'Nine hundred what? One would have to remember where one is.'], ['"900, column 3"', 'A position, but no meaning.'], ['"Bag, price, 900"', 'Row, column, value. Complete.']];
+          const $ = s => root.querySelector(s); const A = [['"900"', 'Nine hundred what? You would have to remember where one is.'], ['"900, column 3"', 'A position, but no meaning.'], ['"Bag, price, 900"', 'Row, column, value. Complete.']];
           function draw() { const [o, r] = A[+$('.sc-b').value]; G.put($('.sc-o'), o); G.put($('.sc-r'), r); }
           $('.sc-b').addEventListener('change', draw); draw();
         },

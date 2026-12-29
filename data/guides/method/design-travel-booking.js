@@ -19,7 +19,7 @@
     concepts: ['system design', 'search', 'url state', 'forms', 'caching'],
     goal: 'After this guide you can design the way from a search form through a list of results to a paid booking, with prices that change on the way.',
     ask: ['What belongs into the **URL**, and what does not?', 'How do you show results that arrive **bit by bit** from many providers?', 'How do you **filter** 800 results without waiting?', 'What if the price changes **during the booking**?'],
-    plain: 'Somebody looks for a room in Goa for four nights. They enter dates, compare thirty hotels, open five of them in new tabs, sleep on it and book the next day. In between, prices and free rooms change. How do you design a site for this?',
+    plain: 'Someone looks for a room in Goa for four nights. They enter dates, compare thirty hotels, open five of them in new tabs, sleep on it and book the next day. In between, prices and free rooms change. How do you design a site for this?',
     start: {
       know: 'You know the plan for a design interview, filters in the URL, and forms in several steps.',
       need: 'The difficulty is **time**: a search is a snapshot. The design must say at each point how old the snapshot is, and at which moment a price becomes binding.'
@@ -60,8 +60,8 @@
         { stepper: 'trickle' },
         'The server asks all providers at once and passes on each answer, as a stream or on repeated questions. The same hotel comes from several providers. It must appear once, with the cheapest offer.',
         { play: { id: 'merge', title: 'Try it: merge without duplicates', task: 'A third answer brings the hotel `sea` for 3900. What changes, and what must not change?', js: 'const hotels = new Map();\nfunction merge(answer) {\n  for (const offer of answer) {\n    const known = hotels.get(offer.hotel);\n    if (!known || offer.price < known.price) hotels.set(offer.hotel, offer);\n  }\n}\nmerge([{ hotel: \'sea\', price: 4200, by: \'A\' }, { hotel: \'palm\', price: 3100, by: \'A\' }]);\nmerge([{ hotel: \'sea\', price: 4000, by: \'B\' }, { hotel: \'palm\', price: 3300, by: \'B\' }]);\nfor (const o of hotels.values()) console.log(o.hotel, o.price, o.by);' } },
-        'And the order? If new results pushed themselves into the list while somebody is reading, they would click on the wrong hotel.',
-        { think: { q: 'How do you handle better results that arrive late?', a: 'As long as nobody has scrolled or clicked, sort them in directly. After that, keep the order, and show a line at the top: "14 more hotels, 3 of them cheaper". A click sorts them in. The same idea works for each list that changes while somebody is using it.' } }
+        'And the order? If new results pushed themselves into the list while someone is reading, they would click on the wrong hotel.',
+        { think: { q: 'How do you handle better results that arrive late?', a: 'As long as nobody has scrolled or clicked, sort them in directly. After that, keep the order, and show a line at the top: "14 more hotels, 3 of them cheaper". A click sorts them in. The same idea works for each list that changes while someone is using it.' } }
       ] },
       { title: 'Filter and sort', body: [
         { word: ['Facet', 'The number beside a value counts as if this filter were the only one still to be chosen. So nobody clicks on something that leads to zero hotels.'] },
@@ -70,10 +70,10 @@
         { think: { q: 'Which technique keeps the slider for the price smooth?', a: 'The slider gets its value at once, and the list follows with `useDeferredValue`: React may interrupt the calculation of the list if the slider moves on. Write into the URL only when the slider is released, with `replaceState`, so that the back button does not stop at every rupee.' } }
       ] },
       { title: 'The booking', body: [
-        { word: ['Hold', 'When somebody presses "Book", the server fixes room and price for 10 minutes. The answer contains the end as a point in time.'] },
+        { word: ['Hold', 'When someone presses "Book", the server fixes room and price for 10 minutes. The answer contains the end as a point in time.'] },
         { ordered: ['**Check the offer again.** If the price has changed, show old and new, and ask.', '**Guests, contact, payment** as steps, each with an address of its own and stored on the server.', '**Pay** with an idempotency key and only once.', '**The answer is uncertain?** Ask for the state of the booking, and never simply book again.', '**Confirmation** has its own address, survives a reload, and also comes by mail.'] },
         'Say clearly what applies: total price with all taxes, until when cancelling is free, and in which time zone. Invented pressure such as "17 people are looking at this room" costs trust and is forbidden in many countries.',
-        { think: { q: 'The ten minutes end while somebody is typing the card number. What happens?', a: 'Warn at two minutes. At the end, ask in the background for a new hold. If it succeeds at the same price, nobody notices anything. If not, say what is different and keep everything that was typed. Never throw somebody back to the beginning.' } }
+        { think: { q: 'The ten minutes end while someone is typing the card number. What happens?', a: 'Warn at two minutes. At the end, ask in the background for a new hold. If it succeeds at the same price, nobody notices anything. If not, say what is different and keep everything that was typed. Never throw someone back to the beginning.' } }
       ] }
     ],
     deeper: [
@@ -84,7 +84,7 @@
         'Thousands search for "Goa, next weekend, 2 guests". A cache on the server with this combination as the key answers them for five minutes without asking the providers. Put the parameters into a fixed order before making the key, or the same search has several keys.'
       ] },
       { title: 'Currency and language', body: [
-        'The price on the list is converted, the payment is made in the currency of the hotel. Show both before paying. Language and currency are separate choices: somebody can read English and pay in rupees. `Intl.NumberFormat` and `Intl.DateTimeFormat` format both.'
+        'The price on the list is converted, the payment is made in the currency of the hotel. Show both before paying. Language and currency are separate choices: someone can read English and pay in rupees. `Intl.NumberFormat` and `Intl.DateTimeFormat` format both.'
       ] },
       { title: 'Several tabs', body: [
         'People open five hotels in tabs. So opening must work with a real link, and each tab must know dates and guests from its URL. If they lived only in a global store or in `localStorage`, a new search in one tab would change the others.'
@@ -98,7 +98,7 @@
     mistakes: [
       { wrong: 'Dates as `Date` objects with a time zone.', right: 'Calendar days as texts, "2027-01-14".' },
       { wrong: 'Waiting until all providers have answered.', right: 'Show partial results and say that more are coming.' },
-      { wrong: 'New results move the list while somebody reads.', right: 'Collect them behind a line that can be clicked.' },
+      { wrong: 'New results move the list while someone reads.', right: 'Collect them behind a line that can be clicked.' },
       { wrong: 'A new request for every tick of a filter.', right: 'Load once, filter in the browser.' },
       { wrong: 'Silently booking at a changed price.', right: 'Show old and new, and ask.' }
     ],
@@ -120,7 +120,7 @@
       ['What happens with the same hotel from two providers?', 'It appears once, with the cheaper offer.'],
       ['What is a hold?', 'Room and price are fixed for some minutes.'],
       ['When may late results be sorted in directly?', 'As long as nobody has scrolled or clicked.'],
-      ['When does one filter on the server?', 'When there are too many results to load them all.']
+      ['When do you filter on the server?', 'When there are too many results to load them all.']
     ],
     takeaways: [
       'A search is a snapshot. Say how old it is.',
@@ -135,7 +135,7 @@
     ],
     steppers: [
       { id: 'trickle', viewBox: '0 0 360 170', title: 'Ten providers answer', desc: 'First two hotels after 0.3 s, then four after 1 s, then a banner for late ones.',
-        svg: frames([[1, 'After 0.3 seconds: our own data. The first hotels can be read at once, and a line says "searching for more".'], [2, 'After 1 second: three providers. Nobody has scrolled yet, so the list is sorted anew.'], [3, 'After 3 seconds the person scrolls. The order is now fixed.'], [4, 'After 5 seconds more hotels arrive. They wait behind a line at the top and move nothing.']].map(([n, t]) => [t, `${n === 4 ? B(20, 6, 320, 26, 'f-yellow', '14 more, 3 cheaper') : B(20, 6, 320, 26, 'f-grey', n === 3 ? 'searching…' : 'searching for more…')}${['Palm 3,100', 'Sea 4,000', 'City 5,200'].map((s, i) => (n > 1 || i < 2) ? B(20, 40 + i * 42, 320, 36, n >= 3 ? 'f-green' : 'f-blue', n === 1 ? ['Palm 3,300', 'Sea 4,200'][i] : s) : '').join('')}`])) }
+        svg: frames([[1, 'After 0.3 seconds: our own data. The first hotels can be read at once, and a line says "searching for more".'], [2, 'After 1 second: three providers. Nobody has scrolled yet, so the list is sorted again.'], [3, 'After 3 seconds the person scrolls. The order is now fixed.'], [4, 'After 5 seconds more hotels arrive. They wait behind a line at the top and move nothing.']].map(([n, t]) => [t, `${n === 4 ? B(20, 6, 320, 26, 'f-yellow', '14 more, 3 cheaper') : B(20, 6, 320, 26, 'f-grey', n === 3 ? 'searching…' : 'searching for more…')}${['Palm 3,100', 'Sea 4,000', 'City 5,200'].map((s, i) => (n > 1 || i < 2) ? B(20, 40 + i * 42, 320, 36, n >= 3 ? 'f-green' : 'f-blue', n === 1 ? ['Palm 3,300', 'Sea 4,200'][i] : s) : '').join('')}`])) }
     ],
     demos: [],
     prereqs: [['design-method', 'the order of a design interview'], ['url-driven-search-filters', 'filters in the URL'], ['design-autocomplete-e2e', 'suggestions for the place'], ['multi-step-form-wizard', 'a form in steps'], ['calendar-date-picker', 'choosing dates']],

@@ -48,7 +48,7 @@
         title: 'Two reasons to be open',
         body: [
           { word: ['Hover', 'The mouse is on the button.'] },
-          'Whoever uses the keyboard has no mouse. So **focus** is the second reason. We store both separately:',
+          'Anyone who uses the keyboard has no mouse. So **focus** is the second reason. We store both separately:',
           { code: { label: 'when is it open?', lang: 'jsx', src: "const [hover, setHover] = useState(false);\nconst [focus, setFocus] = useState(false);\nconst [dismissed, setDismissed] = useState(false);   // closed with Escape\n\nconst open = (hover || focus) && !dismissed;" } },
           'Why not only one `open`? Imagine the focus is on the button, and the mouse passes over it. With one value, leaving with the mouse would close it, although the focus is still there.',
           { demo: 0 },
@@ -60,7 +60,7 @@
         body: [
           'There is an official list of rules for accessible pages, WCAG. Rule 1.4.13 is about exactly this: content that appears with hover or focus. It asks for three things, and interviewers like to hear all three:',
           { table: { title: 'Rule 1.4.13', head: ['Word', 'Meaning', 'In our component'], rows: [
-            ['dismissible', 'one can close it without moving the mouse', 'Escape sets `dismissed`'],
+            ['dismissible', 'you can close it without moving the mouse', 'Escape sets `dismissed`'],
             ['hoverable', 'the mouse can move onto it', 'short delay on closing, listeners on the wrapper'],
             ['persistent', 'it stays until one leaves it', 'no timer that closes it after three seconds']
           ] } },
@@ -75,7 +75,16 @@
         body: [
           { word: ['Delay', 'Without a delay, tooltips flash everywhere while the mouse crosses the page. So: open only after about 400 milliseconds. On **focus** open at once.'] },
           'Closing also needs a short delay of about 150 milliseconds. Then you can move the mouse from the button **onto the tooltip**, for example to read it with a screen magnifier.',
-          { code: { label: 'one timer for both directions', lang: 'jsx', src: "const timer = useRef(null);\n\nfunction later(value, ms) {\n  clearTimeout(timer.current);\n  timer.current = setTimeout(() => setHover(value), ms);\n}\n\n// on the wrapper around button and tooltip:\nonPointerEnter={() => later(true, 400)}\nonPointerLeave={() => later(false, 150)}" } },
+          { lines: { title: 'one timer for both directions', lang: 'jsx', rows: [
+            ['const timer = useRef(null);', 'One timer for both directions. A ref keeps it between the renders.'],
+            ['function later(value, ms) {', 'Shows or hides the tooltip after a pause.'],
+            ['  clearTimeout(timer.current);', 'Cancel what was planned before.'],
+            ['  timer.current = setTimeout(() => setHover(value), ms);', 'Plan the new change and remember the timer.'],
+            ['}', ''],
+            ['// on the wrapper around button and tooltip:', 'These two lines belong to an element around both parts.'],
+            ['onPointerEnter={() => later(true, 400)}', 'Show it after 400 milliseconds. So nothing flickers while the mouse only passes by.'],
+            ['onPointerLeave={() => later(false, 150)}', 'Hide it after 150 milliseconds. This is enough time to move the mouse from the button to the tooltip.']
+          ] } },
           { think: { q: 'Why `clearTimeout` at the beginning?', a: 'If you leave and come back quickly, the timer for closing is still running. It has to be cancelled.' } }
         ]
       },
@@ -83,7 +92,16 @@
         title: 'Escape closes',
         body: [
           'A tooltip can cover something. So you must be able to get rid of it without moving the mouse. The key for this is Escape.',
-          { code: { label: 'listen on the document', lang: 'jsx', src: "useEffect(() => {\n  if (!open) return;\n  function onKeyDown(event) {\n    if (event.key === 'Escape') setDismissed(true);\n  }\n  document.addEventListener('keydown', onKeyDown);\n  return () => document.removeEventListener('keydown', onKeyDown);\n}, [open]);" } },
+          { lines: { title: 'listen on the document', lang: 'jsx', rows: [
+            ['useEffect(() => {', 'The keyboard listener is outside React, so we use an effect.'],
+            ['  if (!open) return;', 'Listen only while the tooltip is visible.'],
+            ['  function onKeyDown(event) {', 'Called for each key press on the page.'],
+            ['    if (event.key === \'Escape\') setDismissed(true);', 'On Escape, remember that the user does not want to see it now.'],
+            ['  }', ''],
+            ['  document.addEventListener(\'keydown\', onKeyDown);', 'Listen on the whole document.'],
+            ['  return () => document.removeEventListener(\'keydown\', onKeyDown);', 'Remove the listener again when it closes.'],
+            ['}, [open]);', 'Only `open` decides whether we listen.']
+          ] } },
           { think: { q: 'Why on the document and not on the button?', a: 'If the mouse has opened it, the focus is somewhere else. Then the button would not hear the key.' } }
         ]
       },
@@ -157,7 +175,7 @@
     ],
     say: [
       'I separate two questions: when is it open, and where does it stand. The button has its own name, the tooltip is only a description with aria-describedby.',
-      'Hover and focus are two reasons that I store separately, Escape is a third value. The mouse waits 400 milliseconds, the focus opens at once, and closing has a short delay, so that one can move onto the tooltip.',
+      'Hover and focus are two reasons that I store separately, Escape is a third value. The mouse waits 400 milliseconds, the focus opens at once, and closing has a short delay, so that you can move onto the tooltip.',
       'The place is calculated by a pure function: above, otherwise flip to below, and shift into the screen. I measure in useLayoutEffect, before anything is seen. On a phone there is no hover, so nothing important stands only there.'
     ],
     follow: [

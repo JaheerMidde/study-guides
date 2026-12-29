@@ -18,7 +18,7 @@
     concepts: ['internationalisation', 'architecture', 'seo', 'caching'],
     verified: '2026-12-29',
     goal: 'After this guide you can plan a website in many languages: its addresses, its cache, what search engines see, and how translations arrive without everybody waiting.',
-    ask: ['Does the language belong in the address, in a cookie, or does one ask the browser?', 'How do you prevent the cache from serving the **wrong language**?', 'What does a search engine need so that it shows the right version?', 'One of 30 translations is missing. Does everybody wait?'],
+    ask: ['Does the language belong in the address, in a cookie, or do you ask the browser?', 'How do you prevent the cache from serving the **wrong language**?', 'What does a search engine need so that it shows the right version?', 'One of 30 translations is missing. Does everybody wait?'],
     plain: 'Translating a page into one second language is manageable. With 30 languages, new questions appear that have little to do with words. Which address does the Hindi page have? What does the cache deliver if one visitor reads German and the next one Hindi? How does Google know that the two pages belong together? And who makes sure that the texts are ready? This guide answers these four questions in order.',
     start: {
       know: 'You know that texts for other languages come from a file, and that a CDN keeps finished answers near the visitors.',
@@ -38,20 +38,20 @@
         title: 'The language in the address',
         body: [
           { word: ['Locale', 'Each language gets a short, fixed name: `en`, `de`, `hi`. If the region matters, it is added: `en-GB`, `pt-BR`.'] },
-          'This name stands at the beginning of the path: `/hi/shoes`. Three things then work by themselves. One can share a link, and the other person sees the same language. A search engine finds each version. And the cache can tell them apart.',
-          'And whoever comes to the start page `/`, without a language? Only **there** do you have to guess:',
+          'This name stands at the beginning of the path: `/hi/shoes`. Three things then work by themselves. You can share a link, and the other person sees the same language. A search engine finds each version. And the cache can tell them apart.',
+          'And anyone who comes to the start page `/`, without a language? Only **there** do you have to guess:',
           { ordered: ['Has the person chosen a language before? Then this one.', 'Otherwise: what does the browser prefer?', 'Otherwise: the default language.'] },
           { word: ['Accept-Language', 'The browser sends its wishes with every request, for example `hi, en;q=0.8`. The `q` says how much a language is wanted, 1 is the highest.'] },
           { play: { id: 'choose', title: 'Try it: which language for the start page?', js: "const live = ['en', 'de', 'hi'];\n\nfunction wished(header) {\n  return header.split(',')\n    .map(part => { const [name, q] = part.trim().split(';q='); return { name: name.split('-')[0].toLowerCase(), q: q ? Number(q) : 1 }; })\n    .sort((a, b) => b.q - a.q)\n    .map(x => x.name);\n}\nfunction choose(saved, header) {\n  return [saved, ...wished(header)].find(l => live.includes(l)) ?? 'en';\n}\nconsole.log(choose(undefined, 'hi, en;q=0.8'));\nconsole.log(choose(undefined, 'ja, de-AT;q=0.7, en;q=0.3'));\nconsole.log(choose('en', 'hi'));\nconsole.log(choose(undefined, 'ja'));", task: 'Why does the third line show `en`, although the browser prefers Hindi?' } },
-          'On all other pages, the address decides, and nobody overrules it. Whoever opens `/de/shoes` gets German, whatever the browser says. At most a small bar suggests: "This page is also available in Hindi."',
-          { think: { q: 'Asha is in Berlin on a trip. Should the site switch to German because of the country?', a: 'No. The place says nothing about the language that somebody reads. The browser and the person\'s own choice are much better clues.' } }
+          'On all other pages, the address decides, and nobody overrules it. Anyone who opens `/de/shoes` gets German, whatever the browser says. At most a small bar suggests: "This page is also available in Hindi."',
+          { think: { q: 'Asha is in Berlin on a trip. Should the site switch to German because of the country?', a: 'No. The place says nothing about the language that someone reads. The browser and the person\'s own choice are much better clues.' } }
         ]
       },
       {
         title: 'Language and market are two things',
         body: [
           { word: ['Market', 'The language says **how** I write something. The market says **what** I sell: which products, which currency, which taxes, which delivery times.'] },
-          'They often go together, but not always. Somebody in Germany may want to read in English and still pay in euros. Whoever puts both into one setting makes this impossible.',
+          'They often go together, but not always. Someone in Germany may want to read in English and still pay in euros. Anyone who puts both into one setting makes this impossible.',
           { table: { title: 'Two settings', head: ['Setting', 'Decides about'], rows: [
             ['language `en`, `de`, `hi`', 'texts, spelling of numbers and dates'],
             ['market India, Germany, …', 'products, currency, tax, delivery, legal texts']
@@ -67,7 +67,7 @@
           { word: ['Cache key', 'But when are two requests "the same"? Usually if they have the same **address**. The CDN does not look at the languages of the browser.'] },
           'Suppose now that the address is always `/shoes`, and your server chooses the language by `Accept-Language`. Watch what happens:',
           { stepper: 'wrong' },
-          { word: ['Vary', 'One could answer `Vary: Accept-Language`. Then the CDN stores one copy for each different line. That is correct, but there are hundreds of different lines: `hi`, `hi-IN, en`, `hi, en;q=0.9` and so on. Nearly every visitor is then a new case, and the cache hardly helps.'] },
+          { word: ['Vary', 'You could answer `Vary: Accept-Language`. Then the CDN stores one copy for each different line. That is correct, but there are hundreds of different lines: `hi`, `hi-IN, en`, `hi, en;q=0.9` and so on. Nearly every visitor is then a new case, and the cache hardly helps.'] },
           { play: { id: 'cache', title: 'Try it: three ways', js: "const lines = ['hi-IN,hi;q=0.9', 'hi,en;q=0.8', 'de-DE,de;q=0.9', 'de', 'en-IN,en;q=0.9', 'en-GB', 'en-US,en;q=0.5', 'hi-IN,en;q=0.7'];\nconst lang = line => line.slice(0, 2);\nfunction run(name, key) {\n  const cache = new Map(); let hits = 0, wrong = 0;\n  for (let i = 0; i < 400; i++) {\n    const line = lines[(i * 7) % lines.length];\n    const k = key(line);\n    if (cache.has(k)) hits++; else cache.set(k, lang(line));\n    if (cache.get(k) !== lang(line)) wrong++;\n  }\n  console.log(name, '| copies:', cache.size, '| from the cache:', hits, '| wrong language:', wrong);\n}\nrun('one address      ', () => '/shoes');\nrun('Vary             ', line => '/shoes ' + line);\nrun('language in path ', line => '/' + lang(line) + '/shoes');", task: 'Here there are only 8 different lines. What happens to the second row with 300 of them?' } },
           'With the language in the address, the problem disappears: `/hi/shoes` and `/de/shoes` are two addresses, so two copies. Only the redirect from the start page `/` depends on the person. It must **not** be stored: `Cache-Control: private, no-store`.',
           { demo: 0 },
@@ -91,7 +91,7 @@
         title: 'Many pages: put it into the sitemap',
         body: [
           'With seven languages each page needs eight lines `hreflang` in the head. With 40,000 products this makes each page heavier, and one mistake in the program is on all pages. There is a second place for it:',
-          { word: ['Sitemap', 'An XML file, mostly `/sitemap.xml`. It names all pages for search engines. For each page one can also say which translations it has.'] },
+          { word: ['Sitemap', 'An XML file, mostly `/sitemap.xml`. It names all pages for search engines. For each page you can also say which translations it has.'] },
           { lines: { title: 'sitemap.xml, one page', lang: 'xml', rows: [
             ['<url>', 'One entry for each address. The Hindi page gets an entry of its own.'],
             ['  <loc>https://example.com/en/shoes</loc>', 'The address of this page, complete.'],
@@ -137,7 +137,7 @@
           { play: { id: 'content', title: 'Try it: ask for one language', task: 'Which product would be missing on the Hindi page? What do you show instead?', js: "const products = [\n  { id: 1, title: { en: 'Pen', hi: 'कलम' }, text: { en: 'Blue.', hi: 'नीला।' } },\n  { id: 2, title: { en: 'Bag', hi: 'थैला' }, text: { en: 'With two pockets.' } },\n];\nfunction inLanguage(item, lang, must = ['title', 'text']) {\n  const missing = must.filter(f => !item[f][lang]);\n  return missing.length ? { id: item.id, hidden: true, missing } : { id: item.id, title: item.title[lang], text: item.text[lang] };\n}\nfor (const p of products) console.log(inLanguage(p, 'hi'));" } },
           'And do not forget the changes. When an editor corrects the English text, the Hindi one is out of date, exactly as with texts in the code. A good CMS shows this. Otherwise store beside each translation from which version it was made.',
           'Editors also need a **preview** per language. A heading that fits in English may break the layout in German, and nobody but the editor sees it in time.',
-          { think: { q: 'Texts of buttons also into the CMS, so that everything is in one place?', a: 'Rather not. A button text belongs to its code: if somebody deletes the gap `{count}`, the page breaks. In the repository a check sees this before it goes live.' } }
+          { think: { q: 'Texts of buttons also into the CMS, so that everything is in one place?', a: 'Rather not. A button text belongs to its code: if someone deletes the gap `{count}`, the page breaks. In the repository a check sees this before it goes live.' } }
         ]
       },
       {
@@ -202,7 +202,7 @@
       ['Why not decide by the country of the visitor?', 'People travel, and many countries have several languages. Besides, search engines often visit from one country only and would then see just one version.'],
       ['What do you do if a CDN rule needs the language anyway?', 'I reduce the line first: from `Accept-Language` I make one of my few languages, and only this short value goes into the cache key.'],
       ['How do you handle texts from a database?', 'They need a language as well: a table with product, language and text. The fallback is decided in one place, not in each page.'],
-      ['Can one let a machine translate everything?', 'For help texts often as a first version. For legal texts, prices and the order button a person should check it. And one should be able to report a bad translation.'],
+      ['Can you let a machine translate everything?', 'For help texts often as a first version. For legal texts, prices and the order button a person should check it. And one should be able to report a bad translation.'],
       ['Where do you put `hreflang` with 40,000 pages?', 'Into the sitemap, generated from the same list as the router. Then the pages stay light, and there is one place for mistakes. Not in both places.'],
       ['How do you treat texts from a CMS?', 'They go live without a release, so checks have to run in the CMS or when fetching. If a translation is missing, I do not show the content instead of mixing languages.']
     ],
@@ -213,7 +213,7 @@
       ['What must every version name with `hreflang`?', 'All versions, including itself, and `x-default`.'],
       ['How do you notice that a translation is out of date?', 'The stored English source no longer matches.'],
       ['Is language the same as market?', 'No. One is how I write, the other what I sell.'],
-      ['How many addresses may one sitemap file contain?', '50,000. For more there is a sitemap index.']
+      ['How many addresses may you sitemap file contain?', '50,000. For more there is a sitemap index.']
     ],
     takeaways: [
       'Another language is another address.',

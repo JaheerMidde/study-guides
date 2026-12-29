@@ -47,7 +47,17 @@
         title: 'Repair 1: a flag per run',
         body: [
           { word: ['Cleanup', 'When `id` changes, React first runs the cleanup of the **old** effect, then the new effect. This is exactly the right moment to say: "I no longer need you."'] },
-          { code: { label: 'with ignore', lang: 'jsx', src: "useEffect(() => {\n  let ignore = false;\n\n  fetch('/api/orders/' + id)\n    .then(response => response.json())\n    .then(order => {\n      if (!ignore) setOrder(order);\n    });\n\n  return () => { ignore = true; };\n}, [id]);" } },
+          { lines: { title: 'with ignore', lang: 'jsx', rows: [
+            ['useEffect(() => {', 'An effect that loads the order with this id.'],
+            ['  let ignore = false;', 'Each run of the effect has its **own** variable `ignore`.'],
+            ['  fetch(\'/api/orders/\' + id)', 'Send the request.'],
+            ['    .then(response => response.json())', 'Read the JSON.'],
+            ['    .then(order => {', 'The data has arrived. It may be too late.'],
+            ['      if (!ignore) setOrder(order);', 'Show it only if this run is still the current one.'],
+            ['    });', ''],
+            ['  return () => { ignore = true; };', 'Before the next run, React calls this function. It marks the **old** run as outdated.'],
+            ['}, [id]);', 'A new id starts a new run.']
+          ] } },
           { stepper: 'flag' },
           { word: ['Stale', 'The old answer still arrives. We simply do not use it.'] },
           { think: { q: 'Why does `ignore` have to be **inside** the effect, and not a ref for the whole component?', a: 'Each run needs its own flag. The new run would set a common one back to false, and the old answer would be accepted again.' } }
@@ -58,7 +68,24 @@
         body: [
           { word: ['AbortController', 'With the flag the download still runs to its end. The controller stops it.'] },
           { word: ['Signal', 'You pass `controller.signal` to `fetch`. `controller.abort()` then cancels.'] },
-          { code: { label: 'with AbortController', lang: 'jsx', src: "useEffect(() => {\n  const controller = new AbortController();\n  const { signal } = controller;\n\n  async function load() {\n    try {\n      const response = await fetch('/api/orders/' + id, { signal });\n      if (!response.ok) throw new Error('Status ' + response.status);\n      const order = await response.json();\n      if (!signal.aborted) setOrder(order);\n    } catch (error) {\n      if (!signal.aborted) setError(error);\n    }\n  }\n  load();\n\n  return () => controller.abort();\n}, [id]);" } },
+          { lines: { title: 'with AbortController', lang: 'jsx', rows: [
+            ['useEffect(() => {', 'The effect that loads the order.'],
+            ['  const controller = new AbortController();', 'Each run gets a controller of its own.'],
+            ['  const { signal } = controller;', 'The signal tells the request, and us, whether it was cancelled.'],
+            ['  async function load() {', 'The `async` function inside the effect.'],
+            ['    try {', 'Watch for errors.'],
+            ['      const response = await fetch(\'/api/orders/\' + id, { signal });', 'The signal connects the request with the controller.'],
+            ['      if (!response.ok) throw new Error(\'Status \' + response.status);', 'Turn bad answers into errors.'],
+            ['      const order = await response.json();', 'Reading the body can also be cancelled.'],
+            ['      if (!signal.aborted) setOrder(order);', 'An additional check, in case the cancelling came just after the data.'],
+            ['    } catch (error) {', 'We get here on a real error, and also after cancelling.'],
+            ['      if (!signal.aborted) setError(error);', 'Show only real errors. A cancelled request is not one.'],
+            ['    }', ''],
+            ['  }', ''],
+            ['  load();', 'Start.'],
+            ['  return () => controller.abort();', 'A new id or leaving the page cancels the request. The browser then really stops loading.'],
+            ['}, [id]);', 'Run again when the id changes.']
+          ] } },
           { word: ['AbortError', 'After `abort()`, `await fetch` throws an error, and the code jumps into `catch`. This is not a real error. So do not show it.'] },
           { think: { q: 'Why check `response.ok`?', a: '`fetch` fails only if there is no connection. A 404 or 500 counts as a normal answer. You must look at it yourself.' } }
         ]
@@ -100,14 +127,23 @@
           'Store the id together with the data and compare while rendering:',
           { code: { label: 'the id belongs to the data', lang: 'jsx', src: "const [result, setResult] = useState({ id: null, order: null });\nconst order = result.id === id ? result.order : null;\n\nif (!order) return <p>Loading order {id}…</p>;" } },
           'Now `loading` is no longer a state of its own. It is simply: "I do not have the matching data yet."',
-          { think: { q: 'What is a second way to throw away all old state when the id changes?', a: 'A `key`: `<OrderDetails key={id} id={id} />`. With a new key, React creates the component anew, with an empty state.' } }
+          { think: { q: 'What is a second way to throw away all old state when the id changes?', a: 'A `key`: `<OrderDetails key={id} id={id} />`. With a new key, React creates the component again, with an empty state.' } }
         ]
       },
       {
         title: 'Let a library do it',
         body: [
           { word: ['Query key', 'TanStack Query stores each answer under a name: `[\'order\', 101]`. A late answer goes into **its own** drawer and cannot land under 102.'] },
-          { code: { label: 'with TanStack Query', lang: 'jsx', src: "const { data, isPending, error } = useQuery({\n  queryKey: ['order', id],\n  queryFn: ({ signal }) =>\n    fetch('/api/orders/' + id, { signal }).then(response => {\n      if (!response.ok) throw new Error('Status ' + response.status);\n      return response.json();\n    })\n});" } },
+          { lines: { title: 'with TanStack Query', lang: 'jsx', rows: [
+            ['const { data, isPending, error } = useQuery({', 'The library gives you the data, whether it is still loading, and the error.'],
+            ['  queryKey: [\'order\', id],', 'The key under which the answer is stored. The id is part of it, so answers cannot be mixed up.'],
+            ['  queryFn: ({ signal }) =>', 'The function that loads. The library passes the signal along.'],
+            ['    fetch(\'/api/orders/\' + id, { signal }).then(response => {', 'The request, connected with the signal.'],
+            ['      if (!response.ok) throw new Error(\'Status \' + response.status);', 'Throw an error for bad answers. Otherwise the library would think that everything went well.'],
+            ['      return response.json();', 'The parsed data goes into the cache.'],
+            ['    })', ''],
+            ['});', '']
+          ] } },
           'In addition you get a cache, retries and one request for several components. In a real project this is normally the right choice.',
           { demo: 1 },
           { think: { q: 'Why should you know the manual repair all the same?', a: 'Because the same mistake exists in other places too: in click handlers, in searches, in everything with `await` and a setter behind it.' } }

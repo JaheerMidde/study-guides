@@ -38,7 +38,7 @@
           { word: ['Token', 'A long answer takes perhaps 14 seconds. The first word is finished after half a second.'] },
           { word: ['Stream', 'Without streaming the page shows a spinner for 14 seconds. With streaming people read after half a second. The whole answer is **not** finished earlier, but the waiting is gone.'] },
           { demo: 0 },
-          'And there is a second advantage: whoever sees that the answer goes in the wrong direction can stop.',
+          'And there is a second advantage: anyone who sees that the answer goes in the wrong direction can stop.',
           { think: { q: 'When is streaming not worth it?', a: 'With very short answers, or if you need the whole answer before you can do anything, for example a finished table to be checked.' } }
         ]
       },
@@ -103,10 +103,19 @@
         title: 'Stop',
         body: [
           { word: ['AbortController', 'The button calls `abort()`. The request ends, and `read()` throws an `AbortError`.'] },
-          { code: { label: 'in the page', lang: 'js', src: "const controller = new AbortController();\nstopButton.onclick = () => controller.abort();\n\ntry {\n  const response = await fetch('/api/answer', { method: 'POST', body, signal: controller.signal });\n  // read …\n} catch (error) {\n  if (error.name !== 'AbortError') throw error;       // stopping is not an error\n}" } },
+          { lines: { title: 'in the page', lang: 'js', rows: [
+            ['const controller = new AbortController();', 'The controller is the remote control for one request. A new request needs a new one.'],
+            ['stopButton.onclick = () => controller.abort();', 'A click on "Stop" calls `abort()`.'],
+            ['try {', 'From here on, an error can happen: no network, or the user stops.'],
+            ['  const response = await fetch(\'/api/answer\', { method: \'POST\', body, signal: controller.signal });', '`signal` connects the request with the controller. Without it, `abort()` would do nothing.'],
+            ['  // read …', 'Here you read the text piece by piece, as in the steps before.'],
+            ['} catch (error) {', 'After `abort()`, the waiting `await` throws an error, so we land here.'],
+            ['  if (error.name !== \'AbortError\') throw error;', '`AbortError` is the name of the error for "cancelled". The user wanted that, so we ignore it and pass on all others.'],
+            ['}', '']
+          ] } },
           'With this only the **page** has stopped. The server must notice it as well and stop the model. Otherwise it goes on writing, and you pay for words that nobody reads.',
           { code: { label: 'on the server (Next.js)', lang: 'js', src: "export async function POST(request) {\n  const answer = await askModel(await request.json(), { signal: request.signal });   // pass it on\n  return new Response(answer, { headers: { 'content-type': 'text/event-stream' } });\n}" } },
-          { think: { q: 'What happens to the text that is already there?', a: 'It stays. Half an answer is often enough, that is why somebody pressed Stop.' } }
+          { think: { q: 'What happens to the text that is already there?', a: 'It stays. Half an answer is often enough, that is why someone pressed Stop.' } }
         ]
       },
       {
@@ -117,7 +126,7 @@
           { demo: 1 },
           { table: { title: 'What do you show?', head: ['What happened', 'Display'], rows: [['`end` came', 'nothing special'], ['stopped by the person', '"Stopped"'], ['stream over without `end`', 'keep the text, "The answer was cut off" and "Try again"'], ['nothing arrives for 30 seconds', 'the same, and stop yourself']] } },
           'An error after the first word cannot be a status 500 any more, because the status 200 has already been sent. So errors are messages too: `event: error`.',
-          { think: { q: 'How do you tell somebody with a screen reader?', a: 'Not each word separately. One line with `role="status"`: "Answer is being written", and at the end "Answer complete".' } }
+          { think: { q: 'How do you tell someone with a screen reader?', a: 'Not each word separately. One line with `role="status"`: "Answer is being written", and at the end "Answer complete".' } }
         ]
       }
     ],

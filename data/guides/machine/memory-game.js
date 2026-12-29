@@ -18,9 +18,9 @@
     title: 'Build a memory game: turn two cards, find the pairs',
     concepts: ['react', 'useReducer', 'timers', 'game state', 'machine coding'],
     build: { time: '45 min', needs: ['Shuffled cards, each picture twice', 'Two cards open: a pair stays, others turn back after a second', 'Quick clicking breaks nothing', 'Number of moves, end of the game, new game'], hints: ['Write down the state first: the cards, the open ones (at most two), the found ones, the number of moves.', 'Let a reducer decide everything. A click on a third, an open or a found card changes nothing there.', 'The timer for turning back belongs into an effect that depends on the open cards, with a cleanup.'] },
-    goal: 'After this guide you can build a small game whose rules stand in one function, and that stays right even when somebody clicks very fast.',
+    goal: 'After this guide you can build a small game whose rules stand in one function, and that stays right even when someone clicks very fast.',
     ask: ['Which **state** describes the game completely?', 'What happens at a click on a **third** card while two are open?', 'Where does the **timer** belong?', 'How do you **shuffle** fairly?'],
-    plain: 'Sixteen cards lie face down. You turn two of them. If they are equal, they stay. If not, they turn back. The game is simple. The mistakes come from the second in between, in which two cards are open and somebody goes on clicking.',
+    plain: 'Sixteen cards lie face down. You turn two of them. If they are equal, they stay. If not, they turn back. The game is simple. The mistakes come from the second in between, in which two cards are open and someone goes on clicking.',
     start: {
       know: 'You know `useReducer`, `useEffect` with a cleanup, and arrays.',
       need: 'Write the rules without React first: a function that gets the state and an action, and returns the next state. If the rules are right, the page is quickly done.'
@@ -50,7 +50,7 @@
           { play: { id: 'deck', title: 'Try it: from six faces to twelve cards', task: 'Take the face as the key. How many different keys are left?', js: "const faces = ['🍎', '🍋', '🍇'];\nconst deck = [...faces, ...faces].map((face, id) => ({ id, face }));      // first double them, then number them\nfor (let i = deck.length - 1; i > 0; i--) {                               // then shuffle\n  const j = Math.floor(Math.random() * (i + 1));\n  [deck[i], deck[j]] = [deck[j], deck[i]];\n}\nconsole.log(deck.map(c => c.id + c.face).join('  '));\nconsole.log('different ids:', new Set(deck.map(c => c.id)).size, '| different faces:', new Set(deck.map(c => c.face)).size);" } },
           'Two questions, two answers. **Which card is it?** The `id`, unique for the whole game. **Does it belong to another?** The `face`, the same for two.',
           'If you gave the face as the key, React would have two elements with the same key and mix them up. A warning appears, and sometimes the wrong card turns.',
-          'Where do you call this function? Not during the render, otherwise the cards would be shuffled anew at each click. It belongs into the start value, as a **function**: `useReducer(reducer, faces, newGame)`. React calls `newGame` only once.',
+          'Where do you call this function? Not during the render, otherwise the cards would be shuffled again at each click. It belongs into the start value, as a **function**: `useReducer(reducer, faces, newGame)`. React calls `newGame` only once.',
           { think: { q: 'Why is `useState(shuffle(deck))` not good, although the cards stay the same?', a: '`shuffle` runs at each render, and React throws the result away. This is wasted work. `useState(() => shuffle(deck))` runs once.' } }
         ]
       },
@@ -91,16 +91,16 @@
           { play: { id: 'states', title: 'Try it: play a whole game', task: 'Click `[0, 0, 1]` at the beginning. In which state are you afterwards?', js: "const cards = ['🍎', '🍋', '🍎', '🍋'];\nconst stateOf = g => g.found.length * 2 === cards.length ? 'done' : ['idle', 'one', 'two'][g.open.length];\nfunction reduce(g, action) {\n  if (action.type === 'close') return { ...g, open: [] };\n  const { index } = action, face = cards[index];\n  if (g.open.includes(index) || g.found.includes(face)) return g;          // the guards\n  const open = g.open.length === 2 ? [index] : [...g.open, index];         // a third click closes the two\n  if (open.length < 2) return { ...g, open };\n  const equal = cards[open[0]] === cards[open[1]];\n  return { open: equal ? [] : open, found: equal ? [...g.found, face] : g.found, moves: g.moves + 1 };\n}\nlet g = { open: [], found: [], moves: 0 };\nfor (const index of [0, 1, 2, 0, 1, 3]) {\n  g = reduce(g, { type: 'click', index });\n  console.log('click', index, cards[index], '->', stateOf(g).padEnd(4), 'open', JSON.stringify(g.open), 'found', g.found.join(''), 'moves', g.moves);\n}" } },
           'This table shows at once whether you have thought of everything: four states times the possible events. An empty field is a question that you ask the interviewer.',
           'And the state itself is **not stored**. It follows from `open` and `found`. So it can never contradict them.',
-          { think: { q: 'Equal cards go straight back to `idle`. Should one not see the second card first?', a: 'One does: found cards stay open. For a small celebration use a CSS animation on found cards. The game does not have to wait for it.' } }
+          { think: { q: 'Equal cards go straight back to `idle`. Should you not see the second card first?', a: 'You do: found cards stay open. For a small celebration use a CSS animation on found cards. The game does not have to wait for it.' } }
         ]
       },
       {
         title: 'The page',
         body: [
         { word: ['Derived value', 'A card is visible if its position is in `open` or its face is in `found`. The game is won when `found.length * 2 === cards.length`.'] },
-        { word: ['aria-label', 'A closed card has no text. "Card 5, closed" helps somebody who cannot see it. An open one says "Card 5, apple".'] },
+        { word: ['aria-label', 'A closed card has no text. "Card 5, closed" helps someone who cannot see it. An open one says "Card 5, apple".'] },
         'Each card is a `<button>` in a grid. Do not write the face into the HTML of a closed card, not even invisibly. Otherwise the DevTools and a screen reader give the solution away.',
-        { think: { q: 'Should found cards be `disabled`?', a: 'Then they lose the focus, and somebody with a keyboard starts from the top again after each pair. Use `aria-disabled` and let the reducer ignore the click. It does so already.' } }
+        { think: { q: 'Should found cards be `disabled`?', a: 'Then they lose the focus, and someone with a keyboard starts from the top again after each pair. Use `aria-disabled` and let the reducer ignore the click. It does so already.' } }
         ]
       },
       {
@@ -110,7 +110,7 @@
           '**The clock.** Do not count up a number every second. A timer in a tab in the background is slowed down, and then the clock is wrong. Store the **start time** and calculate the difference:',
           { play: { id: 'clock', title: 'Try it: count or calculate?', task: 'The tab was in the background for 30 seconds. Which one is right?', js: "const ticks = [1000, 2000, 3000, 33_000, 34_000];           // when the timer really ran, in ms\nlet counted = 0;\nconst startedAt = 0;\nfor (const now of ticks) {\n  counted += 1;\n  console.log('counted:', counted, 's | calculated:', Math.round((now - startedAt) / 1000), 's');\n}" } },
           '**The record.** `localStorage` can contain nonsense, or be forbidden. So read it carefully and compare with the rule that counts: fewer moves win, and with equal moves the shorter time.',
-          '**New game.** You have to reset cards, open ones, found ones, moves, time. Someone always forgets one of them. The simplest way is to throw everything away and build it anew, with one line:',
+          '**New game.** You have to reset cards, open ones, found ones, moves, time. Someone always forgets one of them. The simplest way is to throw everything away and build it from scratch, with one line:',
           { lines: { title: 'Reset without forgetting anything', lang: 'jsx', rows: [
             ['const [round, setRound] = useState(0);', 'Lives one level **above** the game.'],
             ['<Game key={round} />', 'Another key is another component for React. The old one goes with all its state and timers.'],
@@ -130,7 +130,7 @@
     ],
     deeper: [
       { title: 'Repeatable games', body: [
-        'With a random generator that has a start value (a "seed"), the same number always gives the same order. This helps with tests, with a "puzzle of the day" and with a mistake that somebody reports. Hand the function in as a parameter: `shuffle(list, random = Math.random)`.'
+        'With a random generator that has a start value (a "seed"), the same number always gives the same order. This helps with tests, with a "puzzle of the day" and with a mistake that someone reports. Hand the function in as a parameter: `shuffle(list, random = Math.random)`.'
       ] },
       { title: 'Several faces that are equal', body: [
         'We compare faces. If a game has four equal cards of each kind, `found` must store positions and not faces. Think briefly about which data identify a card: usually the position, or an id of its own.'

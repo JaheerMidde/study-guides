@@ -22,7 +22,7 @@
     plain: 'Your page calculates something large, and for two seconds nothing reacts: no click, no scrolling. How can the page keep running meanwhile?',
     start: {
       know: 'You know functions, events and promises.',
-      need: 'JavaScript in a page does everything one after the other, on one thread. A worker is a second JavaScript program beside it. We look at how the two talk to each other, and what one has to pay attention to.'
+      need: 'JavaScript in a page does everything one after the other, on one thread. A worker is a second JavaScript program beside it. We look at how the two talk to each other, and what you have to pay attention to.'
     },
     words: [
       ['Thread', 'A line of work. On one thread, one thing happens after the other.'], ['Main thread', 'The line on which your page runs: JavaScript, clicks, drawing.'], ['Web worker', 'A JavaScript file that runs on its own thread.'], ['postMessage', 'Sends a message to the other side.'], ['Structured clone', 'The way in which the browser copies a message.'], ['Transfer', 'Memory is handed over instead of copied.'], ['terminate', 'Ends a worker at once.'], ['OffscreenCanvas', 'A canvas on which a worker can draw.'], ['Service worker', 'Another kind: it stands between page and network.'],
@@ -52,7 +52,19 @@
           { word: ['Web worker', 'A file of its own. It starts with `new Worker(…)`:'] },
           { word: ['postMessage', 'Both sides only talk by messages: `postMessage` sends, `onmessage` receives.'] },
           { code: { label: 'in the page', lang: 'js', src: "const worker = new Worker(new URL('./primes.worker.js', import.meta.url), { type: 'module' });\n\nworker.onmessage = event => { output.textContent = event.data + ' prime numbers'; };\nworker.postMessage(5_000_000);        // send the task, and go on at once" } },
-          { code: { label: 'primes.worker.js', lang: 'js', src: "self.onmessage = event => {\n  self.postMessage(countPrimes(event.data));      // may take a while, nobody is disturbed\n};\n\nfunction countPrimes(limit) {\n  let count = 0;\n  next: for (let n = 2; n <= limit; n++) {\n    for (let d = 2; d * d <= n; d++) if (n % d === 0) continue next;\n    count++;\n  }\n  return count;\n}" } },
+          { lines: { title: 'primes.worker.js', lang: 'js', rows: [
+            ['self.onmessage = event => {', 'The worker waits for messages. `self` is the worker itself.'],
+            ['  self.postMessage(countPrimes(event.data));', 'Calculate and send the result back. This may take a while, but the page stays usable.'],
+            ['};', ''],
+            ['function countPrimes(limit) {', 'Counts the prime numbers up to a limit. It is slow on purpose.'],
+            ['  let count = 0;', 'The number found so far.'],
+            ['  next: for (let n = 2; n <= limit; n++) {', 'Go through all numbers. `next:` is a name for this outer loop.'],
+            ['    for (let d = 2; d * d <= n; d++) if (n % d === 0) continue next;', 'Look for a divisor. If there is one, `continue next` goes on with the next number of the **outer** loop.'],
+            ['    count++;', 'No divisor found, so it is a prime number.'],
+            ['  }', ''],
+            ['  return count;', 'Give back the count.'],
+            ['}', '']
+          ] } },
           'The line with `new URL(…, import.meta.url)` is the way in which Vite and other bundlers find the file.',
           { think: { q: 'Is the calculation finished faster in the worker?', a: 'No, it takes just as long, plus sending. But the page remains usable.' } }
         ]

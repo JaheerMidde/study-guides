@@ -19,7 +19,7 @@
     verified: '2026-12-29',
     goal: 'After this guide you can explain the four ways in which a page gets its HTML, and choose the right one for each page.',
     ask: ['**When and where** is the HTML made in CSR, SSR, SSG and ISR?', 'How do you **prove** which one a running page uses?', 'In ISR: who starts the renewal, and who still gets the old page?', 'Which would you choose for an article, a price and a private account?'],
-    plain: 'Somebody has to turn your components into HTML. When does that happen, and who does it?',
+    plain: 'Someone has to turn your components into HTML. When does that happen, and who does it?',
     start: {
       know: 'You know that a page consists of HTML, and that React can create it. You have compared the four modes in general. New here is how Next.js chooses between them, and how to prove it.',
       need: 'The four abbreviations sound difficult. But they answer only two questions: **where** is the HTML made, and **when**?'
@@ -40,7 +40,7 @@
         body: [
           { word: ['CSR', 'The server sends an almost empty page and a script. The script fetches the data and creates the content.'] },
           { code: { label: 'what the browser gets first', lang: 'html', src: "<body>\n  <div id=\"root\"></div>\n  <script src=\"app.js\"></script>\n</body>" } },
-          '**Good:** the server only has to deliver files. After the start, everything is quick. **Bad:** the first content comes late, and somebody without JavaScript sees nothing.',
+          '**Good:** the server only has to deliver files. After the start, everything is quick. **Bad:** the first content comes late, and someone without JavaScript sees nothing.',
           'It fits a tool behind a login that people keep open for hours.',
           { think: { q: 'Is a component with `\'use client\'` automatically CSR?', a: 'No. Next.js renders it to HTML on the server first. CSR is only the content that the browser fetches **afterwards**.' } }
         ]
@@ -62,7 +62,7 @@
           '**Good:** always up to date, and it can be personal: "Hello Asha". **Bad:** the visitor waits for the server, each visit costs computing time, and if the database is down, the page is down.',
           'It fits a private account page, and search results.',
           { demo: 0 },
-          { think: { q: 'Is an SSR page always right?', a: 'At the moment it is sent, yes. But then it lies open in a tab and gets older. So check a price again when somebody pays.' } }
+          { think: { q: 'Is an SSR page always right?', a: 'At the moment it is sent, yes. But then it lies open in a tab and gets older. So check a price again when someone pays.' } }
         ]
       },
       {
@@ -98,7 +98,7 @@
           { word: ['Shared cache', '**Never** put a personal page into a store that all visitors share. Otherwise Ravi sees the orders of Asha. It needs `Cache-Control: private, no-store`.'] },
           { ordered: ['Visit the finished page twice. Is a displayed time the same? Then it was stored.', 'Look at the response headers: `Cache-Control`, and `x-nextjs-cache: HIT` or `STALE`.', 'Look at the page source: is the content in it? If not, CSR.'] },
           { demo: 1 },
-          { think: { q: 'Why test the **built** app and not `next dev`?', a: 'In development every page is created anew at each visit. The decision is made only in the build.' } }
+          { think: { q: 'Why test the **built** app and not `next dev`?', a: 'In development every page is created again at each visit. The decision is made only in the build.' } }
         ]
       },
       {
@@ -114,7 +114,7 @@
           ] } },
           'In the last row the LCP is only good if the **largest** element belongs to the frame. If the big picture is in the slow part, streaming does not help this number.',
           'And one thing is the same for all: the buttons work only after hydration. Less JavaScript in the browser helps every mode.',
-          { think: { q: 'A page has a TTFB of 900 ms. Where do you look first?', a: 'On the server: a slow query, several queries one after the other, or a page that could have been stored but is made anew each time.' } }
+          { think: { q: 'A page has a TTFB of 900 ms. Where do you look first?', a: 'On the server: a slow query, several queries one after the other, or a page that could have been stored but is made again each time.' } }
         ]
       },
       {
@@ -152,11 +152,11 @@
         title: 'Show editors what is not published yet',
         body: [
           'Your blog is static. An editor writes a new article and wants to see it **before** it is published. But the page was built, and the article is not in it.',
-          { word: ['Draft mode', 'A secret cookie. Whoever has it gets each page made anew, with the unpublished content. All others still get the stored page.'] },
+          { word: ['Draft mode', 'A secret cookie. Anyone who has it gets each page made again, with the unpublished content. All others still get the stored page.'] },
           { lines: { title: 'app/api/draft/route.js', lang: 'js', rows: [
             ['export async function GET(request) {', 'The editing system opens this address.'],
             ['  const { searchParams } = new URL(request.url);', 'Read the values after the `?`.'],
-            ["  if (searchParams.get('secret') !== process.env.DRAFT_SECRET) {", 'Only somebody with the secret word.'],
+            ["  if (searchParams.get('secret') !== process.env.DRAFT_SECRET) {", 'Only someone with the secret word.'],
             ["    return new Response('No', { status: 401 });", 'All others are refused.'],
             ['  }', 'The end of the check.'],
             ['  (await draftMode()).enable();', 'Sets the cookie. The function comes from `next/headers`.'],
@@ -165,7 +165,7 @@
           ] } },
           'In the page you ask `const { isEnabled } = await draftMode()` and load either the draft or the published version. Reading this does **not** make the page dynamic for normal visitors.',
           'Show the editor a bar: "You see a draft. End preview." Otherwise they send colleagues a link and wonder why nobody sees the article.',
-          { think: { q: 'Why does the address need a secret word?', a: 'Without it, everybody could switch on the draft mode and read unpublished texts. Besides, each such visit is made anew, so somebody could slow down your server.' } }
+          { think: { q: 'Why does the address need a secret word?', a: 'Without it, everybody could switch on the draft mode and read unpublished texts. Besides, each such visit is made again, so someone could slow down your server.' } }
         ]
       }
     ],
@@ -214,7 +214,7 @@
       ['How do the modes affect TTFB and LCP?', 'SSG and ISR are good for both. SSR waits for the database before the first byte. CSR has a quick first byte but a late content. Streaming sends the frame at once.'],
       ['What is partial prerendering?', 'The frame of a page is stored, and personal parts behind `Suspense` are filled in at the visit, in the same answer.'],
       ['When would you take the edge runtime?', 'Rarely, for small tasks without a database. Node.js is the default, runs all packages, and stands near the data.'],
-      ['How can an editor see an unpublished article on a static site?', 'With the draft mode. A secret cookie makes the pages for this person anew, with the draft.']
+      ['How can an editor see an unpublished article on a static site?', 'With the draft mode. A secret cookie makes the pages for this person again, with the draft.']
     ],
     quiz: [
       ['Who makes the content in CSR?', 'The browser.'],

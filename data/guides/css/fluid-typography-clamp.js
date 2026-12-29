@@ -17,9 +17,9 @@
     title: 'Zoom-safe fluid typography with clamp()',
     concepts: ['css', 'typography', 'clamp', 'responsive design', 'accessibility', 'zoom'],
     verified: '2026-12-29',
-    goal: 'After this guide you can calculate a text size that grows with the window and still becomes larger when somebody zooms.',
+    goal: 'After this guide you can calculate a text size that grows with the window and still becomes larger when someone zooms.',
     ask: ['How large should the heading be on a phone, and how large on a desktop?', 'Between which two widths should it grow?', 'Is it about the window, or about the box in which the text stands?'],
-    plain: 'The designer wants the heading 28 pixels on a phone and 48 on a large screen, and softly growing in between. You write `font-size: 4vw`. It looks good. Then somebody who does not see well zooms to 200 %, and the heading does not become larger. Why, and how is it done properly?',
+    plain: 'The designer wants the heading 28 pixels on a phone and 48 on a large screen, and softly growing in between. You write `font-size: 4vw`. It looks good. Then someone who does not see well zooms to 200 %, and the heading does not become larger. Why, and how is it done properly?',
     start: {
       know: 'You know `px` and media queries. `1vw` is one hundredth of the width of the window.',
       need: 'You need three things: a **smallest** size, a **largest** size, and in between a line that rises. `clamp()` holds all three. And so that zooming works, the line must consist partly of `rem`, because only that grows when zooming.'
@@ -40,7 +40,7 @@
           { word: ['clamp', 'Three values: at least this, preferably this, at most this.'] },
           { play: { id: 'clamp', title: 'Try it: clamp by hand', js: "const clamp = (min, wish, max) => Math.max(min, Math.min(wish, max));\n\nfor (const windowWidth of [320, 600, 900, 1200, 2000]) {\n  const wish = windowWidth * 0.04;                 // 4vw\n  console.log(String(windowWidth).padStart(4), '| 4vw =', String(wish).padEnd(4), '| clamp(28, 4vw, 48) =', clamp(28, wish, 48));\n}", task: 'From which width on does the wish count, and up to which one?' } },
           'So read it from the middle outwards: "Preferably 4vw, but never below 28 and never above 48."',
-          { think: { q: 'What is missing if one only writes `font-size: 4vw`?', a: 'The limits. On a phone with 320 px the heading would be 12.8 px, on a huge screen 100 px.' } }
+          { think: { q: 'What is missing if you only write `font-size: 4vw`?', a: 'The limits. On a phone with 320 px the heading would be 12.8 px, on a huge screen 100 px.' } }
         ]
       },
       {
@@ -65,7 +65,7 @@
           'Now calculate `4vw`: at 1200 it is 48 px. After zooming, the window is 600 "wide", so `4vw` is 24 px, and each one is drawn twice as large. 24 times 2 is 48. **Nothing has changed.**',
           { play: { id: 'zoom', title: 'Try it: what the eye sees', js: "const seen = (screen, zoom, size) => size(screen / zoom) * zoom;       // CSS size times enlargement\nconst clamp = (a, b, c) => Math.max(a, Math.min(b, c));\n\nconst only = w => w * 0.04;                                              // 4vw\nconst mixed = w => clamp(28, 1.2609 * 16 + 0.021739 * w, 48);           // with a rem part\n\nfor (const zoom of [1, 2, 4]) {\n  console.log(zoom * 100 + ' %', '| 4vw:', seen(1200, zoom, only) + ' px', '| clamp with rem:', Math.round(seen(1200, zoom, mixed)) + ' px');\n}", task: 'From which of the three levels on is the mixed one at least twice as large as at the beginning?' } },
           { word: ['WCAG 1.4.4', 'The rule for accessibility says: text must be enlargeable to **double** its size, without anything getting lost.'] },
-          'So the wish needs a part in `rem`. That grows when zooming, and also if somebody has set a larger text in the browser.',
+          'So the wish needs a part in `rem`. That grows when zooming, and also if someone has set a larger text in the browser.',
           { stepper: 'zoom' },
           { think: { q: 'Is `clamp(1rem, 4vw, 3rem)` safe? There is rem in it.', a: 'Not in the middle. There the pure `4vw` applies, and between the limits zooming does nothing. The wish itself needs the rem part.' } }
         ]
@@ -79,7 +79,7 @@
           { play: { id: 'check', title: 'Try it: safe or not?', js: "const check = (min, max) => {\n  const ratio = max / min;\n  return min + ' to ' + max + ': ' + ratio.toFixed(2) + (ratio <= 2.5 ? ' safe' : ' NOT safe, at most ' + min * 2.5);\n};\nconsole.log(check(28, 48));\nconsole.log(check(16, 18));\nconsole.log(check(32, 120));", task: 'The designer insists on 120. What is the smallest size you may offer?' } },
           'And then look for yourself as well: Ctrl and plus until 200 %, then 400 %. Is anything cut off? Does something overlap?',
           { demo: 0 },
-          { think: { q: 'Why should the limits also be in `rem` and not in `px`?', a: 'If somebody has set the text to 20 instead of 16 in the browser, `1.75rem` grows along. `28px` ignores this wish.' } }
+          { think: { q: 'Why should the limits also be in `rem` and not in `px`?', a: 'If someone has set the text to 20 instead of 16 in the browser, `1.75rem` grows along. `28px` ignores this wish.' } }
         ]
       },
       {
@@ -112,7 +112,7 @@
             ['buttons, labels, small text', 'fixed', 'they must not get smaller'],
             ['gaps between sections', 'fluid', 'looks calm at all widths']
           ] } },
-          'With body text there is a trap. If the largest value is `1.25rem` and the smallest `0.875rem`, the text on the phone is **14 pixels**. This is small, and iPhones zoom in by themselves when somebody touches an input field with less than 16 pixels.',
+          'With body text there is a trap. If the largest value is `1.25rem` and the smallest `0.875rem`, the text on the phone is **14 pixels**. This is small, and iPhones zoom in by themselves when someone touches an input field with less than 16 pixels.',
           'Write a comment beside each formula with the two points: `/* 28px at 360, 48px at 1280 */`. In half a year nobody can read them out of `1.26rem + 2.17vw`.',
           { think: { q: 'The designer wants all twelve text sizes fluid. What do you suggest?', a: 'Only the three largest ones. For the others I show both widths side by side: nobody notices the difference, but the CSS stays simple.' } }
         ]
@@ -121,11 +121,22 @@
         title: 'The rest of the text',
         body: [
           'The size alone does not make a text readable. Three more lines belong to it:',
-          { code: { label: 'around it', lang: 'css', src: "h1 {\n  font-size: var(--h1);\n  line-height: 1.1;            /* without a unit: grows along */\n  text-wrap: balance;          /* lines of about equal length */\n}\np {\n  font-size: var(--text);\n  line-height: 1.5;\n  max-width: 65ch;             /* about 65 characters per line */\n}" } },
+          { lines: { title: 'around it', lang: 'css', rows: [
+            ['h1 {', 'The main heading.'],
+            ['  font-size: var(--h1);', 'Takes the size that we calculated above.'],
+            ['  line-height: 1.1;', 'A number without a unit is multiplied by the font size. So the line height grows with the text.'],
+            ['  text-wrap: balance;', 'The browser breaks the heading into lines of about the same length. No single word is left alone in the last line.'],
+            ['}', ''],
+            ['p {', 'Normal paragraphs.'],
+            ['  font-size: var(--text);', 'The fluid size for normal text.'],
+            ['  line-height: 1.5;', 'Long text needs more space between the lines than a heading.'],
+            ['  max-width: 65ch;', '`ch` is the width of the character `0`. So a line has about 65 characters and is easy to read.'],
+            ['}', '']
+          ] } },
           { word: ['cqi', 'And if a heading stands in a **card** that is sometimes narrow and sometimes wide, the window is the wrong measure. `cqi` measures the box:'] },
           { code: { label: 'measured by the box', lang: 'css', src: ".card { container-type: inline-size; }\n.card h2 { font-size: clamp(1.125rem, 0.9rem + 1.5cqi, 1.75rem); }" } },
           { demo: 1 },
-          { think: { q: 'Somebody writes `line-height: 28px` for a paragraph. What happens with larger text?', a: 'The height remains 28 px, and the lines run into each other. `1.5` without a unit always calculates from the present size.' } }
+          { think: { q: 'Someone writes `line-height: 28px` for a paragraph. What happens with larger text?', a: 'The height remains 28 px, and the lines run into each other. `1.5` without a unit always calculates from the present size.' } }
         ]
       }
     ],
@@ -181,7 +192,7 @@
       ['What makes it grow?', 'The part in `rem`.'],
       ['How large may the ratio be?', 'At most 2.5.'],
       ['When `cqi` instead of `vw`?', 'If the box and not the window decides.'],
-      ['Why should an input field have at least 16 pixels of text?', 'Otherwise iPhones zoom into the page when somebody touches it.']
+      ['Why should an input field have at least 16 pixels of text?', 'Otherwise iPhones zoom into the page when someone touches it.']
     ],
     takeaways: [
       'Smallest, wish, largest.',

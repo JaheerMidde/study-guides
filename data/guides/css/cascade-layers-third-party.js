@@ -51,7 +51,7 @@
             ['reset', 'The weakest. A clean beginning.'],
             ['vendor', 'Foreign CSS.'],
             ['components', 'Your own components.'],
-            ['utilities', 'The strongest: whoever writes a small class on an element means it.']
+            ['utilities', 'The strongest: anyone who writes a small class on an element means it.']
           ] } },
           { word: ['Reset', 'Belongs at the bottom, so that everything can override it.'] },
           { word: ['Utility class', 'Belongs at the top. `class="my-title text-green"` thus really becomes green.'] },
@@ -153,7 +153,7 @@
         ['the frame', 'Nobody contradicts.']
       ] } },
       { code: { label: 'after some time in a real project', lang: 'css', src: "@layer reset, vendor, base, components, utilities;\n\n@import \"modern-reset.css\" layer(reset);\n@import \"some-library/dialog.css\" layer(vendor);\n@import \"some-library/table.css\" layer(vendor);\n@import \"./base.css\" layer(base);\n@import \"./components/index.css\" layer(components);\n@import \"./utilities.css\" layer(utilities);" } },
-      'In this file one sees at a glance which CSS there is and who has the last word.'
+      'In this file you see at a glance which CSS there is and who has the last word.'
     ],
     mistakes: [
       { wrong: 'Putting only your own CSS into a layer.', right: 'Then the library, without a layer, is always stronger. The library first.' },
@@ -170,8 +170,8 @@
       'In an old project I begin only with the library. My own CSS still has no layer and wins. Then I move the rest from weak to strong.'
     ],
     follow: [
-      ['Why is CSS without a layer the strongest?', 'So that one can begin gradually. If one puts a library into a layer, all existing CSS still wins over it.'],
-      ['How does this go together with CSS Modules?', 'Well. One writes `@layer components { .title { … } }` in the module. The names stay local, the layers are global.'],
+      ['Why is CSS without a layer the strongest?', 'So that you can begin gradually. If you put a library into a layer, all existing CSS still wins over it.'],
+      ['How does this go together with CSS Modules?', 'Well. You write `@layer components { .title { … } }` in the module. The names stay local, the layers are global.'],
       ['And with Tailwind?', 'From version 4 it uses real layers itself: theme, base, components, utilities. Foreign CSS then goes into a layer of its own before them.'],
       ['When would you use Shadow DOM instead?', 'If the foreign CSS must not touch my page at all, for example with an embedded widget. That is a fence, layers are only a ranking.'],
       ['What is the difference between `@layer` and `@scope`?', '`@layer` decides who wins. `@scope` decides where a rule applies, with an upper and a lower border.']
@@ -196,7 +196,7 @@
       {
         id: 'stack', viewBox: '0 0 360 200', title: 'Who has the last word?',
         desc: 'From bottom to top: reset, vendor, components, utilities, without a layer.',
-        caption: 'Whoever is higher wins, however short the selector is.',
+        caption: 'Anyone who is higher wins, however short the selector is.',
         svg: `${[['no layer', 'f-grey d-dash'], ['utilities', 'f-green'], ['components', 'f-green'], ['vendor', 'f-yellow'], ['reset', 'f-grey']].map(([n, c], i) => B(30, 8 + i * 38, 180, 34, c, n)).join('')}${A('M240 190 V14')}${T(254, 26, 'strong', 'd-text')}${T(254, 186, 'weak', 'd-text')}${T(254, 106, '(normal rules)', 'd-dim d-small')}`
       }
     ],

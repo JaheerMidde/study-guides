@@ -25,7 +25,7 @@
       need: 'JavaScript clears its memory by itself, but only what **nobody holds any more**. A leak is something forgotten that still holds on. So the question is never "What is large?" but "**Who** is still holding this?"'
     },
     words: [
-      ['Memory leak', 'Memory that is never freed although nobody needs it.'], ['Heap', 'Where all objects of JavaScript lie.'], ['Garbage collection', 'Clearing away what nobody can reach.'], ['Reachable', 'There is still a way to it.'], ['Heap snapshot', 'A photo of the memory.'], ['Shallow size', 'How large the object itself is.'], ['Retained size', 'What would become free if it disappeared.'], ['Retainer', 'Whoever holds on to it.'], ['Detached element', 'Removed from the page, but still held.'], ['Soak test', 'Repeat the same thing hundreds of times.']
+      ['Memory leak', 'Memory that is never freed although nobody needs it.'], ['Heap', 'Where all objects of JavaScript lie.'], ['Garbage collection', 'Clearing away what nobody can reach.'], ['Reachable', 'There is still a way to it.'], ['Heap snapshot', 'A photo of the memory.'], ['Shallow size', 'How large the object itself is.'], ['Retained size', 'What would become free if it disappeared.'], ['Retainer', 'Anyone who holds on to it.'], ['Detached element', 'Removed from the page, but still held.'], ['Soak test', 'Repeat the same thing hundreds of times.']
     ],
     big: [
       { figure: 'saw' },
@@ -50,10 +50,10 @@
           'Before you open the heap, look at the simple counters. They tell you **which kind** of leak it is. In Chrome: Ctrl + Shift + P, then "Show Performance monitor".',
           { table: { title: 'What rises?', head: ['Number', 'Rises for ever?', 'Then look at'], rows: [
             ['DOM nodes', 'elements are made and never freed', 'detached elements'],
-            ['JS event listeners', 'somebody attaches without taking off', 'effects without a cleanup'],
+            ['JS event listeners', 'someone attaches without taking off', 'effects without a cleanup'],
             ['JS heap size', 'data', 'stores, caches, lists']
           ] } },
-          "You can count the elements in the page yourself with `document.querySelectorAll('*').length`. If this number stays the same but \"DOM nodes\" rises, the elements are no longer in the page, and somebody still holds them. So you already know a lot without a single snapshot.",
+          "You can count the elements in the page yourself with `document.querySelectorAll('*').length`. If this number stays the same but \"DOM nodes\" rises, the elements are no longer in the page, and someone still holds them. So you already know a lot without a single snapshot.",
           'And how do you measure in the **shop**, where nobody has the tools open? There are two functions:',
           { lines: { title: 'Measure in real life', lang: 'js', rows: [
             ['performance.memory?.usedJSHeapSize', 'Only in Chrome, old, and inexact. But it needs nothing.'],
@@ -71,7 +71,19 @@
         title: 'Eight hours in five minutes',
         body: [
           'Nobody waits for eight hours. Write a small script that repeats **one** round many times and then returns to the same place:',
-          { code: { label: 'rounds.js (in the console)', lang: 'js', src: "const wait = ms => new Promise(done => setTimeout(done, ms));\nconst press = name => [...document.querySelectorAll('button')].find(b => b.textContent === name).click();\n\nasync function sales(n) {\n  for (let i = 0; i < n; i++) {\n    press('New sale'); await wait(50);\n    press('Pen');      await wait(50);\n    press('Pay');      await wait(50);\n    press('Close');    await wait(50);         // back to the start screen\n  }\n}\nawait sales(20);" } },
+          { lines: { title: 'rounds.js (in the console)', lang: 'js', rows: [
+            ['const wait = ms => new Promise(done => setTimeout(done, ms));', 'A pause as a promise, so that we can wait with `await`.'],
+            ['const press = name => [...document.querySelectorAll(\'button\')].find(b => b.textContent === name).click();', 'Look for the button with this text and click on it. `[...]` turns the result into a real list, because only lists have `find`.'],
+            ['async function sales(n) {', 'Plays `n` complete sales.'],
+            ['  for (let i = 0; i < n; i++) {', 'Repeat it `n` times.'],
+            ['    press(\'New sale\'); await wait(50);', 'Begin a sale and give the page time to draw.'],
+            ['    press(\'Pen\');      await wait(50);', 'Add a product.'],
+            ['    press(\'Pay\');      await wait(50);', 'Pay.'],
+            ['    press(\'Close\');    await wait(50);', 'Close it. Now we are back at the start screen, and the page should be as before.'],
+            ['  }', ''],
+            ['}', ''],
+            ['await sales(20);', 'Twenty rounds.']
+          ] } },
           'Take a number that is easy to recognise, such as 20. If later there are exactly 20 or 40 of something, you know: one per round.',
           'Two preparations: use the **finished build** (while developing, React keeps more), and a private window, because extensions also use memory.',
           { think: { q: 'Why must each round end at the start screen?', a: 'Then everything from the sale should be gone. Whatever is still there does not belong there.' } }
@@ -101,8 +113,8 @@
             ['Window', 'The root. As long as the window lives, everything above it lives.']
           ] } },
           'So: `handleScan` was attached to `window` and never taken off. The repair takes one line.',
-          { word: ['Detached element', 'Also search for "Detached" in the filter. These are elements that are no longer on the page but are still held by somebody.'] },
-          { play: { id: 'reach', title: 'Try it: who is still reachable?', js: "// a small model of the memory: who points to whom\nconst points = {\n  window: ['app', 'handleScan'],\n  app: ['screen'],\n  handleScan: ['receipt'],         // the forgotten listener\n  receipt: ['products', 'picture'],\n  screen: [], products: [], picture: [], oldCart: ['picture'],\n};\n\nfunction reachable(root) {\n  const found = new Set([root]);\n  for (const name of found) for (const next of points[name]) found.add(next);\n  return found;\n}\n\nconst before = reachable('window');\nconsole.log('stays:', [...before]);\npoints.window = ['app'];            // listener removed\nconst after = reachable('window');\nconsole.log('becomes free:', [...before].filter(n => !after.has(n)));", task: '`oldCart` points to `picture`. Why is it nevertheless cleared away?' } },
+          { word: ['Detached element', 'Also search for "Detached" in the filter. These are elements that are no longer on the page but are still held by someone.'] },
+          { play: { id: 'reach', title: 'Try it: who is still reachable?', js: "// a small model of the memory: who points to whom\nconst points = {\n  window: ['app', 'handleScan'],\n  app: ['screen'],\n  handleScan: ['receipt'],         // the forgotten listener\n  receipt: ['products', 'picture'],\n  screen: [], products: [], picture: [], oldCart: ['picture'],\n};\n\nfunction reachable(root) {\n  const found = new Set([root]);\n  for (const name of found) for (const next of points[name]) found.add(next);\n  return found;\n}\n\nconst before = reachable('window');\nconsole.log('stays:', [...before]);\npoints.window = ['app'];            // listener removed\nconst after = reachable('window');\nconsole.log('becomes free:', [...before].filter(n => !after.has(n)));", task: '`oldCart` points to `picture`. Why is it still cleared away?' } },
           { think: { q: 'So does it matter to whom something points?', a: 'No, only who points **to it**, and whether this way begins at the root.' } }
         ]
       },
@@ -144,15 +156,29 @@
         body: [
           'Repair **one** thing, and then measure again with the same script. Expect a second leak: often a small one hides behind the large one.',
           { word: ['Soak test', 'So that it does not come back, a test sells 300 times every night and compares the memory:'] },
-          { code: { label: 'soak.spec.js (Playwright)', lang: 'js', src: "test('300 sales leave nothing behind', async ({ page }) => {\n  test.setTimeout(10 * 60_000);\n  await page.goto('/till');\n  const client = await page.context().newCDPSession(page);\n  const used = async () => {\n    await client.send('HeapProfiler.collectGarbage');         // clear up first\n    return (await client.send('Runtime.getHeapUsage')).usedSize / 1e6;\n  };\n  await sell(page, 20);                                       // warm up\n  const before = await used();\n  await sell(page, 300);\n  expect(await used() - before).toBeLessThan(5);              // MB\n});" } },
-          'And for the shop, in case something nevertheless happens: save the open sale after each product. Reload at a quiet moment. Let the tablets report their memory.',
+          { lines: { title: 'soak.spec.js (Playwright)', lang: 'js', rows: [
+            ['test(\'300 sales leave nothing behind\', async ({ page }) => {', 'A test in a real browser.'],
+            ['  test.setTimeout(10 * 60_000);', 'This test may take ten minutes.'],
+            ['  await page.goto(\'/till\');', 'Open the till.'],
+            ['  const client = await page.context().newCDPSession(page);', 'A direct line to the developer tools of the browser.'],
+            ['  const used = async () => {', 'A function that measures the used memory.'],
+            ['    await client.send(\'HeapProfiler.collectGarbage\');', 'First let the browser clear up. Otherwise we would also count rubbish.'],
+            ['    return (await client.send(\'Runtime.getHeapUsage\')).usedSize / 1e6;', 'Read the used memory and convert it into megabytes.'],
+            ['  };', ''],
+            ['  await sell(page, 20);', 'Some rounds to warm up. Caches fill in this time, and that is not a leak.'],
+            ['  const before = await used();', 'The value before.'],
+            ['  await sell(page, 300);', 'Now 300 sales.'],
+            ['  expect(await used() - before).toBeLessThan(5);', 'The memory may have grown by less than 5 MB.'],
+            ['});', '']
+          ] } },
+          'And for the shop, in case something still happens: save the open sale after each product. Reload at a quiet moment. Let the tablets report their memory.',
           { demo: 1 },
           { think: { q: 'Why is the nightly reload alone not a solution?', a: 'On a busy Saturday 300 sales are reached by noon. It moves the crash, but does not prevent it.' } }
         ]
       }
     ],
     deeper: [
-      { title: 'The heap is flat, and it crashes nevertheless', body: [
+      { title: 'The heap is flat, and it still crashes', body: [
         'Then the memory lies elsewhere: pictures, canvas, video. They are not in the heap. Look in the task manager of Chrome.'
       ] },
       { title: '`console.log` holds on', body: [

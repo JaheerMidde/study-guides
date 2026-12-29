@@ -54,7 +54,7 @@
       {
         title: 'The registry',
         body: [
-        { word: ['Registry', 'One object, `TYPES`. Whoever wants to add a type "date" adds one entry, and changes nothing else.'] },
+        { word: ['Registry', 'One object, `TYPES`. Anyone who wants to add a type "date" adds one entry, and changes nothing else.'] },
         { lines: { title: 'One entry', lang: 'jsx', rows: [
           ['choice: {', 'The key is the `type` of the schema.'],
           ["  name: 'Choice',", 'For the button "Add choice".'],
@@ -135,7 +135,7 @@
         { word: ['Migration', 'Next year, `required` becomes `rules: { required }`. Forms that were saved before must still open.'] },
         { stepper: 'version' },
         'So store the version together with the fields: `{ version: 1, fields: […] }`. When loading, run one function per step until the newest version is reached.',
-        { think: { q: 'Somebody deletes a field that already has 200 answers. What do you do?', a: 'Never delete the answers silently. Mark the field as archived: it disappears from the form, but not from the results. Changing the type is the same case: treat it as a new field with a new id, because old answers do not fit the new type.' } }
+        { think: { q: 'Someone deletes a field that already has 200 answers. What do you do?', a: 'Never delete the answers silently. Mark the field as archived: it disappears from the form, but not from the results. Changing the type is the same case: treat it as a new field with a new id, because old answers do not fit the new type.' } }
         ]
       }
     ],
@@ -150,7 +150,7 @@
         'With a hundred fields, each key press in a label would render everything. Wrap the cards in `memo`. The reducer returns the same object for unchanged fields, so only one card renders. The preview can use `useDeferredValue(fields)`.'
       ] },
       { title: 'Foreign schemas are input', body: [
-        'If a schema comes from outside, check it before rendering: known types, a sensible number of fields, texts as texts. Never render a label as HTML, or somebody writes a script into it. React protects you here, as long as you do not use `dangerouslySetInnerHTML`.'
+        'If a schema comes from outside, check it before rendering: known types, a sensible number of fields, texts as texts. Never render a label as HTML, or someone writes a script into it. React protects you here, as long as you do not use `dangerouslySetInnerHTML`.'
       ] }
     ],
     walk: [

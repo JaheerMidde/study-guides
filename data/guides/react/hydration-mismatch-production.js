@@ -38,9 +38,9 @@
           { word: ['SSR', 'The server runs your components and sends finished HTML. So the visitor sees something quickly.'] },
           { word: ['Hydration', 'Then the browser loads the JavaScript. React draws **the same thing once more** and compares: does it fit the HTML that is already there? Then it only attaches the listeners.'] },
           { word: ['First client render', 'Only this very first drawing is compared. Whatever changes afterwards is allowed.'] },
-          { word: ['Mismatch', 'If something is different, React throws away the HTML of this part and builds it anew.'] },
+          { word: ['Mismatch', 'If something is different, React throws away the HTML of this part and builds it again.'] },
           { word: ['Suspense', 'How large the part is, is decided by the nearest `Suspense` border. Without one it is the whole page. The visitor sees a flicker and waits longer.'] },
-          { think: { q: 'React repairs it by itself. So can one leave it?', a: 'No. The whole advantage of the server is lost, and the page flickers. And often there is a real mistake behind it, such as a wrong date.' } }
+          { think: { q: 'React repairs it by itself. So can you leave it?', a: 'No. The whole advantage of the server is lost, and the page flickers. And often there is a real mistake behind it, such as a wrong date.' } }
         ]
       },
       {
@@ -48,13 +48,13 @@
         body: [
           'React does not compare two pages letter by letter. While drawing for the first time, it goes through the existing elements like a list and asks at each one: is this what I expect?',
           { table: { title: 'What happens at a difference?', head: ['Difference', 'What does React do?'], rows: [
-            ['another text', 'reports an error and builds this part anew'],
+            ['another text', 'reports an error and builds this part again'],
             ['another element (`<div>` in place of `<p>`)', 'the same'],
             ['an attribute such as `className` or `style`', '**only a warning while developing. It is not repaired.**'],
             ['one more element from an extension in `<head>` or `<body>`', 'is skipped since React 19']
           ] } },
           'The third row is treacherous. If the server writes `class="light"` and the browser expects `class="dark"`, the old class **stays**. In the finished version there is no message. The page simply looks wrong until this value changes the next time.',
-          { play: { id: 'walk', title: 'Try it: compare like React', task: 'Exchange the two entries in `server`. How many parts are reported now?', js: "const server = [{ tag: 'h1', cls: 'title light', text: 'Orders' }, { tag: 'time', cls: '', text: '27 Dec' }];\nconst client = [{ tag: 'h1', cls: 'title dark', text: 'Orders' }, { tag: 'time', cls: '', text: '28 Dec' }];\n\nclient.forEach((want, i) => {\n  const have = server[i];\n  if (have.tag !== want.tag || have.text !== want.text) {\n    console.log(want.tag, '-> build anew:', have.text, '/', want.text);\n  } else if (have.cls !== want.cls) {\n    console.log(want.tag, '-> class stays \"' + have.cls + '\", nobody says anything');\n  }\n});" } },
+          { play: { id: 'walk', title: 'Try it: compare like React', task: 'Exchange the two entries in `server`. How many parts are reported now?', js: "const server = [{ tag: 'h1', cls: 'title light', text: 'Orders' }, { tag: 'time', cls: '', text: '27 Dec' }];\nconst client = [{ tag: 'h1', cls: 'title dark', text: 'Orders' }, { tag: 'time', cls: '', text: '28 Dec' }];\n\nclient.forEach((want, i) => {\n  const have = server[i];\n  if (have.tag !== want.tag || have.text !== want.text) {\n    console.log(want.tag, '-> build again:', have.text, '/', want.text);\n  } else if (have.cls !== want.cls) {\n    console.log(want.tag, '-> class stays \"' + have.cls + '\", nobody says anything');\n  }\n});" } },
           'Why does React not simply check everything? It would cost time on every page, for a mistake that should not exist. Attributes are the largest part of the HTML, so it leaves them out.',
           { think: { q: 'A visitor sees the light design although "dark" is stored. There is no error in the reports. What do you suspect?', a: 'A class that was different at the hydration. React has kept the one from the server. Set the class before drawing, with a small script in the head, or read it from a cookie on the server.' } }
         ]
@@ -90,7 +90,17 @@
         body: [
           'Now make the two machines different on purpose. Change only **one** thing at a time:',
           { code: { label: 'terminal', lang: 'text', src: "npm run build\nTZ=UTC npm start                 the server now runs in UTC" } },
-          { code: { label: 'date.spec.js (Playwright)', lang: 'js', src: "test.use({ timezoneId: 'Asia/Kolkata', locale: 'en-IN' });\n\ntest('no hydration error for late orders', async ({ page }) => {\n  const errors = [];\n  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });\n  page.on('pageerror', e => errors.push(e.message));\n  await page.goto('/orders/late');                  // an order from 20:00 UTC\n  await page.getByRole('heading').waitFor();\n  expect(errors.filter(t => /hydrat|418|425/i.test(t))).toEqual([]);\n});" } },
+          { lines: { title: 'date.spec.js (Playwright)', lang: 'js', rows: [
+            ['test.use({ timezoneId: \'Asia/Kolkata\', locale: \'en-IN\' });', 'The test browser pretends to be in India. The server runs in UTC, so the dates can differ.'],
+            ['test(\'no hydration error for late orders\', async ({ page }) => {', 'This test looks for the hydration error.'],
+            ['  const errors = [];', 'A list for everything that goes wrong.'],
+            ['  page.on(\'console\', m => { if (m.type() === \'error\') errors.push(m.text()); });', 'Collect error messages from the console.'],
+            ['  page.on(\'pageerror\', e => errors.push(e.message));', 'And errors that nobody caught.'],
+            ['  await page.goto(\'/orders/late\');', 'An order from 8 PM in UTC. In India it is already the next day.'],
+            ['  await page.getByRole(\'heading\').waitFor();', 'Wait until the page is there.'],
+            ['  expect(errors.filter(t => /hydrat|418|425/i.test(t))).toEqual([]);', 'Keep only messages about hydration, also in their short form with a number. There must be none.'],
+            ['});', '']
+          ] } },
           'In the finished version React shows only a number, for example "Minified React error #418". With the development version you get the full text and the place.',
           { think: { q: 'Why is `npm run dev` with another time zone in the browser enough for searching?', a: 'It is, and you even get the better message. Only for checking the cache and the finished build do you need the real build.' } }
         ]
@@ -101,7 +111,7 @@
           'In the finished version the message has only a number: `Minified React error #418`. The text behind it is on the page `react.dev/errors/418`. The important numbers:',
           { table: { title: 'The numbers', head: ['Number', 'Meaning'], rows: [
             ['418', 'the HTML from the server did not fit'],
-            ['423', 'an error during the hydration, the whole page was drawn anew in the browser'],
+            ['423', 'an error during the hydration, the whole page was drawn again in the browser'],
             ['425', 'older React: the text did not fit']
           ] } },
           'But **which** component? For this you need two things in your report. First the stack of components, which React hands over:',
@@ -197,13 +207,13 @@
     follow: [
       ['Does the zone in a cookie disturb caching?', 'Yes, the page then depends on the visitor. For a page that is the same for all, I therefore prefer the way after hydration.'],
       ['When do you switch off SSR for a component?', 'If it cannot run on the server at all, such as a map. With `dynamic(…, { ssr: false })` and a placeholder of the same size.'],
-      ['How do you limit the damage at once?', 'With a `Suspense` around the affected component. Then only this small part is built anew and not the whole page.'],
+      ['How do you limit the damage at once?', 'With a `Suspense` around the affected component. Then only this small part is built again and not the whole page.'],
       ['Which error number belongs to it?', 'In the finished version for example 418. React links to a page with the full text.'],
-      ['Does React repair a different attribute at the hydration?', 'No. It only warns while developing. The attribute from the server stays until the value changes. Texts and elements are built anew.']
+      ['Does React repair a different attribute at the hydration?', 'No. It only warns while developing. The attribute from the server stays until the value changes. Texts and elements are built again.']
     ],
     quiz: [
       ['What does React compare?', 'The HTML from the server with the first drawing in the browser.'],
-      ['Why does one not see it on one\'s own computer?', 'Server and browser are the same machine there.'],
+      ['Why do you not see it on your own computer?', 'Server and browser are the same machine there.'],
       ['What suggests "only in the evening"?', 'The time zone.'],
       ['Why does `typeof window` not help?', 'It gives different results on both sides.'],
       ['When is `suppressHydrationWarning` all right?', 'If the value of the server may remain.'],
@@ -220,7 +230,7 @@
     figures: [
       {
         id: 'twice', viewBox: '0 0 360 190', title: 'The same component, twice',
-        desc: 'Server in UTC draws 5 Mar. Browser in Kolkata draws 6 Mar. Comparison: mismatch, built anew.',
+        desc: 'Server in UTC draws 5 Mar. Browser in Kolkata draws 6 Mar. Comparison: mismatch, built again.',
         caption: 'The code is the same. The clock on the wall is another one.',
         svg: `${B(110, 6, 140, 40, 'f-grey', '20:00 UTC')}${A('M140 46 L96 72')}${A('M220 46 L264 72')}${B(10, 76, 150, 50, 'f-blue', '5 Mar', 'server: UTC')}${B(200, 76, 150, 50, 'f-yellow', '6 Mar', 'browser: Kolkata')}${A('M96 126 L140 146')}${A('M264 126 L220 146')}${B(110, 148, 140, 36, 'f-red', 'mismatch')}`
       }

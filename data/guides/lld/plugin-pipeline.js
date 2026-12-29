@@ -90,7 +90,7 @@
           ] } },
           { play: { id: 'hooks', title: 'Try it: three rules', task: 'Let `b` answer `null` at "resolve". Who is asked then?', js: "const plugins = [\n  { name: 'a', transform: c => c.replaceAll('  ', ' '), resolve: id => null,            done: async () => 'a: 120 files' },\n  { name: 'b', transform: c => c + ' // checked',       resolve: id => '/src/' + id,    done: async () => 'b: 34 kB' },\n  { name: 'c',                                          resolve: id => { console.log('c was asked'); return '/c/' + id; } },\n];\nconst having = hook => plugins.filter(p => p[hook]);           // only those that know this hook\n\nconst waterfall = (hook, value) => having(hook).reduce((v, p) => p[hook](v) ?? v, value);   // nothing returned: keep the old one\nconst bail = (hook, ...args) => { for (const p of having(hook)) { const r = p[hook](...args); if (r != null) return r; } return null; };\nconst parallel = async (hook, ...args) => (await Promise.allSettled(having(hook).map(p => p[hook](...args)))).map(r => r.value ?? r.reason);\n\nconsole.log(waterfall('transform', 'const  x  = 1'));\nconsole.log(bail('resolve', 'app.js'));\nparallel('done').then(r => console.log(r));" } },
           'Look at two details. In the waterfall `?? v` stands: if a plugin forgets to return something, the old value goes on. Without it, the next one would get `undefined`. That is the most frequent mistake when writing plugins.',
-          'And in parallel `allSettled` and not `all`: if one of them fails, the others should finish nevertheless.',
+          'And in parallel `allSettled` and not `all`: if one of them fails, the others should finish anyway.',
           "You find these names in the documentation of Rollup and Vite, and in webpack's library Tapable. If you are asked \"How does a Vite plugin work?\", you can now answer: an object with a name and functions for certain hooks. For each hook it is fixed whether it is a waterfall, bail or parallel.",
           { think: { q: 'Why is "change the code" not run in parallel? It would be faster.', a: 'Two plugins would each change the **original**. Which of the two results counts? One change would be lost. Only different files can run in parallel.' } }
         ]
@@ -98,7 +98,7 @@
       {
         title: 'Calculate the order',
         body: [
-          'With four stations one writes the list by hand. With 15 from five teams nobody knows any more why "sign in" is in place seven. Numbers do not help: soon somebody writes 7.5.',
+          'With four stations you write the list by hand. With 15 from five teams nobody knows any more why "sign in" is in place seven. Numbers do not help: soon someone writes 7.5.',
           { word: ['Topological sorting', 'So each one says only its **wish**: "after `retry`". And a program calculates an order from them that satisfies all.'] },
           { play: { id: 'sort', title: 'Try it: from wishes to an order', js: "function sort(list) {\n  const byName = new Map(list.map(p => [p.name, p])), out = [], state = new Map();\n  function visit(p, way) {\n    if (state.get(p) === 'done') return;\n    if (state.get(p) === 'busy') throw new Error('circle: ' + [...way, p.name].join(' -> '));\n    state.set(p, 'busy');\n    for (const n of p.after ?? []) {\n      if (!byName.has(n)) throw new Error(p.name + ' wants to stand after ' + n + ', but this does not exist');\n      visit(byName.get(n), [...way, p.name]);\n    }\n    state.set(p, 'done'); out.push(p.name);\n  }\n  list.forEach(p => visit(p, []));\n  return out;\n}\nconsole.log(sort([{ name: 'signIn', after: ['retry'] }, { name: 'retry', after: ['log'] }, { name: 'log' }]));\nfor (const bad of [[{ name: 'a', after: ['b'] }, { name: 'b', after: ['a'] }], [{ name: 'a', after: ['x'] }]]) try { sort(bad); } catch (e) { console.log(e.message); }", task: 'Why report a circle when **starting** and not only when a request comes?' } },
           { think: { q: 'Two plugins have no wish at all with regard to each other. Which one comes first?', a: 'Then it should not matter, but the result must be the **same** each time. So keep the order in which they were registered.' } }
@@ -115,9 +115,9 @@
             ['is **necessary** and does not start', 'stop everything, with a clear message'],
             ['has left timers and listeners behind', 'have `close` called when taking it out']
           ] } },
-          { word: ['Teardown', 'When closing, go **backwards**: whoever came last goes first. For the later ones may still need the earlier ones.'] },
+          { word: ['Teardown', 'When closing, go **backwards**: the one that came last goes first. For the later ones may still need the earlier ones.'] },
           { play: { id: 'host', title: 'Try it: a patient host', wait: 500, js: "const limit = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('not ready after ' + ms + ' ms')), ms))]);\nasync function start(plugins) {\n  const running = [];\n  for (const p of plugins) {\n    try { await limit(Promise.resolve().then(() => p.open()), 60); running.push(p); console.log('runs:    ', p.name); }\n    catch (e) { if (p.required) throw new Error(p.name + ' is necessary: ' + e.message); console.log('left out:', p.name, '(' + e.message + ')'); }\n  }\n  return async () => { for (const p of running.reverse()) { await p.close?.(); console.log('closed:  ', p.name); } };\n}\n(async () => {\n  const stop = await start([\n    { name: 'log', open() {} }, { name: 'broken', open() { throw new Error('typing mistake'); } },\n    { name: 'slow', open: () => new Promise(() => {}) }, { name: 'cache', open() {} },\n  ]);\n  await stop();\n})();", task: 'Give \"slow\" the field `required: true`. What happens now?' } },
-          { think: { q: '"slow" becomes ready after all, after two seconds. What must one not forget?', a: 'It has already been left out. So call its `close`, or its timers run on without anybody knowing it.' } }
+          { think: { q: '"slow" becomes ready after all, after two seconds. What must you not forget?', a: 'It has already been left out. So call its `close`, or its timers run on without anybody knowing it.' } }
         ]
       },
       {
@@ -157,7 +157,7 @@
       { code: { label: 'host.js', lang: 'js', src: "export function sort(list) {\n  const byName = new Map(list.map(p => [p.name, p])), out = [], state = new Map();\n  const visit = (p, way) => {\n    if (state.get(p) === 'done') return;\n    if (state.get(p) === 'busy') throw new Error(`Circle: ${[...way, p.name].join(' -> ')}`);\n    state.set(p, 'busy');\n    for (const n of p.after ?? []) {\n      if (!byName.has(n)) throw new Error(`${p.name} wants to stand after ${n}, which does not exist`);\n      visit(byName.get(n), [...way, p.name]);\n    }\n    state.set(p, 'done');\n    out.push(p);\n  };\n  list.forEach(p => visit(p, []));\n  return out;\n}\n\nexport async function createHost(plugins, { api = {}, limit = 2000, print = console.warn } = {}) {\n  const running = [];\n  for (const p of sort(plugins)) {\n    let late = false, timer;\n    const opening = Promise.resolve().then(() => p.open?.(api));\n    opening.then(() => { if (late) p.close?.(); }, () => {});               // too late: tidy up at once\n    try {\n      await Promise.race([opening, new Promise((_, no) => { timer = setTimeout(() => { late = true; no(new Error(`not ready after ${limit} ms`)); }, limit); })]);\n      running.push(p);\n    } catch (error) {\n      if (p.required) { await closeAll(running, print); throw new Error(`${p.name} is necessary: ${error.message}`); }\n      print(`Left out: ${p.name} (${error.message})`);\n    } finally { clearTimeout(timer); }\n  }\n  const off = new Set();\n  return {\n    names: () => running.filter(p => !off.has(p)).map(p => p.name),\n    run: (req, last) => compose(running.filter(p => p.run && !off.has(p)))(req, last),\n    async remove(name) {                                                    // while everything is running\n      const p = running.find(p => p.name === name && !off.has(p));\n      if (p) { off.add(p); await closeAll([p], print); }\n    },\n    close: () => closeAll(running.filter(p => !off.has(p) && off.add(p)), print),\n  };\n}\n\nasync function closeAll(list, print) {\n  for (const p of [...list].reverse()) {                                    // backwards\n    try { await p.close?.(); } catch (error) { print(`${p.name} did not close: ${error.message}`); }\n  }\n}" } },
       { lines: { title: 'What to notice', lang: 'js', rows: [
         ['() => go(i + 1)', 'The whole secret of `next`.'],
-        ['if (late) p.close?.()', 'Whoever comes too late is let out again politely.'],
+        ['if (late) p.close?.()', 'Anyone who comes too late is let out again politely.'],
         ['reverse()', 'Close backwards.']
       ] } }
     ],
@@ -177,7 +177,7 @@
     ],
     follow: [
       ['How do you add a time limit for the whole request?', 'As a station on the very outside: with an `AbortSignal` in the request that all the others pass on. After the limit it aborts and answers with an error.'],
-      ['How does this differ from Redux middleware?', 'The same idea with `next`. But there `next` answers at once, while here one waits. So here one can repeat, and there one cannot.'],
+      ['How does this differ from Redux middleware?', 'The same idea with `next`. But there `next` answers at once, while here one waits. So here you can repeat, and there you cannot.'],
       ['How do you test that the order stays right?', 'Not the list, but the behaviour: "with an expired key the second attempt succeeds". Then you may change the list, and the test still says whether it works.'],
       ['How does the interface change later without breaking plugins?', 'Only add. Give the `api` a version, and let each plugin say which one it needs. Remove something only when nobody uses it any more.'],
       ['Which kinds of hooks do you know?', 'Waterfall: the value is passed on. Parallel: everybody at once. Bail: the first answer counts. And the onion with `next` if something happens before and after.'],
@@ -187,8 +187,8 @@
       ['What does `next` do?', 'It runs all the following stations and hands back the answer.'],
       ['What is a short circuit?', 'A station answers by itself, and the rest does not run.'],
       ['What runs with each attempt?', 'What stands inside "try again".'],
-      ['Why wishes instead of numbers?', 'So one can calculate the order, and sees why it is like that.'],
-      ['In which order does one close?', 'Backwards.'],
+      ['Why wishes instead of numbers?', 'So you can calculate the order, and sees why it is like that.'],
+      ['In which order do you close?', 'Backwards.'],
       ['What do you need for strangers?', 'A wall, such as an iframe or a worker.'],
       ['A plugin in a waterfall returns nothing. What should the host do?', 'Pass on the old value.']
     ],

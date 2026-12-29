@@ -92,7 +92,7 @@
         title: 'Three ways to stop',
         body: [
           { table: { title: 'They do different things', head: ['Method', 'What it stops'], rows: [['`preventDefault()`', 'What the **browser** would do. The event goes on.'], ['`stopPropagation()`', 'The way to **other elements**. The other listeners on this element still run.'], ['`stopImmediatePropagation()`', 'Everything that comes after, also on **this** element.']] } },
-          { word: ['Default action', 'A link opens a page, a checkbox changes, a form is sent. `event.defaultPrevented` tells you whether somebody has stopped it.'] },
+          { word: ['Default action', 'A link opens a page, a checkbox changes, a form is sent. `event.defaultPrevented` tells you whether someone has stopped it.'] },
           { demo: 0 },
           '`stopPropagation()` is needed less often than you think, and it causes hidden mistakes. Example: a menu closes when you click anywhere on the page. If one button stops the event, `document` never hears about this click. So the menu stays open.',
           { think: { q: 'A card is a large link. In it there is a button "Like". A click on the button should not follow the link. What do you do?', a: 'Best: do not put the button inside the link. A link must not contain a button. Place it next to the link with CSS.' } }

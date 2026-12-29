@@ -36,7 +36,17 @@
         title: 'Begin with the use',
         body: [
           { word: ['API of a component', 'Before you build the inside, write three uses, as if the component already existed:'] },
-          { code: { label: 'three real cases', lang: 'jsx', src: "// 1. simple: one line per option\n<Choice name=\"size\" defaultValue=\"m\">\n  <Choice.Option value=\"s\">Small</Choice.Option>\n  <Choice.Option value=\"m\">Medium</Choice.Option>\n</Choice>\n\n// 2. the page wants to decide\n<Choice value={size} onValueChange={setSize}>…</Choice>\n\n// 3. unusual: a picture and a price in it\n<Choice.Option value=\"m\"><img src=\"m.png\" alt=\"\" /> Medium, ₹200</Choice.Option>" } },
+          { lines: { title: 'three real cases', lang: 'jsx', rows: [
+            ['// 1. simple: one line per option', 'The first case: someone needs a simple choice.'],
+            ['<Choice name="size" defaultValue="m">', 'A name for the form and a starting value. The component manages the rest itself.'],
+            ['  <Choice.Option value="s">Small</Choice.Option>', 'One line per option. `value` is what is sent, and the text is what people read.'],
+            ['  <Choice.Option value="m">Medium</Choice.Option>', 'The second option.'],
+            ['</Choice>', ''],
+            ['// 2. the page wants to decide', 'The second case.'],
+            ['<Choice value={size} onValueChange={setSize}>…</Choice>', 'The page holds the value itself and hears about every change. This is called controlled.'],
+            ['// 3. unusual: a picture and a price in it', 'The third case.'],
+            ['<Choice.Option value="m"><img src="m.png" alt="" /> Medium, ₹200</Choice.Option>', 'Any content may stand inside an option. So nobody has to ask you for a new prop `imageUrl`.']
+          ] } },
           'Show this to two people from the other teams and ask: "What would you expect here?" Changing it now takes a minute. In half a year it takes weeks.',
           { think: { q: 'Which of the three cases must be the shortest?', a: 'The most frequent one, that is the simple one. The unusual one may be longer. It only has to be **possible**, without anybody asking you.' } }
         ]
@@ -45,14 +55,14 @@
         title: 'Who owns the value?',
         body: [
           { word: ['Uncontrolled', '`defaultValue="m"`: the component remembers itself what is chosen. Convenient in simple forms.'] },
-          { word: ['Controlled', '`value={size}`: the page has the value. If it does not change it, nothing changes, even if somebody clicks.'] },
+          { word: ['Controlled', '`value={size}`: the page has the value. If it does not change it, nothing changes, even if someone clicks.'] },
           'Good components can do **both**. A small hook does it:',
           { lines: { title: 'useOwnOrGiven', lang: 'jsx', rows: [
             ['function useOwnOrGiven({ value, defaultValue, onValueChange }) {', 'The three props that every such component has.'],
             ['  const [own, setOwn] = useState(defaultValue);', 'In case we remember it ourselves.'],
             ['  const given = value !== undefined;', 'Does the page decide?'],
             ['  const current = given ? value : own;', 'This is what is shown.'],
-            ['  function set(next) {', 'Called when somebody chooses something.'],
+            ['  function set(next) {', 'Called when someone chooses something.'],
             ['    if (!given) setOwn(next);', 'Only change our own.'],
             ['    onValueChange?.(next);', 'Tell it in both cases.'],
             ['  }', 'The end of `function set(next)`.'],
@@ -71,8 +81,8 @@
           { word: ['Compound component', 'With parts, nobody has to ask you. What is in the option is decided by the one who uses it, just as with `select` and `option` in HTML.'] },
           { stepper: 'grow' },
           'The parts find each other through a context: `Choice` puts the chosen value into it, `Choice.Option` reads it.',
-          { word: ['Impossible state', 'And if you do need a switch: `size="s" | "m" | "l"` and not `isSmall` and `isLarge`. With two switches somebody will set both.'] },
-          { think: { q: 'When is `options={[…]}` nevertheless better?', a: 'When it is always the same, simple text, for example a list of countries from the server. You can offer it in addition, built on the same parts.' } }
+          { word: ['Impossible state', 'And if you do need a switch: `size="s" | "m" | "l"` and not `isSmall` and `isLarge`. With two switches someone will set both.'] },
+          { think: { q: 'When is `options={[…]}` the better choice?', a: 'When it is always the same, simple text, for example a list of countries from the server. You can offer it in addition, built on the same parts.' } }
         ]
       },
       {
@@ -84,12 +94,12 @@
             ['Are there switches that contradict each other?', '`primary` and `danger` and `ghost`', '`kind="danger"`'],
             ['Is a name positive?', '`disableClose={false}`', '`closable`'],
             ['Is it called like in the browser?', '`isDisabled`, `onPress`', '`disabled`, `onClick`'],
-            ['Can one put anything in?', '`title="…"` only text', '`children`'],
+            ['Can you put anything in?', '`title="…"` only text', '`children`'],
             ['Does it know too much?', '`user={user}`', '`name`, `photo`'],
-            ['Can one get at the element?', 'no `ref`, no `className`', 'both are passed on']
+            ['Can you get at the element?', 'no `ref`, no `className`', 'both are passed on']
           ] } },
           { play: { id: 'states', title: 'Try it: how many states are possible?', task: 'Add a fourth switch. How many of the combinations make sense?', js: "const switches = ['primary', 'danger', 'ghost'];\nconst all = 2 ** switches.length;\nconst combos = Array.from({ length: all }, (_, i) => switches.filter((_, bit) => i & (1 << bit)));\nconst sensible = combos.filter(c => c.length <= 1);\nconsole.log('with switches:', all, 'combinations, of which', all - sensible.length, 'contradict themselves:');\nconsole.log(combos.filter(c => c.length > 1).map(c => c.join('+')).join(', '));\nconsole.log('with kind=\"…\":', sensible.length, 'values, none of them is nonsense');" } },
-          'What should happen with `<Button primary danger>`? Whoever wrote the component has to decide it, and everybody else has to guess. With one prop `kind` the question does not arise.',
+          'What should happen with `<Button primary danger>`? Anyone who wrote the component has to decide it, and everybody else has to guess. With one prop `kind` the question does not arise.',
           'The sixth question deserves an example. `<Avatar user={user} />` looks short. But now the component only works with your `user` object. For a company, a guest or a test one has to build a fake user. `<Avatar name="Asha" photo="…" />` works for everybody.',
           { think: { q: 'When is a whole object as a prop right after all?', a: 'If the component belongs to exactly this thing and shows most of it, for example `<OrderDetails order={order} />`. For small, general components take single values.' } }
         ]
@@ -110,7 +120,7 @@
           { code: { label: 'pass on', lang: 'jsx', src: "function Option({ value, children, className, onChange, ...rest }) {\n  …\n  <input type=\"radio\" {...rest} onChange={event => {\n    onChange?.(event);                              // first the one who uses it\n    if (!event.defaultPrevented) choose(value);     // and it may say no\n  }} />\n}" } },
           { word: ['Headless', 'Some teams want the behaviour, but a completely different look. For them you can offer the hook alone, without any HTML. There are finished libraries for this, for example Radix or React Aria.'] },
           'Build the levels **on each other**: the hook, on it the parts, on these the finished variant. Then a mistake is corrected once.',
-          { think: { q: 'A component does not pass on `aria-describedby`. Who notices it?', a: 'First nobody, then somebody with a screen reader who does not hear the error message. So have one test: do all foreign props arrive?' } }
+          { think: { q: 'A component does not pass on `aria-describedby`. Who notices it?', a: 'First nobody, then someone with a screen reader who does not hear the error message. So have one test: do all foreign props arrive?' } }
         ]
       },
       {
@@ -120,7 +130,7 @@
           { ordered: ['Add the new one, the old one goes on working.', 'Warn once in development, **with the way out**: "`isBig` will be removed. Use `size="l"`."', 'Offer a script that changes it, and count how many places are left.', 'Remove it only in the next big version.'] },
           { word: ['Codemod', 'Such a script reads the code of the teams and rewrites it. What takes you two hours saves five teams a day each.'] },
           { demo: 1 },
-          'So the best protection is: **add few props**. Each one stays for years. If somebody wishes for one, ask first: does it already work with the parts?',
+          'So the best protection is: **add few props**. Each one stays for years. If someone wishes for one, ask first: does it already work with the parts?',
           { think: { q: 'A team needs something special by tomorrow. What do you do?', a: 'Show them how to do it with the parts or the hook, in their own code. If three teams need the same thing, it belongs in the component.' } }
         ]
       }
@@ -193,7 +203,7 @@
       {
         id: 'levels', viewBox: '0 0 360 200', title: 'Three levels, one built on the other',
         desc: 'At the bottom the hook with behaviour, on it the parts, on top the finished variant.',
-        caption: 'Most people take the top level. Whoever needs more goes one level down.',
+        caption: 'Most people take the top level. Anyone who needs more goes one level down.',
         svg: `${B(60, 8, 240, 48, 'f-green', 'finished variant', 'one line, for most people')}${B(34, 70, 292, 48, 'f-blue', 'parts', 'Choice and Choice.Option')}${B(8, 132, 344, 48, 'f-yellow', 'hook', 'only behaviour, no look')}`
       }
     ],

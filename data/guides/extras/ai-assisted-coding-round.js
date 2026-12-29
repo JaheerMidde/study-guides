@@ -42,7 +42,7 @@
         'The tasks are built so that one prompt does not solve them. "Build a booking tool for meeting rooms" leaves out nearly everything.',
         { word: ['Acceptance criteria', 'Write them as short sentences: "Two bookings must not overlap." "9 to 10 and 10 to 11 is allowed."'] },
         { ordered: ['Ask three questions: who uses it, what is the most important case, what may be left out?', 'Write the data on a piece of paper: which objects, which states?', 'Divide it: overlap check, list, form, saving.', 'Say in which order you build, and what you hand over.'] },
-        { think: { q: 'Why is this part so important, although no code is written?', a: 'It is the part that the assistant cannot do for you. If you give it an unclear task, it silently makes decisions. You find them only later, perhaps when the interviewer asks "Why can one book in the past?".' } }
+        { think: { q: 'Why is this part so important, although no code is written?', a: 'It is the part that the assistant cannot do for you. If you give it an unclear task, it silently makes decisions. You find them only later, perhaps when the interviewer asks "Why can you book in the past?".' } }
         ]
       },
       {
@@ -83,7 +83,7 @@
         { word: ['Diff', 'Look at every changed line. If the assistant has changed something that you did not ask for, take it back.'] },
         { word: ['Hallucination', 'It is most dangerous where it sounds plausible: an option that does not exist, an old version of a library.'] },
         { play: { id: 'review', title: 'Try it: review generated code', task: 'This is a typical answer. It looks fine. Find the two cases in which it is wrong, and repair it.', js: '// "Returns true if the two bookings overlap"\nfunction overlaps(a, b) {\n  return (a.start >= b.start && a.start <= b.end) || (a.end >= b.start && a.end <= b.end);\n}\nconst nine = { start: 540, end: 600 }, ten = { start: 600, end: 660 };\nconst long = { start: 480, end: 720 };\nconsole.log(\'9-10 and 10-11:\', overlaps(nine, ten), \'expected false\');\nconsole.log(\'8-12 and 9-10:\', overlaps(long, nine), \'expected true\');', solution: '// Two intervals overlap if each one starts before the other one ends.\nfunction overlaps(a, b) {\n  return a.start < b.end && b.start < a.end;\n}\nconst nine = { start: 540, end: 600 }, ten = { start: 600, end: 660 };\nconst long = { start: 480, end: 720 };\nconsole.log(\'9-10 and 10-11:\', overlaps(nine, ten), \'expected false\');\nconsole.log(\'8-12 and 9-10:\', overlaps(long, nine), \'expected true\');' } },
-        { think: { q: 'How could you find both mistakes without running the code?', a: 'By going through the possible positions of two intervals: before, touching, partly over each other, one inside the other. Four sketches take one minute. The generated code forgot "one contains the other", which is a classic. Whoever knows the cases needs no luck.' } }
+        { think: { q: 'How could you find both mistakes without running the code?', a: 'By going through the possible positions of two intervals: before, touching, partly over each other, one inside the other. Four sketches take one minute. The generated code forgot "one contains the other", which is a classic. Anyone who knows the cases needs no luck.' } }
         ]
       },
       {
@@ -167,7 +167,7 @@
     ],
     follow: [
       ['How do you use AI in your daily work?', 'Give one honest, concrete example: what you hand over, how you check it, and one case in which it was wrong and you noticed it. General praise says nothing.'],
-      ['How do you make sure that a team does not lose quality?', 'The person who opens the pull request is responsible for every line, whoever wrote it. Small pull requests, tests with values from the requirements, and lint rules help more than any ban.'],
+      ['How do you make sure that a team does not lose quality?', 'The person who opens the pull request is responsible for every line, anyone who wrote it. Small pull requests, tests with values from the requirements, and lint rules help more than any ban.'],
       ['When is the assistant slower than you?', 'When the task is unclear, when it needs much knowledge of the project, or when it is ten lines long. Describing it then takes longer than writing it.'],
       ['What if the assistant is not available in the round?', 'I go on as before. My plan and the core do not depend on it. That is also why I write them first.'],
       ['The generated code does not work. How do you go on?', 'I read the message, say my guess, and check it with one log. When I know the place, I repair it or give a precise order. After two failed attempts I write it myself.'],

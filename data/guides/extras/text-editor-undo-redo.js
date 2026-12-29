@@ -25,7 +25,7 @@
       need: 'Do not store what the text **looked like**, but what **happened**: "at place 6, `sky` went and `sea` came". Such a step can be turned round. Then undo is nothing but carrying out the turned step.'
     },
     words: [
-      ['Step', 'One change: where, what went, what came.'], ['Stack', 'A pile. The last one is the first to go.'], ['Undo', 'Take back the last change.'], ['Redo', 'Carry out what was taken back once more.'], ['Snapshot', 'A copy of the whole text.'], ['Group', 'Several steps that belong together.'], ['Caret', 'The blinking line in the text.'], ['Composition', 'While somebody puts a character together, for example in Hindi or Japanese.'], ['Command', 'An action as an object that can be carried out and taken back.']
+      ['Step', 'One change: where, what went, what came.'], ['Stack', 'A pile. The last one is the first to go.'], ['Undo', 'Take back the last change.'], ['Redo', 'Carry out what was taken back once more.'], ['Snapshot', 'A copy of the whole text.'], ['Group', 'Several steps that belong together.'], ['Caret', 'The blinking line in the text.'], ['Composition', 'While someone puts a character together, for example in Hindi or Japanese.'], ['Command', 'An action as an object that can be carried out and taken back.']
     ],
     big: [
       { figure: 'piles' },
@@ -81,13 +81,13 @@
           'The most important rule: a **new** change empties `future`. The steps in it were meant for a text that no longer exists.',
           { play: { id: 'stacks', title: 'Try it: both piles', js: "const apply = (t, s) => t.slice(0, s.at) + s.added + t.slice(s.at + s.removed.length);\nconst turn = s => ({ at: s.at, removed: s.added, added: s.removed });\nlet text = '', past = [], future = [];\n\nfunction change(s) { past.push(s); future = []; text = apply(text, s); }\nfunction undo() { const s = past.pop(); if (s) { future.push(s); text = apply(text, turn(s)); } }\nfunction redo() { const s = future.pop(); if (s) { past.push(s); text = apply(text, s); } }\n\nchange({ at: 0, removed: '', added: 'Pen ' });\nchange({ at: 4, removed: '', added: 'Bag' });\nundo(); console.log('undo:  ', text);\nredo(); console.log('redo:  ', text);\nundo(); change({ at: 0, removed: '', added: 'A ' });\nredo(); console.log('redo after a new change:', text);", task: 'Remove `future = []` and run it. Where does "Bag" land?' } },
           { demo: 0 },
-          { think: { q: 'Do these stacks belong in React state?', a: 'The text yes, since it is drawn. The stacks are only needed for "may one undo?". A small store or a reducer that holds everything together is clearest.' } }
+          { think: { q: 'Do these stacks belong in React state?', a: 'The text yes, since it is drawn. The stacks are only needed for "may you undo?". A small store or a reducer that holds everything together is clearest.' } }
         ]
       },
       {
         title: 'One click, followed through all parts',
         body: [
-          'Let somebody type "Hi", make a pause, type " you", press undo, and then type "!". What is where?',
+          'Let someone type "Hi", make a pause, type " you", press undo, and then type "!". What is where?',
           { table: { title: 'Both piles', head: ['What happens', 'Text', 'past', 'future'], rows: [
             ['types "Hi"', '`Hi`', '[Hi]', 'empty'],
             ['pause, types " you"', '`Hi you`', '[Hi] [ you]', 'empty'],
@@ -115,10 +115,10 @@
       {
         title: 'Letters become words',
         body: [
-          'If each letter is a step, one has to press 40 times for one sentence.',
+          'If each letter is a step, you have to press 40 times for one sentence.',
           { word: ['Group', 'So collect steps in groups. One undo takes back the whole group. A new one begins …'] },
           { list: ['with a new word, so after a space,', 'after a pause of about one second,', 'when typing changes to deleting, or the other way round,', 'when the caret has jumped somewhere else.'] },
-          { play: { id: 'groups', title: 'Try it: form groups', js: "const groups = [];\nlet last = null;\nfunction type(letter, at, time) {\n  const fresh = !last || time - last.time > 1000 || at !== last.at + 1\n    || (last.letter === ' ' && letter !== ' ');\n  fresh ? groups.push([letter]) : groups.at(-1).push(letter);\n  last = { letter, at, time };\n}\n[...'the pen is'].forEach((c, i) => type(c, i, i * 100));\ntype('!', 10, 5000);                       // after a pause\nconsole.log(groups.map(g => g.join('')));", task: 'Let somebody click to place 0 after "pen" and type on. What must happen?' } },
+          { play: { id: 'groups', title: 'Try it: form groups', js: "const groups = [];\nlet last = null;\nfunction type(letter, at, time) {\n  const fresh = !last || time - last.time > 1000 || at !== last.at + 1\n    || (last.letter === ' ' && letter !== ' ');\n  fresh ? groups.push([letter]) : groups.at(-1).push(letter);\n  last = { letter, at, time };\n}\n[...'the pen is'].forEach((c, i) => type(c, i, i * 100));\ntype('!', 10, 5000);                       // after a pause\nconsole.log(groups.map(g => g.join('')));", task: 'Let someone click to place 0 after "pen" and type on. What must happen?' } },
           '"Replace all" is also **one** group, even if it changes 50 places.',
           { word: ['Composition', 'In some languages several key presses make one character. In between, the browser sends `compositionstart` and `compositionend`. Everything between them is one group.'] },
           { think: { q: 'Why does a pause begin a new group?', a: 'A pause usually means: a thought is finished. People then expect that undo goes back to that point.' } }
@@ -132,7 +132,7 @@
           { code: { label: 'After drawing', lang: 'jsx', src: "useLayoutEffect(() => {\n  if (state.select) field.current.setSelectionRange(...state.select);\n}, [state]);" } },
           '`useLayoutEffect` runs before anybody sees the picture. With `useEffect`, the caret would flash at the end briefly.',
           { demo: 1 },
-          { think: { q: 'Somebody marks "sky", types "sea" and presses undo. What do they expect?', a: '"sky" is there again **and marked**, as before. This is why a selection is stored and not only a place.' } }
+          { think: { q: 'Someone marks "sky", types "sea" and presses undo. What do they expect?', a: '"sky" is there again **and marked**, as before. This is why a selection is stored and not only a place.' } }
         ]
       }
     ],

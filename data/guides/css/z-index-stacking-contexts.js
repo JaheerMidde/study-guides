@@ -68,7 +68,21 @@
           { ordered: ['Menu → card 1 → page', 'Card 2 → page', 'What do they have in common? The page.', 'So compare the ones directly below it: card 1 with card 2.'] },
           'Card 1 has level 0, card 2 as well. Card 2 comes later, so it wins. The `9999` of the menu is not even looked at.',
           'This little script shows you the groups above an element. Select it in DevTools first, then `$0` is this element:',
-          { code: { label: 'in the console', lang: 'js', src: "for (let el = $0; el; el = el.parentElement) {\n  const s = getComputedStyle(el);\n  const why = [\n    s.position !== 'static' && s.zIndex !== 'auto' && 'z-index ' + s.zIndex,\n    ['fixed', 'sticky'].includes(s.position) && s.position,\n    s.opacity !== '1' && 'opacity',\n    s.transform !== 'none' && 'transform',\n    s.filter !== 'none' && 'filter',\n    s.isolation === 'isolate' && 'isolation',\n    s.willChange !== 'auto' && 'will-change',\n  ].filter(Boolean);\n  if (why.length) console.log(el, why.join(', '));\n}" } },
+          { lines: { title: 'in the console', lang: 'js', rows: [
+            ['for (let el = $0; el; el = el.parentElement) {', '`$0` is the element that you selected in the Elements panel. The loop goes from there up to the top, one parent at a time.'],
+            ['  const s = getComputedStyle(el);', 'The final values of all CSS properties of this element.'],
+            ['  const why = [', 'A list of possible reasons. Each line gives a text, or `false` if it does not apply.'],
+            ['    s.position !== \'static\' && s.zIndex !== \'auto\' && \'z-index \' + s.zIndex,', 'First reason: the element is positioned and has a `z-index`.'],
+            ['    [\'fixed\', \'sticky\'].includes(s.position) && s.position,', '`fixed` and `sticky` always make a stacking context, even without a `z-index`.'],
+            ['    s.opacity !== \'1\' && \'opacity\',', 'Any opacity below 1.'],
+            ['    s.transform !== \'none\' && \'transform\',', 'Any `transform`, even one that moves nothing.'],
+            ['    s.filter !== \'none\' && \'filter\',', 'Any `filter`, for example a blur.'],
+            ['    s.isolation === \'isolate\' && \'isolation\',', '`isolation: isolate` makes a context on purpose.'],
+            ['    s.willChange !== \'auto\' && \'will-change\',', '`will-change` can make one in advance.'],
+            ['  ].filter(Boolean);', '`filter(Boolean)` throws away every `false`. Only the real reasons remain.'],
+            ['  if (why.length) console.log(el, why.join(\', \'));', 'Print the element with its reasons. An element with an empty list is skipped.'],
+            ['}', '']
+          ] } },
           { think: { q: 'The script shows an element with `transform`. What do you do?', a: 'Ask whether it is needed. If it was an accident, remove it. Often the problem is solved with this.' } }
         ]
       },
@@ -167,7 +181,7 @@
       ['What does `z-index` need so that it works?', 'A `position` other than `static`, or a flex or grid parent.'],
       ['What is a stacking context?', 'A group whose numbers only count inside.'],
       ['Name three properties that create one by accident.', '`opacity`, `transform`, `filter`.'],
-      ['Same level: who lies on top?', 'Whoever comes later in the HTML.'],
+      ['Same level: who lies on top?', 'The element that comes later in the HTML.'],
       ['The menu ends exactly at the edge of the card. Reason?', '`overflow: hidden` on a parent.'],
       ['What lies above every `z-index`?', 'The top layer: `<dialog>` and popovers.'],
       ['What does `isolation: isolate` do?', 'It makes the element a group. The numbers inside can no longer disturb anybody outside.']
@@ -183,7 +197,7 @@
       {
         id: 'order', viewBox: '0 0 360 190', title: 'From the back to the front',
         desc: 'Five layers from bottom to top: background, negative numbers, normal elements, positioned with 0, positive numbers.',
-        caption: 'This order applies anew within each group.',
+        caption: 'This order starts again within each group.',
         svg: `${[['positive z-index', 'f-green'], ['positioned, number 0', 'f-yellow'], ['normal elements', 'f-blue'], ['negative z-index', 'f-grey'], ['background of the group', 'f-grey']].map(([t, c], i) => `${B(70, 8 + i * 36, 220, 30, c, t)}`).join('')}${T(36, 28, 'front', 'd-dim d-small d-mid')}${T(36, 172, 'back', 'd-dim d-small d-mid')}`
       }
     ],

@@ -22,7 +22,7 @@
     plain: 'Write a tiny React: `h(\'li\', { key: 1 }, \'Pen\')` describes an element, `mount` puts it on the page, and `patch` changes only what is different the next time. How do you find out what is different?',
     start: {
       know: 'You know `document.createElement`, and you have seen React complain about a missing `key`.',
-      need: 'The trick is a **description** of the page made of plain objects. One compares the old with the new description, and carries only the differences over to the real page.'
+      need: 'The trick is a **description** of the page made of plain objects. You compare the old with the new description, and carries only the differences over to the real page.'
     },
     words: [
       ['DOM', 'The real elements of the page.'], ['Virtual DOM', 'A description of the page made of plain objects.'], ['Vnode', 'One object in this description.'], ['h', 'The function that makes a vnode.'], ['Mount', 'Make real elements out of the description.'], ['Patch', 'Carry over only the differences.'], ['Key', 'The name by which one recognises a row again.'], ['insertBefore', 'Puts an element in front of another one, also as a move.'], ['Increasing run', 'Rows that are already in the right order.'],
@@ -66,7 +66,7 @@
             ['}', 'The end.']
           ] } },
           'With properties one distinguishes: `onClick` becomes a listener, `value` and `checked` are set directly on the element, everything else with `setAttribute`.',
-          { think: { q: 'Why must one not use the same vnode in two places?', a: 'It remembers only **one** element. The second `mount` overwrites the first, and the first place can no longer be changed.' } }
+          { think: { q: 'Why must you not use the same vnode in two places?', a: 'It remembers only **one** element. The second `mount` overwrites the first, and the first place can no longer be changed.' } }
         ]
       },
       {
@@ -74,17 +74,17 @@
         body: [
           { word: ['Patch', 'It receives the old and the new vnode. First the question: is it still the same thing?'] },
           { stepper: 'patch' },
-          { ordered: ['Another type or another key: build it anew and replace it.', 'The same: **keep the element**, take over `el`, and change only the properties that are different.', 'Then the children, in the same way.'] },
-          'Because the element is kept, everything that is not in the description also remains: the focus, the scroll position, what somebody has typed.',
-          { think: { q: 'With `value` one should not compare with the old vnode but with the element itself. Why?', a: 'The user has typed something in the meantime. The old vnode knows nothing about it, the element does.' } }
+          { ordered: ['Another type or another key: build it again and replace it.', 'The same: **keep the element**, take over `el`, and change only the properties that are different.', 'Then the children, in the same way.'] },
+          'Because the element is kept, everything that is not in the description also remains: the focus, the scroll position, what someone has typed.',
+          { think: { q: 'With `value` you should not compare with the old vnode but with the element itself. Why?', a: 'The user has typed something in the meantime. The old vnode knows nothing about it, the element does.' } }
         ]
       },
       {
         title: 'Children, and why they need a key',
         body: [
           'Now the difficult part. Old: Pen, Bag, Book. New: Book, Pen, Bag. Which old one belongs to which new one?',
-          { word: ['Key', 'Without a key one can only compare **by place**: the first with the first. Then all three are "changed". With a key one recognises each row again, wherever it now stands.'] },
-          { play: { id: 'keys', title: 'Try it: place or key?', js: "const before = [{ key: 'pen', el: 'row 1 (note: urgent)' }, { key: 'bag', el: 'row 2' }, { key: 'book', el: 'row 3' }];\nconst after = ['book', 'pen', 'bag'];\n\nconsole.log('by place:');\nafter.forEach((key, i) => console.log('  ', key, 'receives', before[i].el));\n\nconst byKey = new Map(before.map(row => [row.key, row]));\nconsole.log('by key:');\nafter.forEach(key => console.log('  ', key, 'keeps   ', byKey.get(key).el));", task: 'Somebody had written "urgent" in the field of the pen. Which product has the note afterwards, by place?' } },
+          { word: ['Key', 'Without a key you can only compare **by place**: the first with the first. Then all three are "changed". With a key one recognises each row again, wherever it now stands.'] },
+          { play: { id: 'keys', title: 'Try it: place or key?', js: "const before = [{ key: 'pen', el: 'row 1 (note: urgent)' }, { key: 'bag', el: 'row 2' }, { key: 'book', el: 'row 3' }];\nconst after = ['book', 'pen', 'bag'];\n\nconsole.log('by place:');\nafter.forEach((key, i) => console.log('  ', key, 'receives', before[i].el));\n\nconst byKey = new Map(before.map(row => [row.key, row]));\nconsole.log('by key:');\nafter.forEach(key => console.log('  ', key, 'keeps   ', byKey.get(key).el));", task: 'Someone had written "urgent" in the field of the pen. Which product has the note afterwards, by place?' } },
           'So it is not only about speed but about **mistakes**: typed text ends up with the wrong row. That is why the index is not a good key either. It **is** the place.',
           { demo: 0 },
           { think: { q: 'When is the index all right as a key?', a: 'If the list never changes its order and nothing is inserted or removed in the middle.' } }
@@ -93,9 +93,9 @@
       {
         title: 'In order, with few moves',
         body: [
-          'After matching, one does three things: **remove** what nobody took, **patch** the matching ones and **build** new ones. What is missing is the order.',
+          'After matching, you do three things: **remove** what nobody took, **patch** the matching ones and **build** new ones. What is missing is the order.',
           { word: ['insertBefore', '`parent.insertBefore(a, b)` puts `a` in front of `b`. If `a` is already on the page, it is **moved**.'] },
-          'Go from the **back to the front**. Then the right-hand neighbour is always already in the right place, and one puts each row in front of it.',
+          'Go from the **back to the front**. Then the right-hand neighbour is always already in the right place, and you put each row in front of it.',
           { word: ['Increasing run', 'But who has to move at all? Write down for each new row where it was before. The longest run of rising numbers may stay, the others are moved:'] },
           { play: { id: 'run', title: 'Try it: who may stay?', js: "function longestRun(list) {                    // positions of the rows that may stay\n  const best = list.map(() => 1), from = list.map(() => -1);\n  let end = -1;\n  for (let i = 0; i < list.length; i++) {\n    if (list[i] < 0) continue;                 // new, was not there before\n    for (let j = 0; j < i; j++) {\n      if (list[j] >= 0 && list[j] < list[i] && best[j] + 1 > best[i]) { best[i] = best[j] + 1; from[i] = j; }\n    }\n    if (end < 0 || best[i] > best[end]) end = i;\n  }\n  const stay = new Set();\n  for (let i = end; i >= 0; i = from[i]) stay.add(i);\n  return stay;\n}\n\nfor (const list of [[4, 0, 1, 2, 3], [0, 1, 2, 3], [3, 2, 1, 0]]) {\n  console.log(list, '-> moved:', list.length - longestRun(list).size);\n}", task: 'The first list means: the last row came to the top. How many moves are needed?' } },
           'React does it more simply and in this case moves four instead of one. This is also right, only more work. Good to know, but no reason to worry.',
@@ -106,7 +106,7 @@
         title: 'Work in pieces: Fiber',
         body: [
           'Our `patch` has a weakness that you do not see with ten rows. It calls itself for the children, and for their children. Once it has started, it runs **to the end**. With a very large tree this can take 200 ms, and in this time no click and no key gets an answer.',
-          'One cannot stop a recursion in the middle and go on later: the place where we are lies on the call stack. So React has rebuilt this part. Since version 16 it is called **Fiber**.',
+          'You cannot stop a recursion in the middle and go on later: the place where we are lies on the call stack. So React has rebuilt this part. Since version 16 it is called **Fiber**.',
           { word: ['Fiber', 'One object per element or component, with three pointers: first **child**, next **sibling**, and **parent**. With them, a simple loop can walk through the tree. Where it stands is one variable, and so it can stop at any time.'] },
           { play: { id: 'fiber', title: 'Try it: a walk that can pause', wait: 300, task: 'When does the click get its turn? Then set the number of steps per piece to 100.', js: "const tree = { name: 'app', children: [\n  { name: 'header' },\n  { name: 'list', children: [{ name: 'pen' }, { name: 'bag' }, { name: 'book' }] },\n  { name: 'footer' },\n] };\n\nfunction toFiber(node, parent = null) {              // set the three pointers\n  const fiber = { name: node.name, parent, child: null, sibling: null };\n  let last = null;\n  for (const c of node.children ?? []) {\n    const f = toFiber(c, fiber);\n    if (last) last.sibling = f; else fiber.child = f;\n    last = f;\n  }\n  return fiber;\n}\n\nfunction next(fiber) {                               // where does it go on?\n  if (fiber.child) return fiber.child;               // first down\n  while (fiber && !fiber.sibling) fiber = fiber.parent;   // otherwise up …\n  return fiber?.sibling ?? null;                     // … and to the neighbour\n}\n\nconst STEPS = 3;\nlet current = toFiber(tree);\nfunction work() {\n  const done = [];\n  for (let i = 0; i < STEPS && current; i++) { done.push(current.name); current = next(current); }\n  console.log('piece:', done.join(', '));\n  if (current) setTimeout(work);                     // let others in, then go on\n  else console.log('commit: now everything goes onto the page');\n}\n\nsetTimeout(() => console.log('   (a click gets its turn)'));\nwork();" } },
           'React does not count steps but looks at the clock. After about 5 milliseconds it gives the browser a turn and then goes on.',
@@ -125,7 +125,7 @@
         title: 'Is this quick?',
         body: [
           '"The virtual DOM is faster than the real one." You read this often, and it is wrong. It does **more**: first describe, then compare, and then the same change that you could have made directly.',
-          'What one gets is something else: you only write **what** the page should look like, and it is quick enough. One pays a little computing time for a lot of simplicity. This way of writing is called **declarative**: you describe the result. The opposite is **imperative**: you give every single step.',
+          'What you get is something else: you only write **what** the page should look like, and it is quick enough. One pays a little computing time for a lot of simplicity. This way of writing is called **declarative**: you describe the result. The opposite is **imperative**: you give every single step.',
           { demo: 1 },
           'Others do without the comparison. Svelte and Solid find out which place depends on which value, and change exactly that one.',
           { think: { q: 'How do you save work in a large tree?', a: 'If the old and the new vnode are the **same object**, nothing can be different: skip the whole branch. This is what `memo` and the React Compiler use.' } }
@@ -142,7 +142,7 @@
       { title: 'Two rows with the same key', body: [
         'Then the `Map` knows only the last one. One row is lost or appears twice. A warning is worth it here, as React gives it.'
       ] },
-      { title: 'How does one test this?', body: [
+      { title: 'How do you test this?', body: [
         'With chance: make many random old and new lists, patch, and compare the result with a freshly built page. In addition check that elements with the same key are really the same ones.'
       ] }
     ],
@@ -155,11 +155,11 @@
         ['patch', 'Keeps the element, changes what is different.'],
         ['patchChildren', 'Matches, removes, builds, puts in order.']
       ] } },
-      'The order here uses the simple rule: move whoever does not stand in front of the right neighbour. In the interview say that `longestRun` would find the smallest number of moves.'
+      'The order here uses the simple rule: move anyone who does not stand in front of the right neighbour. In the interview say that `longestRun` would find the smallest number of moves.'
     ],
     mistakes: [
       { wrong: 'The index as a key.', right: 'Something that belongs to the row, for example its id.' },
-      { wrong: 'A random number as a key.', right: 'It is a new one each time, so everything is built anew.' },
+      { wrong: 'A random number as a key.', right: 'It is a new one each time, so everything is rebuilt.' },
       { wrong: '`children.filter(Boolean)`', right: 'It also removes the 0.' },
       { wrong: 'Comparing `value` with the old description.', right: 'With the element itself.' },
       { wrong: '"The virtual DOM is faster than the DOM."', right: 'It is quick enough, and much simpler to write.' },
@@ -173,8 +173,8 @@
     ],
     follow: [
       ['Why from the back to the front?', '`insertBefore` needs the right-hand neighbour. From the back it is already in its place.'],
-      ['How large is the effort?', 'With keys in proportion to the number of rows. A complete comparison of two arbitrary trees would be far more expensive, that is why one compares only level by level.'],
-      ['What happens if an element moves to another parent?', 'It is removed there and built anew here. React does the same. Its state is lost.'],
+      ['How large is the effort?', 'With keys in proportion to the number of rows. A complete comparison of two arbitrary trees would be far more expensive, that is why you compare only level by level.'],
+      ['What happens if an element moves to another parent?', 'It is removed there and built again here. React does the same. Its state is lost.'],
       ['How does this fit with server rendering?', 'Then the elements are already there. Instead of `mount` one goes through them and connects them with the vnodes: that is hydration.'],
       ['What is Fiber, and what problem does it solve?', 'A recursion cannot be paused. With Fiber the tree has pointers to child, sibling and parent, so a loop can stop and go on later. React calculates in pieces and puts everything onto the page in one commit.']
     ],
@@ -182,7 +182,7 @@
       ['What is a vnode?', 'A plain object that describes an element.'],
       ['When does `patch` replace the element?', 'With another type or another key.'],
       ['Why is the index a bad key?', 'It describes the place and not the row.'],
-      ['Which way does one go when putting in order?', 'From the back to the front.'],
+      ['Which way do you go when putting in order?', 'From the back to the front.'],
       ['Which rows may stay?', 'The longest run that is already in the right order.'],
       ['What is lost with `insertBefore`?', 'The focus, for example.'],
       ['Which three pointers does a fiber have?', 'First child, next sibling, and parent.'],
@@ -208,18 +208,18 @@
       {
         id: 'patch', viewBox: '0 0 360 170', title: 'Is it still the same?',
         desc: 'li pen to li pen with class: keep. li to div: replace. key pen to key bag: replace.',
-        svg: frames([['li, key pen', 'li, key pen', 'keep', 'Same type, same key. The element stays, and only what is different is changed.'], ['li, key pen', 'div, key pen', 'replace', 'Another type. A list item cannot become a div: build it anew.'], ['li, key pen', 'li, key bag', 'replace', 'Another key. This is another row, even if it looks similar.']].map(([a, b, r, t]) => [t, `${B(8, 26, 136, 54, 'f-grey', 'old', a)}${B(216, 26, 136, 54, 'f-blue', 'new', b)}${T(180, 58, '?', 'd-bold d-mid')}${B(110, 108, 140, 44, r === 'keep' ? 'f-green' : 'f-red', r)}`]))
+        svg: frames([['li, key pen', 'li, key pen', 'keep', 'Same type, same key. The element stays, and only what is different is changed.'], ['li, key pen', 'div, key pen', 'replace', 'Another type. A list item cannot become a div: build it again.'], ['li, key pen', 'li, key bag', 'replace', 'Another key. This is another row, even if it looks similar.']].map(([a, b, r, t]) => [t, `${B(8, 26, 136, 54, 'f-grey', 'old', a)}${B(216, 26, 136, 54, 'f-blue', 'new', b)}${T(180, 58, '?', 'd-bold d-mid')}${B(110, 108, 140, 44, r === 'keep' ? 'f-green' : 'f-red', r)}`]))
       }
     ],
     demos: [
       {
         title: 'Where does the note go?',
-        intro: 'Somebody has written a note beside "Pen". Then a new row comes to the top.',
+        intro: 'Someone has written a note beside "Pen". Then a new row comes to the top.',
         markup: `<div class="demo-controls"><label>Key <select class="wn-k"><option value="0">index</option><option value="1">id of the product</option><option value="2">random number</option></select></label><button type="button" class="wn-a">Insert "New" at the top</button><button type="button" class="wn-z">From the beginning</button></div><div class="demo-stage"><p class="wn-o"></p></div><p class="demo-readout wn-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {
           const $ = s => root.querySelector(s); let done = false;
-          function draw() { const k = +$('.wn-k').value; const rows = done ? ['New', 'Pen', 'Bag'] : ['Pen', 'Bag']; const at = !done ? 0 : k === 0 ? 0 : k === 1 ? 1 : -1; G.put($('.wn-o'), rows.map((r, i) => r + (i === at ? ' (note: urgent)' : '')).join(', ')); G.put($('.wn-r'), !done ? 'The note is beside Pen.' : k === 0 ? 'Wrong: the first row stays the first element, and the note now stands beside New.' : k === 1 ? 'Right: the element of Pen has moved along with its note.' : 'All rows were built anew. The note is lost.'); }
+          function draw() { const k = +$('.wn-k').value; const rows = done ? ['New', 'Pen', 'Bag'] : ['Pen', 'Bag']; const at = !done ? 0 : k === 0 ? 0 : k === 1 ? 1 : -1; G.put($('.wn-o'), rows.map((r, i) => r + (i === at ? ' (note: urgent)' : '')).join(', ')); G.put($('.wn-r'), !done ? 'The note is beside Pen.' : k === 0 ? 'Wrong: the first row stays the first element, and the note now stands beside New.' : k === 1 ? 'Right: the element of Pen has moved along with its note.' : 'All rows were rebuilt. The note is lost.'); }
           $('.wn-k').addEventListener('change', () => { done = false; draw(); }); $('.wn-a').addEventListener('click', () => { done = true; draw(); }); $('.wn-z').addEventListener('click', () => { done = false; draw(); }); draw();
         },
         read: 'The first case is the worst: nothing looks broken, but the data are wrong.'
@@ -227,14 +227,14 @@
       {
         title: 'How much work is it?',
         intro: 'A list, and some rows in it change.',
-        markup: `<div class="demo-controls"><label>Rows <input type="range" class="hw-n" min="10" max="2000" step="10" value="500"></label><label>Changed <input type="range" class="hw-c" min="0" max="10" value="1"></label></div><div class="demo-stage"><p>by hand: <b class="hw-1"></b></p><p>virtual DOM: <b class="hw-2"></b></p><p>everything anew with innerHTML: <b class="hw-3"></b></p></div><p class="demo-readout hw-r" aria-live="polite"></p>`,
+        markup: `<div class="demo-controls"><label>Rows <input type="range" class="hw-n" min="10" max="2000" step="10" value="500"></label><label>Changed <input type="range" class="hw-c" min="0" max="10" value="1"></label></div><div class="demo-stage"><p>by hand: <b class="hw-1"></b></p><p>virtual DOM: <b class="hw-2"></b></p><p>everything rebuilt with innerHTML: <b class="hw-3"></b></p></div><p class="demo-readout hw-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {
           const $ = s => root.querySelector(s);
-          function draw() { const n = +$('.hw-n').value, c = +$('.hw-c').value; G.put($('.hw-1'), '0 compared, ' + c + ' changes to the page'); G.put($('.hw-2'), n + ' compared, ' + c + ' changes to the page'); G.put($('.hw-3'), '0 compared, ' + n + ' changes to the page'); G.put($('.hw-r'), 'Comparing objects is cheap, changing the page is expensive. So the virtual DOM lies much nearer to "by hand" than to "everything anew".'); }
+          function draw() { const n = +$('.hw-n').value, c = +$('.hw-c').value; G.put($('.hw-1'), '0 compared, ' + c + ' changes to the page'); G.put($('.hw-2'), n + ' compared, ' + c + ' changes to the page'); G.put($('.hw-3'), '0 compared, ' + n + ' changes to the page'); G.put($('.hw-r'), 'Comparing objects is cheap, changing the page is expensive. So the virtual DOM lies much nearer to "by hand" than to "rebuild everything".'); }
           for (const e of root.querySelectorAll('input')) e.addEventListener('input', draw); draw();
         },
-        read: 'So the honest sentence is: faster than everything anew, slower than by hand.'
+        read: 'So the honest sentence is: faster than rebuilding everything, slower than by hand.'
       }
     ],
     prereqs: [['virtual-dom-reconciliation-keys', 'keys, seen from React'], ['deep-equal', 'walking through two trees'], ['event-delegation-helper', 'elements and listeners']],

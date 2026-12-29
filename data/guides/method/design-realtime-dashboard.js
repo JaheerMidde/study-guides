@@ -18,14 +18,14 @@
     concepts: ['system-design', 'realtime', 'performance', 'architecture'],
     verified: '2026-12-29',
     goal: 'After this guide you can design a page with many live charts that stays quick, runs for weeks, and says honestly when it knows nothing.',
-    ask: ['Who looks at it, and what do they decide with it?', 'How many values per second?', 'How far back does one want to see?', 'Does it run on a wall for weeks?'],
+    ask: ['Who looks at it, and what do they decide with it?', 'How many values per second?', 'How far back do you want to see?', 'Does it run on a wall for weeks?'],
     plain: 'A page with twenty tiles: temperatures, orders, load of the servers. 500 values arrive every second. If each one calls `setState`, the page stands still. If all values are kept, the memory is full after a day. And if the line breaks, the old numbers simply remain there, and everybody believes that all is well. How do you build this?',
     start: {
       know: 'You know SSE and WebSocket, and that React draws a component when its state changes.',
       need: 'There are **two speeds**. Values come in 500 times a second. A person takes in perhaps two changes a second. So separate them: a plain JavaScript layer **receives** everything, and React **draws** twice a second.'
     },
     words: [
-      ['Tile', 'One field of the page with a chart or number.'], ['Topic', 'What a value belongs to, for example `cpu`.'], ['Data layer', 'Plain JavaScript between line and React.'], ['Flush', 'Pass on collected things all at once.'], ['Ring buffer', 'A memory of fixed size that overwrites the oldest.'], ['Bucket', 'All values of one second together.'], ['Peak', 'A short jump upwards.'], ['Stale', 'So old that one can no longer trust it.'], ['Snapshot', 'What a component gets to see right now.']
+      ['Tile', 'One field of the page with a chart or number.'], ['Topic', 'What a value belongs to, for example `cpu`.'], ['Data layer', 'Plain JavaScript between line and React.'], ['Flush', 'Pass on collected things all at once.'], ['Ring buffer', 'A memory of fixed size that overwrites the oldest.'], ['Bucket', 'All values of one second together.'], ['Peak', 'A short jump upwards.'], ['Stale', 'So old that you can no longer trust it.'], ['Snapshot', 'What a component gets to see right now.']
     ],
     big: [
       { figure: 'speeds' },
@@ -36,10 +36,10 @@
         title: 'What is decided with it?',
         body: [
           { word: ['Tile', 'Do not begin with charts. Ask: who looks at this tile, and what do they **do** if the number is red?'] },
-          'If the answer is "nothing", the tile is not needed. And one more thing: a dashboard is for looking at. If somebody **must** react, an alarm has to come from the server, since nobody looks at a tab all the time.',
+          'If the answer is "nothing", the tile is not needed. And one more thing: a dashboard is for looking at. If someone **must** react, an alarm has to come from the server, since nobody looks at a tab all the time.',
           'From the answers come the numbers for the design:',
-          { play: { id: 'numbers', title: 'Try it: how much is that?', js: "const perSecond = 500, bytes = 60;\nconst day = perSecond * 86_400;\nconsole.log('values per day:', day.toLocaleString('en-IN'));\nconsole.log('if all are kept:', (day * bytes / 1e9).toFixed(1), 'GB');\nconst rings = 20 * 300 * bytes;                       // 20 topics, 300 seconds each\nconsole.log('5 minutes, one bucket per second:', (rings / 1e6).toFixed(2), 'MB, for ever');", task: 'What changes if somebody wants to see 30 days?' } },
-          { think: { q: 'How often should a number change that somebody is reading?', a: 'About once or twice a second at most. If it changes more often, one can no longer read it.' } }
+          { play: { id: 'numbers', title: 'Try it: how much is that?', js: "const perSecond = 500, bytes = 60;\nconst day = perSecond * 86_400;\nconsole.log('values per day:', day.toLocaleString('en-IN'));\nconsole.log('if all are kept:', (day * bytes / 1e9).toFixed(1), 'GB');\nconst rings = 20 * 300 * bytes;                       // 20 topics, 300 seconds each\nconsole.log('5 minutes, one bucket per second:', (rings / 1e6).toFixed(2), 'MB, for ever');", task: 'What changes if someone wants to see 30 days?' } },
+          { think: { q: 'How often should a number change that someone is reading?', a: 'About once or twice a second at most. If it changes more often, you can no longer read it.' } }
         ]
       },
       {
@@ -49,7 +49,7 @@
           { word: ['Topic', 'So one single connection. The tiles tell the data layer which topic they want. It counts, and tells the server only when a topic comes in or goes out.'] },
           { play: { id: 'count', title: 'Try it: count who listens', js: "const wanted = new Map();\nconst tell = (what, topic) => console.log('to the server:', what, topic);\nfunction subscribe(topic) {\n  const n = (wanted.get(topic) ?? 0) + 1;\n  wanted.set(topic, n);\n  if (n === 1) tell('begin', topic);\n  return () => {\n    const left = wanted.get(topic) - 1;\n    left ? wanted.set(topic, left) : (wanted.delete(topic), tell('end', topic));\n  };\n}\nconst a = subscribe('cpu'), b = subscribe('cpu'), c = subscribe('orders');\na(); c(); b();", task: 'Two tiles show `cpu`. How many times does the server hear of it?' } },
           'SSE is enough if people only look, and it connects again by itself. If the page also sends a lot, take a WebSocket.',
-          { think: { q: 'What use is one line if somebody has three tabs open?', a: 'Three lines, one per tab. If this becomes a problem, a `SharedWorker` holds one for all tabs.' } }
+          { think: { q: 'What use is one line if someone has three tabs open?', a: 'Three lines, one per tab. If this becomes a problem, a `SharedWorker` holds one for all tabs.' } }
         ]
       },
       {
@@ -68,7 +68,7 @@
           { play: { id: 'polling', title: 'Try it: how many requests for nothing?', task: 'From which number of changes on is polling no longer wasteful?', js: "const people = 5000, tiles = 20, everySeconds = 2, changesPerMinute = 6;\nconst requests = people * 60 / everySeconds;                      // one request for all tiles together\nconst useful = people * changesPerMinute;                         // after each change one is worth it\nconsole.log('polling: ', requests.toLocaleString('en'), 'requests per minute, of which', Math.round((1 - useful / requests) * 100) + ' % bring nothing new');\nconsole.log('one connection: ', useful.toLocaleString('en'), 'messages per minute, all of them new');\nconsole.log('polling per tile:', (requests * tiles).toLocaleString('en'), 'requests per minute');" } },
           'The last line is what happens if each tile asks for itself. This is the most frequent mistake in real dashboards.',
           'But 5,000 open connections cost something too: each needs a little memory on the server, and at a restart **all** of them come back at the same moment. So let them wait a random time before they connect again.',
-          { think: { q: 'A dashboard shows sales of yesterday and of this month. Which way?', a: 'None of the three. Load once, perhaps again every five minutes. "Real time" is only worth it where somebody reacts within seconds.' } }
+          { think: { q: 'A dashboard shows sales of yesterday and of this month. Which way?', a: 'None of the three. Load once, perhaps again every five minutes. "Real time" is only worth it where someone reacts within seconds.' } }
         ]
       },
       {
@@ -78,7 +78,7 @@
           { stepper: 'order' },
           'If you fetch first and then listen, everything in between is missing: a hole of perhaps one second, for ever. So **listen first**, keep what comes in, then fetch and put it together. What is there twice has the same time and is simply overwritten.',
           'After an interruption it is the same again: listen, and fetch what is missing.',
-          { think: { q: 'By what does one notice that two values are the same?', a: 'By topic and time from the **source**, not by when they arrived at the browser.' } }
+          { think: { q: 'By what do you notice that two values are the same?', a: 'By topic and time from the **source**, not by when they arrived at the browser.' } }
         ]
       },
       {
@@ -105,7 +105,7 @@
       {
         title: 'Say when nothing comes',
         body: [
-          { word: ['Stale', 'The most dangerous mistake of a dashboard: the line is dead, and the last number still stands there, green. Whoever looks at it believes that all is well.'] },
+          { word: ['Stale', 'The most dangerous mistake of a dashboard: the line is dead, and the last number still stands there, green. Anyone who looks at it believes that all is well.'] },
           'So each tile has a limit: "no news for 5 seconds" means it says so. With a **word** and grey, not only with a colour: "No news since 14:03".',
           'Where is this checked? Not when a message arrives, because none is arriving. Rather with the clock, in the flush.',
           { demo: 1 },
@@ -124,7 +124,7 @@
         'If taking in and calculating takes more than a few milliseconds per flush, move the data layer into a worker. The interface stays the same, only the snapshots come as messages.'
       ] },
       { title: 'A wall that runs for weeks', body: [
-        'Load the page anew once a night, so that a new version arrives and small leaks do no harm. Keep the screen awake with the Wake Lock API.'
+        'Load the page again once a night, so that a new version arrives and small leaks do no harm. Keep the screen awake with the Wake Lock API.'
       ] }
     ],
     walk: [
@@ -198,7 +198,7 @@
         js(root, G) {
           const $ = s => root.querySelector(s); let iv = null, a = 0, b = 0;
           function stop() { clearInterval(iv); iv = null; $('.dw-g').textContent = 'Start'; $('.dw-g').setAttribute('aria-pressed', 'false'); }
-          $('.dw-g').addEventListener('click', () => { if (iv) { stop(); G.put($('.dw-r'), 'Stopped. ' + a + ' against ' + b + ' drawings, and one sees the same.'); return; } a = b = 0; $('.dw-g').textContent = 'Stop'; $('.dw-g').setAttribute('aria-pressed', 'true'); G.put($('.dw-r'), 'Values are arriving.'); iv = setInterval(() => { if (!root.isConnected) return stop(); a += Math.round(+$('.dw-n').value / 2); b++; $('.dw-a').textContent = a; $('.dw-b').textContent = b; $('.dw-v').textContent = Math.round(40 + Math.random() * 20); }, 500); }); G.put($('.dw-r'), 'Press Start.');
+          $('.dw-g').addEventListener('click', () => { if (iv) { stop(); G.put($('.dw-r'), 'Stopped. ' + a + ' against ' + b + ' drawings, and you see the same.'); return; } a = b = 0; $('.dw-g').textContent = 'Stop'; $('.dw-g').setAttribute('aria-pressed', 'true'); G.put($('.dw-r'), 'Values are arriving.'); iv = setInterval(() => { if (!root.isConnected) return stop(); a += Math.round(+$('.dw-n').value / 2); b++; $('.dw-a').textContent = a; $('.dw-b').textContent = b; $('.dw-v').textContent = Math.round(40 + Math.random() * 20); }, 500); }); G.put($('.dw-r'), 'Press Start.');
         },
         read: 'The number can be read equally well in both cases. Only the work is different.'
       },

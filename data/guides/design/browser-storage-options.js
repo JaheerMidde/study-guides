@@ -23,7 +23,7 @@
       need: 'Everything in this guide lies on the **device of the user**. So the user can see it, change it and delete it. Never store there what only you may know.'
     },
     words: [
-      ['Cookie', 'A small text that the browser sends along with every request.'], ['localStorage', 'Text under a name. Stays until somebody deletes it.'], ['sessionStorage', 'The same, but only for this tab.'], ['IndexedDB', 'A small database in the browser.'], ['Origin', 'Protocol, host and port. Each origin has its own storage.'], ['Synchronous', 'The page waits until it is finished.'], ['Token', 'A text that proves who you are.'], ['Quota', 'How much a page may store.'],
+      ['Cookie', 'A small text that the browser sends along with every request.'], ['localStorage', 'Text under a name. Stays until someone deletes it.'], ['sessionStorage', 'The same, but only for this tab.'], ['IndexedDB', 'A small database in the browser.'], ['Origin', 'Protocol, host and port. Each origin has its own storage.'], ['Synchronous', 'The page waits until it is finished.'], ['Token', 'A text that proves who you are.'], ['Quota', 'How much a page may store.'],
       ['OPFS', 'A private folder for files that belongs to your origin. The user does not see it.'],
       ['Partitioned storage', 'The storage of a foreign frame is separate for each page in which it is embedded.']
     ],
@@ -62,7 +62,7 @@
         title: 'Cookies and the login',
         body: [
           { word: ['Cookie', 'The browser sends it by itself with each request to this server. That is useful for one thing above all: the login.'] },
-          { word: ['Token', 'Whoever has it is logged in. So it must not fall into foreign hands.'] },
+          { word: ['Token', 'Anyone who has it is logged in. So it must not fall into foreign hands.'] },
           { lines: { title: 'A safe login cookie, sent by the server', lang: 'http', rows: [
             ['Set-Cookie: __Host-session=a8f3…;', 'The name and the secret value.'],
             ['HttpOnly;', '**JavaScript cannot read it.** The most important word.'],

@@ -49,10 +49,10 @@
         title: 'On the server, after a pause',
         body: [
           { word: ['Debounce', 'A request per letter would be too many. We wait until nothing has been typed for 1.5 seconds.'] },
-          'But somebody who writes without a pause would never be saved. So additionally: **at the latest after 10 seconds**.',
+          'But someone who writes without a pause would never be saved. So additionally: **at the latest after 10 seconds**.',
           'And send only the **changed fields**, not all forty. This saves data, and it prevents you from overwriting fields of others with old values.',
           { demo: 0 },
-          { think: { q: 'Should autosave complain about an empty required field?', a: 'No. A draft may be incomplete. Check strictly only when somebody presses "Send" or "Publish".' } }
+          { think: { q: 'Should autosave complain about an empty required field?', a: 'No. A draft may be incomplete. Check strictly only when someone presses "Send" or "Publish".' } }
         ]
       },
       {
@@ -70,10 +70,10 @@
         body: [
           { word: ['Version', 'Each form has a number. When saving you say: "I am based on version 3." The server compares:'] },
           { stepper: 'version' },
-          { word: ['409', 'Is it still version 3? Then save, and it becomes 4. Is it already 4? Then somebody was faster: the server refuses with 409 and sends the present version along.'] },
+          { word: ['409', 'Is it still version 3? Then save, and it becomes 4. Is it already 4? Then someone was faster: the server refuses with 409 and sends the present version along.'] },
           { code: { label: 'on the server (SQL)', lang: 'sql', src: "UPDATE forms\nSET title = 'New', version = version + 1\nWHERE id = 7 AND version = 3;\n-- 0 rows changed? Then the version was no longer 3: answer 409" } },
           'Without this check, whoever saves last wins, and the work of the other one is gone without a message.',
-          { think: { q: 'Why must checking and writing be one single command?', a: 'Otherwise somebody else could write in between. Then both would believe they were allowed.' } }
+          { think: { q: 'Why must checking and writing be one single command?', a: 'Otherwise someone else could write in between. Then both would believe they were allowed.' } }
         ]
       },
       {
@@ -82,8 +82,20 @@
           'You have put the version into the data. HTTP already has something ready for this. You know the `ETag` from caching: a label for the present state. There it saves loading. Here it protects against overwriting.',
           { word: ['ETag', 'The server sends it with every answer: `ETag: "v3"`. It changes as soon as the content changes.'] },
           { word: ['If-Match', 'When saving, the page sends the label back: "Only save if you still have this version."'] },
-          { word: ['412', '"Precondition Failed". The label no longer fits, so somebody else has saved in between.'] },
-          { code: { label: 'the conversation', lang: 'http', src: "GET /api/forms/7\n200 OK\nETag: \"v3\"\n\nPATCH /api/forms/7\nIf-Match: \"v3\"\n{ \"title\": \"New\" }\n200 OK\nETag: \"v4\"\n\nPATCH /api/forms/7        <- the second device, still with the old label\nIf-Match: \"v3\"\n412 Precondition Failed" } },
+          { word: ['412', '"Precondition Failed". The label no longer fits, so someone else has saved in between.'] },
+          { lines: { title: 'the conversation', lang: 'http', rows: [
+            ['GET /api/forms/7', 'The browser asks for form 7.'],
+            ['200 OK', 'The server answers: everything is fine.'],
+            ['ETag: "v3"', 'The answer carries a label for this version. This is the `ETag`.'],
+            ['PATCH /api/forms/7', 'The user saves. `PATCH` changes a part of the form.'],
+            ['If-Match: "v3"', '"Only do this if version `v3` is still the current one."'],
+            ['{ "title": "New" }', 'The change itself.'],
+            ['200 OK', 'It was still `v3`, so the server has saved it.'],
+            ['ETag: "v4"', 'The form has a new label now.'],
+            ['PATCH /api/forms/7        <- the second device, still with the old label', 'Then the second device saves. It does not know about the change.'],
+            ['If-Match: "v3"', 'It still sends the old label.'],
+            ['412 Precondition Failed', 'The server refuses, because the condition does not hold any more. Nothing is overwritten.']
+          ] } },
           { play: { id: 'match', title: 'Try it: a server with labels', task: 'Leave out the label in the third call. What should a careful server answer?', js: "const form = { title: 'Old', version: 3 };\nfunction patch(changes, headers = {}) {\n  const now = `\"v${form.version}\"`;\n  if (!headers['If-Match']) return { status: 428, note: 'please send If-Match' };        // no label at all\n  if (headers['If-Match'] !== now) return { status: 412, etag: now, current: { ...form } };\n  Object.assign(form, changes); form.version++;\n  return { status: 200, etag: `\"v${form.version}\"` };\n}\nconsole.log('laptop:', patch({ title: 'From the laptop' }, { 'If-Match': '\"v3\"' }));\nconsole.log('phone: ', patch({ title: 'From the phone' }, { 'If-Match': '\"v3\"' }));\nconsole.log('the form:', form);" } },
           { table: { title: '409 or 412?', head: ['', 'Own version in the data', '`ETag` with `If-Match`'], rows: [
             ['where is the version?', 'in the body: `{ "version": 3, … }`', 'in the header'],
@@ -127,7 +139,7 @@
             ['conflict', '"Also changed by Ravi. Please compare." with a button'],
             ['signed out', '"Please sign in again. Nothing is lost." with a button']
           ] } },
-          { play: { id: 'line', title: 'Try it: one function for the line', task: 'In which order must the questions be asked? Exchange the first two.', js: "function statusLine({ conflict, signedOut, online, saving, open, savedAt }) {\n  if (conflict) return 'Also changed by somebody else. Please compare.';      // the most urgent things first\n  if (signedOut) return 'Please sign in again. Nothing is lost.';\n  if (!online) return open ? 'No connection. Your text is safe on this device.' : 'No connection. Everything is saved.';\n  if (saving) return 'Saving …';\n  if (open) return 'Changes stored on this device';\n  return savedAt ? 'Saved at ' + savedAt : 'Nothing changed yet';\n}\nconst base = { online: true };\nconsole.log(statusLine({ ...base, open: true }));\nconsole.log(statusLine({ ...base, open: true, saving: true }));\nconsole.log(statusLine({ ...base, open: false, savedAt: '14:05' }));\nconsole.log(statusLine({ online: false, open: true }));" } },
+          { play: { id: 'line', title: 'Try it: one function for the line', task: 'In which order must the questions be asked? Exchange the first two.', js: "function statusLine({ conflict, signedOut, online, saving, open, savedAt }) {\n  if (conflict) return 'Also changed by someone else. Please compare.';      // the most urgent things first\n  if (signedOut) return 'Please sign in again. Nothing is lost.';\n  if (!online) return open ? 'No connection. Your text is safe on this device.' : 'No connection. Everything is saved.';\n  if (saving) return 'Saving …';\n  if (open) return 'Changes stored on this device';\n  return savedAt ? 'Saved at ' + savedAt : 'Nothing changed yet';\n}\nconst base = { online: true };\nconsole.log(statusLine({ ...base, open: true }));\nconsole.log(statusLine({ ...base, open: true, saving: true }));\nconsole.log(statusLine({ ...base, open: false, savedAt: '14:05' }));\nconsole.log(statusLine({ online: false, open: true }));" } },
           'Two details. "Saving …" should not flash at each letter: only show it if it takes longer than about half a second. And for screen readers use `role="status"`, but announce only the important changes: saved for the first time, no connection, conflict. Otherwise it speaks every two seconds.',
           { think: { q: 'Is "All changes saved" allowed as soon as the text is on the device?', a: 'No. The person reads: "I can go on at another computer." So say where it is.' } }
         ]
@@ -149,7 +161,7 @@
     ],
     walk: [
       'The saver without React. It keeps all rules, and can be tested easily:',
-      { play: { id: 'saver', title: 'createSaver', wait: 500, js: "function merge(base, mine, theirs) {\n  const fields = {}, conflicts = [];\n  for (const name of Object.keys(base)) {\n    const iChanged = mine[name] !== base[name], theyChanged = theirs[name] !== base[name];\n    fields[name] = iChanged ? mine[name] : theirs[name];\n    if (iChanged && theyChanged && mine[name] !== theirs[name]) conflicts.push(name);\n  }\n  return { fields, conflicts };\n}\n\nfunction createSaver({ start, version, send, onStatus, pause = 1500 }) {\n  let confirmed = start, draft = start, timer, running = false;\n  const open = () => Object.keys(draft).filter(n => draft[n] !== confirmed[n]);\n\n  async function save() {\n    clearTimeout(timer);\n    if (running || open().length === 0) return;\n    running = true;\n    onStatus('saving');\n    const sent = Object.fromEntries(open().map(n => [n, draft[n]]));\n    let failed = false;\n    try {\n      const answer = await send({ version, fields: sent });\n      if (answer.status === 409) {\n        const { fields, conflicts } = merge(confirmed, draft, answer.fields);\n        confirmed = answer.fields; draft = fields; version = answer.version;\n        if (conflicts.length) { running = false; return onStatus('conflict: ' + conflicts); }\n      } else {\n        confirmed = { ...confirmed, ...sent }; version = answer.version;\n      }\n    } catch { failed = true; }\n    running = false;\n    if (failed) return onStatus('only on this device');\n    if (open().length > 0) return save();          // typed or merged meanwhile\n    onStatus('saved');\n  }\n\n  return {\n    change(name, value) {\n      draft = { ...draft, [name]: value };\n      clearTimeout(timer);\n      timer = setTimeout(save, pause);\n    },\n    saveNow: save,\n    get draft() { return draft; },\n  };\n}\n\n// a pretend server\nconst server = { version: 1, fields: { title: 'Letter', city: 'Pune' } };\nasync function send({ version, fields }) {\n  await new Promise(resolve => setTimeout(resolve, 30));\n  if (version !== server.version) return { status: 409, version: server.version, fields: { ...server.fields } };\n  Object.assign(server.fields, fields); server.version++;\n  return { status: 200, version: server.version };\n}\n\nconst log = [];\nconst saver = createSaver({ start: { title: 'Letter', city: 'Pune' }, version: 1, send, onStatus: s => log.push(s), pause: 20 });\nsaver.change('title', 'My');\nsaver.change('title', 'My letter');\nsetTimeout(() => saver.change('title', 'My letter!'), 35);        // during the request\nsetTimeout(() => { server.fields.city = 'Delhi'; server.version++; saver.change('title', 'Hello'); }, 200);   // somebody else\nsetTimeout(() => { console.log(log.join(' > ')); console.log(server.fields, saver.draft); }, 420);", task: 'Let the other person also change the title (in the line with 200). What does the log show at the end?' } },
+      { play: { id: 'saver', title: 'createSaver', wait: 500, js: "function merge(base, mine, theirs) {\n  const fields = {}, conflicts = [];\n  for (const name of Object.keys(base)) {\n    const iChanged = mine[name] !== base[name], theyChanged = theirs[name] !== base[name];\n    fields[name] = iChanged ? mine[name] : theirs[name];\n    if (iChanged && theyChanged && mine[name] !== theirs[name]) conflicts.push(name);\n  }\n  return { fields, conflicts };\n}\n\nfunction createSaver({ start, version, send, onStatus, pause = 1500 }) {\n  let confirmed = start, draft = start, timer, running = false;\n  const open = () => Object.keys(draft).filter(n => draft[n] !== confirmed[n]);\n\n  async function save() {\n    clearTimeout(timer);\n    if (running || open().length === 0) return;\n    running = true;\n    onStatus('saving');\n    const sent = Object.fromEntries(open().map(n => [n, draft[n]]));\n    let failed = false;\n    try {\n      const answer = await send({ version, fields: sent });\n      if (answer.status === 409) {\n        const { fields, conflicts } = merge(confirmed, draft, answer.fields);\n        confirmed = answer.fields; draft = fields; version = answer.version;\n        if (conflicts.length) { running = false; return onStatus('conflict: ' + conflicts); }\n      } else {\n        confirmed = { ...confirmed, ...sent }; version = answer.version;\n      }\n    } catch { failed = true; }\n    running = false;\n    if (failed) return onStatus('only on this device');\n    if (open().length > 0) return save();          // typed or merged meanwhile\n    onStatus('saved');\n  }\n\n  return {\n    change(name, value) {\n      draft = { ...draft, [name]: value };\n      clearTimeout(timer);\n      timer = setTimeout(save, pause);\n    },\n    saveNow: save,\n    get draft() { return draft; },\n  };\n}\n\n// a pretend server\nconst server = { version: 1, fields: { title: 'Letter', city: 'Pune' } };\nasync function send({ version, fields }) {\n  await new Promise(resolve => setTimeout(resolve, 30));\n  if (version !== server.version) return { status: 409, version: server.version, fields: { ...server.fields } };\n  Object.assign(server.fields, fields); server.version++;\n  return { status: 200, version: server.version };\n}\n\nconst log = [];\nconst saver = createSaver({ start: { title: 'Letter', city: 'Pune' }, version: 1, send, onStatus: s => log.push(s), pause: 20 });\nsaver.change('title', 'My');\nsaver.change('title', 'My letter');\nsetTimeout(() => saver.change('title', 'My letter!'), 35);        // during the request\nsetTimeout(() => { server.fields.city = 'Delhi'; server.version++; saver.change('title', 'Hello'); }, 200);   // someone else\nsetTimeout(() => { console.log(log.join(' > ')); console.log(server.fields, saver.draft); }, 420);", task: 'Let the other person also change the title (in the line with 200). What does the log show at the end?' } },
       { lines: { title: 'The rules', lang: 'js', rows: [
         ['running', 'Only one save at a time.'],
         ['open()', 'Compared, not remembered with a switch.'],
@@ -162,7 +174,7 @@
       { wrong: 'Sending the whole form with each save.', right: 'Only the changed fields, together with the version.' },
       { wrong: '`dirty = false` after the answer.', right: 'Compare the draft with what was confirmed.' },
       { wrong: 'Showing "Saved" as soon as the request was sent.', right: 'Only when the server has confirmed it.' },
-      { wrong: 'With each 409 a window: "Somebody has changed this form".', right: 'First merge by field. Ask only about real conflicts.' },
+      { wrong: 'With each 409 a window: "Someone has changed this form".', right: 'First merge by field. Ask only about real conflicts.' },
       { wrong: 'Saving in `beforeunload`.', right: 'On `visibilitychange`, and every letter on the device.' },
       { wrong: '`If-Match` with a weak label (`W/"…"`).', right: 'For writing the label must be strong. Otherwise the server refuses, or overwrites after all.' }
     ],
@@ -176,13 +188,13 @@
       ['How do you test it?', 'With fake timers and a pretend server: typing during the save, a 409 with and without a conflict, no network, a lost answer.'],
       ['Would you lock the form for others?', 'Rather not. Forgotten locks annoy everybody. A line "Ravi is also editing" helps more.'],
       ['Where do you store the draft if several people use the computer?', 'Under the id of the user and the form, and delete it when logging out.'],
-      ['How do you do this with plain HTTP?', 'The server sends an `ETag`. When saving I send it back in `If-Match`. If somebody else was quicker, the answer is 412, and I merge.']
+      ['How do you do this with plain HTTP?', 'The server sends an `ETag`. When saving I send it back in `If-Match`. If someone else was quicker, the answer is 412, and I merge.']
     ],
     quiz: [
       ['When do we save on the device?', 'At every letter.'],
       ['When on the server?', 'After a short pause, at the latest after some seconds.'],
       ['How many saves run at the same time?', 'One.'],
-      ['What does the version prevent?', 'Overwriting somebody else\'s work without noticing.'],
+      ['What does the version prevent?', 'Overwriting someone else\'s work without noticing.'],
       ['Which three versions does merging need?', 'Base, mine and theirs.'],
       ['Which event is the last safe moment on a phone?', '`visibilitychange`'],
       ['Which status code comes if the label in `If-Match` is old?', '412, Precondition Failed.']

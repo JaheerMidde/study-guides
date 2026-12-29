@@ -17,15 +17,15 @@
     title: 'Tell me about a conflict with a peer or a senior engineer',
     concepts: ['behavioural', 'communication', 'leadership'],
     verified: '2026-12-29',
-    goal: 'After this guide you can tell about a disagreement so that both sides look sensible, and so that one can see how you deal with it.',
+    goal: 'After this guide you can tell about a disagreement so that both sides look sensible, and so that you can see how you deal with it.',
     ask: ['What was it **about**, in one sentence?', 'How did the **other** person see it, and why was that sensible?', 'What did **you** do so that it got better?', 'How was it **decided**, and how do you get on today?'],
     plain: '"Tell me about a conflict with a colleague." You do not want to speak badly about anybody, but "I never have conflicts" does not sound believable either. What do you say?',
     start: {
       know: 'You know the shape of a story: situation, task, action, result, learning.',
-      need: 'The interviewer does not want to know who was right. They want to know: can one work with you when you do not agree? So a good answer is mostly about **listening**.'
+      need: 'The interviewer does not want to know who was right. They want to know: can you work with you when you do not agree? So a good answer is mostly about **listening**.'
     },
     words: [
-      ['Position', 'What somebody demands: "We use Redux."'], ['Interest', 'Why they want it: "I do not want to search for lost data again."'], ['Steelman', 'Telling the other view in its strongest form.'], ['Straw man', 'Making the other view look sillier than it is.'], ['Peer', 'A colleague on the same level.'], ['Task conflict', 'A dispute about a thing. Useful.'], ['Relationship conflict', 'A dispute about people. Harmful.'], ['Criterion', 'What you measure by, agreed beforehand.'], ['Escalate', 'Taking the question to somebody who may decide.']
+      ['Position', 'What someone demands: "We use Redux."'], ['Interest', 'Why they want it: "I do not want to search for lost data again."'], ['Steelman', 'Telling the other view in its strongest form.'], ['Straw man', 'Making the other view look sillier than it is.'], ['Peer', 'A colleague on the same level.'], ['Task conflict', 'A dispute about a thing. Useful.'], ['Relationship conflict', 'A dispute about people. Harmful.'], ['Criterion', 'What you measure by, agreed beforehand.'], ['Escalate', 'Taking the question to someone who may decide.']
     ],
     big: [
       { figure: 'under' },
@@ -37,7 +37,7 @@
         body: [
           { word: ['Task conflict', 'Take a dispute about a **thing**: which library, which order, how much testing. Such disputes are normal and useful.'] },
           { word: ['Relationship conflict', 'Not one about people: "My colleague was always unfriendly." Nobody can judge that, and it stays with you.'] },
-          { word: ['Peer', 'With a colleague on the same level nobody can simply give orders. That is why this question is interesting. With somebody more senior, they want to see whether you dare to say something, and how.'] },
+          { word: ['Peer', 'With a colleague on the same level nobody can simply give orders. That is why this question is interesting. With someone more senior, they want to see whether you dare to say something, and how.'] },
           { demo: 0 },
           { think: { q: 'What does "I never have conflicts" say about you?', a: 'Either you do not notice them, or you keep quiet when you disagree. Both are worse than a small, well-solved dispute.' } }
         ]
@@ -47,7 +47,7 @@
         body: [
           { word: ['Steelman', 'Tell what the other person wanted, and their **best** reason. Test: would they nod if they were sitting here?'] },
           { word: ['Straw man', 'The opposite makes you look weak:'] },
-          { table: { title: 'The same colleague', head: ['Straw man', 'Steelman'], rows: [['"Ravi always wanted to use the old technology."', '"Ravi wanted to keep Redux. Two years before, somebody had replaced it halfway, and for months nobody knew where the data was."'], ['"The senior was stubborn."', '"The senior had twice repaired this module at night, and did not want to risk it before the sale."']] } },
+          { table: { title: 'The same colleague', head: ['Straw man', 'Steelman'], rows: [['"Ravi always wanted to use the old technology."', '"Ravi wanted to keep Redux. Two years before, someone had replaced it halfway, and for months nobody knew where the data was."'], ['"The senior was stubborn."', '"The senior had twice repaired this module at night, and did not want to risk it before the sale."']] } },
           'After this sentence the interviewer already knows a lot about you: you have listened.',
           { think: { q: 'You cannot name a good reason for the other view. What does that mean?', a: 'That you never asked. Then take another story, or tell honestly that this was exactly your mistake.' } }
         ]
@@ -60,12 +60,12 @@
             ['"I would like to understand why you want to keep Redux. What worries you about changing it?"', 'An open question. It cannot be answered with yes or no.'],
             ['"It works. Why touch it?"', 'A first answer. It is nearly never the real reason.'],
             ['"That is true, it works. What would be the worst thing that could happen?"', 'Agree with what is right, and ask **one** level deeper.'],
-            ['"Last time somebody began, and then changed the team. For a year we had both."', 'There it is. It is not about Redux. It is about being left alone with half a change.'],
+            ['"Last time someone began, and then changed the team. For a year we had both."', 'There it is. It is not about Redux. It is about being left alone with half a change.'],
             ['"So you would be all right with a change if it is certain that it will be finished?"', 'Said back in your own words, as a question.'],
-            ['"Yes, exactly. And if somebody can say who does it."', 'Now you know the condition. An hour ago you would have argued about bundle sizes.']
+            ['"Yes, exactly. And if someone can say who does it."', 'Now you know the condition. An hour ago you would have argued about bundle sizes.']
           ] } },
           'You see: the solution to the dispute ("one module, until Friday, with a name") was not in any argument of yours. It was in **their** third answer. If you explain too early, you never hear it.',
-          { play: { id: 'reasons', title: 'Try it: what lies under the demand?', task: 'Write down the demand of a colleague from last month. Which row fits?', js: "const under = {\n  'It works, leave it alone': ['fear of being left with half of it', 'no time to learn something new', 'bad experience'],\n  'We must do it by Friday': ['a promise to somebody else', 'a holiday begins', 'fear that it will never be done'],\n  'That is not how one does it': ['a mistake in the past', 'an agreement that you do not know', 'being passed over'],\n};\nfor (const [demand, reasons] of Object.entries(under)) console.log(`\"${demand}\"\\n   perhaps: ${reasons.join(' / ')}`);" } },
+          { play: { id: 'reasons', title: 'Try it: what lies under the demand?', task: 'Write down the demand of a colleague from last month. Which row fits?', js: "const under = {\n  'It works, leave it alone': ['fear of being left with half of it', 'no time to learn something new', 'bad experience'],\n  'We must do it by Friday': ['a promise to someone else', 'a holiday begins', 'fear that it will never be done'],\n  'That is not how you do it': ['a mistake in the past', 'an agreement that you do not know', 'being passed over'],\n};\nfor (const [demand, reasons] of Object.entries(under)) console.log(`\"${demand}\"\\n   perhaps: ${reasons.join(' / ')}`);" } },
           'The list helps you to ask better questions. But do not say it to their face: "You are only afraid." You can only **ask** about a reason. Claiming to know it is an attack.',
           { think: { q: 'The other person answers every question only briefly. What do you do?', a: 'Stop asking and offer something of your own: "I will tell you what worries me about it, perhaps then it is easier." Or put it off until tomorrow. Sometimes it is simply the wrong hour.' } }
         ]
@@ -76,17 +76,17 @@
           'Many disputes grow in comments on a pull request: written words sound harder, and everybody watches.',
           { ordered: ['After the **third** comment, write: "Let us talk for ten minutes. I will write the result here afterwards."', 'Ask first: "What worries you about it?"', 'Repeat it in your words: "So you are afraid that …?"', 'Only when a "Yes, exactly" comes do you tell your own view.'] },
           { stepper: 'talk' },
-          { think: { q: 'Why repeat it? The other person has just said it.', a: 'To check whether you have understood it. And whoever feels understood can listen themselves.' } }
+          { think: { q: 'Why repeat it? The other person has just said it.', a: 'To check whether you have understood it. And anyone who feels understood can listen themselves.' } }
         ]
       },
       {
         title: 'From the demand to the reason',
         body: [
           { word: ['Position', 'Two demands often exclude each other: "Redux!" and "No Redux!"'] },
-          { word: ['Interest', 'The reasons behind them mostly do not: one wants that the data can be found, the other that a new page is built quickly. For **both** there may be a third way.'] },
+          { word: ['Interest', 'The reasons behind them mostly do not: you want that the data can be found, the other that a new page is built quickly. For **both** there may be a third way.'] },
           { word: ['Criterion', 'If you still disagree: agree **beforehand** on what you want to look at. Then try it out, with a time limit.'] },
           { lines: { title: 'Example (invented)', lang: 'text', rows: [
-            ['Criterion', '"A new page in one day, and one can see in the DevTools where each value comes from."'],
+            ['Criterion', '"A new page in one day, and you can see in the DevTools where each value comes from."'],
             ['Trial', '"Each of us builds the same small page. Half a day."'],
             ['Result', '"Server data went to TanStack Query, the rest stayed in Redux."']
           ] } },
@@ -97,9 +97,9 @@
         title: 'When you do not agree',
         body: [
           'Sometimes you do not find a common way. That is no failure, but it needs an end.',
-          { word: ['Escalate', 'Not secretly behind somebody\'s back, but **together**: "We see it differently. We would like to ask Meena. This is your reason, and this is mine."'] },
+          { word: ['Escalate', 'Not secretly behind someone\'s back, but **together**: "We see it differently. We would like to ask Meena. This is your reason, and this is mine."'] },
           'And then you support the decision, also if it is not yours.',
-          { table: { title: 'With somebody more senior', head: ['Rather not', 'Better'], rows: [['keep quiet and grumble later', '"I see a risk. May I show it to you?"'], ['"You are wrong."', '"I may be missing something. With 0 items I get an error here."']] } },
+          { table: { title: 'With someone more senior', head: ['Rather not', 'Better'], rows: [['keep quiet and grumble later', '"I see a risk. May I show it to you?"'], ['"You are wrong."', '"I may be missing something. With 0 items I get an error here."']] } },
           { think: { q: 'Why not go to the manager alone first?', a: 'The other person finds out and trusts you less. First talk to the person, then go together.' } }
         ]
       },
@@ -132,19 +132,19 @@
       { title: 'A conflict without a good end', body: [
         'You may tell it: "We decided it, but it was not nice. I spoke to them only after six weeks. Today I do it in the first." Working together reliably is enough; you do not have to be friends.'
       ] },
-      { title: 'When somebody is rude', body: [
+      { title: 'When someone is rude', body: [
         'Say it alone and with an example: "When you wrote yesterday that my code is rubbish, I closed the computer. Tell me what is wrong with it, but in another tone." If it goes on, it belongs with the manager.'
       ] },
       { title: 'In other cultures', body: [
         'In some teams nobody contradicts in front of others. Then ask beforehand, alone, or in writing. The interviewer is happy if you have noticed this.'
       ] },
       { title: 'Two stories', body: [
-        'Prepare one with somebody on the same level and one with somebody more senior. The second question often follows the first.'
+        'Prepare one with someone on the same level and one with someone more senior. The second question often follows the first.'
       ] }
     ],
     walk: [
       'The whole answer. It is invented. About two minutes:',
-      { code: { label: 'an answer', lang: 'text', src: "ABOUT     \"Ravi and I disagreed about whether we should keep Redux.\n\nTHEIR     Ravi wanted to keep it, and had a good reason. Two years before,\nVIEW      somebody had replaced it halfway. For months nobody knew where\n          the data was.\n\nMY VIEW   I wanted new pages to be built faster. For each list we wrote\n          about 80 lines, only for loading.\n\nWHAT      We argued in the comments of a pull request, in front of\nI DID     everybody. I had written: nobody does that any more.\n          Then I noticed that we were going round in circles. I went to\n          Ravi, apologised for the sentence, and asked what had\n          happened at that time. When I repeated it, Ravi said: yes,\n          exactly. Only then did I tell my worry.\n          We wrote down what we wanted to look at: a new list in one day,\n          and one must see where every value comes from. Then we built\n          the same page, half a day.\n\nDECIDED   Data from the server went to TanStack Query, the rest stayed\n          in Redux. It was neither Ravi's proposal nor mine.\n\nTODAY     My mistake was the sentence in front of everybody. Since then\n          I get up after the third comment. And Ravi and I show each\n          other larger changes before we begin.\"" } },
+      { code: { label: 'an answer', lang: 'text', src: "ABOUT     \"Ravi and I disagreed about whether we should keep Redux.\n\nTHEIR     Ravi wanted to keep it, and had a good reason. Two years before,\nVIEW      someone had replaced it halfway. For months nobody knew where\n          the data was.\n\nMY VIEW   I wanted new pages to be built faster. For each list we wrote\n          about 80 lines, only for loading.\n\nWHAT      We argued in the comments of a pull request, in front of\nI DID     everybody. I had written: nobody does that any more.\n          Then I noticed that we were going round in circles. I went to\n          Ravi, apologised for the sentence, and asked what had\n          happened at that time. When I repeated it, Ravi said: yes,\n          exactly. Only then did I tell my worry.\n          We wrote down what we wanted to look at: a new list in one day,\n          and you must see where every value comes from. Then we built\n          the same page, half a day.\n\nDECIDED   Data from the server went to TanStack Query, the rest stayed\n          in Redux. It was neither Ravi's proposal nor mine.\n\nTODAY     My mistake was the sentence in front of everybody. Since then\n          I get up after the third comment. And Ravi and I show each\n          other larger changes before we begin.\"" } },
       { lines: { title: 'What makes it strong?', lang: 'text', rows: [
         ['had a good reason', 'The other person looks sensible.'],
         ['yes, exactly', 'Proof that you listened.'],
@@ -175,7 +175,7 @@
     quiz: [
       ['What kind of dispute do you choose?', 'One about a thing, in which both had a point.'],
       ['Which view do you tell first?', 'That of the other person, in its strongest form.'],
-      ['What is the difference between position and interest?', 'What somebody demands, and why.'],
+      ['What is the difference between position and interest?', 'What someone demands, and why.'],
       ['When do you leave the comments?', 'After the third one.'],
       ['When do you agree on the criterion?', 'Before the trial.'],
       ['How does the story end?', 'With how you work together today.'],
@@ -223,7 +223,7 @@
         markup: `<div class="demo-controls"><label><input type="checkbox" class="cs"> the other person\'s best reason</label><label><input type="checkbox" class="cs"> something I did, not only said</label><label><input type="checkbox" class="cs"> how it was decided</label><label><input type="checkbox" class="cs"> a mistake of my own</label><label><input type="checkbox" class="cs"> how we work together today</label></div><div class="demo-stage"><b class="cs-o"></b></div><p class="demo-readout cs-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s), I = [...root.querySelectorAll('.cs')]; const H = ['the most important sentence of all: their best reason.', 'what you did. Did you go there, ask, try something out?', 'the end. Who decided, and by what?', 'your own part. Otherwise it sounds like a complaint.', 'today. Can one work with you after a dispute?'];
+          const $ = s => root.querySelector(s), I = [...root.querySelectorAll('.cs')]; const H = ['the most important sentence of all: their best reason.', 'what you did. Did you go there, ask, try something out?', 'the end. Who decided, and by what?', 'your own part. Otherwise it sounds like a complaint.', 'today. Can you work with you after a dispute?'];
           function draw() { const v = I.map(i => i.checked), n = v.filter(Boolean).length; G.put($('.cs-o'), n + ' of 5'); G.put($('.cs-r'), n === 5 ? 'Ready. Now tell it aloud in two minutes.' : 'Still missing: ' + H[v.indexOf(false)]); }
           for (const i of I) i.addEventListener('change', draw); draw();
         },

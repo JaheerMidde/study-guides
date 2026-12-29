@@ -120,7 +120,7 @@
         title: 'Then block, step by step',
         body: [
           { ordered: ['Everything repaired, only noise is left in the reports.', 'Block for 5 percent of the visitors.', 'Compare the **orders**, not only the reports.', 'Then for all, with a switch to go back.', 'Leave the reports switched on for ever.'] },
-          'The reports are later your alarm: they show at once when somebody adds a new script, or when an attack is being tried.',
+          'The reports are later your alarm: they show at once when someone adds a new script, or when an attack is being tried.',
           { demo: 1 },
           { think: { q: 'Is XSS solved with a good CSP?', a: 'No. It is the **second** wall. The first remains: insert text from outside as text, never as HTML.' } }
         ]
@@ -186,7 +186,7 @@
     ],
     follow: [
       ['Our page is static. How do we get a nonce?', 'You do not. For static pages you write the hash of each inline script into the policy. The build can calculate it.'],
-      ['Marketing wants to add a new script every week. What do you say?', 'Each one can read everything on the page. With a tag manager under the nonce it can run technically, but somebody must be responsible for the list.'],
+      ['Marketing wants to add a new script every week. What do you say?', 'Each one can read everything on the page. With a tag manager under the nonce it can run technically, but someone must be responsible for the list.'],
       ['How do you check the headers automatically?', 'A test loads the most important pages and compares the headers. Another one checks that two calls give two different nonces.'],
       ['What does `connect-src` do?', 'It says to which addresses `fetch` may send. It makes it harder to carry data away, but does not replace the script rule.'],
       ['What does `Permissions-Policy` do?', 'It switches off abilities such as the camera or the location for the page and its frames. It can only take away. The user is still asked.'],
@@ -197,7 +197,7 @@
       ['Which rule prevents clickjacking?', '`frame-ancestors`'],
       ['How often is a nonce new?', 'With every answer.'],
       ['What does Report-Only do?', 'It reports violations and blocks nothing.'],
-      ['Why does one start HSTS with a short time?', 'The browser remembers it, and it cannot be called back.'],
+      ['Why do you start HSTS with a short time?', 'The browser remembers it, and it cannot be called back.'],
       ['What does `\'unsafe-inline\'` do?', 'It allows all inline scripts, also injected ones.'],
       ['What does `camera=()` mean?', 'Nobody may use the camera, not even the page itself.']
     ],
@@ -220,7 +220,7 @@
       {
         id: 'nonce', viewBox: '0 0 360 160', title: 'A new number each time',
         desc: 'First answer with nonce a1. An attacker injects a script with a1. Second answer has nonce b2, so the injected script does not run.',
-        svg: frames([['a1', 'a1', 'f-green', '', '', 'First visit: the server makes the number a1. Header and script match.'], ['a1', 'a1', 'f-green', 'none', 'f-red', 'A comment contains a foreign script. It has no number and does not run.'], ['b2', 'b2', 'f-green', 'a1', 'f-red', 'Next visit: the number is now b2. Whoever copied a1 has nothing from it.']].map(([h, o, oc, f, fc, t]) => [t, `${B(100, 8, 160, 40, 'f-blue', 'header: ' + h)}${B(16, 86, 150, 56, oc, 'own script', 'nonce ' + o)}${A('M140 48 L104 82')}${f ? B(194, 86, 150, 56, fc, 'foreign script', f === 'none' ? 'no nonce' : 'nonce ' + f) + A('M220 48 L256 82') : ''}`]))
+        svg: frames([['a1', 'a1', 'f-green', '', '', 'First visit: the server makes the number a1. Header and script match.'], ['a1', 'a1', 'f-green', 'none', 'f-red', 'A comment contains a foreign script. It has no number and does not run.'], ['b2', 'b2', 'f-green', 'a1', 'f-red', 'Next visit: the number is now b2. Anyone who copied a1 has nothing from it.']].map(([h, o, oc, f, fc, t]) => [t, `${B(100, 8, 160, 40, 'f-blue', 'header: ' + h)}${B(16, 86, 150, 56, oc, 'own script', 'nonce ' + o)}${A('M140 48 L104 82')}${f ? B(194, 86, 150, 56, fc, 'foreign script', f === 'none' ? 'no nonce' : 'nonce ' + f) + A('M220 48 L256 82') : ''}`]))
       }
     ],
     demos: [

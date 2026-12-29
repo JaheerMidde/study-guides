@@ -37,7 +37,21 @@
         title: 'What is a custom hook?',
         body: [
           { word: ['Custom hook', 'If two components contain the same hooks and the same logic, take them out into a function.'] },
-          { code: { label: 'before and after', lang: 'jsx', src: "// in every component again\nconst [width, setWidth] = useState(window.innerWidth);\nuseEffect(() => {\n  const update = () => setWidth(window.innerWidth);\n  window.addEventListener('resize', update);\n  return () => window.removeEventListener('resize', update);\n}, []);\n\n// taken out\nfunction useWindowWidth() {\n  … the same lines …\n  return width;\n}\n\nconst width = useWindowWidth();" } },
+          { lines: { title: 'before and after', lang: 'jsx', rows: [
+            ['// in every component again', 'The old way: these lines stand in each component.'],
+            ['const [width, setWidth] = useState(window.innerWidth);', 'The width of the window as a state.'],
+            ['useEffect(() => {', 'Listening to the window is something outside React, so it needs an effect.'],
+            ['  const update = () => setWidth(window.innerWidth);', 'Read the new width and store it. This starts a render.'],
+            ['  window.addEventListener(\'resize\', update);', 'Call it whenever the size changes.'],
+            ['  return () => window.removeEventListener(\'resize\', update);', 'Stop listening when the component disappears.'],
+            ['}, []);', ''],
+            ['// taken out', 'The new way: the same lines, taken out into a function.'],
+            ['function useWindowWidth() {', 'Its name begins with `use`, because it calls hooks.'],
+            ['  … the same lines …', 'Nothing inside has changed.'],
+            ['  return width;', 'The component only needs the width, so this is all we give back.'],
+            ['}', ''],
+            ['const width = useWindowWidth();', 'Any component now gets the width with one line.']
+          ] } },
           'Important: components share the **code**, not the state. Each component that calls the hook gets a `width` of its own.',
           { think: { q: 'Why must the name begin with `use`?', a: 'So that the linter knows that the rules of hooks apply: only at the top level, always in the same order.' } }
         ]
@@ -75,7 +89,31 @@
         title: 'useFetch',
         body: [
           'Now everything you know from the fetch race comes in: a controller per run, `response.ok`, and a check before each setter.',
-          { code: { label: 'first version', lang: 'jsx', src: "function useFetch(url) {\n  const [result, setResult] = useState({ url: null });\n\n  useEffect(() => {\n    if (!url) return;\n    const controller = new AbortController();\n    const { signal } = controller;\n\n    async function load() {\n      try {\n        const response = await fetch(url, { signal });\n        if (!response.ok) throw new Error('Status ' + response.status);\n        const data = await response.json();\n        if (!signal.aborted) setResult({ url, status: 'ok', data });\n      } catch (error) {\n        if (!signal.aborted) setResult({ url, status: 'error', error });\n      }\n    }\n    load();\n    return () => controller.abort();\n  }, [url]);\n\n  if (!url) return { status: 'idle' };\n  if (result.url !== url) return { status: 'loading' };\n  return result;\n}" } },
+          { lines: { title: 'first version', lang: 'jsx', rows: [
+            ['function useFetch(url) {', 'The hook gets the address, or `null` if there is nothing to load.'],
+            ['  const [result, setResult] = useState({ url: null });', 'One state for the answer, together with the address it belongs to.'],
+            ['  useEffect(() => {', 'Loading happens in an effect, after the drawing.'],
+            ['    if (!url) return;', 'No address: nothing to do.'],
+            ['    const controller = new AbortController();', 'One controller for this request.'],
+            ['    const { signal } = controller;', 'Take the signal out of the controller. It says whether the request was cancelled.'],
+            ['    async function load() {', 'An effect function must not be `async` itself. So we write an `async` function inside it.'],
+            ['      try {', 'Loading can fail, so watch for errors.'],
+            ['        const response = await fetch(url, { signal });', 'The signal makes the request cancellable.'],
+            ['        if (!response.ok) throw new Error(\'Status \' + response.status);', '`fetch` does not treat 404 or 500 as an error. We do.'],
+            ['        const data = await response.json();', 'Read the data.'],
+            ['        if (!signal.aborted) setResult({ url, status: \'ok\', data });', 'Store it only if this request was not cancelled in the meantime.'],
+            ['      } catch (error) {', 'The network has failed, or we threw the error ourselves.'],
+            ['        if (!signal.aborted) setResult({ url, status: \'error\', error });', 'A cancelled request ends here too. We ignore it.'],
+            ['      }', ''],
+            ['    }', ''],
+            ['    load();', 'Start.'],
+            ['    return () => controller.abort();', 'When the address changes or the component disappears, cancel the old request.'],
+            ['  }, [url]);', 'Run again for each new address.'],
+            ['  if (!url) return { status: \'idle\' };', 'Without an address, the hook is "idle", which means that it has nothing to do.'],
+            ['  if (result.url !== url) return { status: \'loading\' };', 'The stored answer belongs to another address. So the right one is still on its way.'],
+            ['  return result;', 'It fits: give back the result.'],
+            ['}', '']
+          ] } },
           { word: ['Derived value', 'Look at the end: `loading` is stored nowhere. We compare: does the stored answer belong to the address asked for? If not, we are loading.'] },
           'This also avoids a small lie: directly after a change, the hook never returns the **old** data for the new address.',
           { think: { q: 'Why does `setResult({ status: \'loading\' })` not stand at the beginning of the effect?', a: 'It would cause one more render, and between the two the old data would be visible for a moment. Comparing is simpler and always right.' } }
@@ -84,7 +122,7 @@
       {
         title: 'The trap with options',
         body: [
-          'Now somebody wants headers: `useFetch(url, { headers: { … } })`. The linter demands `options` in the list. And then the page sends requests without end.',
+          'Now someone wants headers: `useFetch(url, { headers: { … } })`. The linter demands `options` in the list. And then the page sends requests without end.',
           { word: ['Object identity', '`{ a: 1 } === { a: 1 }` is false. In JSX a **new** object is created at every render.'] },
           { play: { id: 'same', title: 'Try it: the same, but not equal', wait: 100, js: "let last;\nlet requests = 0;\n\nfunction render() {\n  const options = { headers: { lang: 'en' } };\n  const changed = !Object.is(last, options);\n  if (changed) { requests++; last = options; }\n}\n\nfor (let i = 0; i < 5; i++) render();\nconsole.log('requests:', requests);", task: 'Move `const options` in front of the function `render`. How many requests now?' } },
           { ordered: ['Render: a new `options` object.', 'The effect sees a change and loads.', 'The answer calls `setResult`: a new render.', 'Back to 1.'] },
@@ -129,7 +167,7 @@
         'It helps if **drawing** is slow. It does not wait for a fixed time and does not save any requests. So for requests: debounce.'
       ] },
       { title: 'encodeURIComponent', body: [
-        'If somebody searches for "pen & bag", the `&` would begin a new parameter. `encodeURIComponent` makes `%26` out of it. Or take `URLSearchParams`.'
+        'If someone searches for "pen & bag", the `&` would begin a new parameter. `encodeURIComponent` makes `%26` out of it. Or take `URLSearchParams`.'
       ] },
       { title: 'How do you test hooks?', body: [
         '`renderHook` from React Testing Library calls a hook without a component of its own. With fake timers you check: after 299 ms the old value, after 300 ms the new one.'
@@ -191,7 +229,7 @@
     ],
     steppers: [
       {
-        id: 'type', viewBox: '0 0 360 130', title: 'Somebody types "pe"',
+        id: 'type', viewBox: '0 0 360 130', title: 'Someone types "pe"',
         desc: 'p sets a timer. e clears it and sets a new one. After 300 ms of quiet the debounced value becomes pe.',
         svg: frames([
           ['The field is empty, no timer.', `${B(8, 20, 104, 48, 'f-blue', '""', 'value')}${B(128, 20, 104, 48, 'f-grey', 'timer', 'none')}${B(248, 20, 104, 48, 'f-grey', '""', 'debounced')}`],

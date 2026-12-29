@@ -17,7 +17,7 @@
     verified: '2026-12-29',
     goal: 'After this guide you have a fixed plan for every frontend design question, so that you never sit there and do not know what to say next.',
     ask: ['How do you use the **first minutes** of a frontend design interview?', 'What must your answer **cover**, and in which order?', 'How do you choose what to look at **deeply**?', 'What do you do with a **hint**, a **silence**, or a question you can only answer with **"it depends"**?'],
-    plain: 'Somebody says "Design a news feed" and gives you 45 minutes. What do you do?',
+    plain: 'Someone says "Design a news feed" and gives you 45 minutes. What do you do?',
     start: {
       know: 'You have built pages with React and loaded data from a server.',
       need: 'There is no single right solution here. The interviewer wants to see **how you think**. So a clear order is worth more than many technical words.'
@@ -60,7 +60,7 @@
           { play: { id: 'estimate', title: 'Try it: calculate a product list', task: 'A visitor scrolls through 200 products. How long would they wait if you loaded all pictures at once?', js: "const visitors = 2_000_000, pagesEach = 5;               // per day\nconst perSecond = visitors * pagesEach / 100_000;        // a day has about 100,000 seconds\nconsole.log('requests per second on average:', perSecond, '| in the busy hour:', perSecond * 3);\n\nconst items = 24, json = 0.7, picture = 40;              // kB\nconst all = items * (json + picture), visible = 6 * picture + items * json;\nconst slow = 200;                                        // kB per second\nconsole.log('all 24 pictures: ', Math.round(all), 'kB,', (all / slow).toFixed(1), 's on a slow phone');\nconsole.log('only 6 visible:  ', Math.round(visible), 'kB,', (visible / slow).toFixed(1), 's');" } },
           'Now a sentence such as "I load pictures only when they come into view" is no longer a habit but a **result**: 1.3 seconds instead of 4.9.',
           'Say each calculation aloud and round boldly. "2 million times 5, divided by 100,000, that is 100 per second." Nobody checks whether it was 115.',
-          { think: { q: 'Is 300 requests per second a lot?', a: 'For a server that has to calculate each time, already noticeable. For a CDN that hands out a stored answer, nothing. So the next question is: may one store the answer?' } }
+          { think: { q: 'Is 300 requests per second a lot?', a: 'For a server that has to calculate each time, already noticeable. For a CDN that hands out a stored answer, nothing. So the next question is: may you store the answer?' } }
         ]
       },
       {
@@ -114,7 +114,7 @@
         title: 'How are you judged?',
         body: [
           'The interviewer has a sheet in front of them. It hardly ever says "found the right solution". There is no single right one. It usually asks about these things:',
-          { table: { title: 'What is on the sheet', head: ['Point', 'One sees it in', 'A frequent mistake'], rows: [
+          { table: { title: 'What is on the sheet', head: ['Point', 'You see it in', 'A frequent mistake'], rows: [
             ['understands the task', 'useful questions, a clear limit', 'begins at once with React'],
             ['structure', 'one always knows where you are', 'jumps from topic to topic'],
             ['knowledge', 'names the browser feature and how it works', 'only names of libraries'],

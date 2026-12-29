@@ -19,7 +19,7 @@
     verified: '2026-12-29',
     goal: 'After this guide you can build an event emitter step by step, give it exact types, and explain what happens when a listener fails or leaves in the middle.',
     ask: ['Write an emitter with `on`, `off`, `once` and `emit`, and **types** for event names and data.', 'What happens if a listener is added or removed **during** an emit?', 'What happens to the others if **one listener throws**, or if it is `async` and fails later?', 'How do you make sure that no listener is left behind?'],
-    plain: 'How can one part of the program say "something happened" without knowing who is interested?',
+    plain: 'How can you part of the program say "something happened" without knowing who is interested?',
     start: {
       know: 'You know `button.addEventListener(\'click\', …)` from the browser, and the basics of TypeScript.',
       need: 'We build the same thing for our **own** events, such as `cart:added`. First it works, then it gets types, then it becomes safe.'
@@ -57,7 +57,22 @@
           'Without types nobody notices a typo: `emit(\'aded\')` is simply sent into the void. So we write down **all** events in one place:',
           { word: ['Event map', 'The key is the name of the event, the value is the list of the arguments.'] },
           { word: ['Payload', '`[product: string, amount: number]` means two values. `[]` means: an event without data.'] },
-          { code: { label: 'Emitter.ts', lang: 'ts', src: "interface CartEvents {\n  added: [product: string, amount: number];\n  cleared: [];\n}\n\nclass Emitter<E extends Record<keyof E, unknown[]>> {\n  on<K extends keyof E>(name: K, fn: (...data: E[K]) => void): () => void { … }\n  off<K extends keyof E>(name: K, fn: (...data: E[K]) => void): void { … }\n  emit<K extends keyof E>(name: K, ...data: E[K]): void { … }\n}\n\nconst cart = new Emitter<CartEvents>();\ncart.emit('added', 'Pen', 2);   // fine\ncart.emit('aded', 'Pen', 2);    // error: no such event\ncart.emit('added', 'Pen');      // error: the amount is missing\ncart.emit('cleared');           // fine, no data" } },
+          { lines: { title: 'Emitter.ts', lang: 'ts', rows: [
+            ['interface CartEvents {', 'A list of all events, with the data that belongs to each one.'],
+            ['  added: [product: string, amount: number];', '`added` brings two values. The names `product` and `amount` are only there for the editor.'],
+            ['  cleared: [];', '`cleared` brings nothing.'],
+            ['}', ''],
+            ['class Emitter<E extends Record<keyof E, unknown[]>> {', '`E` is the list of events. The part after `extends` demands: for every event there must be a list of data.'],
+            ['  on<K extends keyof E>(name: K, fn: (...data: E[K]) => void): () => void { … }', '`K` is **one** event name. `E[K]` looks up its data, so `fn` gets exactly the right parameters. It returns a function for unsubscribing.'],
+            ['  off<K extends keyof E>(name: K, fn: (...data: E[K]) => void): void { … }', 'Removes a listener again. The types are the same.'],
+            ['  emit<K extends keyof E>(name: K, ...data: E[K]): void { … }', '`...data: E[K]` demands exactly the values that this event needs.'],
+            ['}', ''],
+            ['const cart = new Emitter<CartEvents>();', 'Here we insert our list. From now on, the emitter knows these two events.'],
+            ['cart.emit(\'added\', \'Pen\', 2);', 'Correct: the name exists, and text and number fit.'],
+            ['cart.emit(\'aded\', \'Pen\', 2);', 'A typing mistake in the name. TypeScript reports it while you write.'],
+            ['cart.emit(\'added\', \'Pen\');', 'The amount is missing. This is an error too.'],
+            ['cart.emit(\'cleared\');', 'Correct, because `cleared` has no data.']
+          ] } },
           { word: ['keyof', '`keyof CartEvents` is `\'added\' | \'cleared\'`. Other names are not allowed.'] },
           { lines: { title: 'Read slowly', lang: 'ts', rows: [
             ['K extends keyof E', '`K` is exactly the name that you pass, for example `\'added\'`.'],
@@ -85,7 +100,7 @@
         title: 'Changes in the middle of an emit',
         body: [
           'A listener may add or remove others while the loop is running. What should happen? We set two simple rules:',
-          { ordered: ['Whoever is **added** hears only the next event.', 'Whoever is **removed** hears nothing any more, not even this event.'] },
+          { ordered: ['Anyone who is **added** hears only the next event.', 'Anyone who is **removed** hears nothing any more, not even this event.'] },
           { word: ['Snapshot', 'For rule 1 we loop over a copy: `[...list]`. For rule 2 we ask before each call: `list.has(entry)`.'] },
           { stepper: 'copy' },
           { think: { q: 'What could happen without a copy if a listener adds a new one in each call?', a: 'A loop over a `Set` also visits entries that are added during the loop. So it might never end.' } }
@@ -95,7 +110,7 @@
         title: 'In which order, and who hears everything?',
         body: [
           'Our listeners run in the order in which they were added, because a `Set` keeps this order. The browser and Node do the same. But should others **rely** on it?',
-          'Better not. If the message must come after the badge, then the two depend on each other. This rule is then hidden in the order of two lines somewhere in the program. When somebody moves a file, it breaks. Say it openly: one listener does both, or the first one emits a new event `badge:shown`.',
+          'Better not. If the message must come after the badge, then the two depend on each other. This rule is then hidden in the order of two lines somewhere in the program. When someone moves a file, it breaks. Say it openly: one listener does both, or the first one emits a new event `badge:shown`.',
           { word: ['Priority', 'Some emitters accept a number: the higher one runs first. This solves the problem visibly, but soon there are numbers such as 100, 101 and 9999.'] },
           { lines: { title: 'If you really need it', lang: 'js', rows: [
             ["cart.on('added', check, { priority: 10 });", 'Should run before the others.'],
@@ -150,7 +165,7 @@
         'Everybody who has the emitter can call `emit`. So keep it private in a class and offer only `on`. Then only the cart itself can say that something was added.'
       ] },
       { title: 'Event or state?', body: [
-        'An emitter says what **has just happened**. Whoever subscribes later knows nothing about it. If you want to know what **is** (such as the number in the cart), use a store.'
+        'An emitter says what **has just happened**. Anyone who subscribes later knows nothing about it. If you want to know what **is** (such as the number in the cart), use a store.'
       ] },
       { title: 'emit does not wait', body: [
         '`emit` calls the listeners at once, one after the other, and returns nothing. If you need an answer, an event is the wrong tool: call a function.'
@@ -181,10 +196,10 @@
     follow: [
       ['Why not take `EventTarget`?', 'Often I would. A version of my own is worth it because of the types and my own error handler.'],
       ['How do you test that nothing is left behind?', 'Count the listeners before opening and after closing. The number must be the same.'],
-      ['Would you support `*` for all events?', 'Only if somebody really needs it, for example for logging. The types become weaker.'],
+      ['Would you support `*` for all events?', 'Only if someone really needs it, for example for logging. The types become weaker.'],
       ['What about the same function twice?', 'With entries it is called twice. With a set of functions only once, like in the browser. Say which rule you choose.'],
       ['May listeners rely on their order?', 'They run in the order in which they were added. But I do not build on it. If one step needs the other, I write them into one listener or emit a second event.'],
-      ['What does `MaxListenersExceededWarning` mean in Node?', 'More than 10 listeners were added for one event. It is only a hint, but often somebody forgets to remove them.']
+      ['What does `MaxListenersExceededWarning` mean in Node?', 'More than 10 listeners were added for one event. It is only a hint, but often someone forgets to remove them.']
     ],
     quiz: [
       ['What is stored in the `Map`?', 'For each event name the list of its listeners.'],

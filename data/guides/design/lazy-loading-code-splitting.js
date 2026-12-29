@@ -17,7 +17,7 @@
     verified: '2026-12-29',
     goal: 'After this guide you can decide what a page loads at once and what it loads later, and you can write both in code.',
     ask: ['What do **code splitting** and **lazy loading** mean, and why do they make a page faster?', 'What would you load **later**, and what must come **at once**?', 'What do you show while a part is loading, and when it **never arrives**?', 'How do you **measure** that it was worth it?'],
-    plain: 'Your app has 40 pages. Somebody opens only the first one. Why should the browser load the code of all 40?',
+    plain: 'Your app has 40 pages. Someone opens only the first one. Why should the browser load the code of all 40?',
     start: {
       know: 'You know `import`, and that a tool such as Vite makes the finished files. You have split React routes. New here is everything else that can wait: pictures, parts of a page, libraries.',
       need: 'JavaScript is expensive **three times**: it must be loaded, read and run. A picture of the same size only has to be loaded and shown. So the most gain is in the JavaScript.'
@@ -119,7 +119,7 @@
           ] } },
           'A library can say in its `package.json`: "none of my files does such a thing". Then the tool may remove whole files that nobody uses:',
           { code: { label: 'package.json of a library', lang: 'json', src: "{\n  \"name\": \"nice-buttons\",\n  \"sideEffects\": [\"**/*.css\"]\n}", notes: ['This says: only the CSS files do something when they are imported. All others may be left out.'] } },
-          'If your own shared code has this line and somebody forgets the CSS, all styles are missing in the finished build, although everything looks right during development. So be careful with a plain `false`.',
+          'If your own shared code has this line and someone forgets the CSS, all styles are missing in the finished build, although everything looks right during development. So be careful with a plain `false`.',
           'How do you find such cases? Use a tool that draws the content of the bundle as areas, such as `rollup-plugin-visualizer`. A large area that you do not recognise is where you begin.',
           { think: { q: "`import { debounce } from 'lodash'` brings the whole library. Why?", a: 'The old package is not written as ES modules, so the tool cannot see which parts are used. Take `lodash-es`, or import `lodash/debounce` directly.' } }
         ]
@@ -148,7 +148,7 @@
     ],
     deeper: [
       { title: 'Tree shaking', body: [
-        'This is something else: the tool removes code that **nobody** uses. Splitting moves code that **somebody** uses, but not yet. You need both.'
+        'This is something else: the tool removes code that **nobody** uses. Splitting moves code that **someone** uses, but not yet. You need both.'
       ] },
       { title: 'Chains', body: [
         'A piece can itself load other pieces. Then you wait for one after the other. Vite adds the necessary preloads by itself for direct dependencies. Look at the Network tab to see whether there are still stairs.'
@@ -211,7 +211,7 @@
       {
         id: 'cut', viewBox: '0 0 360 180', title: 'One file or several',
         desc: 'Before: one bundle with 600 KB. After: a main file with 150 KB at once, and settings, chart and PDF later.',
-        caption: 'Green comes at once. Grey comes only if somebody needs it.',
+        caption: 'Green comes at once. Grey comes only if someone needs it.',
         svg: `${T(8, 20, 'before', 'd-bold')}${B(8, 30, 344, 42, 'f-red', 'app.js  600 KB')}${T(8, 104, 'after', 'd-bold')}${B(8, 114, 92, 54, 'f-green', 'main', '150 KB')}${B(108, 114, 76, 54, 'f-grey', 'settings', '90 KB')}${B(192, 114, 76, 54, 'f-grey', 'chart', '200 KB')}${B(276, 114, 76, 54, 'f-grey', 'PDF', '160 KB')}`
       },
       {

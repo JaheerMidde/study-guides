@@ -25,7 +25,7 @@
       need: 'Moving is not translating. Three questions decide: **what waits for what**, **how old may each thing be**, and **what happens if a hundred people come at once**. The new syntax is the easy part.'
     },
     words: [
-      ['getServerSideProps', 'Old function: runs on each request and gives data to the page.'], ['Waterfall', 'One request waits for another for no reason.'], ['Streaming', 'The page is sent in pieces, finished ones first.'], ['Suspense', 'A border with a placeholder for something slow.'], ['use cache', 'Keep the result of this function.'], ['cacheLife', 'How long it may be kept.'], ['Tag', 'A label with which one can declare results out of date.'], ['Stale', 'Out of date, but still shown.'], ['Cache stampede', 'Many people ask for the same missing thing at once.'], ['Jitter', 'A little chance in the time, so that not everything expires at once.'],
+      ['getServerSideProps', 'Old function: runs on each request and gives data to the page.'], ['Waterfall', 'One request waits for another for no reason.'], ['Streaming', 'The page is sent in pieces, finished ones first.'], ['Suspense', 'A border with a placeholder for something slow.'], ['use cache', 'Keep the result of this function.'], ['cacheLife', 'How long it may be kept.'], ['Tag', 'A label with which you can declare results out of date.'], ['Stale', 'Out of date, but still shown.'], ['Cache stampede', 'Many people ask for the same missing thing at once.'], ['Jitter', 'A little chance in the time, so that not everything expires at once.'],
       ['Deduplicate', 'Equal requests at the same time share one answer, so only one of them is really sent.']
     ],
     big: [
@@ -36,7 +36,7 @@
       {
         title: 'A list, before the code',
         body: [
-          { word: ['getServerSideProps', 'It fetched **everything** anew on **each** visit. That was simple but wasteful: the product text changes once a month.'] },
+          { word: ['getServerSideProps', 'It fetched **everything** again on **each** visit. That was simple but wasteful: the product text changes once a month.'] },
           'So first ask for each thing how old it may be:',
           { table: { title: 'Agreed with the shop', head: ['Data', 'May be old'], rows: [
             ['name, text, photos', 'one day'],
@@ -60,7 +60,16 @@
             ['return { redirect: … }', '`redirect(\'/other\')`'],
             ['return { props }', 'not needed: simply draw it']
           ] } },
-          { code: { label: 'app/products/[id]/page.jsx, first version', lang: 'jsx', src: "export default async function Page({ params }) {\n  const { id } = await params;\n  const product = await getProduct(id);        // 400 ms\n  if (!product) notFound();\n  const reviews = await getReviews(id);        // 600 ms\n  const price = await getPrice(id);            // 500 ms\n  return <Product product={product} reviews={reviews} price={price} />;\n}" } },
+          { lines: { title: 'app/products/[id]/page.jsx, first version', lang: 'jsx', rows: [
+            ['export default async function Page({ params }) {', 'A page in the App Router may be `async` and load data itself.'],
+            ['  const { id } = await params;', 'The number from the address.'],
+            ['  const product = await getProduct(id);', 'The first request. The code waits 400 milliseconds here.'],
+            ['  if (!product) notFound();', 'No such product: show the 404 page.'],
+            ['  const reviews = await getReviews(id);', 'Only then does the second one start: 600 milliseconds.'],
+            ['  const price = await getPrice(id);', 'And then the third: 500 milliseconds. All three times add up.'],
+            ['  return <Product product={product} reviews={reviews} price={price} />;', 'The page appears only when everything has arrived.'],
+            ['}', '']
+          ] } },
           'It works. And it takes exactly 1.5 seconds, as before.',
           { think: { q: 'A colleague says the App Router is quicker by itself. What do you answer?', a: 'It gives you the **tools** for it: streaming, caching per function, less JavaScript. If you do not use them, nothing changes.' } }
         ]
@@ -98,7 +107,7 @@
           { stepper: 'stream' },
           'There is a **hidden** waterfall as well. The page waits for the product and only then draws `<Reviews id={id} />`, which fetches by itself. So the reviews begin only then. Better start the request in the page and hand over the **promise**.',
           { demo: 0 },
-          { think: { q: '`const reviews = getReviews(id)` without `await`. Where does one wait for it?', a: 'In the child: `const list = await reviews`. It has its own `Suspense`, so only this part waits.' } }
+          { think: { q: '`const reviews = getReviews(id)` without `await`. Where do you wait for it?', a: 'In the child: `const list = await reviews`. It has its own `Suspense`, so only this part waits.' } }
         ]
       },
       {
@@ -107,13 +116,13 @@
           'In Next.js 16 **nothing** is kept unless you say so. With Cache Components (`cacheComponents: true` in the configuration) you say it directly at the function:',
           { word: ['use cache', '"Keep the result." The arguments belong to the key: `getProduct(7)` and `getProduct(8)` are two entries.'] },
           { word: ['cacheLife', 'How long: `\'hours\'`, `\'days\'`, or your own numbers.'] },
-          { word: ['Tag', 'A label, so that one can throw away exactly this entry when something changes.'] },
+          { word: ['Tag', 'A label, so that you can throw away exactly this entry when something changes.'] },
           { code: { label: 'data/product.js', lang: 'js', src: "import { cacheLife, cacheTag } from 'next/cache';\n\nexport async function getProduct(id) {\n  'use cache';\n  cacheLife('days');\n  cacheTag('product-' + id);\n  return api('/products/' + id);\n}\n\nexport async function getPrice(id) {          // no 'use cache': fresh each time\n  return api('/prices/' + id);\n}" } },
           { lines: { title: 'When something has changed', lang: 'js', rows: [
             ["updateTag('product-7')", 'In a server action, after your own change: the next one sees the new version for certain.'],
             ["revalidateTag('product-7', 'max')", 'After a message from another system: still show the old one, fetch the new one meanwhile.']
           ] } },
-          { think: { q: 'Somebody puts `\'use cache\'` on a function that shows the name of the signed-in person. What happens?', a: 'If the person is not among the arguments, all would see the same name. Next.js therefore forbids reading cookies in there.' } }
+          { think: { q: 'Someone puts `\'use cache\'` on a function that shows the name of the signed-in person. What happens?', a: 'If the person is not among the arguments, all would see the same name. Next.js therefore forbids reading cookies in there.' } }
         ]
       },
       {
@@ -150,7 +159,7 @@
         'Yes, `fetch` with the same address runs only once per request. For database calls there is `cache` from React.'
       ] },
       { title: 'Without Cache Components', body: [
-        'There one writes `fetch(url, { next: { revalidate: 3600, tags: [\'product-7\'] } })` or `unstable_cache`. The idea is the same: say it at each request.'
+        'There you write `fetch(url, { next: { revalidate: 3600, tags: [\'product-7\'] } })` or `unstable_cache`. The idea is the same: say it at each request.'
       ] },
       { title: 'When does a page stay where it is?', body: [
         'If it is seldom visited and works. Both routers will be supported for a long time. Move what gains by it.'
@@ -187,7 +196,7 @@
       'Against a cache stampede I deduplicate equal calls, use a shared store with several servers, and prepare popular pages. I move route by route and compare.'
     ],
     follow: [
-      ['What is the difference between `updateTag` and `revalidateTag`?', '`updateTag`: throw away, the next one waits for the new version. For somebody who has just changed something. `revalidateTag` with `max`: the old one is still shown while the new one is fetched.'],
+      ['What is the difference between `updateTag` and `revalidateTag`?', '`updateTag`: throw away, the next one waits for the new version. For someone who has just changed something. `revalidateTag` with `max`: the old one is still shown while the new one is fetched.'],
       ['Why not keep the price for ten seconds?', 'With many visitors that can be sensible, if the shop agrees. The comparison when buying is necessary either way.'],
       ['How do you find waterfalls?', 'With the trace of the server or simple `console.time` around each request. If one begins exactly when another ends, I ask why.'],
       ['How do you send only a part to the new page?', 'In the proxy with a cookie: 5 percent get the new route, and stay there.'],

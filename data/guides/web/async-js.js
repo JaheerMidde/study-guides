@@ -24,7 +24,7 @@
     },
     words: [
       ['Synchronous', 'One line after the other. The next line waits for the one before.'], ['Asynchronous', 'Something is started now, and its result comes later.'], ['Callback', 'A function that is called later, when the result is there.'], ['Promise', 'An object for a result that comes later.'], ['async function', 'A function in which you may use `await`.'], ['await', 'Wait here for the result of a promise.'], ['Request', 'A question to a server.'], ['Status code', 'A number that says how the request ended.'], ['Microtask', 'A small job that runs directly after the current code.'],
-      ['Thread', 'One line of work. It does one thing at a time.'],
+      ['Thread', 'One line of work. It do you thing at a time.'],
       ['Callback hell', 'Many callbacks inside each other, so that nobody can follow the code.'],
       ['Executor', 'The function that you give to `new Promise`. It starts the work.']
     ],
@@ -49,7 +49,7 @@
             ["console.log('3');", 'Runs directly after the start of the timer.']
           ] } },
           { word: ['Callback', 'You give a function away, and it is called later.'] },
-          { word: ['Thread', 'One line of work inside a program. JavaScript runs your code on a single one, so it does one thing at a time.'] },
+          { word: ['Thread', 'One line of work inside a program. JavaScript runs your code on a single one, so it do you thing at a time.'] },
           '**Who watches the clock, if JavaScript goes on?** The browser does. It has its own parts for timers, for the network and for clicks. They work outside of your JavaScript.',
           'When such a part is finished, the browser puts your callback into a queue. JavaScript takes it from there as soon as it has nothing else to do.',
           { play: { id: 'timeout', wait: 1200, title: 'Try it', task: 'In which order do the numbers appear? Then change 1000 to 0. Does the order change?', js: "console.log('1');\n\nsetTimeout(() => {\n  console.log('2');\n}, 1000);\n\nconsole.log('3');", solution: "console.log('1');\n\nsetTimeout(() => {\n  console.log('2');\n}, 0);\n\nconsole.log('3');" } },
@@ -87,7 +87,7 @@
       {
         title: 'How a promise is made',
         body: [
-          'Most of the time, you get a promise from somebody else, for example from `fetch`. But you should know how one is made. Then the lines of `loadUser` are no longer a mystery.',
+          'Most of the time, you get a promise from someone else, for example from `fetch`. But you should know how one is made. Then the lines of `loadUser` are no longer a mystery.',
           { lines: { lang: 'js', rows: [
             ['function wait(ms) {', 'We build a function that waits. JavaScript has none with a promise.'],
             ['  return new Promise((resolve, reject) => {', '`new Promise` makes a promise. It calls your function **at once** and gives it two functions.'],
@@ -100,7 +100,7 @@
             ['}', 'Use it like this: `await wait(500)`.']
           ] } },
           { word: ['Executor', 'The function that you give to `new Promise`. It runs immediately and gets `resolve` and `reject`.'] },
-          'So `resolve` and `reject` are the two switches of the promise. Whoever holds them decides when it ends and how. Only the first call counts. Everything after it is ignored.',
+          'So `resolve` and `reject` are the two switches of the promise. Anyone who holds them decides when it ends and how. Only the first call counts. Everything after it is ignored.',
           { play: { id: 'make', wait: 700, title: 'Try it', task: 'Guess the order of the four outputs. Then swap `resolve` and `reject` and look at the result.', js: "const promise = new Promise((resolve, reject) => {\n  console.log('1: inside');\n  setTimeout(() => {\n    resolve('first');\n    reject(new Error('too late'));\n  }, 300);\n});\n\nconsole.log('2: after new Promise');\n\npromise\n  .then(value => console.log('3:', value))\n  .catch(error => console.log('3:', error.message))\n  .finally(() => console.log('4: end'));" } },
           'Do this only for things that still work with callbacks, such as `setTimeout`. If a function already gives you a promise, do not wrap it in `new Promise`. Just use it.',
           { think: { q: 'What happens if neither `resolve` nor `reject` is ever called?', a: 'The promise stays pending for ever. An `await` on it never goes on, and there is no error message. So make sure that every way through your function ends with one of them.' } }

@@ -38,20 +38,20 @@
         body: [
           { word: ['Virtual list', 'Instead of 10,000 rows only about 20 are in the page: those in the window and a few around it.'] },
           { word: ['Spacer', 'So that the scroll bar is right, they lie in an empty box as high as all together. Each row is moved to its place in it.'] },
-          { word: ['Estimate', 'For the height one needs numbers. Take the measured one if there is one, otherwise a guess, for example 60.'] },
+          { word: ['Estimate', 'For the height you need numbers. Take the measured one if there is one, otherwise a guess, for example 60.'] },
           { word: ['Row starts', 'From this calculate where each row begins: each one begins where the one before it ends.'] },
           { play: { id: 'starts', title: 'Try it: calculate the starts', js: "const measured = new Map([['m1', 40], ['m3', 200]]);      // already drawn once\nconst ESTIMATE = 60;\n\nfunction rowStarts(ids) {\n  const starts = [0];\n  for (const id of ids) starts.push(starts.at(-1) + (measured.get(id) ?? ESTIMATE));\n  return starts;                                         // the last one is the total height\n}\nconst ids = ['m1', 'm2', 'm3', 'm4', 'm5'];\nconsole.log(rowStarts(ids));\n\nconst many = Array.from({ length: 10000 }, (_, i) => 'x' + i);\nconst t = performance.now(); rowStarts(many);\nconsole.log('10,000 rows in under 20 ms:', performance.now() - t < 20);", task: 'Row m2 is now measured: 90 instead of 60. Which starts change?' } },
-          'The loop is so quick that you can simply calculate everything anew after each measurement. A clever tree is not needed.',
+          'The loop is so quick that you can simply calculate everything again after each measurement. A clever tree is not needed.',
           { think: { q: 'Why store the heights under the **id** and not under the position?', a: 'If a message is added at the top, all positions shift. The ids stay the same.' } }
         ]
       },
       {
         title: 'Find the first visible one',
         body: [
-          'Somebody has scrolled 41,300 pixels. Which row is there? Going through from the beginning would be up to 10,000 comparisons for each scroll event.',
+          'Someone has scrolled 41,300 pixels. Which row is there? Going through from the beginning would be up to 10,000 comparisons for each scroll event.',
           { word: ['Binary search', 'The starts are sorted. So look in the middle: too far? Then only the lower half remains. After 14 halvings one is left.'] },
           { play: { id: 'search', title: 'Try it: count the looks', js: "function rowAt(starts, y) {\n  let low = 0, high = starts.length - 2, looks = 0;\n  while (low < high) {\n    looks++;\n    const middle = Math.ceil((low + high) / 2);\n    if (starts[middle] <= y) low = middle; else high = middle - 1;\n  }\n  return { row: low, looks };\n}\nconsole.log(rowAt([0, 40, 100, 300, 360, 420], 250));\n\nconst starts = Array.from({ length: 10001 }, (_, i) => i * 60);\nconsole.log(rowAt(starts, 41300));", task: 'What does it give for y = 100 exactly? And why `Math.ceil` and not `Math.floor`? Try it.' } },
-          { word: ['Overscan', 'Then go on until the window is full, and take a few rows more above and below. Otherwise one sees white when scrolling quickly.'] },
+          { word: ['Overscan', 'Then go on until the window is full, and take a few rows more above and below. Otherwise you see white when scrolling quickly.'] },
           { think: { q: 'How many looks are necessary with a million rows?', a: 'About 20. With each doubling only one more is added.' } }
         ]
       },
@@ -82,13 +82,13 @@
           'You see why it comes to rest: each round can only measure rows that were not known before. If nothing new comes, nothing changes.',
           'And how good must the guess be? If it is far too small, the scroll bar shrinks while scrolling. If it is right on average, one hardly notices anything.',
           { play: { id: 'guess', title: 'Try it: a better guess', task: 'Let the list learn: use the average of all measured rows as the guess for the others.', js: "const real = Array.from({ length: 1000 }, (_, i) => 40 + (i * 37) % 80);   // the true heights\nconst truth = real.reduce((a, b) => a + b);\nfor (const guess of [20, 50, 80, 200]) {\n  const seen = 100;                                                         // rows measured so far\n  const total = real.slice(0, seen).reduce((a, b) => a + b) + (1000 - seen) * guess;\n  console.log('guess', String(guess).padStart(3), '-> total', total, 'off by', Math.round((total / truth - 1) * 100) + ' %');\n}" } },
-          { think: { q: 'Is it bad if the total height is wrong at first?', a: 'Not for reading, because the visible rows are always right. Only the scroll bar changes its size a little. If somebody pulls it to 70 %, they land near row 700, not exactly on it.' } }
+          { think: { q: 'Is it bad if the total height is wrong at first?', a: 'Not for reading, because the visible rows are always right. Only the scroll bar changes its size a little. If someone pulls it to 70 %, they land near row 700, not exactly on it.' } }
         ]
       },
       {
         title: 'The place, not the pixels',
         body: [
-          'Now the real problem. Somebody is reading message 812. Above it, a row is measured: 200 instead of the guessed 60. All starts below move by 140. If `scrollTop` stays the same, the text jumps down by 140 pixels in the middle of reading.',
+          'Now the real problem. Someone is reading message 812. Above it, a row is measured: 200 instead of the guessed 60. All starts below move by 140. If `scrollTop` stays the same, the text jumps down by 140 pixels in the middle of reading.',
           { word: ['Place', 'So do not remember `scrollTop`, but **what** is at the top edge: an entry, and how far into it. The pixels are calculated from this:'] },
           { play: { id: 'place', title: 'Try it: nothing jumps', js: "const heights = { a: 60, b: 60, c: 60, d: 60 };\nconst order = ['a', 'b', 'c', 'd'];\nconst start = id => order.slice(0, order.indexOf(id)).reduce((s, x) => s + heights[x], 0);\nconst seenAt = (id, scrollTop) => start(id) - scrollTop;           // distance from the top edge\n\nconst place = { id: 'c', offset: 20 };                              // 20 px into message c\nlet scrollTop = start(place.id) + place.offset;\nconsole.log('before:          c at', seenAt('c', scrollTop));\n\nheights.a = 200;                                                    // measured: higher than guessed\nconsole.log('pixels kept:     c at', seenAt('c', scrollTop), '<- jumps');\nscrollTop = start(place.id) + place.offset;\nconsole.log('place kept:      c at', seenAt('c', scrollTop));", task: 'Add a new message at the top (`order.unshift`, with a height). Which of the two ways survives this as well?' } },
           'With this, several things are solved at once: measuring above, new entries at the top, a narrower window. And **jumping to a row** is simply: set the place.',
@@ -126,7 +126,7 @@
         title: 'Keyboard and screen reader',
         body: [
           'Rows that are not there cannot have the focus, and a screen reader does not know about them. So three things:',
-          { ordered: ['**The row with the focus stays** in the page, even if it is scrolled far away. Otherwise the focus is gone and the next key goes nowhere.', '**Tell the real numbers.** The browser only counts 20.', '**Let the box itself be focusable** (`tabIndex={0}`) so that one can scroll with the arrow keys.'] },
+          { ordered: ['**The row with the focus stays** in the page, even if it is scrolled far away. Otherwise the focus is gone and the next key goes nowhere.', '**Tell the real numbers.** The browser only counts 20.', '**Let the box itself be focusable** (`tabIndex={0}`) so that you can scroll with the arrow keys.'] },
           { word: ['aria-setsize', 'With `aria-posinset` it says: "entry 812 of 10,000".'] },
           { think: { q: 'What else no longer works, and you can hardly do anything about it?', a: 'The search in the page (Ctrl+F) and printing. They only find what is drawn. So offer a search of your own.' } }
         ]
@@ -149,7 +149,7 @@
     ],
     deeper: [
       { title: 'A chat that grows at the bottom', body: [
-        'The place gets a second form: "at the very bottom". If somebody is there, new messages pull the list along. If somebody has scrolled up, the place is an entry as usual, and a button says "3 new".'
+        'The place gets a second form: "at the very bottom". If someone is there, new messages pull the list along. If someone has scrolled up, the place is an entry as usual, and a button says "3 new".'
       ] },
       { title: 'Pictures in the rows', body: [
         'Give them width and height, or `aspect-ratio`. Otherwise each row is measured twice: without and with the picture.'
@@ -199,7 +199,7 @@
       ['Under what do you store the heights?', 'Under the id.'],
       ['Which row must never disappear?', 'The one with the focus.'],
       ['What do you try first with a few thousand rows?', '`content-visibility: auto`.'],
-      ['10,000 rows and 200 columns: why does one draw only some dozens of cells?', 'About 15 rows and about 9 columns are in view. Only these are in the page.']
+      ['10,000 rows and 200 columns: why do you draw only some dozens of cells?', 'About 15 rows and about 9 columns are in view. Only these are in the page.']
     ],
     takeaways: [
       'Guess, draw, measure.',

@@ -107,9 +107,9 @@
           'An invoice as a PDF or a paid video should come quickly from the CDN. But not everybody may open it. Asking your server each time would take away the advantage.',
           { word: ['Signed URL', 'Your server checks the login once and gives out an address with an **end time** and a **signature**. The edge checks both by itself, without asking your server.'] },
           { code: { label: 'an address that is valid for five minutes', lang: 'text', src: 'https://files.example.com/invoices/42.pdf?expires=1830000300&signature=9f2c…' } },
-          'The signature is calculated from the path, the end time and a **secret key** that only your server and the CDN know. If somebody changes `42` to `43`, the signature no longer fits.',
+          'The signature is calculated from the path, the end time and a **secret key** that only your server and the CDN know. If someone changes `42` to `43`, the signature no longer fits.',
           'Two details decide whether it works:',
-          { list: ['**The signature must not be in the cache key.** It is different for each person. Otherwise the same video would be stored a thousand times. The CDN checks it first, and then removes it.', '**Whoever has the link can use it**, until it ends. So choose a short time: minutes for a document, a few hours for a long film.'] },
+          { list: ['**The signature must not be in the cache key.** It is different for each person. Otherwise the same video would be stored a thousand times. The CDN checks it first, and then removes it.', '**Anyone who has the link can use it**, until it ends. So choose a short time: minutes for a document, a few hours for a long film.'] },
           'For many files at once, such as the hundreds of small pieces of a video, there are **signed cookies**. They work in the same way, but you do not have to sign each address.',
           { think: { q: 'A user copies the signed link into a chat. What happens?', a: 'Everybody in the chat can open the file until the time is over. For most cases this is acceptable. If not, the server must check each access itself.' } }
         ]
@@ -156,7 +156,7 @@
       ] },
       { title: 'Attacks on the cache', body: [
         'If your page uses a header that is not in the key, an attacker can have a wrong page stored for everybody. This is called **cache poisoning**. So use only things in the page that are in the key.',
-        'The other way round, an attacker sends somebody a link such as `/account/x.css`. If the CDN stores everything that ends in `.css`, the private page lands in the cache. So decide by the header and not by the ending.'
+        'The other way round, an attacker sends someone a link such as `/account/x.css`. If the CDN stores everything that ends in `.css`, the private page lands in the cache. So decide by the header and not by the ending.'
       ] },
       { title: 'Vary', body: [
         'With `Vary: Accept-Language`, the server says that the answer depends on this header. Browsers follow it. Many CDNs follow it only partly, so set the key there as well.'
@@ -186,7 +186,7 @@
     say: [
       'A CDN keeps copies near the user. That lowers the latency, and most requests never reach my origin server. The first request is a miss, the next ones are hits.',
       'The cache key decides who shares a copy. Everything that changes the answer belongs in it, such as the page and the language. Tracking parameters and cookies do not.',
-      'If the key is too narrow, a user sees the page of somebody else. If it is too wide, the hit rate is low. Personal answers are private, no-store. The CDN gets a long time because I can purge it, the browser a short one.'
+      'If the key is too narrow, a user sees the page of someone else. If it is too wide, the hit rate is low. Personal answers are private, no-store. The CDN gets a long time because I can purge it, the browser a short one.'
     ],
     follow: [
       ['A page shows the number of articles in the cart. How do you cache it?', 'I store the page without the number. The browser fetches the number with a small private request.'],

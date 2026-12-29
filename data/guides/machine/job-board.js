@@ -66,7 +66,7 @@
       {
         title: 'The first load',
         body: [
-        { word: ['AbortController', 'If somebody leaves the page while loading, the answers are of no use to anybody. The cleanup cancels them.'] },
+        { word: ['AbortController', 'If someone leaves the page while loading, the answers are of no use to anybody. The cleanup cancels them.'] },
         { word: ['In flight', 'In development, StrictMode runs the effect twice. Without a cleanup, two loads would be in flight, and the first six jobs would appear twice.'] },
         { lines: { title: 'ids, then the first page', lang: 'jsx', rows: [
           ['useEffect(() => {', 'Once, when the component appears.'],
@@ -84,10 +84,10 @@
           'Loading takes 300 milliseconds, or perhaps 3 seconds. What do you show in that time?',
           { table: { title: 'Three ways', head: ['Way', 'When?'], rows: [
             ['nothing', 'under about 200 ms. A flash of a spinner disturbs more than it helps.'],
-            ['a spinner', 'if one does not know what is coming'],
-            ['grey shapes', 'if one knows the shape, as with our cards']
+            ['a spinner', 'if you do not know what is coming'],
+            ['grey shapes', 'if you know the shape, as with our cards']
           ] } },
-          { word: ['Skeleton', 'Grey boxes in the shape of the cards. One sees at once what is coming, and nothing jumps when the content arrives. This only works if they have the **same height** as the real cards.'] },
+          { word: ['Skeleton', 'Grey boxes in the shape of the cards. You see at once what is coming, and nothing jumps when the content arrives. This only works if they have the **same height** as the real cards.'] },
           { lines: { title: 'Loading for everybody', lang: 'jsx', rows: [
             ["<ul aria-busy={status === 'loading'}>", 'Tells a screen reader that something is still happening here.'],
             ['  {jobs.map(job => <JobCard key={job.id} job={job} />)}', 'The loaded ones stay, also when more are being loaded.'],
@@ -142,7 +142,7 @@
           ] } },
           'For a job board the button is the better choice. Say so, and give the reason with the footer. A mixture works too: load three pages automatically, then show a button.',
           'If the whole list is longer than a few hundred entries, the page becomes slow, because everything stays in the DOM. Then only draw the visible rows, or use real pages with addresses, `?page=3`. These can also be shared.',
-          { think: { q: 'The observer calls once, loads, and then nothing comes any more, although the end is still visible. Why?', a: 'It only reports **changes**. If the new entries do not push the element out of view, it stays visible and nothing changes. So after loading, check again whether there is room, or observe anew.' } }
+          { think: { q: 'The observer calls once, loads, and then nothing comes any more, although the end is still visible. Why?', a: 'It only reports **changes**. If the new entries do not push the element out of view, it stays visible and nothing changes. So after loading, check again whether there is room, or observe again.' } }
         ]
       }
     ],
@@ -154,10 +154,10 @@
         '`useInfiniteQuery` does the pages, the states, the cancelling and the repetition. Six `useQueries` cache each job separately, so that the detail page can use it. In an interview, write it by hand once and then say which library you would take.'
       ] },
       { title: 'Going back', body: [
-        'Somebody opens job 40, reads and goes back. If the list starts again with six jobs, the position is lost. Keep the loaded jobs in a cache outside the component, or write the number of loaded ones into the address: `?count=42`.'
+        'Someone opens job 40, reads and goes back. If the list starts again with six jobs, the position is lost. Keep the loaded jobs in a cache outside the component, or write the number of loaded ones into the address: `?count=42`.'
       ] },
       { title: 'New jobs at the top', body: [
-        'With a fixed list of ids, nothing moves while somebody reads. This is the advantage of loading the ids first. With page numbers from the server, a new entry would push the last job of page 1 onto page 2, and it would appear twice.'
+        'With a fixed list of ids, nothing moves while someone reads. This is the advantage of loading the ids first. With page numbers from the server, a new entry would push the last job of page 1 onto page 2, and it would appear twice.'
       ] }
     ],
     walk: [

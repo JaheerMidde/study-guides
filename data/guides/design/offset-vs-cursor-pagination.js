@@ -46,7 +46,7 @@
       {
         title: 'Why it goes wrong in a feed',
         body: [
-          'While you are reading page 1, somebody writes a new post. It comes to the **top**, and everything moves down by one.',
+          'While you are reading page 1, someone writes a new post. It comes to the **top**, and everything moves down by one.',
           { stepper: 'dup' },
           'So you see post P7 **twice**. If a post is deleted, the opposite happens: everything moves up, and you **miss** one.',
           { demo: 0 },
@@ -85,9 +85,9 @@
         body: [
           'The server makes one text out of time and id, so that the page does not have to know what is inside. Making and reading takes only a few lines:',
           { play: { id: 'token', title: 'Try it: cursor there and back', task: 'Change one letter in the text. What should the server do then?', js: "function pack(post) {\n  return btoa(JSON.stringify({ t: post.created, id: post.id }));      // text out of the two values\n}\nfunction unpack(text) {\n  try {\n    const c = JSON.parse(atob(text));\n    if (typeof c.t !== 'number' || !Number.isInteger(c.id)) throw new Error();\n    return c;\n  } catch {\n    return null;                                                     // broken or changed: answer 400\n  }\n}\n\nconst cursor = pack({ created: 1830000000, id: 81 });\nconsole.log(cursor);\nconsole.log(JSON.stringify(unpack(cursor)));\nconsole.log(unpack('abc'));" } },
-          'Why the effort? Because nobody should build on the inside. If the page sent `?after=81`, somebody would soon calculate `81 - 20` themselves. Then you could never change the sorting. With an unreadable text you stay free.',
+          'Why the effort? Because nobody should build on the inside. If the page sent `?after=81`, someone would soon calculate `81 - 20` themselves. Then you could never change the sorting. With an unreadable text you stay free.',
           '`btoa` is **not encryption**. Everybody can read it. So nothing secret may be in it, and the server must check the values before it uses them.',
-          'The filter also belongs to the cursor. If somebody searches for "red" and then sends the same cursor with "blue", the place no longer fits. Good servers put the filter in and refuse a cursor that does not match.',
+          'The filter also belongs to the cursor. If someone searches for "red" and then sends the same cursor with "blue", the place no longer fits. Good servers put the filter in and refuse a cursor that does not match.',
           { think: { q: 'A cursor comes from a post that has been deleted meanwhile. What does the server answer?', a: 'Simply the next entries. It only compares values, `(created, id) < (…)`. The post itself is not needed.' } }
         ]
       },
@@ -155,7 +155,7 @@
       { wrong: 'Only the time as a cursor.', right: 'Time and id, because times can be equal.' },
       { wrong: 'Counting all rows to know whether there is more.', right: 'Ask for one entry more than you need.' },
       { wrong: 'Keeping the cursor when the filter changes.', right: 'It belongs to one filter. Begin again.' },
-      { wrong: 'Putting new posts at the top while somebody is reading.', right: 'Show a button "2 new posts".' },
+      { wrong: 'Putting new posts at the top while someone is reading.', right: 'Show a button "2 new posts".' },
       { wrong: 'A cursor without a matching index.', right: 'Create an index on exactly the columns of the sorting, for example `(created, id)`.' }
     ],
     say: [

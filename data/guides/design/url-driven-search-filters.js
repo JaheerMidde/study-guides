@@ -18,7 +18,7 @@
     concepts: ['routing', 'state', 'performance', 'accessibility'],
     verified: '2026-12-29',
     goal: 'After this guide you can build a search page whose filters are in the address, so that reloading, sharing and the Back button work.',
-    ask: ['A page has a text field, filters, sorting and pages. What belongs in the **address**?', 'Somebody **edits the address** by hand. What happens?', 'Which changes get a step in the **history**?', 'Two filters are pressed quickly, and the first answer is slower. What is shown?'],
+    ask: ['A page has a text field, filters, sorting and pages. What belongs in the **address**?', 'Someone **edits the address** by hand. What happens?', 'Which changes get a step in the **history**?', 'Two filters are pressed quickly, and the first answer is slower. What is shown?'],
     plain: 'You filter for "blue, under 500", and send the link to a friend. The friend sees all products. Why? And how do you do it better?',
     start: {
       know: 'You know `useState`, `useEffect` and debounce.',
@@ -46,7 +46,7 @@
       {
         title: 'Read carefully: parse',
         body: [
-          { word: ['URLSearchParams', 'Takes the text apart. But an address can come from anywhere: an old link, a typing mistake, somebody who plays around. So check every value, and take a default if it is wrong. **Never** crash.'] },
+          { word: ['URLSearchParams', 'Takes the text apart. But an address can come from anywhere: an old link, a typing mistake, someone who plays around. So check every value, and take a default if it is wrong. **Never** crash.'] },
           { play: { id: 'parse', title: 'Try it: parse', js: "const COLOURS = ['blue', 'green', 'red'];\nconst START = { q: '', colour: [], max: null, page: 1 };\n\nconst number = text => (/^\\d{1,6}$/.test(text ?? '') ? Number(text) : null);\n\nfunction parse(search) {\n  const from = new URLSearchParams(search);\n  return {\n    q: (from.get('q') ?? '').trim().slice(0, 80),\n    colour: COLOURS.filter(c => from.getAll('colour').includes(c)),   // only known ones\n    max: number(from.get('max')),\n    page: number(from.get('page')) || 1,\n  };\n}\n\nconsole.log(parse('?q=pen&colour=blue&colour=red&max=500'));\nconsole.log(parse(''));\nconsole.log(parse('?colour=purple&max=cheap&page=-3'));", task: 'What does `Number(null)` return? Why would `Number(from.get(\'max\'))` therefore be a mistake?' } },
           { think: { q: 'Why does `parse` always return all fields?', a: 'Then the rest of the program never has to ask whether something is missing.' } }
         ]
@@ -67,7 +67,7 @@
           { word: ['replaceState', 'Changes the current step. Back jumps over it.'] },
           { stepper: 'history' },
           { table: { title: 'Which one when?', head: ['Change', 'History'], rows: [['a filter, sorting, another page', 'push: Back undoes it'], ['typing in the search field', 'one step per search, not per letter']] } },
-          { word: ['popstate', 'When somebody goes back, the browser changes the address and sends this event. The page then reads the address anew.'] },
+          { word: ['popstate', 'When someone goes back, the browser changes the address and sends this event. The page then reads the address again.'] },
           'With Next.js or React Router you do not call these functions yourself: `router.push(…)`, `router.replace(…)` and `useSearchParams()` do the same.',
           { demo: 0 },
           { think: { q: 'What happens if each letter is a push?', a: 'After "pencil" you have to press Back six times to leave the page.' } }
@@ -85,7 +85,7 @@
           ] } },
           'Take **one** of the two per page. "This is the official one" and "do not list me" at the same time contradict each other.',
           { play: { id: 'canonical', title: 'Try it: which address is the official one?', task: 'Let the page number stay in. Why does page 2 need an address of its own?', js: "const ALLOWED = ['colour', 'page'];                          // only these make a page of their own\nfunction canonical(address) {\n  const url = new URL(address);\n  const out = new URLSearchParams();\n  for (const name of ALLOWED) {                              // fixed order, everything else falls away\n    const value = url.searchParams.get(name);\n    if (value && !(name === 'page' && value === '1')) out.set(name, value.toLowerCase());\n  }\n  const text = out.toString();\n  return url.origin + url.pathname + (text ? '?' + text : '');\n}\nfor (const a of ['?size=42&colour=Red', '?colour=red&from=mail', '?colour=red&page=1', '?sort=price&page=3'])\n  console.log(a.padEnd(24), '->', canonical('https://shop.example/shoes' + a));" } },
-          { table: { title: 'What do you do with which filter?', head: ['Address', 'Does somebody search for it?', 'Decision'], rows: [
+          { table: { title: 'What do you do with which filter?', head: ['Address', 'Does someone search for it?', 'Decision'], rows: [
             ['`/shoes?colour=red`', '"red shoes": yes', 'list it, with a heading and text of its own'],
             ['`?colour=red&size=42&max=60`', 'no', 'canonical to `?colour=red`, or `noindex`'],
             ['`?sort=price`', 'no', 'canonical without `sort`'],
@@ -100,7 +100,18 @@
         body: [
           { word: ['Draft', 'If the field showed the text from the address directly, it would be slow, and `trim` would swallow every space while typing. So it has its own state.'] },
           { word: ['Debounce', 'After a pause of 300 milliseconds, the draft goes into the address.'] },
-          { code: { label: 'SearchField.jsx', lang: 'jsx', src: "function SearchField({ q, onSearch }) {\n  const [draft, setDraft] = useState(q);\n\n  useEffect(() => { setDraft(q); }, [q]);              // Back was pressed: follow\n\n  useEffect(() => {\n    if (draft.trim() === q) return;\n    const timer = setTimeout(() => onSearch(draft.trim()), 300);\n    return () => clearTimeout(timer);\n  }, [draft]);\n\n  return <label>Search <input type=\"search\" value={draft} onChange={e => setDraft(e.target.value)} /></label>;\n}" } },
+          { lines: { title: 'SearchField.jsx', lang: 'jsx', rows: [
+            ['function SearchField({ q, onSearch }) {', '`q` is the search text from the address. `onSearch` writes a new one into it.'],
+            ['  const [draft, setDraft] = useState(q);', 'The draft is what stands in the field at this moment.'],
+            ['  useEffect(() => { setDraft(q); }, [q]);', 'If the address changes from outside, for example with Back, the field follows.'],
+            ['  useEffect(() => {', 'The second effect waits until the user pauses.'],
+            ['    if (draft.trim() === q) return;', 'Nothing new to search for, so do nothing.'],
+            ['    const timer = setTimeout(() => onSearch(draft.trim()), 300);', 'Search 300 milliseconds after the last key press. `trim()` removes spaces at both ends.'],
+            ['    return () => clearTimeout(timer);', 'At the next key press, the old timer is cancelled. So only the last one gets through.'],
+            ['  }, [draft]);', 'Run again whenever the draft changes.'],
+            ['  return <label>Search <input type="search" value={draft} onChange={e => setDraft(e.target.value)} /></label>;', 'The field shows the draft, and each key press changes only the draft.'],
+            ['}', '']
+          ] } },
           { think: { q: 'Why does the field have to follow when `q` changes?', a: 'After Back, the address contains the old search. The field must show it as well.' } }
         ]
       },
@@ -131,7 +142,7 @@
           { lines: { title: 'share', lang: 'js', rows: [
             ['async function share() {', 'Only allowed directly after a click.'],
             ["  const url = location.origin + location.pathname + '?' + write(filters);", 'The clean address, without `from=mail`.'],
-            ['  if (navigator.share) await navigator.share({ title: document.title, url }).catch(() => {});', 'The menu of the phone. If somebody closes it, this counts as an error. Ignore it.'],
+            ['  if (navigator.share) await navigator.share({ title: document.title, url }).catch(() => {});', 'The menu of the phone. If someone closes it, this counts as an error. Ignore it.'],
             ["  else { await navigator.clipboard.writeText(url); say('Link copied'); }", 'Otherwise copy it, and say so.'],
             ['}', 'The end.']
           ] } },
@@ -211,7 +222,7 @@
       {
         id: 'history', viewBox: '0 0 360 160', title: 'push and replace',
         desc: 'Start, then push of a filter: two steps. Typing with replace: still two steps, but changed. Back: the first step.',
-        svg: frames([[['/products'], 0, 'You open the page. One step in the history.'], [['/products', '?colour=blue'], 1, 'A filter with push: a second step.'], [['/products', '?colour=red'], 1, 'With replace, the second step would only be changed. "blue" is then forgotten.'], [['/products', '?colour=red'], 0, 'Back: always one step to the left. The page reads the address anew.']].map(([l, at, t]) => [t, `${l.map((x, i) => B(8 + i * 178, 40, 166, 50, i === at ? 'f-yellow' : 'f-grey', x, i === at ? 'you are here' : '')).join('')}${T(180, 126, l.length + (l.length === 1 ? ' step' : ' steps'), 'd-text d-mid')}`]))
+        svg: frames([[['/products'], 0, 'You open the page. One step in the history.'], [['/products', '?colour=blue'], 1, 'A filter with push: a second step.'], [['/products', '?colour=red'], 1, 'With replace, the second step would only be changed. "blue" is then forgotten.'], [['/products', '?colour=red'], 0, 'Back: always one step to the left. The page reads the address again.']].map(([l, at, t]) => [t, `${l.map((x, i) => B(8 + i * 178, 40, 166, 50, i === at ? 'f-yellow' : 'f-grey', x, i === at ? 'you are here' : '')).join('')}${T(180, 126, l.length + (l.length === 1 ? ' step' : ' steps'), 'd-text d-mid')}`]))
       }
     ],
     demos: [
@@ -226,7 +237,7 @@
           function draw(t) { const f = parse(h[at]); for (const b of root.querySelectorAll('[data-c]')) b.checked = f.c.includes(b.dataset.c); $('.ub-p').value = f.page; $('.ub-u').textContent = '/products' + (h[at] ? '?' + h[at] : ''); $('.ub-b').disabled = !at; $('.ub-f').disabled = at === h.length - 1; G.put($('.ub-r'), t + ' Step ' + (at + 1) + ' of ' + h.length + '.'); }
           function push(c, page) { const p = new URLSearchParams(); c.forEach(x => p.append('colour', x)); if (page > 1) p.set('page', page); h = [...h.slice(0, at + 1), p.toString()]; at++; draw('New address.'); }
           for (const b of root.querySelectorAll('[data-c]')) b.addEventListener('change', () => push(['blue', 'green'].filter(x => $('[data-c=' + x + ']').checked), 1));
-          $('.ub-p').addEventListener('change', e => push(parse(h[at]).c, +e.target.value)); $('.ub-b').addEventListener('click', () => { at--; draw('Back: the address is read anew.'); }); $('.ub-f').addEventListener('click', () => { at++; draw('Forward.'); }); draw('Start.');
+          $('.ub-p').addEventListener('change', e => push(parse(h[at]).c, +e.target.value)); $('.ub-b').addEventListener('click', () => { at--; draw('Back: the address is read again.'); }); $('.ub-f').addEventListener('click', () => { at++; draw('Forward.'); }); draw('Start.');
         },
         read: 'Go to page 3 and then choose a colour: the page goes back to 1.'
       },

@@ -101,7 +101,7 @@
           { word: ['cqi', '`5cqi` is 5 % of the width of the container. In a container of 400 pixels that is 20 pixels.'] },
           { word: ['clamp', 'Always put it between two limits, so that the text becomes neither tiny nor huge:'] },
           { code: { label: 'heading of the card', lang: 'css', src: ".card h3 {\n  font-size: clamp(1rem, 0.8rem + 2cqi, 1.6rem);\n}" } },
-          'The part in `rem` is important: if somebody has set a larger text in the browser, it grows with it. With `cqi` alone it would not.',
+          'The part in `rem` is important: if someone has set a larger text in the browser, it grows with it. With `cqi` alone it would not.',
           { demo: 1 },
           { think: { q: 'What does `5cqi` count from if there is no container?', a: 'From the window. The text suddenly becomes much larger than planned.' } }
         ]
@@ -189,7 +189,7 @@
     demos: [
       {
         title: 'Window or place?',
-        intro: 'Both cards change to "wide" at 300. One asks for the window, the other for its place.',
+        intro: 'Both cards change to "wide" at 300. You ask for the window, the other for its place.',
         markup: `<div class="demo-controls"><label>Window <input type="range" class="cq-w" min="320" max="1200" step="20" value="900"></label><label><input type="checkbox" class="cq-s"> the card stands in the side column (a quarter)</label></div><div class="demo-stage"><p>Place of the card: <b class="cq-p"></b></p><p>With @media: <b class="cq-m"></b></p><p>With @container: <b class="cq-c"></b></p></div><p class="demo-readout cq-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {

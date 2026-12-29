@@ -94,7 +94,7 @@
           { play: { id: 's13', title: 'Snippet 13 and 14', js: "// 13\nconsole.log('A');\nsetTimeout(() => console.log('B'), 0);\nPromise.resolve().then(() => console.log('C'));\nconsole.log('D');\n\n// 14\nasync function meet(name) {\n  console.log(name, 1);\n  await null;\n  console.log(name, 2);\n}\nmeet('Asha');\nmeet('Ravi');\nconsole.log('end');", task: 'Write the whole output on paper first, both snippets together. The order of the last lines is worth it.' } },
           { list: ['**13:** first all of "now", then all of "next", then "later". So A, D, C, B.', '**14:** up to the first `await`, an async function runs **at once**. So Asha 1, Ravi 1, end, and then both second halves.'] },
           { play: { id: 's15', title: 'Snippet 15', js: "const p = new Promise(resolve => {\n  console.log('inside');\n  resolve('done');\n  console.log('after resolve');\n});\np.then(value => console.log(value));\nconsole.log('outside');", task: 'Which of the four lines surprises most people, and why?' } },
-          { think: { q: 'Does `resolve()` end the function in the promise?', a: 'No. It only sets the result. The rest of the function runs on. Whoever wants to end it writes `return resolve(…)`.' } }
+          { think: { q: 'Does `resolve()` end the function in the promise?', a: 'No. It only sets the result. The rest of the function runs on. Anyone who wants to end it writes `return resolve(…)`.' } }
         ]
       },
       {
@@ -104,7 +104,7 @@
           { ordered: ['**Names.** Go over the code once and note what exists before the first line runs: `var` with `undefined`, functions finished, `let` locked.', '**Boxes and arrows.** Draw each object once. Draw arrows from the names to it. Two arrows to the same box: a change through one is seen through the other.', '**Columns.** Now, next, later. Put each `console.log` into its column.', '**For each function that runs later:** which variable does it see, and what is in it **at that time**?'] },
           { play: { id: 'method', title: 'Try it: use the four steps', task: 'First on paper. Then change `var` to `let`.', js: "var box = { n: 1 };\nconst other = box;\nfor (var i = 0; i < 2; i++) setTimeout(() => console.log('later', i, box.n), 0);\nPromise.resolve().then(() => { box.n = 5; console.log('next', other.n); });\nbox = { n: 100 };\nconsole.log('now', other.n, box.n);" } },
           'Did you get the last lines right? `other` still points at the first box, `box` at the new one. The promise changes the **new** box to 5. So "next" shows 1 (the old one), and "later" shows 5 (the new one).',
-          'Whoever draws the arrows cannot fall into this trap. Whoever only reads nearly always does.',
+          'Anyone who draws the arrows cannot fall into this trap. Anyone who only reads nearly always does.',
           { think: { q: 'You have three minutes and the snippet has 40 lines. Where do you begin?', a: 'At the output lines, and go backwards from there: which value do I need, and who changes it? What influences no output, you may skip.' } }
         ]
       },
@@ -168,10 +168,10 @@
     ],
     follow: [
       ['What would snippet 7 print in an old script without strict mode?', 'There `this` is the window for a bare call, and `window.name` is mostly an empty text. That is why I say beforehand which mode I assume.'],
-      ['Can hoisting be useful?', 'With functions, yes: one can put the important thing at the top and the helpers below. With variables I do not want to rely on it.'],
+      ['Can hoisting be useful?', 'With functions, yes: you can put the important thing at the top and the helpers below. With variables I do not want to rely on it.'],
       ['What is the difference between `let` in a loop and in front of it?', 'In the head of the `for` there is a new one for each round. In front of the loop there is one for all.'],
       ['Why is `typeof null` "object"?', 'An old mistake from the first version of JavaScript. It was never repaired, because too many pages rely on it.'],
-      ['When does a default parameter apply?', 'If the argument is missing or `undefined`. Not with `null`, 0 or an empty text. It is calculated anew at each call.']
+      ['When does a default parameter apply?', 'If the argument is missing or `undefined`. Not with `null`, 0 or an empty text. It is calculated again at each call.']
     ],
     quiz: [
       ['Which value does a `var` have before its line?', '`undefined`.'],
@@ -215,7 +215,7 @@
           function draw() { G.put($('.wq-c'), Q[at][0]); G.put($('.wq-r'), 'Line ' + (at + 1) + ' of ' + Q.length); }
           $('.wq-g').addEventListener('click', () => G.put($('.wq-r'), (+$('.wq-s').value === Q[at][1] ? 'Right. ' : 'I would take question ' + (Q[at][1] + 1) + '. ') + Q[at][2])); $('.wq-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();
         },
-        read: 'Whoever finds the question has almost found the answer.'
+        read: 'Anyone who finds the question has almost found the answer.'
       },
       {
         title: 'Text or number?',
@@ -223,7 +223,7 @@
         markup: `<div class="demo-stage"><code class="tn-c"></code></div><div class="demo-controls"><button type="button" class="tn-h">Show the answer</button><button type="button" class="tn-n">Next</button></div><p class="demo-readout tn-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s); const Q = [["1 + 2 + '3'", "'33': from left to right. First 3, then text."], ["'3' * '4'", '12: with * everything becomes a number.'], ['true + true', '2: true counts as 1.'], ["[] == ''", 'true: the empty list becomes an empty text. That is why one uses ===.'], ['0.1 + 0.2 === 0.3', 'false: 0.30000000000000004. For money count in paise.']]; let at = 0;
+          const $ = s => root.querySelector(s); const Q = [["1 + 2 + '3'", "'33': from left to right. First 3, then text."], ["'3' * '4'", '12: with * everything becomes a number.'], ['true + true', '2: true counts as 1.'], ["[] == ''", 'true: the empty list becomes an empty text. That is why you use ===.'], ['0.1 + 0.2 === 0.3', 'false: 0.30000000000000004. For money count in paise.']]; let at = 0;
           function draw() { G.put($('.tn-c'), Q[at][0]); G.put($('.tn-r'), 'Line ' + (at + 1) + ' of ' + Q.length + '. Say your answer aloud first.'); }
           $('.tn-h').addEventListener('click', () => G.put($('.tn-r'), Q[at][1])); $('.tn-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();
         },

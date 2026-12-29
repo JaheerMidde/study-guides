@@ -22,7 +22,7 @@
     plain: 'Four teams put their parts on one page. In the error tool stands: `TypeError: cannot read "price"`, 3,000 times since noon. The basket team says: "not ours". The product team says the same. After two hours it turns out that it was the search. The error was corrected in five minutes. Finding out **whose** it is took two hours. This can be done by a program in a millisecond.',
     start: {
       know: 'You know what an error boundary is, and that each part has a folder with its version.',
-      need: 'The whole idea: the owner is **in the address**. If the code of the basket lies under `/basket/42/`, each line in the error text says where it comes from. One only has to read it. The rest of the guide deals with the cases in which this is not enough.'
+      need: 'The whole idea: the owner is **in the address**. If the code of the basket lies under `/basket/42/`, each line in the error text says where it comes from. You only have to read it. The rest of the guide deals with the cases in which this is not enough.'
     },
     words: [
       ['Stack', 'The list of functions that were running when the error happened.'], ['Owner', 'The team that has to repair it.'], ['Collector', 'The one piece of code that receives all errors.'], ['CORS', 'Permission to read a file from another host.'], ['Error boundary', 'Catches errors while React draws a part.'], ['Source map', 'Translates compressed code back to yours.'], ['Release', 'Which version of a part was running.'], ['Long animation frame', 'A picture that took longer than 50 ms, with the scripts to blame.'], ['INP', 'How long the page takes to react to a click.'], ['Profiler', 'React measures how long a part needed for drawing.'],
@@ -42,7 +42,7 @@
             ["addEventListener('error', …)", 'An error that nobody has caught.'],
             ["addEventListener('unhandledrejection', …)", 'A promise that has failed, without a `catch`.']
           ] } },
-          { word: ['Release', 'And with each message go the versions of **all** parts on the page. So one sees later: "only since basket 42".'] },
+          { word: ['Release', 'And with each message go the versions of **all** parts on the page. So you see later: "only since basket 42".'] },
           { play: { id: 'since', title: 'Try it: since which version?', js: "const messages = [\n  { error: 'price', versions: { basket: 41, search: 18 } }, { error: 'price', versions: { basket: 42, search: 18 } },\n  { error: 'price', versions: { basket: 42, search: 18 } }, { error: 'other', versions: { basket: 42, search: 17 } },\n];\nfunction common(messages) {                                  // what do all of them have in common?\n  const [first, ...rest] = messages.map(m => m.versions);\n  return Object.keys(first).filter(p => rest.every(v => v[p] === first[p])).map(p => p + ' ' + first[p]);\n}\nconsole.log(common(messages.filter(m => m.error === 'price')));", task: 'Search 18 is on all of these pages. Does this prove that it is to blame?' } },
           { think: { q: 'Why does the collector have to be the very first script on the page?', a: 'Because an error before it goes unnoticed. The most interesting ones happen when starting.' } }
         ]
@@ -53,8 +53,8 @@
           { word: ['Stack', 'Each error carries a list: which function, in which file, on which line. The newest is at the top.'] },
           { word: ['Owner', 'One goes through it from the top and compares the addresses with the folders of the parts:'] },
           { stepper: 'top' },
-          { play: { id: 'whose', title: 'Try it: whose error?', js: "const parts = { search: 'https://cdn.example/search/18/', basket: 'https://cdn.example/basket/42/' };\nfunction whose(stack) {\n  for (const [, url] of stack.matchAll(/(https?:\\/\\/[^\\s()]+?):\\d+:\\d+/g)) {\n    if (url.includes('/shared/')) continue;                       // the caller is meant\n    const hit = Object.keys(parts).find(p => url.startsWith(parts[p]));\n    if (hit) return hit;\n  }\n  return 'platform';\n}\nconsole.log(whose('TypeError: x\\n at total (https://cdn.example/basket/42/a.js:1:20)'));\nconsole.log(whose('TypeError: x\\n at money (https://cdn.example/shared/format.js:1:9)\\n at row (https://cdn.example/search/18/b.js:1:77)'));\nconsole.log(whose('TypeError: x\\n at start (https://cdn.example/shell.js:1:5)'));", task: 'In the second case the top line is in shared code. Why is that nevertheless not the owner?' } },
-          'The shared function `money` gets nonsense from the search and breaks. Whoever gave the nonsense has to repair it. So skip shared code.',
+          { play: { id: 'whose', title: 'Try it: whose error?', js: "const parts = { search: 'https://cdn.example/search/18/', basket: 'https://cdn.example/basket/42/' };\nfunction whose(stack) {\n  for (const [, url] of stack.matchAll(/(https?:\\/\\/[^\\s()]+?):\\d+:\\d+/g)) {\n    if (url.includes('/shared/')) continue;                       // the caller is meant\n    const hit = Object.keys(parts).find(p => url.startsWith(parts[p]));\n    if (hit) return hit;\n  }\n  return 'platform';\n}\nconsole.log(whose('TypeError: x\\n at total (https://cdn.example/basket/42/a.js:1:20)'));\nconsole.log(whose('TypeError: x\\n at money (https://cdn.example/shared/format.js:1:9)\\n at row (https://cdn.example/search/18/b.js:1:77)'));\nconsole.log(whose('TypeError: x\\n at start (https://cdn.example/shell.js:1:5)'));", task: 'In the second case the top line is in shared code. Why is that still not the owner?' } },
+          'The shared function `money` gets nonsense from the search and breaks. Anyone who gave the nonsense has to repair it. So skip shared code.',
           { think: { q: 'What about errors from extensions in the browser of the visitor?', a: 'Their addresses begin with `chrome-extension://`. If this is at the top, throw the message away. Nobody of you can repair it.' } }
         ]
       },
@@ -66,7 +66,7 @@
           { play: { id: 'hidden', title: 'Try it: what arrives?', js: "function arrives({ sameHost, crossorigin, header }) {\n  if (sameHost) return 'TypeError: cannot read price (basket/42/a.js:1:20)';\n  if (!crossorigin) return 'Script error.';\n  return header ? 'TypeError: cannot read price (basket/42/a.js:1:20)' : 'the script does not even load';\n}\nfor (const c of [{ sameHost: true }, {}, { crossorigin: true }, { crossorigin: true, header: true }]) console.log(JSON.stringify(c), '->', arrives(c));", task: 'In which order do you therefore change the two: tag first, or header first?' } },
           { word: ['Source map', 'And even then it only says `a.js:1:48213`, since the code is compressed. The source map translates this back to `Total.jsx, line 17`.'] },
           'It contains your whole source code. So do not put it on the public CDN, but into a private place, by part and version. The server translates.',
-          { think: { q: 'Each team builds by itself. Who takes care that the maps arrive?', a: 'The pipeline. A version without a stored map must not be switched on. Otherwise one notices it only in an emergency.' } }
+          { think: { q: 'Each team builds by itself. Who takes care that the maps arrive?', a: 'The pipeline. A version without a stored map must not be switched on. Otherwise you notice it only in an emergency.' } }
         ]
       },
       {
@@ -74,7 +74,7 @@
         body: [
           "Not only errors need an owner, slow files do as well. The browser notes for each file how long everything took: `performance.getEntriesByType('resource')`. For files of the parts you see this:",
           { code: { label: 'what the browser gives away', lang: 'js', src: "{ name: 'https://parts.example/search/18/client.js', duration: 840,\n  requestStart: 0, responseStart: 0, transferSize: 0 }      // zeros!" } },
-          '840 ms altogether, and otherwise only zeros. Was the server slow, or is the file large? You do not find out. Why does the browser hide this? From exact times and sizes a foreign page could guess whether somebody is signed in elsewhere.',
+          '840 ms altogether, and otherwise only zeros. Was the server slow, or is the file large? You do not find out. Why does the browser hide this? From exact times and sizes a foreign page could guess whether someone is signed in elsewhere.',
           { word: ['Timing-Allow-Origin', 'The other host sends `Timing-Allow-Origin: https://shop.example`. Then this page may see the exact values. With `*` everybody may, and for public files that is all right.'] },
           { play: { id: 'timing', title: 'Try it: divide by part', task: 'Give `basket` the header as well. What do you then find out about it?', js: "const entries = [\n  { name: '/search/18/client.js', duration: 840, requestStart: 120, responseStart: 700, transferSize: 41_000 },\n  { name: '/reviews/7/client.js', duration: 620, requestStart: 90, responseStart: 130, transferSize: 890_000 },\n  { name: '/basket/42/client.js', duration: 900, requestStart: 0, responseStart: 0, transferSize: 0 },\n];\nfor (const e of entries) {\n  const part = e.name.split('/')[1];\n  if (!e.responseStart) { console.log(part.padEnd(8), e.duration, 'ms, reason hidden: Timing-Allow-Origin is missing'); continue; }\n  const waiting = e.responseStart - e.requestStart, loading = e.duration - e.responseStart;\n  console.log(part.padEnd(8), e.duration, 'ms, waiting', waiting, 'loading', loading, '->', waiting > loading ? 'server or cache of this team' : `file too large (${Math.round(e.transferSize / 1000)} kB)`);\n}" } },
           'The same number, 600 to 900 ms, and two quite different tasks. The search team has to look at its cache, the reviews team at its bundle.',
@@ -101,7 +101,7 @@
           { word: ['Profiler', 'With React, "react" often stands there, since it is what calls all components. Then a `<Profiler>` around each part helps: it says how long **this** part needed for drawing.'] },
           'The normal React build does not report this, though. For it there is `react-dom/profiling`. It is somewhat slower, so give it to a small share of the visitors.',
           { demo: 0 },
-          { think: { q: 'A click in the basket, and the search costs 240 ms. How can this be?', a: 'It listens to the same store and draws itself anew, although nothing in it has changed. Such things are only found if one looks across the parts.' } }
+          { think: { q: 'A click in the basket, and the search costs 240 ms. How can this be?', a: 'It listens to the same store and draws itself again, although nothing in it has changed. Such things are only found if you look across the parts.' } }
         ]
       },
       {
@@ -119,7 +119,7 @@
         title: 'To the right team, not too loud',
         body: [
           'Now the message has an owner. If each of the 3,000 were sent, the team would switch the channel to mute, and the next real one goes unnoticed.',
-          { list: ['**The same error** only once: summarise by kind, part and line.', '**Send** the 1st, the 10th, the 100th of a page, not all.', '**Wake somebody** only if people cannot do something: "Buy" fails for more than 2 percent.', 'Everything else waits as a list for the morning.'] },
+          { list: ['**The same error** only once: summarise by kind, part and line.', '**Send** the 1st, the 10th, the 100th of a page, not all.', '**Wake someone** only if people cannot do something: "Buy" fails for more than 2 percent.', 'Everything else waits as a list for the morning.'] },
           { play: { id: 'loud', title: 'Try it: how many get through?', js: "const seen = new Map();\nfunction send(key) {\n  const n = (seen.get(key) ?? 0) + 1;\n  seen.set(key, n);\n  return Number.isInteger(Math.log10(n));                       // 1, 10, 100, 1000\n}\nlet sent = 0;\nfor (let i = 0; i < 3000; i++) if (send('basket|price|Total.jsx:17')) sent++;\nif (send('search|list|List.jsx:4')) sent++;\nconsole.log('3001 errors,', sent, 'messages, real number is sent along:', Object.fromEntries(seen));", task: 'Why does the number have to be sent along?' } },
           'Nothing about people goes into it: no names, no entered text, no addresses with an email in them. And make no ranking list of the teams. Then errors are hidden instead of repaired.',
           { demo: 1 },
@@ -132,7 +132,7 @@
         'If a part remains empty, there is no error. So each part reports "I am visible". If this does not come within ten seconds, the shell reports it, with the owner.'
       ] },
       { title: 'Across the server', body: [
-        'Give each click a random number and send it along with each request (`traceparent`). So one can follow in the logs of the servers what this one click has triggered.'
+        'Give each click a random number and send it along with each request (`traceparent`). So you can follow in the logs of the servers what this one click has triggered.'
       ] },
       { title: 'The owners change', body: [
         'The list "part to team" lies next to the plan of versions, in one place. If it is maintained by hand in three tools, one of them is always wrong.'
@@ -147,7 +147,7 @@
       'The collector around it:',
       { code: { label: 'collector.js', lang: 'js', src: "export function startCollector({ parts, send, target = window }) {\n  const seen = new Map();\n  const versions = Object.fromEntries(Object.entries(parts).map(([p, v]) => [p, v.version]));\n\n  function report(error, { boundary } = {}) {\n    const owner = whose(error, parts, boundary);\n    if (!owner) return;\n    const line = String(error?.stack ?? '').split('\\n')[1]?.trim() ?? '';\n    const key = `${owner.part}|${error?.name}|${line}`;\n    const count = (seen.get(key) ?? 0) + 1;\n    seen.set(key, count);\n    if (!Number.isInteger(Math.log10(count))) return;                     // 1, 10, 100, …\n    send({ ...owner, name: error?.name, message: String(error?.message).slice(0, 200), stack: error?.stack, count, versions });\n  }\n\n  target.addEventListener('error', event => report(event.error ?? new Error(event.message)));\n  target.addEventListener('unhandledrejection', event => report(event.reason));\n  return report;                                                          // the parts and boundaries get this\n}\n\nexport function blame(frame, parts) {                                      // a long animation frame\n  const share = {};\n  for (const script of frame.scripts) {\n    const name = Object.keys(parts).find(p => script.sourceURL?.startsWith(parts[p].at)) ?? 'shared';\n    share[name] = (share[name] ?? 0) + script.duration;\n  }\n  return Object.entries(share).sort((a, b) => b[1] - a[1]);\n}" } },
       { lines: { title: 'What to notice', lang: 'js', rows: [
-        ["url.startsWith(parts[p].at)", 'With the version in the address one also knows which one it was.'],
+        ["url.startsWith(parts[p].at)", 'With the version in the address you also know which one it was.'],
         ["by: 'boundary'", 'Say how it was found out. It helps if it was wrong.'],
         ['event.error ?? …', '`Script error.` has no `error` object.']
       ] } }
@@ -170,12 +170,12 @@
       ['What if all teams share one bundle?', 'Then the address does not help. The bundler can write the name of the part into the names of the files (chunks), or the source map leads to the folder in the repository, and this to the owner.'],
       ['Who gets errors in shared code?', 'Usually the caller. But if the same shared line breaks in several parts, the owner of the shared code. This is easy to calculate: the same line, more than one part.'],
       ['How do you introduce this with teams that have their own tool?', 'First only collect in addition and show them how many errors they do not see. Then switch theirs off, one after the other.'],
-      ['What does somebody on duty see first?', 'Which part, since which version, for how many people, and a button to go back to the previous version. Not the stack.'],
+      ['What does someone on duty see first?', 'Which part, since which version, for how many people, and a button to go back to the previous version. Not the stack.'],
       ['Why do you only see zeros in the loading times?', 'The file comes from another host that does not send `Timing-Allow-Origin`. The browser then hides details.'],
       ['How do you find out whether the browser, the network or the server is slow?', 'Each action gets a random number that goes along in the header `traceparent`. All servers write it down, and in one picture you see the pieces.']
     ],
     quiz: [
-      ['Where does one read the owner?', 'From the addresses in the stack.'],
+      ['Where do you read the owner?', 'From the addresses in the stack.'],
       ['Why skip shared code?', 'The one who called it with nonsense is meant.'],
       ['What does "Script error." mean?', 'The script comes from another host without CORS.'],
       ['When does the error boundary help?', 'If no part is in the stack, as with shared components while drawing.'],
@@ -186,7 +186,7 @@
     takeaways: [
       'The address knows the owner.',
       'One collector for all.',
-      'Every error belongs to somebody.',
+      'Every error belongs to someone.',
       'Always send the versions along.',
       'Loud is not the same as useful.'
     ],
@@ -220,7 +220,7 @@
         read: 'The same steps are in the function in section 6.'
       },
       {
-        title: 'Wake somebody up?',
+        title: 'Wake someone up?',
         intro: 'It is three in the morning.',
         markup: `<div class="demo-controls"><label>What fails <select class="wu-w"><option value="1">"Buy"</option><option value="0">the picture in the footer</option></select></label><label>For how many <input type="range" class="wu-n" min="0" max="10" step="0.5" value="0.5"></label><label>Minutes already <input type="range" class="wu-m" min="0" max="30" step="1" value="2"></label></div><p class="demo-readout wu-r" aria-live="polite"></p>`,
         css: '',

@@ -26,7 +26,7 @@
       need: 'Showing and hiding is easy. The work lies in the **keyboard** and in the **focus**. This is exactly what is tested in an interview.'
     },
     words: [
-      ['Menu button', 'A button that opens a list of commands.'], ['role="menu"', 'Tells a screen reader: here are commands.'], ['role="menuitem"', 'One command in the menu.'], ['aria-expanded', 'Is it open or closed?'], ['aria-haspopup', 'The button opens a menu.'], ['Type-ahead', 'Press "d", and the focus jumps to "Delete".'], ['Click outside', 'Close when somebody presses somewhere else.'], ['Top layer', 'A layer above everything, never cut off.'], ['Disclosure', 'A button that shows normal content, such as links.'],
+      ['Menu button', 'A button that opens a list of commands.'], ['role="menu"', 'Tells a screen reader: here are commands.'], ['role="menuitem"', 'One command in the menu.'], ['aria-expanded', 'Is it open or closed?'], ['aria-haspopup', 'The button opens a menu.'], ['Type-ahead', 'Press "d", and the focus jumps to "Delete".'], ['Click outside', 'Close when someone presses somewhere else.'], ['Top layer', 'A layer above everything, never cut off.'], ['Disclosure', 'A button that shows normal content, such as links.'],
       ['Context menu', 'The menu of the right mouse button or of a long press.'],
       ['Virtual anchor', 'A point without an element, at which a menu is opened.']
     ],
@@ -64,14 +64,14 @@
           'When it closes, the focused item disappears. Then the focus would fall to the beginning of the page. So we bring it back to the button **before** that.',
           { figure: 'exits' },
           { demo: 0 },
-          { think: { q: 'Somebody clicks into a text field beside the menu. Should the focus go back to the button?', a: 'No! The person wanted to go to the text field. In this case only close.' } }
+          { think: { q: 'Someone clicks into a text field beside the menu. Should the focus go back to the button?', a: 'No! The person wanted to go to the text field. In this case only close.' } }
         ]
       },
       {
         title: 'Why not `useEffect`?',
         body: [
           'The guide uses `useLayoutEffect` here. The two hooks look the same. The difference is **when** they run:',
-          { ordered: ['React has changed the page. The menu is now in the DOM, but nobody has seen it yet.', '`useLayoutEffect` runs. The browser waits.', 'The browser paints. Now one sees the menu.', '`useEffect` runs.'] },
+          { ordered: ['React has changed the page. The menu is now in the DOM, but nobody has seen it yet.', '`useLayoutEffect` runs. The browser waits.', 'The browser paints. Now you see the menu.', '`useEffect` runs.'] },
           { table: { title: 'Which one?', head: ['Task', 'Hook', 'Why'], rows: [
             ['move the focus into the menu', 'layout effect', 'otherwise the menu is visible for a moment without a focus, and a quick arrow key goes nowhere'],
             ['measure and place it', 'layout effect', 'otherwise it flickers at the wrong place first'],
@@ -101,7 +101,16 @@
         title: 'Close with a click outside',
         body: [
           { word: ['Click outside', 'As long as the menu is open, we listen to the whole document:'] },
-          { code: { label: 'only while it is open', lang: 'jsx', src: "useEffect(() => {\n  if (!open) return;\n  function onPointerDown(event) {\n    if (!wrapperRef.current.contains(event.target)) setOpen(false);\n  }\n  document.addEventListener('pointerdown', onPointerDown);\n  return () => document.removeEventListener('pointerdown', onPointerDown);\n}, [open]);" } },
+          { lines: { title: 'only while it is open', lang: 'jsx', rows: [
+            ['useEffect(() => {', 'We need an effect, because we listen to something outside React.'],
+            ['  if (!open) return;', 'While the menu is closed, there is nothing to listen for.'],
+            ['  function onPointerDown(event) {', 'Called for each press of a mouse, a finger or a pen, anywhere on the page.'],
+            ['    if (!wrapperRef.current.contains(event.target)) setOpen(false);', '`contains` asks whether the pressed element lies inside our wrapper. If not, close.'],
+            ['  }', ''],
+            ['  document.addEventListener(\'pointerdown\', onPointerDown);', 'Listen on the whole document.'],
+            ['  return () => document.removeEventListener(\'pointerdown\', onPointerDown);', 'The cleanup function. It removes the listener as soon as the menu closes or disappears.'],
+            ['}, [open]);', 'Run again only when `open` changes.']
+          ] } },
           'The wrapper contains the button **and** the menu. This is important: if the button counted as "outside", `pointerdown` would close the menu, and the following `click` would open it again.',
           { demo: 1 },
           { think: { q: 'Why is the listener only there while the menu is open?', a: 'With 100 rows, 100 listeners would otherwise react to every click on the page.' } }
@@ -126,8 +135,8 @@
             ['}}>', 'The cells of the row follow.']
           ] } },
           { callout: { kind: 'warn', title: 'Never the only way', paras: ['Many people do not know that a right click does something, and on an iPhone the event does not come in a web page. So each row also needs a visible "Actions" button with the same commands.'] } },
-          'And do not take the browser menu away everywhere. People need it for "Copy" and "Open in a new tab". So only on the rows, never on the whole page. With Shift and a right click, Firefox shows its own menu nevertheless.',
-          { think: { q: 'Somebody opens the context menu on row 3 and then right-clicks on row 7. What must happen?', a: 'The first menu closes and a new one opens at the second place, for file 7. The listener for clicks outside closes the first, because `pointerdown` comes before `contextmenu`.' } }
+          'And do not take the browser menu away everywhere. People need it for "Copy" and "Open in a new tab". So only on the rows, never on the whole page. With Shift and a right click, Firefox still shows its own menu.',
+          { think: { q: 'Someone opens the context menu on row 3 and then right-clicks on row 7. What must happen?', a: 'The first menu closes and a new one opens at the second place, for file 7. The listener for clicks outside closes the first, because `pointerdown` comes before `contextmenu`.' } }
         ]
       },
       {

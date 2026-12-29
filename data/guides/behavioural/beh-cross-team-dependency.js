@@ -25,7 +25,7 @@
       need: 'The easy story is: "They did not deliver, so we were late." It is also the weakest. A good story shows what **you** could do, although you may not give orders to the other team.'
     },
     words: [
-      ['Dependency', 'You need something that others make.'], ['Blocked', 'Your work cannot go on without it.'], ['Contract', 'A page on which both sides write down what the data will look like.'], ['Mock', 'A stand-in for the real server while you are building.'], ['Contract test', 'A test that compares the real answer with what was agreed.'], ['Capacity', 'How much a team can manage in a given time.'], ['Plan B', 'A smaller way that works without the others.'], ['Decision date', 'The day on which you choose between plan A and B.'], ['Escalate', 'Taking the question to somebody who may decide about both teams.']
+      ['Dependency', 'You need something that others make.'], ['Blocked', 'Your work cannot go on without it.'], ['Contract', 'A page on which both sides write down what the data will look like.'], ['Mock', 'A stand-in for the real server while you are building.'], ['Contract test', 'A test that compares the real answer with what was agreed.'], ['Capacity', 'How much a team can manage in a given time.'], ['Plan B', 'A smaller way that works without the others.'], ['Decision date', 'The day on which you choose between plan A and B.'], ['Escalate', 'Taking the question to someone who may decide about both teams.']
     ],
     big: [
       { figure: 'ways' },
@@ -61,7 +61,7 @@
       {
         title: 'Make the wish smaller',
         body: [
-          'Often one asks for everything at once: seven fields, sorting, filters, history. That is three weeks. So ask yourself: **what do I need for the first release?**',
+          'Often you ask for everything at once: seven fields, sorting, filters, history. That is three weeks. So ask yourself: **what do I need for the first release?**',
           { lines: { title: 'Example (invented)', lang: 'text', rows: [
             ['Before', '"We need an address for orders with status, history, filter, search, invoices …"'],
             ['After', '"We need the status for one order number. Everything else later."'],
@@ -80,7 +80,7 @@
           { word: ['Mock', 'With this you build against a stand-in, for example with MSW. Your page is finished before the server exists.'] },
           { word: ['Contract test', 'And later a small test compares the real answer with this page:'] },
           { play: { id: 'fits', title: 'Try it: does the real answer fit?', js: "const agreed = { id: 'string', status: ['new', 'packed', 'sent'], since: 'string' };\n\nfunction check(answer) {\n  const problems = [];\n  for (const [name, rule] of Object.entries(agreed)) {\n    const value = answer[name];\n    if (Array.isArray(rule) ? !rule.includes(value) : typeof value !== rule) {\n      problems.push(name + ': got ' + JSON.stringify(value));\n    }\n  }\n  return problems.length ? problems : 'fits';\n}\n\nconsole.log(check({ id: 'A17', status: 'packed', since: '2027-03-04T09:00:00Z' }));\nconsole.log(check({ id: 17, status: 'PACKED' }));", task: 'The second answer has three problems. Would you rather find them today or on the last evening?' } },
-          { think: { q: 'The other team changes something. Is the page now worthless?', a: 'No. Because it is written down, one notices the change, and usually only one place in your code has to be adapted.' } }
+          { think: { q: 'The other team changes something. Is the page now worthless?', a: 'No. Because it is written down, you notice the change, and usually only one place in your code has to be adapted.' } }
         ]
       },
       {
@@ -98,7 +98,7 @@
             ['"We could write the first version ourselves, and you only look over it."', 'An offer.'],
             ['"Our date is 20 March, with a way out if it does not work."', 'An honest date, without a threat.']
           ] } },
-          'What makes the difference? The reader can **answer** the second one straight away. A message to which one can reply "Fits, but the field is called `state` in our system" gets a reply. One that first needs an appointment stays lying there.',
+          'What makes the difference? The reader can **answer** the second one straight away. A message to which you can reply "Fits, but the field is called `state` in our system" gets a reply. One that first needs an appointment stays lying there.',
           { think: { q: 'There is no answer for two days. Write again?', a: 'Once in their public channel, short and friendly, with the question who the right person is. Then go there or call. After five days with nothing, tell your own boss. This is not telling tales, it is planning.' } }
         ]
       },
@@ -107,7 +107,7 @@
         body: [
           'You want something from people who have no time. So ask: "**What could we take off your hands?**"',
           { list: ['Write the first version yourself, and they only review it.', 'Write the tests for it.', 'Answer the questions of the customers about it.'] },
-          'For them, three weeks of work then become a few hours of looking at it. But only do so if they agree. Changing somebody else\'s code without asking makes everything worse.',
+          'For them, three weeks of work then become a few hours of looking at it. But only do so if they agree. Changing someone else\'s code without asking makes everything worse.',
           { think: { q: 'They say no because it is their system. What then?', a: 'Accept it. They will have to look after it later. Then ask for the smallest thing they can do themselves, and by when.' } }
         ]
       },
@@ -123,7 +123,7 @@
       {
         title: 'Escalate, and thank',
         body: [
-          { word: ['Escalate', 'If two teams have different priorities, neither of them can solve it. That is no quarrel, but a question for somebody who sees both.'] },
+          { word: ['Escalate', 'If two teams have different priorities, neither of them can solve it. That is no quarrel, but a question for someone who sees both.'] },
           'Go **together**, and bring a choice: "A) The status address comes this week, then the database is finished two days later. B) We release without the status. Both are possible. What matters more?"',
           { demo: 1 },
           'And afterwards: thank them by name, also in front of their manager. Next time you will need them again.',
@@ -231,7 +231,7 @@
           for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => { const [, a, w] = Q[at]; G.put($('.eg-r'), (+b.dataset.a === a ? 'Right. ' : 'I see it differently. ') + w); });
           $('.eg-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();
         },
-        read: 'A good escalation is a question that somebody can answer in one minute.'
+        read: 'A good escalation is a question that someone can answer in one minute.'
       }
     ],
     prereqs: [['star', 'the shape of a story'], ['mock-network-msw', 'stand-ins for a server that does not exist yet'], ['staff-influence-without-authority', 'winning people who do not report to you']],

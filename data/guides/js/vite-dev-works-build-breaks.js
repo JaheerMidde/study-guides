@@ -42,7 +42,7 @@
           { code: { label: 'terminal', lang: 'text', src: "npm run build\nnpx vite preview        shows dist, not your source code" } },
           { word: ['Dev server', 'If it is broken here as well, it comes from the **build**. If it works, it comes from the server, the settings there, or an old cache.'] },
           { word: ['Production build', 'For searching, build once with `build.minify: false` and `build.sourcemap: true`. Then you can read the code and the error message.'] },
-          { think: { q: '`npm run dev` broken, `npm run build` fine. Is that also possible?', a: 'Yes, more rarely. Mostly the store of prepared packages is out of date then. `npx vite --force` makes it anew.' } }
+          { think: { q: '`npm run dev` broken, `npm run build` fine. Is that also possible?', a: 'Yes, more rarely. Mostly the store of prepared packages is out of date then. `npx vite --force` makes it again.' } }
         ]
       },
       {
@@ -55,7 +55,7 @@
             ['import(path)', '**No.** Can be anything.']
           ] } },
           'While developing the third one works as well: the server simply hands out the file when it is asked for. In `dist` it does not exist, and you get a 404.',
-          'Vite warns about it. Whoever writes `/* @vite-ignore */` has switched off the warning but not solved the problem.',
+          'Vite warns about it. Anyone who writes `/* @vite-ignore */` has switched off the warning but not solved the problem.',
           { word: ['import.meta.glob', 'The cleanest way. You get a list of all files and can check whether the wanted one is in it:'] },
           { code: { label: 'forms.js', lang: 'js', src: "const forms = import.meta.glob('./forms/*.js');\n// { './forms/pen.js': () => import('./forms/pen.js'), './forms/bag.js': … }\n\nexport async function loadForm(name) {\n  const load = forms['./forms/' + name + '.js'];\n  if (!load) throw new Error('No form for ' + name);\n  return (await load()).default;\n}" } },
           { demo: 0 },
@@ -69,9 +69,9 @@
           { word: ['Static replacement', 'While building, Vite replaces this place by the text. Afterwards the value is **in the JavaScript**, readable by everybody.'] },
           { stepper: 'env' },
           'Two things follow from this:',
-          { ordered: ['**No secrets** with `VITE_`. A key for a payment service belongs on the server, never here.', 'The value is fixed at the **building** and not at the starting. Whoever changes `.env` on the server changes nothing.'] },
+          { ordered: ['**No secrets** with `VITE_`. A key for a payment service belongs on the server, never here.', 'The value is fixed at the **building** and not at the starting. Anyone who changes `.env` on the server changes nothing.'] },
           'And a trap: `import.meta.env[name]` with a variable. The build cannot know which one is meant, so it writes in **all** of them.',
-          { think: { q: 'Somebody has built in a secret key, and it was live for one hour. Is it enough to remove it?', a: 'No. Regard it as known: make a new key and switch off the old one. Files are stored in many places.' } }
+          { think: { q: 'Someone has built in a secret key, and it was live for one hour. Is it enough to remove it?', a: 'No. Regard it as known: make a new key and switch off the old one. Files are stored in many places.' } }
         ]
       },
       {
@@ -91,7 +91,7 @@
         body: [
           { word: ['Minification', 'From `class NetworkError` comes `class a`. Your code does not notice, unless it **asks for the name**:'] },
           { play: { id: 'names', title: 'Try it: before and after shortening', js: "class NetworkError extends Error {}\nclass t extends Error {}                    // the same class after shortening\n\nfor (const Kind of [NetworkError, t]) {\n  const error = new Kind('offline');\n  console.log(\n    'name:', error.constructor.name === 'NetworkError',\n    '| instanceof:', error instanceof Kind,\n  );\n}\n\n// or give it a name that is a text: texts are not shortened\nclass PaymentError extends Error { name = 'PaymentError'; }\nconsole.log(new PaymentError('x').name);", task: 'Which of the three ways would you take if the error comes from another package?' } },
-          'The same goes for `function.name`, for example when somebody registers functions by their name.',
+          'The same goes for `function.name`, for example when someone registers functions by their name.',
           { think: { q: 'There is a setting that keeps names. Why not simply switch it on?', a: 'It makes the files larger, and the code still relies on something invisible. As an emergency exit it is fine, for example for a package that needs it.' } }
         ]
       },
@@ -105,7 +105,7 @@
             ['x.default is not a function', 'The other way round.'],
             ["does not provide an export named 'y'", 'The part is not recognised as an export.']
           ] } },
-          'Since version 8, Vite uses the same tool for developing and building (Rolldown), so there are fewer differences. But the **decision itself** has changed for some packages. That is why one looks closely after an update.',
+          'Since version 8, Vite uses the same tool for developing and building (Rolldown), so there are fewer differences. But the **decision itself** has changed for some packages. That is why you look closely after an update.',
           { play: { id: 'interop', title: 'Try it: a guard', js: "const pick = m => typeof m === 'function' ? m : m.default;\n\nconst way1 = n => 'Rs ' + n;                       // import gives the function\nconst way2 = { default: n => 'Rs ' + n };          // import gives the object around it\n\nconsole.log(pick(way1)(5), pick(way2)(5));", task: 'This is a bandage. What would be a real solution?' } },
           { think: { q: 'So what would be the real solution?', a: 'A newer version of the package, one in the ES form, or another package. The guard only until then, with a comment.' } }
         ]
@@ -132,7 +132,7 @@
         body: [
           'A customer sends a picture: a white page, `Unexpected token`. Another one: `list.toSorted is not a function`. Both have an older browser. But these are two different problems.',
           { word: ['Build target', 'New **syntax**, such as `?.` or `#private`, can be rewritten into older code. `build.target` says how old the browsers may be.'] },
-          { word: ['Polyfill', 'A missing **function**, such as `toSorted`, cannot be rewritten. Somebody has to bring it along.'] },
+          { word: ['Polyfill', 'A missing **function**, such as `toSorted`, cannot be rewritten. Someone has to bring it along.'] },
           { table: { title: 'Syntax or function?', head: ['Message', 'Missing', 'Remedy'], rows: [['`SyntaxError: Unexpected token`', 'Syntax. The browser cannot even read the file.', 'A lower `build.target`'], ['`x is not a function`, `x is not defined`', 'A function. The file runs up to this line.', 'A polyfill, or do it differently']] } },
           '**Important:** Vite only rewrites syntax. It adds **no** polyfills by itself. Most people believe the opposite. If you must support old browsers, use the official plugin `@vitejs/plugin-legacy`. It creates a second version with the polyfills, and only old browsers load it.',
           'In development you do not notice any of this, because Vite hardly rewrites syntax there and you use a new browser.',
@@ -142,7 +142,7 @@
       {
         title: 'Catch it before the release',
         body: [
-          'All these mistakes have one thing in common: whoever only tests `npm run dev` never sees them. So test **the finished version** in the pipeline:',
+          'All these mistakes have one thing in common: anyone who only tests `npm run dev` never sees them. So test **the finished version** in the pipeline:',
           { ordered: ['Build **once**.', 'Search `dist` for secrets.', 'Start it with `vite preview`.', 'Open **every** page with Playwright, and fail on any error in the console.', 'Release exactly **these** files, do not build again.'] },
           { demo: 1 },
           { think: { q: 'Why not build again for the release?', a: 'Then you would release something that nobody has tested. A package or a setting might have changed in the meantime.' } }
@@ -157,7 +157,7 @@
         '`import \'./Button.jsx\'` for a file `button.jsx` works on most Macs and Windows computers, and fails on the Linux build server. Not a mistake of Vite, but the same feeling.'
       ] },
       { title: 'Side effects removed', body: [
-        'If a package says `"sideEffects": false` and nevertheless does something when loaded, the build removes it. While developing it is there.'
+        'If a package says `"sideEffects": false` and still does something when loaded, the build removes it. While developing it is there.'
       ] },
       { title: 'The base path', body: [
         'If the page is not at `/` but at `/shop/`, the build needs `base: \'/shop/\'`. Otherwise all files are looked for in the wrong place.'
@@ -254,7 +254,7 @@
         markup: `<div class="demo-stage"><b class="wd-q"></b></div><div class="demo-controls"><button type="button" data-a="0">Reads in advance</button><button type="button" data-a="1">Writes in settings</button><button type="button" data-a="2">Shortens names</button><button type="button" data-a="3">Combines files</button><button type="button" class="wd-n">Next</button></div><p class="demo-readout wd-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s); const N = ['It reads everything in advance', 'It writes in settings', 'It shortens names', 'It combines files']; const Q = [['404 for forms/pen.js', 0, 'The path was calculated only while running.'], ['The live site calls the test server', 1, 'The value was fixed when building, with the wrong .env.'], ['The network error is shown as "unknown error"', 2, 'Somebody compares constructor.name.'], ['Cannot access P before initialization', 3, 'Another order in the shared file: a circle of imports.'], ['A secret key is found in the page', 1, 'It began with VITE_.']]; let at = 0;
+          const $ = s => root.querySelector(s); const N = ['It reads everything in advance', 'It writes in settings', 'It shortens names', 'It combines files']; const Q = [['404 for forms/pen.js', 0, 'The path was calculated only while running.'], ['The live site calls the test server', 1, 'The value was fixed when building, with the wrong .env.'], ['The network error is shown as "unknown error"', 2, 'Someone compares constructor.name.'], ['Cannot access P before initialization', 3, 'Another order in the shared file: a circle of imports.'], ['A secret key is found in the page', 1, 'It began with VITE_.']]; let at = 0;
           function draw() { G.put($('.wd-q'), Q[at][0]); G.put($('.wd-r'), 'Case ' + (at + 1) + ' of ' + Q.length); }
           for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => { const [, a, w] = Q[at]; G.put($('.wd-r'), (+b.dataset.a === a ? 'Right. ' : N[a] + '. ') + w); });
           $('.wd-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();

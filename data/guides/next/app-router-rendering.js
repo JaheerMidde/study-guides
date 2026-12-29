@@ -64,7 +64,7 @@
           'An empty list `[]` is enough in the older model to change this: nothing in the build, but everything stored after the first visit.',
           'With Cache Components the list needs **at least one** entry. Next.js uses it to test in the build whether the page reads something that only a visitor has.',
           { play: { id: 'params', title: 'Try it: what is made when?', task: 'Set `list` to an empty array. How many pages are made in the build, and how many later?', js: "const list = ['7', '8'];                                  // from generateStaticParams\nconst store = new Map();\nconst make = (id, when) => { store.set(id, 'page ' + id); return when; };\n\nfor (const id of list) console.log('build:', id, make(id, 'made in the build'));\nfor (const id of ['7', '99', '99']) {\n  console.log('visit:', id, store.has(id) ? 'from the store' : make(id, 'made now, then stored'));\n}" } },
-          { think: { q: 'You release a new version. What happens to the pages that were stored at a first visit?', a: 'They belong to the old build and are made anew. After a release, the first visitors of rare pages wait once more.' } }
+          { think: { q: 'You release a new version. What happens to the pages that were stored at a first visit?', a: 'They belong to the old build and are made again. After a release, the first visitors of rare pages wait once more.' } }
         ]
       },
       {
@@ -79,10 +79,29 @@
         title: 'The accident in the layout',
         body: [
           { word: ['Route', 'It consists of the page **and all layouts** above it. If one of them reads a cookie, the whole route is dynamic.'] },
-          { code: { label: 'app/layout.jsx: a small line with a large effect', lang: 'jsx', src: "export default async function Layout({ children }) {\n  const name = (await cookies()).get('name')?.value;   // !\n  return (\n    <body>\n      <header>Hello {name}</header>\n      {children}\n    </body>\n  );\n}" } },
+          { lines: { title: 'app/layout.jsx: a small line with a large effect', lang: 'jsx', rows: [
+            ['export default async function Layout({ children }) {', 'The layout surrounds every page of the app.'],
+            ['  const name = (await cookies()).get(\'name\')?.value;', 'The mistake. `cookies()` reads something that only exists when a visitor asks. So nothing can be prepared in advance.'],
+            ['  return (', ''],
+            ['    <body>', ''],
+            ['      <header>Hello {name}</header>', 'The name of the visitor in the head of the page.'],
+            ['      {children}', 'The page itself is drawn here.'],
+            ['    </body>', ''],
+            ['  );', ''],
+            ['}', '']
+          ] } },
           'The root layout stands above **every** page. So from now on, all pages are dynamic: the blog, the help, everything. The site gets slower and more expensive, and nobody sees an error.',
           'The repair: let the browser fetch the personal part. The layout remains static.',
-          { code: { label: 'Greeting.jsx', lang: 'jsx', src: "'use client';\nexport function Greeting() {\n  const [name, setName] = useState('');\n  useEffect(() => {\n    fetch('/api/me').then(r => r.json()).then(me => setName(me.name));\n  }, []);\n  return <p>{name ? 'Hello ' + name : 'Hello'}</p>;\n}" } },
+          { lines: { title: 'Greeting.jsx', lang: 'jsx', rows: [
+            ['\'use client\';', 'This small part runs in the browser.'],
+            ['export function Greeting() {', 'The greeting as a component of its own.'],
+            ['  const [name, setName] = useState(\'\');', 'Empty at the beginning, on the server and in the browser. So the first drawing fits.'],
+            ['  useEffect(() => {', 'An effect runs only in the browser, after the page is visible.'],
+            ['    fetch(\'/api/me\').then(r => r.json()).then(me => setName(me.name));', 'Now ask for the name of the visitor. The cookie travels along by itself.'],
+            ['  }, []);', 'The empty list means: only once.'],
+            ['  return <p>{name ? \'Hello \' + name : \'Hello\'}</p>;', 'First a neutral greeting, then the one with the name.'],
+            ['}', '']
+          ] } },
           { think: { q: 'Would it help to put the cookie part into `<Suspense>`?', a: 'In the older model no: the decision is made for the whole route. With Cache Components yes, see the next step.' } }
         ]
       },
@@ -93,7 +112,25 @@
           'Each part must be one of three things. If it is none of them, the build stops with an error:',
           { ordered: ['**Finished:** plain text and components without data.', '**Stored:** a function with `\'use cache\'`.', '**Waiting:** behind a `<Suspense>` boundary.'] },
           { word: ['Shell', 'The first two make up the shell. It is sent at once. The third follows.'] },
-          { code: { label: 'three kinds of parts in one page', lang: 'jsx', src: "async function getProduct(id) {\n  'use cache';\n  return db.products.find(id);          // stored\n}\n\nasync function Greeting() {\n  const name = (await cookies()).get('name')?.value;\n  return <p>Hello {name}</p>;           // needs the visitor\n}\n\nexport default async function Page() {\n  const product = await getProduct(7);\n  return (\n    <main>\n      <Suspense fallback={<p>Hello</p>}><Greeting /></Suspense>\n      <h1>{product.name}</h1>\n    </main>\n  );\n}" } },
+          { lines: { title: 'three kinds of parts in one page', lang: 'jsx', rows: [
+            ['async function getProduct(id) {', 'The first kind: data that is the same for all visitors.'],
+            ['  \'use cache\';', 'The result of this function is stored.'],
+            ['  return db.products.find(id);', 'The database is only asked if there is no stored result.'],
+            ['}', ''],
+            ['async function Greeting() {', 'The second kind: a part that needs the visitor.'],
+            ['  const name = (await cookies()).get(\'name\')?.value;', 'It reads a cookie, so it can only run when someone asks.'],
+            ['  return <p>Hello {name}</p>;', 'Only this one line depends on the visitor.'],
+            ['}', ''],
+            ['export default async function Page() {', 'The page puts all parts together.'],
+            ['  const product = await getProduct(7);', 'This comes from the store, so it can be prepared in advance.'],
+            ['  return (', ''],
+            ['    <main>', ''],
+            ['      <Suspense fallback={<p>Hello</p>}><Greeting /></Suspense>', 'The boundary round the personal part. The prepared page contains "Hello", and the rest is sent later.'],
+            ['      <h1>{product.name}</h1>', 'The third kind: normal content that is fixed at the build.'],
+            ['    </main>', ''],
+            ['  );', ''],
+            ['}', '']
+          ] } },
           { think: { q: 'What is the advantage of the build stopping with an error?', a: 'The accident from the last step can no longer happen quietly. You must decide consciously: store it, or let it wait.' } }
         ]
       },
@@ -128,10 +165,19 @@
       {
         title: 'Make sure it stays that way',
         body: [
-          { word: ['CI', 'Somebody will add a `cookies()` to a layout again. So let a computer watch.'] },
+          { word: ['CI', 'Someone will add a `cookies()` to a layout again. So let a computer watch.'] },
           { code: { label: 'say it in the page', lang: 'jsx', src: "export const dynamic = 'error';   // build stops if the page would become dynamic" } },
           'And a small script that starts the built app and checks the header:',
-          { code: { label: 'check.mjs', lang: 'js', src: "for (const path of ['/', '/about', '/blog']) {\n  const response = await fetch('http://localhost:3000' + path);\n  const cache = response.headers.get('cache-control') ?? '';\n  if (cache.includes('no-store')) {\n    console.error(path + ' has become dynamic');\n    process.exitCode = 1;\n  }\n}" } },
+          { lines: { title: 'check.mjs', lang: 'js', rows: [
+            ['for (const path of [\'/\', \'/about\', \'/blog\']) {', 'The pages that must remain static.'],
+            ['  const response = await fetch(\'http://localhost:3000\' + path);', 'Fetch each one from the finished app, which is running on this computer.'],
+            ['  const cache = response.headers.get(\'cache-control\') ?? \'\';', 'This header says whether the answer may be stored. If it is missing, take an empty text.'],
+            ['  if (cache.includes(\'no-store\')) {', '`no-store` is the sign that the page is made at each visit.'],
+            ['    console.error(path + \' has become dynamic\');', 'Say which page it is.'],
+            ['    process.exitCode = 1;', 'The script ends with an error at the end, but checks the other pages first. The pipeline becomes red.'],
+            ['  }', ''],
+            ['}', '']
+          ] } },
           { demo: 1 },
           { think: { q: 'Is a dynamic page always bad?', a: 'No. For a private account it is exactly right. Only the **accident** is bad: dynamic without need, and without anybody knowing.' } }
         ]

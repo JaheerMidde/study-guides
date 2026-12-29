@@ -53,7 +53,7 @@
         body: [
         { word: ['Radio group', '`fieldset` with the question as `legend`, and radio buttons with the same `name`. The arrow keys work by themselves.'] },
         { word: ['Widget', 'Two polls on one page must not have the same `name`. Otherwise a choice in the first one removes the choice in the second. `useId()` gives a unique name.'] },
-        { think: { q: 'Would you vote directly on a click on an option, without a button?', a: 'With radio buttons no: with the keyboard, each arrow key already changes the choice, so somebody would vote by mistake. With a button per option it is possible. Then one click votes, and there should be a way to undo it.' } }
+        { think: { q: 'Would you vote directly on a click on an option, without a button?', a: 'With radio buttons no: with the keyboard, each arrow key already changes the choice, so someone would vote by mistake. With a button per option it is possible. Then one click votes, and there should be a way to undo it.' } }
         ]
       },
       {
@@ -72,7 +72,7 @@
           'All of these you would have to write yourself with `div`: `role`, `aria-checked`, roving tabindex, four arrow keys, the space bar. That is about sixty lines, and each forgotten one is a fault.',
           { word: ['Controlled radio', '`checked={selected === option.id}` and `onChange={() => setSelected(option.id)}`. React decides, and the browser shows it. If you give `checked` without `onChange`, nobody can choose anything any more.'] },
           { play: { id: 'radio', title: 'Try it: the browser helps', task: 'Click the first one, then use the arrow keys. Then give the third another `name`. What breaks?', html: "<fieldset>\n  <legend>Tabs or spaces?</legend>\n  <label><input type=\"radio\" name=\"p1\" value=\"a\"> Tabs</label><br>\n  <label><input type=\"radio\" name=\"p1\" value=\"b\"> Spaces</label><br>\n  <label><input type=\"radio\" name=\"p1\" value=\"c\"> Whatever the formatter does</label>\n</fieldset>\n<p id=\"out\">nothing chosen</p>\n<script>\n  document.querySelector('fieldset').addEventListener('change', e => { document.querySelector('#out').textContent = 'chosen: ' + e.target.value; });\n</script>" } },
-          'How do you style them nicely nevertheless? `accent-color: seagreen` changes the colour with one line. For cards, hide the circle **visually** (not with `display: none`!) and style the label with `label:has(input:checked)`.',
+          'How do you still style them nicely? `accent-color: seagreen` changes the colour with one line. For cards, hide the circle **visually** (not with `display: none`!) and style the label with `label:has(input:checked)`.',
           { think: { q: 'Two polls stand on one page, both with `name="option"`. What happens?', a: 'They become one group. Choosing in one clears the other. So take a name from `useId()`.' } }
         ]
       },
@@ -132,8 +132,8 @@
           { ordered: ['**Do not animate `width`.** It makes the browser calculate the layout at each frame. Take `transform: scaleX(0.34)` with `transform-origin: left`. This only moves a finished picture.', '**A bar of 0 percent** should still be visible as a line. Give the track a colour of its own.', '**Compare with the same scale.** All bars have the same full width. Do not blow up the largest one to 100 percent, unless you say so.'] },
           { play: { id: 'bar', title: 'Try it: a bar that grows', task: 'Replace `scale` by `width`. You see the same, but look at what has to be done for each frame.', html: "<style>\n  .track { background: #ccc; height: 14px; border-radius: 7px; overflow: hidden; margin-bottom: 10px; }\n  .fill { height: 100%; background: seagreen; transform-origin: left; transform: scaleX(var(--part)); animation: grow 600ms ease-out; }\n  @keyframes grow { from { transform: scaleX(0); } }\n  @media (prefers-reduced-motion: reduce) { .fill { animation: none; } }\n</style>\n<div>Tabs: <b>63%</b> (12 votes)</div><div class=\"track\" aria-hidden=\"true\"><div class=\"fill\" style=\"--part: 0.63\"></div></div>\n<div>Spaces: <b>37%</b> (7 votes)</div><div class=\"track\" aria-hidden=\"true\"><div class=\"fill\" style=\"--part: 0.37\"></div></div>" } },
           'Show the number of votes as well. "100 %" with one vote is something quite different from "100 %" with a thousand.',
-          "And the order? Leave the options in the order in which they stood in the question. If the list is sorted after voting, everything jumps, and one looks for one's own vote.",
-          { think: { q: 'Should one see the results before voting?', a: 'Better not. People tend to follow the majority, and then the poll measures itself. Offer a link "See results without voting" if necessary.' } }
+          "And the order? Leave the options in the order in which they stood in the question. If the list is sorted after voting, everything jumps, and you look for your own vote.",
+          { think: { q: 'Should you see the results before voting?', a: 'Better not. People tend to follow the majority, and then the poll measures itself. Offer a link "See results without voting" if necessary.' } }
         ]
       }
     ],
@@ -197,7 +197,7 @@
     ],
     steppers: [
       { id: 'vote', viewBox: '0 0 360 130', title: 'A vote with a slow server', desc: 'Click shows the result at once; server confirms or fails; on failure the form is back.',
-        svg: frames([['form', 'idle', 'f-blue', 'Somebody has chosen "Spaces" and presses "Vote".'], ['results', 'sending', 'f-yellow', 'The results appear at once, with the own vote. The request is running.'], ['results', 'confirmed', 'f-green', 'The server has saved it. Nothing changes on the page.'], ['form and message', 'failed', 'f-red', 'Or the request fails: the vote is taken back, the form is there again, with a message.']].map(([a, b, c, t]) => [t, `${B(20, 36, 190, 56, c, a)}${B(230, 36, 116, 56, 'f-grey', 'request', b)}`])) }
+        svg: frames([['form', 'idle', 'f-blue', 'Someone has chosen "Spaces" and presses "Vote".'], ['results', 'sending', 'f-yellow', 'The results appear at once, with the own vote. The request is running.'], ['results', 'confirmed', 'f-green', 'The server has saved it. Nothing changes on the page.'], ['form and message', 'failed', 'f-red', 'Or the request fails: the vote is taken back, the form is there again, with a message.']].map(([a, b, c, t]) => [t, `${B(20, 36, 190, 56, c, a)}${B(230, 36, 116, 56, 'f-grey', 'request', b)}`])) }
     ],
     demos: [],
     prereqs: [['star-rating', 'a radio group with its own look'], ['contact-form', 'the states of a request'], ['progress-bar', 'bars and numbers']],

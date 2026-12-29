@@ -18,14 +18,14 @@
     concepts: ['testing', 'playwright', 'reliability', 'ci'],
     verified: '2026-12-29',
     goal: 'After this guide you can find out why a browser test sometimes fails, repair the cause, and say why "just run it again" is dangerous.',
-    ask: ['7 percent **of what**: of the runs, or of the tests?', 'Since when? Did something change then?', 'Does it also happen on one\'s own computer, or only in the pipeline?', 'Are failed tests repeated automatically?'],
-    plain: 'The tests are red. Somebody presses "Run again", and they are green. Nobody has changed anything. Such tests are called flaky. How do you find the reason, and why is it worse than it looks?',
+    ask: ['7 percent **of what**: of the runs, or of the tests?', 'Since when? Did something change then?', 'Does it also happen on your own computer, or only in the pipeline?', 'Are failed tests repeated automatically?'],
+    plain: 'The tests are red. Someone presses "Run again", and they are green. Nobody has changed anything. Such tests are called flaky. How do you find the reason, and why is it worse than it looks?',
     start: {
       know: 'You know that a test opens a page, clicks and checks something.',
       need: 'If the same code is sometimes green and sometimes red, something is **different** between the two runs: the time, the data, the surroundings, or the page itself has a mistake. There are only these four possibilities.'
     },
     words: [
-      ['Flaky', 'Sometimes green, sometimes red, with the same code.'], ['Locator', 'A description of an element. Is searched for anew each time.'], ['Auto-waiting', 'Playwright waits by itself before it clicks.'], ['Web-first assertion', 'A check that looks again until it is true.'], ['Hydration', 'React makes a finished HTML page usable.'], ['Isolation', 'Tests do not influence each other.'], ['Worker', 'One of several processes that run tests at the same time.'], ['Retry', 'Repeat a failed test automatically.'], ['Trace', 'A recording of the whole test.'], ['Quarantine', 'Set aside a flaky test for a limited time.'],
+      ['Flaky', 'Sometimes green, sometimes red, with the same code.'], ['Locator', 'A description of an element. Is searched for again each time.'], ['Auto-waiting', 'Playwright waits by itself before it clicks.'], ['Web-first assertion', 'A check that looks again until it is true.'], ['Hydration', 'React makes a finished HTML page usable.'], ['Isolation', 'Tests do not influence each other.'], ['Worker', 'One of several processes that run tests at the same time.'], ['Retry', 'Repeat a failed test automatically.'], ['Trace', 'A recording of the whole test.'], ['Quarantine', 'Set aside a flaky test for a limited time.'],
       ['expect.poll', 'Asks a function again and again until the value is right.'],
       ['toPass', 'Repeats a whole block of steps until it goes through.'],
       ['Serial mode', 'Tests of a group run one after the other and depend on each other.']
@@ -55,7 +55,7 @@
             ["await expect(page.locator('.done')).toBeVisible()", 'A film. Looks up to 5 seconds long.'],
             ['await page.waitForTimeout(2000)', 'Hopes. Too short on a slow day, too long on all others.']
           ] } },
-          { word: ['Locator', 'Is not a found element, but the **description** of one. It is searched for anew at each step. So it does not matter if React replaces the element in between.'] },
+          { word: ['Locator', 'Is not a found element, but the **description** of one. It is searched for again at each step. So it does not matter if React replaces the element in between.'] },
           { demo: 0 },
           { think: { q: 'Where must the `await` stand so that the check waits?', a: 'In front of `expect`, and the locator without `await` goes in. If `await` stands **inside** the brackets, it has already been looked at.' } }
         ]
@@ -126,7 +126,7 @@
           { word: ['Retry', 'With `retries: 2` a failed test may try again. If it is green the second time, the whole run is green.'] },
           'This is convenient, and it lies. A mistake that hits one visitor in twenty passes two repetitions practically always. The tests say "all well".',
           { play: { id: 'lie', title: 'Try it: what retries hide', js: "for (const share of [0.5, 0.2, 0.05]) {\n  const seen = retries => (share ** (retries + 1) * 100).toFixed(3) + ' %';\n  console.log('mistake hits ' + share * 100 + ' % | red without retry: ' + seen(0) + ' | with 2: ' + seen(2));\n}", task: 'A mistake hits 5 percent of the visitors. In how many runs do you notice it with two retries?' } },
-          'So: at most **one** retry, always with `trace: \'on-first-retry\'`, and count "green on the second try" as a result that somebody looks at.',
+          'So: at most **one** retry, always with `trace: \'on-first-retry\'`, and count "green on the second try" as a result that someone looks at.',
           { word: ['Quarantine', 'If a test disturbs everybody and the cause is not clear yet, set it aside: it still runs, but does not stop anybody. With a **name** and a **date** by which it is repaired or deleted.'] },
           { think: { q: 'What do people do if the tests are often red without a reason?', a: 'They stop looking. Then the real mistake passes as well. That is the actual damage of flaky tests.' } }
         ]
@@ -183,7 +183,7 @@
       'I allow at most one retry, with a recording, and count it. Otherwise it hides exactly those mistakes that hit only a few visitors.'
     ],
     follow: [
-      ['Would you forbid retries completely?', 'No. A network can really stumble. But each "green on the second try" gets into a list that somebody reads.'],
+      ['Would you forbid retries completely?', 'No. A network can really stumble. But each "green on the second try" gets into a list that someone reads.'],
       ['How do you begin with 40 flaky tests?', 'I count which ones fail most often. Mostly a handful makes up most of it, and often with the same cause.'],
       ['How do you deal with a foreign widget?', 'I replace it in the tests with `page.route`. We do not test other people\'s servers.'],
       ['How do you convince the team to spend time on it?', 'With numbers: so many red runs a week without a reason, times the waiting time. And one real mistake that got through because of it.'],
@@ -251,7 +251,7 @@
           for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => { const [, a, w] = Q[at]; G.put($('.ca-r'), (+b.dataset.a === a ? 'Right. ' : N[a] + '. ') + w); });
           $('.ca-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();
         },
-        read: 'Two of the six are mistakes in the page. Whoever only presses "Run again" releases them.'
+        read: 'Two of the six are mistakes in the page. Anyone who only presses "Run again" releases them.'
       }
     ],
     prereqs: [['playwright-network-mocking', 'deciding in a test what the server says'], ['testing-basics', 'what a test promises'], ['predict-event-loop-output', 'why "a moment later" is not a fixed time']],

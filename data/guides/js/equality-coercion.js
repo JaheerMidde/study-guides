@@ -156,7 +156,7 @@
       'A small calculator for a shopping cart. First the version with the mistake, then the right one:',
       { code: { label: 'cart.js', lang: 'js', src: "// wrong: both values are texts\nfunction total(price, shipping) {\n  return price + shipping;\n}\ntotal('10', '20'); // '1020'\n\n// right\nfunction toNumber(text) {\n  const clean = text.trim();\n  const n = Number(clean);\n  if (clean === '' || Number.isNaN(n)) {\n    throw new Error(`\"${text}\" is not a number`);\n  }\n  return n;\n}\n\nfunction total(price, shipping) {\n  return toNumber(price) + toNumber(shipping);\n}\ntotal('10', '20'); // 30", notes: [
         '**`toNumber`** does the conversion at one place, with all checks.',
-        '**An error** is better than a wrong result. Somebody notices it.',
+        '**An error** is better than a wrong result. Someone notices it.',
         '**After that**, the `+` has two real numbers and adds them.'
       ] } },
       { play: { id: 'own', title: 'Write it yourself', task: 'Write `isEmpty(value)`. It is true for `null`, `undefined`, an empty text and an empty array. It is **false** for 0 and for false.', js: "function isEmpty(value) {\n  \n}\n\nfor (const v of [null, undefined, '', [], 0, false, 'a', [1]]) {\n  console.log([v], isEmpty(v));\n}", solution: "function isEmpty(value) {\n  if (value === null || value === undefined) return true;\n  if (typeof value === 'string' || Array.isArray(value)) return value.length === 0;\n  return false;\n}\n\nfor (const v of [null, undefined, '', [], 0, false, 'a', [1]]) {\n  console.log([v], isEmpty(v));\n}" } }

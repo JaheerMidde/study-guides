@@ -38,10 +38,10 @@
         body: [
           { word: ['Locale', 'A short code: `en`, `hi`, `en-IN`. Put it in the **address**: `/en/products`, `/hi/products`.'] },
           'Then a link can be shared, search engines find every language, and the CDN can store the pages separately.',
-          'And when somebody comes to `/` without a language? Ask in this order:',
+          'And when someone comes to `/` without a language? Ask in this order:',
           { ordered: ['What did the person choose earlier (cookie)?', 'Which languages does the browser prefer (`Accept-Language`)?', 'Otherwise the standard language.'] },
           { play: { id: 'choose', title: 'Try it: choose the language', js: "const OURS = ['en', 'hi', 'de'];\n\nfunction choose(cookie, accept) {\n  if (OURS.includes(cookie)) return cookie;\n  const wanted = accept.split(',').map(part => part.split(';')[0].trim());\n  for (const tag of wanted) {\n    const found = OURS.find(ours => ours === tag || ours === tag.split('-')[0]);\n    if (found) return found;\n  }\n  return 'en';\n}\n\nconsole.log(choose('hi', 'en-IN,en;q=0.9'));\nconsole.log(choose(undefined, 'de-AT,de;q=0.9,en;q=0.8'));\nconsole.log(choose(undefined, 'fr-FR,fr;q=0.9'));", task: 'Why does the cookie win against the browser?' } },
-          { think: { q: 'Why not use the country of the visitor?', a: 'People travel, and many countries have several languages. In India one would not know whether to take Hindi, English or Tamil.' } }
+          { think: { q: 'Why not use the country of the visitor?', a: 'People travel, and many countries have several languages. In India you would not know whether to take Hindi, English or Tamil.' } }
         ]
       },
       {
@@ -70,7 +70,7 @@
         body: [
           { word: ['Intl', 'Never write numbers and dates by hand. The same value looks different in every language:'] },
           { play: { id: 'intl', title: 'Try it: Intl', js: "const day = new Date(Date.UTC(2027, 2, 4));\nfor (const locale of ['en-IN', 'en-US', 'de-DE']) {\n  const price = new Intl.NumberFormat(locale, { style: 'currency', currency: 'INR' });\n  const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });\n  console.log(locale, '|', price.format(150000), '|', date.format(day));\n}", task: 'Which currency do you see in each line? Does the language change it?' } },
-          'The **language** decides how a price looks. The **currency** is part of the price itself. 1,500 rupees never become 1,500 euros because somebody chooses German.',
+          'The **language** decides how a price looks. The **currency** is part of the price itself. 1,500 rupees never become 1,500 euros because someone chooses German.',
           { think: { q: 'Why do you give the time zone as well?', a: 'Otherwise the server and the browser can write different days, and hydration fails.' } }
         ]
       },
@@ -97,7 +97,7 @@
             ['Machine translation?', 'as a first suggestion. A person looks over everything that is about money or law.']
           ] } },
           'How long does the circle take? Two to five days are usual. So a sentence should be fixed before the code is finished. If designers change words on the last day, all languages are late.',
-          { think: { q: 'Why bring translations back as a pull request and not load them directly from the tool while the page runs?', a: 'Then your page would depend on a foreign service. With a pull request the check runs, one sees the difference, and going back is easy.' } }
+          { think: { q: 'Why bring translations back as a pull request and not load them directly from the tool while the page runs?', a: 'Then your page would depend on a foreign service. With a pull request the check runs, you see the difference, and going back is easy.' } }
         ]
       },
       {

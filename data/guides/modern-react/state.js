@@ -144,7 +144,7 @@
             ['the component renders again, with other props', 'stays'],
             ['it is removed: `{open && <Form />}` with `open` = false', 'is gone for ever'],
             ['at the same place there is now another component', 'is gone'],
-            ['the `key` changes', 'is gone, the component begins anew']
+            ['the `key` changes', 'is gone, the component begins again']
           ] } },
           'The first row surprises people. A form shows `<Editor person={person} />`. You choose another person, but the text field still contains the name of the first one. React says: same component, same place, so I keep the state.',
           'The cure is one word: `<Editor key={person.id} person={person} />`. Another key means another component for React. It starts from the beginning, with the first value of the new person.',
@@ -160,7 +160,7 @@
             ['const [count, setCount] = useState(0);', 'Too much: it is always `items.length`.'],
             ['const [total, setTotal] = useState(0);', 'Too much: it can be calculated from `items`.']
           ] } },
-          'With three states you must change three things at every place. If one is forgotten, the page shows "3 items" above a list of four. Write `const count = items.length` in the component. It is calculated anew at each render and can never be wrong.',
+          'With three states you must change three things at every place. If one is forgotten, the page shows "3 items" above a list of four. Write `const count = items.length` in the component. It is calculated again at each render and can never be wrong.',
           'Is that not slow? For a few thousand entries it takes less than a millisecond. Only for really expensive calculations take `useMemo`.',
           { table: { title: 'Where does it belong?', head: ['The value', 'Place'], rows: [
             ['the user has typed it or chosen it', 'state'],

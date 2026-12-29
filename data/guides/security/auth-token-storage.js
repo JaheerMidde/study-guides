@@ -25,7 +25,7 @@
       need: 'We compare three places, always with the same question: **what can a foreign script do if it runs in my page?** From the answers the best solution follows almost by itself.'
     },
     words: [
-      ['Token', 'A text that proves: this person is logged in. Whoever has it may enter.'], ['Access token', 'Valid for a few minutes, goes along with each request.'], ['Refresh token', 'Valid for days, and fetches new access tokens.'], ['JWT', 'A signed token with content that everybody can read.'], ['Session id', 'A random number. What belongs to it is stored on the server.'], ['XSS', 'Foreign code runs in your page.'], ['HttpOnly', 'JavaScript cannot read this cookie.'], ['Backend for the frontend', 'A small server of your own between browser and API.'], ['Rotation', 'Each refresh token works only once.']
+      ['Token', 'A text that proves: this person is logged in. Anyone who has it may enter.'], ['Access token', 'Valid for a few minutes, goes along with each request.'], ['Refresh token', 'Valid for days, and fetches new access tokens.'], ['JWT', 'A signed token with content that everybody can read.'], ['Session id', 'A random number. What belongs to it is stored on the server.'], ['XSS', 'Foreign code runs in your page.'], ['HttpOnly', 'JavaScript cannot read this cookie.'], ['Backend for the frontend', 'A small server of your own between browser and API.'], ['Rotation', 'Each refresh token works only once.']
     ],
     big: [
       { figure: 'places' },
@@ -46,7 +46,7 @@
         title: 'What does the signature do?',
         body: [
           'You saw that everybody can read a JWT. Then why does the server trust it? Because of the third part.',
-          'The server calculates a **fingerprint** of the first two parts, together with a secret key. Only it knows the key. When the token comes back, it calculates again and compares. If somebody has changed one letter, the results differ.',
+          'The server calculates a **fingerprint** of the first two parts, together with a secret key. Only it knows the key. When the token comes back, it calculates again and compares. If someone has changed one letter, the results differ.',
           { play: { id: 'sign', title: 'Try it: change a token', task: 'Give the attacker the real key. What do you see, and what follows for the key?', js: "// a toy fingerprint. Real ones use HMAC-SHA256 or RS256\nconst print = text => { let h = 7; for (const c of text) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h.toString(36); };\nconst KEY = 'only the server knows this';\n\nconst make = data => { const body = btoa(JSON.stringify(data)); return body + '.' + print(body + KEY); };\nfunction read(token) {\n  const [body, signature] = token.split('.');\n  if (print(body + KEY) !== signature) return 'refused: changed';\n  const data = JSON.parse(atob(body));\n  return data.ends < 1830000000 ? 'refused: too old' : 'welcome, ' + data.role;\n}\n\nconst token = make({ user: 7, role: 'customer', ends: 1830000900 });\nconsole.log(read(token));\n\nconst [, signature] = token.split('.');\nconst forged = btoa(JSON.stringify({ user: 7, role: 'admin', ends: 1830000900 })) + '.' + signature;\nconsole.log(read(forged));\nconsole.log(read(make({ user: 7, role: 'customer', ends: 1 })));" } },
           { table: { title: 'What must the server check?', head: ['Part', 'Question'], rows: [
             ['signature', 'has nobody changed it?'],
@@ -89,7 +89,7 @@
           'A lock helps. The browser has one that applies to all tabs of an origin:',
           { lines: { title: 'Only one tab renews', lang: 'js', rows: [
             ["await navigator.locks.request('refresh', async () => {", 'Wait until no other tab holds the lock "refresh".'],
-            ['  if (stillValid(token)) return;', 'Has somebody done it in the meantime? Then there is nothing to do.'],
+            ['  if (stillValid(token)) return;', 'Has someone done it in the meantime? Then there is nothing to do.'],
             ['  token = await renew();', 'Otherwise renew. All other tabs wait.'],
             ['});', 'At the end, the lock opens by itself, even after an error.']
           ] } },
@@ -125,7 +125,7 @@
         body: [
           '"Log out" must end the session **on the server**. If only the browser forgets the token, a copy keeps on working.',
           { play: { id: 'sessions', title: 'Try it: sessions on the server', js: "const sessions = new Map();\nlet number = 0;\n\nconst open = (user, device) => { const id = 's' + ++number; sessions.set(id, { user, device }); return id; };\nconst find = id => sessions.get(id) ?? null;\nconst close = id => sessions.delete(id);\nconst closeAll = user => { for (const [id, s] of sessions) if (s.user === user) sessions.delete(id); };\n\nconst phone = open('asha', 'phone');\nconst laptop = open('asha', 'laptop');\nconst ravi = open('ravi', 'laptop');\n\nclose(phone);\nconsole.log('phone:', find(phone), '| laptop:', find(laptop).device);\n\ncloseAll('asha');\nconsole.log('laptop:', find(laptop), '| ravi:', find(ravi).device);", task: 'When should a program call `closeAll` by itself?' } },
-          { word: ['Rotation', 'If there are refresh tokens in the browser, each works only **once** and is replaced by a new one. If an old one appears again, somebody has a copy: then end the whole login.'] },
+          { word: ['Rotation', 'If there are refresh tokens in the browser, each works only **once** and is replaced by a new one. If an old one appears again, someone has a copy: then end the whole login.'] },
           { think: { q: 'With a JWT the server has no list. How do you end it at once?', a: 'You cannot, without a list of blocked ones. So let it live only for a few minutes.' } }
         ]
       }
@@ -135,7 +135,7 @@
         'A cookie of `api.other.com` is a third-party cookie on your page and often blocked. With a backend for the frontend, or with `api.example.com` under your own domain, the problem disappears.'
       ] },
       { title: 'A new id after logging in', body: [
-        'Always create a **new** session id when somebody logs in. Otherwise an attacker could have placed a known one beforehand.'
+        'Always create a **new** session id when someone logs in. Otherwise an attacker could have placed a known one beforehand.'
       ] },
       { title: 'Two deadlines', body: [
         'A session ends after 30 minutes without use, and after 12 hours at the latest. For less important pages both may be longer.'
@@ -149,7 +149,7 @@
       { code: { label: 'bff.js', lang: 'js', src: "import { randomBytes, createHash } from 'node:crypto';\n\nconst hash = id => createHash('sha256').update(id).digest('hex');\nconst sessions = new Map();                                     // in real life: a database\nconst ALLOWED = ['/orders', '/profile'];\n\nexport function login(user, tokens) {\n  const id = randomBytes(32).toString('base64url');             // random, new for each login\n  sessions.set(hash(id), { user, tokens, opened: Date.now() });\n  return `__Host-id=${id}; Path=/; Secure; HttpOnly; SameSite=Lax`;\n}\n\nexport function find(id) {\n  const session = sessions.get(hash(id ?? ''));\n  if (!session) return null;\n  if (Date.now() - session.opened > 12 * 3600e3) { sessions.delete(hash(id)); return null; }\n  return session;\n}\n\nexport async function forward(id, path) {\n  const session = find(id);\n  if (!session) return { status: 401 };\n  if (!ALLOWED.includes(path)) return { status: 404 };\n  const answer = await fetch('https://api.example.com' + path, {\n    headers: { authorization: 'Bearer ' + session.tokens.access },   // only here, never in the browser\n  });\n  return { status: answer.status, body: await answer.text() };\n}\n\nexport function logout(id) {\n  sessions.delete(hash(id ?? ''));\n  return '__Host-id=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0';\n}" } },
       { lines: { title: 'Why like this?', lang: 'js', rows: [
         ['randomBytes(32)', 'Cannot be guessed. Never `Math.random()`.'],
-        ['hash(id)', 'If somebody steals the list, they cannot use the ids.'],
+        ['hash(id)', 'If someone steals the list, they cannot use the ids.'],
         ['ALLOWED', 'Only what this page needs. Otherwise everything would be open.'],
         ['Max-Age=0', 'Also tells the browser to forget the cookie.']
       ] } },
@@ -171,7 +171,7 @@
     ],
     follow: [
       ['How do people stay logged in for 30 days without a big risk?', 'Separate "we know you" from "you may do everything". For looking, the old session is enough. For money or a new password, ask again.'],
-      ['How do you render a page on the server for somebody who is logged in?', 'The cookie comes along with the request for the page, so the server knows who it is. With a token in memory this would not work.'],
+      ['How do you render a page on the server for someone who is logged in?', 'The cookie comes along with the request for the page, so the server knows who it is. With a token in memory this would not work.'],
       ['What about a phone app?', 'There the token goes into the secure store of the system (Keychain or Keystore), not into a file.'],
       ['When is `localStorage` still acceptable?', 'For things without value, such as a chosen theme. Never for something that opens an account.'],
       ['What does a server check in a JWT?', 'The signature with a fixed method, the end time, the issuer and the audience. Only then does it believe the content.'],
@@ -236,7 +236,7 @@
           function draw() { const m = +$('.as-m').value; const L = [['look at orders', 999], ['put something in the cart', 999], ['pay', 30], ['change the email', 10]]; $('.as-u').replaceChildren(...L.map(([n, x]) => { const e = document.createElement('li'); e.textContent = n + ': ' + (m <= x ? 'yes' : 'please confirm first'); return e; })); G.put($('.as-r'), m + ' minutes since the last login.'); }
           $('.as-m').addEventListener('input', draw); draw();
         },
-        read: 'The server remembers when somebody last proved who they are.'
+        read: 'The server remembers when someone last proved who they are.'
       }
     ],
     prereqs: [['cookies-samesite-csrf', 'what a cookie line means'], ['xss', 'how foreign code gets into a page'], ['frontend-api-client', 'one place for all requests']],

@@ -20,7 +20,7 @@
     build: { time: '60 min', needs: ['A hall with 6 rows of 8 seats, some already taken', 'Choose up to 4 seats, and take a choice back', 'Two price groups, and the total', 'Reserve: the server may say that a seat has just been taken', 'Usable with the keyboard'], hints: ['A seat is only its id, for example "C4". Store the chosen ids and the taken ids, nothing else.', 'Everything else is derived: is it free, what does it cost, is the limit reached?', 'If the server refuses, it says which seats are taken. Move these from chosen to taken, and tell the person.'] },
     goal: 'After this round you have built a small product under time pressure, and you know in which minutes you lose the most.',
     ask: ['What do you **ask** before the first line?', 'Which **state** does a seat plan need?', 'What must work after **20**, 40 and 55 minutes?', 'What do you **show** at the end?'],
-    plain: '"Build a seat plan for a cinema. You have an hour, please share your screen." No library, an empty project, and somebody watching. This is the round in which most frontend decisions are made.',
+    plain: '"Build a seat plan for a cinema. You have an hour, please share your screen." No library, an empty project, and someone watching. This is the round in which most frontend decisions are made.',
     start: {
       know: 'You have built several of the machine coding guides without looking.',
       need: 'Prepare an empty React project before you start the clock. Do not read the steps below until the time is over. The list of requirements above is all you would get in the interview.'
@@ -52,7 +52,7 @@
       { title: 'Minutes 20 to 35: limit and total', body: [
         { word: ['Milestone', 'Say aloud when you reach one: "Choosing works. Now the limit and the total."'] },
         { stepper: 'build' },
-        { think: { q: 'At the fifth seat: `disabled` for all other seats, or a message?', a: 'A message. With `disabled`, forty seats turn grey, and nobody knows why. Also, somebody with a keyboard could lose the focus. The seat stays a button, the click changes nothing, and a line with `role="status"` explains it.' } }
+        { think: { q: 'At the fifth seat: `disabled` for all other seats, or a message?', a: 'A message. With `disabled`, forty seats turn grey, and nobody knows why. Also, someone with a keyboard could lose the focus. The seat stays a button, the click changes nothing, and a line with `role="status"` explains it.' } }
       ] },
       { title: 'Minutes 35 to 50: reserving', body: [
         { word: ['Conflict', 'Between loading the plan and pressing the button, minutes pass. Seats go away in the meantime.'] },
@@ -66,7 +66,7 @@
       ] },
       { title: 'After the clock', body: [
         { table: { title: 'Where did the time go?', head: ['You lost time with', 'Train this'], rows: [['setting up', 'an empty project that starts in 30 seconds'], ['CSS', 'the six lines for a grid by heart'], ['searching for a mistake', 'smaller steps, look at the page after each one'], ['a change of plan', 'more questions at the beginning'], ['the last ten minutes', 'stop building at minute 50']] } },
-        { think: { q: 'How do you score yourself fairly?', a: 'Use the score sheet above, right after the end, before you read the solution. Then read it, and correct your points. Write down only one thing for next time. Whoever wants to improve five things at once improves none.' } }
+        { think: { q: 'How do you score yourself fairly?', a: 'Use the score sheet above, right after the end, before you read the solution. Then read it, and correct your points. Write down only one thing for next time. Anyone who wants to improve five things at once improves none.' } }
       ] }
     ],
     deeper: [

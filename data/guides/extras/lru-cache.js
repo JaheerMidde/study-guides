@@ -29,7 +29,7 @@
     ],
     big: [
       { stepper: 'use' },
-      'Two rules are enough: **whoever is used moves to the end**. And: **if it is too full, the first one goes**.'
+      'Two rules are enough: **anyone who is used moves to the end**. And: **if it is too full, the first one goes**.'
     ],
     lesson: [
       {
@@ -68,7 +68,7 @@
           "Many people get the fourth line wrong and throw out a, because it was put in first. But `get('a')` made it fresh.",
           { play: { id: 'trace', title: 'Try it: check the table', task: 'Write down the result for `max = 3` first, and then run it.', js: "class LruCache {\n  constructor(max) { this.max = max; this.map = new Map(); }\n  get(key) {\n    if (!this.map.has(key)) return undefined;\n    const value = this.map.get(key);\n    this.map.delete(key); this.map.set(key, value);           // out and in again: now it is the newest\n    return value;\n  }\n  set(key, value) {\n    this.map.delete(key); this.map.set(key, value);\n    if (this.map.size > this.max) this.map.delete(this.map.keys().next().value);   // the oldest\n  }\n}\nconst c = new LruCache(2);\nconst show = (what, result) => console.log(what.padEnd(12), '[' + [...c.map.keys()].join(', ') + ']', result === undefined ? '' : '-> ' + result);\nc.set('a', 1); show(\"set a\");\nc.set('b', 2); show(\"set b\");\nshow(\"get a\", c.get('a'));\nc.set('c', 3); show(\"set c\");\nc.get('b'); show(\"get b (miss)\");\nc.set('a', 9); show(\"set a = 9\");" } },
           "Look closely at `show(\"get a\", c.get('a'))`: the call comes first, then the list is shown. So a already stands at the end.",
-          { think: { q: 'Does `has(key)` make an entry fresh?', a: 'That is a decision. In most libraries it does not, because one only asks and does not use the value. Say what you choose.' } }
+          { think: { q: 'Does `has(key)` make an entry fresh?', a: 'That is a decision. In most libraries it does not, because you only ask and does not use the value. Say what you choose.' } }
         ]
       },
       {
@@ -92,7 +92,18 @@
           { word: ['Linked list', 'Each entry has `prev` and `next`. To take one out, you only connect its two neighbours. Nothing has to be moved.'] },
           { figure: 'list' },
           { word: ['Sentinel', 'At the beginning and at the end stands an empty entry. So every real entry **always** has two neighbours, and you need no `if` for the edges.'] },
-          { code: { label: 'the two small steps', lang: 'js', src: "function unlink(node) {              // take out\n  node.prev.next = node.next;\n  node.next.prev = node.prev;\n}\n\nfunction pushToEnd(node, end) {      // put in before the end\n  node.prev = end.prev;\n  node.next = end;\n  end.prev.next = node;\n  end.prev = node;\n}" } },
+          { lines: { title: 'the two small steps', lang: 'js', rows: [
+            ['function unlink(node) {', 'Takes a node out of the list.'],
+            ['  node.prev.next = node.next;', 'The neighbour before it now points to the neighbour after it.'],
+            ['  node.next.prev = node.prev;', 'And the one after it points back to the one before it. Nobody points to our node any more.'],
+            ['}', ''],
+            ['function pushToEnd(node, end) {', 'Puts a node in just before the end marker. This is the place of the "most recently used".'],
+            ['  node.prev = end.prev;', 'First the new node gets its two neighbours: on the left the one that was last until now.'],
+            ['  node.next = end;', 'On the right the end marker.'],
+            ['  end.prev.next = node;', 'Now the old last one has to point to the new node.'],
+            ['  end.prev = node;', 'And the end marker as well. This has to come last, because the line above still needs the old value of `end.prev`.'],
+            ['}', '']
+          ] } },
           { think: { q: 'Why must an entry also know its own **key**?', a: 'When the oldest is thrown out, it must also be deleted from the table. For this you need its key.' } }
         ]
       },
@@ -100,7 +111,16 @@
         title: 'Where do you use it?',
         body: [
           { ordered: ['Answers of a server: the last 50 searches.', 'Pictures that have been decoded.', 'Results of an expensive function (memoize with a limit).'] },
-          { code: { label: 'around a function', lang: 'js', src: "const cache = new LruCache(50);\n\nasync function search(text) {\n  const known = cache.get(text);\n  if (known !== undefined) return known;      // hit\n  const result = await fetchResults(text);    // miss\n  cache.set(text, result);\n  return result;\n}" } },
+          { lines: { title: 'around a function', lang: 'js', rows: [
+            ['const cache = new LruCache(50);', 'Room for 50 results.'],
+            ['async function search(text) {', 'A search that remembers its results.'],
+            ['  const known = cache.get(text);', 'Look into the cache first. This also marks the entry as recently used.'],
+            ['  if (known !== undefined) return known;', 'A hit: no request is needed.'],
+            ['  const result = await fetchResults(text);', 'A miss: we have to ask the server.'],
+            ['  cache.set(text, result);', 'Remember it for the next time. If the cache is full, the oldest entry is thrown out.'],
+            ['  return result;', 'Give back the new result.'],
+            ['}', '']
+          ] } },
           'LRU says nothing about **age**. A price that is an hour old remains in the cache if it is read often. For data that changes, add a time limit.',
           { demo: 0 },
           { think: { q: 'When is LRU a bad choice?', a: 'If you go through more entries than there is space, always in the same order. Then each one is thrown out just before it is needed again.' } }

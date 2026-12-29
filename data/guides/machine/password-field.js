@@ -17,7 +17,7 @@
     verified: '2026-12-29',
     build: { time: '25 min', needs: ['Show and hide button', 'Live list of rules', 'Strength shown with text, not only colour', 'Focus stays in the field when toggling'], hints: ['You need two states: the text, and whether it is visible. Calculate the rules from the text.', 'The show button needs `type="button"`, or it submits the form.', 'Connect the rules to the field with `aria-describedby`, and allow pasting.'] },
     goal: 'After this guide you can build a password field with a show button and a live list of rules, and you know which rules make sense today.',
-    ask: ['Build a password field with a **show and hide** button, a **live list of rules** and a **strength** shown in words.', 'Where does the **focus** go when somebody presses Show?', 'Which **rules** should a password really have today?', 'What must the **server** still do?'],
+    ask: ['Build a password field with a **show and hide** button, a **live list of rules** and a **strength** shown in words.', 'Where does the **focus** go when someone presses Show?', 'Which **rules** should a password really have today?', 'What must the **server** still do?'],
     plain: 'A field for a new password. The user should be able to see what they type, and which rules are already met. How do I build this?',
     start: {
       know: 'You know controlled inputs, and that you calculate values and do not store them.',
@@ -75,7 +75,7 @@
       {
         title: '"Caps Lock is on"',
         body: [
-          'Somebody types the password, and it is wrong three times. The reason: **Caps Lock** is on, so everything is written in capitals. In a hidden field one cannot see it. A small hint saves a lot of trouble.',
+          'Someone types the password, and it is wrong three times. The reason: **Caps Lock** is on, so everything is written in capitals. In a hidden field you cannot see it. A small hint saves a lot of trouble.',
           'You cannot ask the browser at any time whether Caps Lock is on. But each key event knows it:',
           { word: ['getModifierState', "A function of a keyboard event. `event.getModifierState('CapsLock')` gives `true` if Caps Lock is switched on at this moment."] },
           { lines: { title: 'the hint', lang: 'jsx', rows: [
@@ -86,10 +86,10 @@
             ['<input onKeyDown={look} onKeyUp={look} onBlur={() => setCaps(false)} />', 'Both events. After leaving the field the hint is not needed any more.'],
             ["<p role=\"status\">{caps ? 'Caps Lock is on' : ''}</p>", 'The area is always there. Only the text changes, so it is read out once.']
           ] } },
-          'Why `keydown` **and** `keyup`? When somebody presses Caps Lock itself, some systems change the state only after the key is released. With both events the hint disappears at once.',
+          'Why `keydown` **and** `keyup`? When someone presses Caps Lock itself, some systems change the state only after the key is released. With both events the hint disappears at once.',
           { play: { id: 'caps', title: 'Try it: type with Caps Lock', task: 'Switch Caps Lock on and type. Then switch it off while the cursor is in the field.', html: "<label>Password <input type=\"password\" id=\"p\"></label>\n<p id=\"hint\" role=\"status\"></p>\n<script>\n  const hint = document.querySelector('#hint');\n  const look = event => {\n    const on = event.getModifierState && event.getModifierState('CapsLock');\n    hint.textContent = on ? 'Caps Lock is on' : '';\n  };\n  p.addEventListener('keydown', look);\n  p.addEventListener('keyup', look);\n  p.addEventListener('blur', () => { hint.textContent = ''; });\n</script>" } },
           'Three limits: before the first key you know nothing. On a phone there is no Caps Lock key, so the hint never appears, and that is right. And Safari on a Mac already shows a small arrow of its own in the field.',
-          'It is a **hint** and not an error. Somebody may want capitals. So no red, and never block anything.',
+          'It is a **hint** and not an error. Someone may want capitals. So no red, and never block anything.',
           { think: { q: 'Why not compare the typed letter: if it is a capital and Shift is not pressed, Caps Lock is on?', a: 'People did this earlier. It fails for numbers and for writing systems without capitals, and on some keyboards. `getModifierState` asks directly.' } }
         ]
       },
@@ -129,7 +129,7 @@
             ["  return p.length >= 16 ? 'Good' : 'OK';", 'Longer is better. We do not claim more.'],
             ['}', 'The end.']
           ] } },
-          'For more, there is the library zxcvbn. It recognises names, dates and patterns on the keyboard, but it is large. Load it only when somebody comes to the field.',
+          'For more, there is the library zxcvbn. It recognises names, dates and patterns on the keyboard, but it is large. Load it only when someone comes to the field.',
           { demo: 0 },
           { think: { q: 'Is a password with "Good" really safe?', a: 'You do not know. If the user has it on another page too, and that one is broken into, it does not help at all. That is why a second factor is so valuable.' } }
         ]
@@ -154,7 +154,7 @@
           'And then the most important part. **The page helps only the user. Safety is made by the server:**',
           { word: ['Hash', 'The server never stores the password itself, but a value that was calculated with a slow method such as Argon2id.'] },
           { list: ['It checks all rules again.', 'It limits the number of attempts.', 'It never writes the password into a log file.', 'Everything goes through HTTPS.'] },
-          { think: { q: 'Should the page calculate the hash, so that the password does not travel over the network?', a: 'No. Then the hash is the password: whoever has it can log in. HTTPS protects the way, and the server makes the hash.' } }
+          { think: { q: 'Should the page calculate the hash, so that the password does not travel over the network?', a: 'No. Then the hash is the password: anyone who has it can log in. HTTPS protects the way, and the server makes the hash.' } }
         ]
       }
     ],
@@ -175,7 +175,7 @@
     walk: [
       'The finished component:',
       { code: { label: 'NewPassword.jsx', lang: 'jsx', src: "const KNOWN = ['password1234', '123456789012', 'qwertyuiop12'];\nconst RULES = [\n  { text: 'At least 12 characters', ok: p => p.length >= 12 },\n  { text: 'Not a well-known password', ok: p => p !== '' && !KNOWN.includes(p.toLowerCase()) }\n];\n\nfunction NewPassword({ onSave }) {\n  const [value, setValue] = useState('');\n  const [show, setShow] = useState(false);\n  const [tried, setTried] = useState(false);\n  const field = useRef(null);\n  const id = useId();\n\n  const missing = RULES.filter(r => !r.ok(value)).length;\n\n  function submit(event) {\n    event.preventDefault();\n    setTried(true);\n    if (missing > 0) return field.current.focus();\n    setShow(false);\n    onSave(value);\n  }\n\n  return (\n    <form onSubmit={submit}>\n      <label htmlFor={id}>New password</label>\n      <input\n        id={id} ref={field} name=\"password\"\n        type={show ? 'text' : 'password'}\n        autoComplete=\"new-password\"\n        value={value} onChange={e => setValue(e.target.value)}\n        aria-describedby={id + '-rules'}\n        aria-invalid={tried && missing > 0}\n      />\n      <button type=\"button\" aria-pressed={show}\n        onMouseDown={e => e.preventDefault()}\n        onClick={() => setShow(!show)}>Show password</button>\n\n      <ul id={id + '-rules'}>\n        {RULES.map(r => (\n          <li key={r.text}>\n            <span aria-hidden=\"true\">{r.ok(value) ? '✓' : '○'}</span> {r.text}\n            <span className=\"hidden\">{r.ok(value) ? ', met' : ', missing'}</span>\n          </li>\n        ))}\n      </ul>\n      <button>Save</button>\n    </form>\n  );\n}", notes: [
-        '**Three states**: text, visible, and whether somebody has already tried to send. The rules are calculated.',
+        '**Three states**: text, visible, and whether someone has already tried to send. The rules are calculated.',
         '**`aria-describedby`** points to the list. It is read aloud with the field.',
         '**`aria-invalid`** only after the first attempt.',
         '**`setShow(false)`** hides the password again before it is sent.'

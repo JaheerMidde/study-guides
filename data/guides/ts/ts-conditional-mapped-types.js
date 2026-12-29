@@ -66,7 +66,7 @@
           { word: ['Mapped type', 'Goes through all names in `keyof T` and builds a new object from them. `T[K]` is the type of the field K:'] },
           { code: { label: 'loops', lang: 'ts', src: "type Product = { id: string; name: string; price?: number };\n\ntype Optional<T> = { [K in keyof T]?: T[K] };           // like Partial\ntype Complete<T> = { [K in keyof T]-?: T[K] };          // like Required\ntype Errors<T> = { [K in keyof T]?: string };           // a message for each field\n\nconst errors: Errors<Product> = { name: 'is missing' };" } },
           { word: ['Modifier', '`?` adds, `-?` takes away. The same with `readonly` and `-readonly`.'] },
-          { word: ['Key remapping', 'With `as` the fields get new names. And whoever becomes `never` drops out:'] },
+          { word: ['Key remapping', 'With `as` the fields get new names. And anyone who becomes `never` drops out:'] },
           { code: { label: 'new names', lang: 'ts', src: "type Setters<T> = { [K in keyof T & string as `set${Capitalize<K>}`]: (value: T[K]) => void };\n// { setId: (value: string) => void; setName: …; setPrice: … }\n\ntype OnlyText<T> = { [K in keyof T as T[K] extends string ? K : never]: T[K] };\n// { id: string; name: string }" } },
           { play: { id: 'mapped', title: 'Try it: the same with an object', js: "const product = { id: 'p1', name: 'Pen', price: 20 };\nconst capitalize = s => s[0].toUpperCase() + s.slice(1);\nconst mapped = (o, rename, f) => Object.fromEntries(Object.entries(o)\n  .map(([k, v]) => [rename(k, v), f(v)]).filter(([k]) => k !== undefined));      // undefined plays never\n\nconsole.log('Errors:  ', mapped(product, k => k, () => 'string | undefined'));\nconsole.log('Setters: ', mapped(product, k => 'set' + capitalize(k), v => '(value: ' + typeof v + ') => void'));\nconsole.log('OnlyText:', mapped(product, (k, v) => typeof v === 'string' ? k : undefined, v => typeof v));", task: 'Build `Getters`: `getId`, `getName` and so on.' } },
           { think: { q: 'Why `Errors<Product>` and not simply `Record<string, string>`?', a: 'With `Errors`, `errors.nmae` is an error. And if a field is added to the product, it is allowed here at once.' } }
@@ -78,7 +78,7 @@
           'Interviewers like to ask: "Write `Pick` or `Omit` by hand." With the two tools so far you can do it. Try each one before you read on:',
           { lines: { title: 'Four helpers', lang: 'ts', rows: [
             ['type MyPick<T, K extends keyof T> = { [P in K]: T[P] };', 'Loop only over the wanted names. `extends keyof T` forbids names that do not exist.'],
-            ['type MyExclude<U, X> = U extends X ? never : U;', 'Asks each member of a union. Whoever fits becomes `never` and disappears.'],
+            ['type MyExclude<U, X> = U extends X ? never : U;', 'Asks each member of a union. Anyone who fits becomes `never` and disappears.'],
             ['type MyOmit<T, K extends PropertyKey> = MyPick<T, MyExclude<keyof T, K>>;', 'All names **except** K, and then `Pick`. Two small helpers together.'],
             ['type MyReadonly<T> = { readonly [P in keyof T]: T[P] };', 'The same object, but every field with `readonly`.']
           ] } },
@@ -104,7 +104,7 @@
             [': never', 'No colon: no name.']
           ] } },
           { demo: 0 },
-          { think: { q: 'Somebody writes `path: string` instead of `<P extends string>(path: P)`. What is lost?', a: 'Then TypeScript only knows "some text", and `Params` finds no names in it. With `P` the exact text remains.' } }
+          { think: { q: 'Someone writes `path: string` instead of `<P extends string>(path: P)`. What is lost?', a: 'Then TypeScript only knows "some text", and `Params` finds no names in it. With `P` the exact text remains.' } }
         ]
       },
       {
@@ -130,7 +130,7 @@
           'If both are true, it is worth it. That is mostly so in libraries and shared packages. For one page, write three fields by hand.',
           { demo: 1 },
           'And first look at what there is already: `Partial`, `Required`, `Pick`, `Omit`, `Record`, `Exclude`, `Extract`, `ReturnType`, `Parameters`, `Awaited`. Everybody knows them.',
-          { think: { q: 'A colleague shows you a type with four nested question marks. What do you ask?', a: 'Which mistake it prevents. Often a table does the same: an object type in which one looks up by name. This is easier to read.' } }
+          { think: { q: 'A colleague shows you a type with four nested question marks. What do you ask?', a: 'Which mistake it prevents. Often a table does the same: an object type in which you look up by name. This is easier to read.' } }
         ]
       }
     ],
@@ -176,7 +176,7 @@
     follow: [
       ['Write `ReturnType`.', '`type ReturnType<F> = F extends (...args: never[]) => infer R ? R : never`.'],
       ['What is the difference between `extends` here and in `<T extends object>`?', 'There it is a **demand**: only such types may be put in. In a conditional type it is a **question**.'],
-      ['Can one check a date with template literals?', 'Roughly: `${number}-${number}-${number}`. But `2027-99-99` also fits. For real checks one needs code while running.'],
+      ['Can you check a date with template literals?', 'Roughly: `${number}-${number}-${number}`. But `2027-99-99` also fits. For real checks you need code while running.'],
       ['How do you find out what a type gives?', 'Hover over it in the editor, or `type X = MyType<…>` as an experiment, also in the TypeScript Playground.'],
       ['Write `Omit` yourself.', '`Pick<T, Exclude<keyof T, K>>`: first take the name out of the union, then build the object from the rest.']
     ],

@@ -111,13 +111,13 @@
             ['<button aria-expanded={isOpen} aria-controls={panelId} onClick={…}>', 'The button points to it.'],
             ['<div id={panelId} hidden={!isOpen}>', 'The panel has this id.']
           ] } },
-          { think: { q: 'Could you leave out the panel completely when it is closed: `{isOpen && <div>…</div>}`?', a: 'Yes. But then everything that somebody has typed in it is lost when it closes, and `aria-controls` points to nothing. With `hidden`, it stays.' } }
+          { think: { q: 'Could you leave out the panel completely when it is closed: `{isOpen && <div>…</div>}`?', a: 'Yes. But then everything that someone has typed in it is lost when it closes, and `aria-controls` points to nothing. With `hidden`, it stays.' } }
         ]
       },
       {
         title: 'When the parent decides',
         body: [
-          { word: ['Controlled', 'Sometimes somebody outside must know what is open: a button "Open all", or a link that leads to a certain question.'] },
+          { word: ['Controlled', 'Sometimes someone outside must know what is open: a button "Open all", or a link that leads to a certain question.'] },
           { lines: { lang: 'jsx', rows: [
             ['function Accordion({ items, value, onChange, defaultValue = [] }) {', 'Like an input: `value` or `defaultValue`.'],
             ['  const [own, setOwn] = useState(defaultValue);', 'The own memory.'],
@@ -149,7 +149,7 @@
             ['.panel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.25s; }', 'A grid with one row. `0fr` means: no share of the space, so the height is 0.'],
             ['.panel.open { grid-template-rows: 1fr; }', '`1fr`: as high as the content needs. From 0fr to 1fr CSS can animate.'],
             ['.panel > div { overflow: hidden; min-height: 0; }', 'The content may become smaller than its text, and what sticks out is cut off.'],
-            ['@media (prefers-reduced-motion: reduce) { .panel { transition: none; } }', 'Whoever does not want movement gets it at once.']
+            ['@media (prefers-reduced-motion: reduce) { .panel { transition: none; } }', 'Anyone who does not want movement gets it at once.']
           ] } },
           'Now there is a new problem. With `hidden`, the closed part was really gone. With height 0 it is only **invisible**. Links in it can still be reached with Tab, and a screen reader reads them. So take them out in another way:',
           { code: { label: 'jsx', lang: 'jsx', src: "<div className={isOpen ? 'panel open' : 'panel'} inert={!isOpen}>\n  <div>{item.text}</div>\n</div>", notes: ['`inert` takes the whole part out: no focus, no clicks, no reading.'] } },

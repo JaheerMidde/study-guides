@@ -19,14 +19,14 @@
     verified: '2026-12-29',
     goal: 'After this guide you can put something of another company into your checkout without its code being able to read card numbers or order in the name of your customers.',
     ask: ['What exactly does the partner need to know?', 'Which data may never go there?', 'Can people still buy if the partner is down?', 'How do we learn what the customer has chosen?'],
-    plain: 'A partner offers insurance for expensive goods, and it should be chosen directly in the checkout. The partner says: "Just include our script, one line." It is quick. But a script on your page may do **everything** that your own code may do: read the card field, change the address, send orders. And whoever breaks into the partner tomorrow is also in with you.',
+    plain: 'A partner offers insurance for expensive goods, and it should be chosen directly in the checkout. The partner says: "Just include our script, one line." It is quick. But a script on your page may do **everything** that your own code may do: read the card field, change the address, send orders. And anyone who breaks into the partner tomorrow is also in with you.',
     start: {
       know: 'You know what an origin is (protocol, domain, port), and what an `<iframe>` does.',
       need: 'There is only one real wall in the browser: **another origin**. So the partner gets a window of its own, an `<iframe>` from another domain. Both talk through a narrow hatch, with few words, and each one is checked. And what really counts is told by its **server** to yours.'
     },
     words: [
       ['Origin', 'Protocol, domain and port together.'], ['iframe', 'A page within the page.'], ['sandbox', 'Takes rights away from an iframe.'], ['postMessage', 'Send a message to another window.'], ['MessageChannel', 'A private line between two windows.'], ['Ticket', 'A signed note with only the necessary data.'], ['Signature', 'Proves who wrote something and that nobody has changed it.'], ['Webhook', 'The server of the partner calls yours.'], ['CSP', 'A list of what the page may load at all.'], ['Supply chain', 'Everything foreign that your page rests on.'],
-      ['Clickjacking', 'Somebody puts your page invisibly over their own, so that people click on it without knowing.'],
+      ['Clickjacking', 'Someone puts your page invisibly over their own, so that people click on it without knowing.'],
       ['Partitioned cookie', 'A cookie that has a drawer of its own for each page in which the window stands.']
     ],
     big: [
@@ -38,9 +38,9 @@
         title: 'No foreign script',
         body: [
           { word: ['Supply chain', 'A script has no home of its own. It gets **all** the rights of the page that loads it. It does not matter from which address it comes, or whether it comes through Module Federation.'] },
-          { play: { id: 'rights', title: 'Try it: what a script may do', js: "const page = { cardField: '4111 …', cookies: 'lang=en', order: a => 'order sent to ' + a };\nfunction partnerScript(page) {                              // one line was included\n  return ['reads the card: ' + page.cardField, page.order('another address')];\n}\nconsole.log('as a script:', partnerScript(page));\n\nconst frame = { own: 'its own page' };                      // an iframe on another domain\nfunction partnerFrame(page) { return page.cardField ? 'reads the card' : 'sees nothing of the page'; }\nconsole.log('as an iframe:', partnerFrame(frame));", task: 'The partner is honest. Why is it nevertheless a risk?' } },
+          { play: { id: 'rights', title: 'Try it: what a script may do', js: "const page = { cardField: '4111 …', cookies: 'lang=en', order: a => 'order sent to ' + a };\nfunction partnerScript(page) {                              // one line was included\n  return ['reads the card: ' + page.cardField, page.order('another address')];\n}\nconsole.log('as a script:', partnerScript(page));\n\nconst frame = { own: 'its own page' };                      // an iframe on another domain\nfunction partnerFrame(page) { return page.cardField ? 'reads the card' : 'sees nothing of the page'; }\nconsole.log('as an iframe:', partnerFrame(frame));", task: 'The partner is honest. Why is it still a risk?' } },
           'In a checkout there are also rules: for card payments (PCI DSS) you must be able to justify every script on the page.',
-          { think: { q: 'But one includes a script from Stripe as well?', a: 'Yes, deliberately, since one trusts a payment company more than oneself with card numbers. And this script itself puts the card field into an `<iframe>`. The same wall.' } }
+          { think: { q: 'But one includes a script from Stripe as well?', a: 'Yes, deliberately, since one trusts a payment company more than yourself with card numbers. And this script itself puts the card field into an `<iframe>`. The same wall.' } }
         ]
       },
       {
@@ -70,7 +70,7 @@
           { stepper: 'hello' },
           'And there are only a **few words**, each with a checked value. No "do this", and never pass on anything unchecked:',
           { play: { id: 'words', title: 'Try it: a small vocabulary', js: "const allowed = {\n  height: v => Number.isFinite(v) ? Math.min(600, Math.max(100, v)) : undefined,\n  chosen: v => ['none', 'basic', 'full'].includes(v) ? v : undefined,\n};\nfunction receive(data) {\n  const check = Object.hasOwn(allowed, data?.type) && allowed[data.type];\n  const value = check ? check(data.value) : undefined;\n  return value === undefined ? 'ignored' : data.type + ' = ' + value;\n}\nconsole.log(receive({ type: 'height', value: 99999 }));\nconsole.log(receive({ type: 'chosen', value: 'full' }));\nconsole.log(receive({ type: 'chosen', value: '<img onerror=…>' }));\nconsole.log(receive({ type: 'constructor', value: 1 }));", task: 'Why is the height limited, although it is only a number?' } },
-          { think: { q: 'When sending, one also has to give an address: `postMessage(data, target)`. Why never `"*"`?', a: 'Then it gets whoever is in the window right now. If the window was redirected, this is somebody else.' } }
+          { think: { q: 'When sending, you also have to give an address: `postMessage(data, target)`. Why never `"*"`?', a: 'Then it gets anyone who is in the window right now. If the window was redirected, this is someone else.' } }
         ]
       },
       {
@@ -87,15 +87,15 @@
       {
         title: 'Can the window remember anything?',
         body: [
-          'The partner wants to sign somebody in or remember a choice. For the browser it is a **third party**: its cookies are in a window on your page. Many browsers block such cookies, because they were used to follow people across the whole web.',
+          'The partner wants to sign someone in or remember a choice. For the browser it is a **third party**: its cookies are in a window on your page. Many browsers block such cookies, because they were used to follow people across the whole web.',
           { word: ['Partitioned cookie', '`Set-Cookie: __Host-box=8f3; Secure; Path=/; SameSite=None; Partitioned`. The browser puts it into a drawer with **two** labels: the partner and the page around it. In all current browsers since December 2025.'] },
           { play: { id: 'jars', title: 'Try it: two labels', task: 'Take `Partitioned` away. What could the partner then find out?', js: "const jar = new Map();\nconst key = (host, top, partitioned) => partitioned ? `${host} in ${top}` : host;\nfunction visit(top, partitioned) {\n  const k = key('box.partner.example', top, partitioned);\n  if (!jar.has(k)) jar.set(k, 'visitor-' + (jar.size + 1));\n  return jar.get(k);\n}\nfor (const partitioned of [true, false]) {\n  jar.clear();\n  console.log(partitioned ? 'partitioned:  ' : 'old way:      ', visit('shop-a.example', partitioned), visit('shop-b.example', partitioned), visit('shop-a.example', partitioned));\n}" } },
-          'In your shop the window recognises somebody again. In another shop it is a stranger once more. This is exactly what you want: the partner can work, but not follow anybody.',
+          'In your shop the window recognises someone again. In another shop it is a stranger once more. This is exactly what you want: the partner can work, but not follow anybody.',
           '`SameSite=None` must be there, otherwise the cookie is not sent in a window at all. `localStorage` in windows is divided in the same way today.',
           'For the insurance you do not need any of this. The signed ticket says everything. So the best answer is: "It works completely without cookies, then no browser can break it."',
           { think: { q: 'The partner says that signing in works in their own test, but not in your checkout. What do you suspect?', a: 'In the test the page was open directly, in the checkout it is in a foreign window. Its cookie has no `SameSite=None` and `Partitioned`, or the browser blocks it.' } },
           '# The other way round: who puts you into a window?',
-          'So far we have put somebody else into a window. Now turn it round. A foreign page puts **your** checkout into an `<iframe>` and makes it invisible. It places it exactly over its own button "Win a prize".',
+          'So far we have put someone else into a window. Now turn it round. A foreign page puts **your** checkout into an `<iframe>` and makes it invisible. It places it exactly over its own button "Win a prize".',
           { word: ['Clickjacking', 'The person believes that they are clicking on the prize. In reality they click on "Pay" in your page, in which they are signed in.'] },
           { play: { id: 'clickjack', title: 'Try it: made visible', task: 'Set the opacity to 0. What does the person see then, and what do they click?', html: "<style>\n  .stage { position: relative; width: 240px; height: 70px; }\n  .stage > * { position: absolute; inset: 10px; font-size: 1rem; }\n  .victim { opacity: 0.4; background: #e63946; color: white; }\n</style>\n<div class=\"stage\">\n  <button class=\"bait\">Win a prize!</button>\n  <button class=\"victim\" onclick=\"this.closest('.stage').nextElementSibling.textContent = 'You have just pressed PAY.'\">Pay ₹9,000</button>\n</div>\n<p>Press the button.</p>" } },
           'Your page has to say who may put it into a window. One header is enough:',
@@ -111,7 +111,7 @@
       {
         title: 'Believe the server',
         body: [
-          'The window reports: "chosen: full". May the order now be marked as insured? **No.** Everything that happens in the browser can be falsified by whoever sits in front of it.',
+          'The window reports: "chosen: full". May the order now be marked as insured? **No.** Everything that happens in the browser can be falsified by anyone who sits in front of it.',
           { word: ['Webhook', 'What counts is only when the server of the partner calls your server, signed, with the number of the order. And your server compares the amount with **its own**:'] },
           { play: { id: 'hook', title: 'Try it: what counts?', js: "const orders = new Map([['o-17', { amount: 48000, insured: false }]]);\nconst seen = new Set();\nfunction webhook({ id, order, amount, at, sealOk }, now) {\n  if (!sealOk) return 'refused: seal';\n  if (Math.abs(now - at) > 300) return 'refused: too old';\n  if (seen.has(id)) return 'known already';                    // it may come twice\n  const o = orders.get(order);\n  if (!o || o.amount !== amount) return 'refused: amount does not fit, a person has a look';\n  seen.add(id); o.insured = true;\n  return 'insured';\n}\nconst m = { id: 'e1', order: 'o-17', amount: 48000, at: 1000, sealOk: true };\nconsole.log(webhook({ ...m, sealOk: false }, 1010));\nconsole.log(webhook({ ...m, amount: 100 }, 1010));\nconsole.log(webhook(m, 1010));\nconsole.log(webhook(m, 1020));\nconsole.log(webhook({ ...m, id: 'e2' }, 9999));", task: 'Why does a partner send the same message twice? Think of lost answers.' } },
           'The report of the window is only for the display: "Insurance chosen, being confirmed …".',
@@ -174,7 +174,7 @@
     follow: [
       ['The partner insists on a script. What do you say?', 'I explain what it could do, and that our card rules forbid it. Then I offer the iframe with a ready-made example. Most have both.'],
       ['How do you change the vocabulary later?', 'A version in the address of the window (`/v1`) and in the greeting. New words are ignored by old sides. For breaks a `/v2`, with both side by side for a while.'],
-      ['Is a sandbox without `allow-same-origin` not safer?', 'It is stricter: the window then has no storage and its origin is `null`. Many partners do not work like this, and then one can no longer check `event.origin`. With a foreign domain the gain is small.'],
+      ['Is a sandbox without `allow-same-origin` not safer?', 'It is stricter: the window then has no storage and its origin is `null`. Many partners do not work like this, and then you can no longer check `event.origin`. With a foreign domain the gain is small.'],
       ['Who pays if the partner reports a wrong amount?', 'This belongs in the contract and not only in the code. Technically: note every deviation, and a person has a look.'],
       ['What is clickjacking, and what helps?', 'Your page lies invisibly over a foreign one, and people click on it unknowingly. The header `frame-ancestors` forbids embedding, and `SameSite` cookies make sure nobody is signed in there.'],
       ['Why does the sign-in of a partner fail inside an iframe?', 'Its cookie is a third-party cookie there. It needs `SameSite=None; Secure; Partitioned`, or better a design without cookies, with a signed ticket.']
@@ -218,7 +218,7 @@
         markup: `<div class="demo-stage"><b class="wb-q"></b></div><div class="demo-controls"><button type="button" data-a="0">Ignore it</button><button type="button" data-a="1">Only show it</button><button type="button" data-a="2">Mark the order as insured</button><button type="button" class="wb-n">Next</button></div><p class="demo-readout wb-r" aria-live="polite"></p>`,
         css: '',
         js(root, G) {
-          const $ = s => root.querySelector(s), N = ['Ignore it.', 'Only show it.', 'Mark it.']; const Q = [['From the window, right origin: "chosen: full"', 1, 'The customer sees "being confirmed". Nothing more.'], ['From partner.example.evil.example: "chosen: full"', 0, 'Another origin.'], ['From the server of the partner, signed, amount fits', 2, 'This is the proof.'], ['From the server, signed, but with another amount', 0, 'And a person has a look. Our amount counts.'], ['From the window: "run: deleteOrder()"', 0, 'This word does not exist.'], ['From the server, signed, but from yesterday', 0, 'Perhaps somebody has recorded it and is playing it again.']]; let at = 0;
+          const $ = s => root.querySelector(s), N = ['Ignore it.', 'Only show it.', 'Mark it.']; const Q = [['From the window, right origin: "chosen: full"', 1, 'The customer sees "being confirmed". Nothing more.'], ['From partner.example.evil.example: "chosen: full"', 0, 'Another origin.'], ['From the server of the partner, signed, amount fits', 2, 'This is the proof.'], ['From the server, signed, but with another amount', 0, 'And a person has a look. Our amount counts.'], ['From the window: "run: deleteOrder()"', 0, 'This word does not exist.'], ['From the server, signed, but from yesterday', 0, 'Perhaps someone has recorded it and is playing it again.']]; let at = 0;
           const draw = () => { G.put($('.wb-q'), Q[at][0]); G.put($('.wb-r'), 'Message ' + (at + 1) + ' of ' + Q.length); };
           for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => { const [, a, w] = Q[at]; G.put($('.wb-r'), (+b.dataset.a === a ? 'Right. ' : N[a] + ' ') + w); });
           $('.wb-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); }); draw();
