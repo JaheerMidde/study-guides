@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Design a plugin or middleware pipeline',
     concepts: ['low-level design', 'extensibility', 'middleware', 'async'],
-    verified: '2026-12-26',
+    verified: '2026-12-29',
     goal: 'After this guide you can build a program so that others can plug something in, without one bad plugin bringing down everything.',
     ask: ['Who writes the plugins: your team, other teams, or strangers?', 'What may a plugin change?', 'Does the order matter?', 'What happens if one breaks or hangs?'],
     plain: 'You have a function that sends requests to the server. Then something is added: write a log. Sign in. Try again when something fails. Keep answers in the cache. After half a year the function has 300 lines, and four teams change it at the same time. Would it not be nicer if each of these things were a small **piece of its own** that one plugs in? That is possible, with about 20 lines. But then new questions arise: in which order? And what if one of the pieces is broken?',
@@ -25,7 +25,9 @@
       need: 'The whole idea stands in one word: **`next`**. Each piece gets the request and a function `next`, which means "everything that comes after me". So it can do something beforehand, call `next`, and do something afterwards. Or not call it at all.'
     },
     words: [
-      ['Pipeline', 'A row of stations through which something runs.'], ['Middleware', 'One such station.'], ['next', 'A function that runs all the following stations.'], ['compose', 'Makes one function out of a list of stations.'], ['Short circuit', 'A station answers by itself, and the rest does not run.'], ['Plugin', 'A piece that others deliver.'], ['Host', 'The program into which one plugs something.'], ['Topological sorting', 'Calculates an order from wishes such as "after X".'], ['Teardown', 'Tidying up when a plugin is taken out.']
+      ['Pipeline', 'A row of stations through which something runs.'], ['Middleware', 'One such station.'], ['next', 'A function that runs all the following stations.'], ['compose', 'Makes one function out of a list of stations.'], ['Short circuit', 'A station answers by itself, and the rest does not run.'], ['Plugin', 'A piece that others deliver.'], ['Host', 'The program into which one plugs something.'], ['Topological sorting', 'Calculates an order from wishes such as "after X".'], ['Teardown', 'Tidying up when a plugin is taken out.'],
+      ['Hook', 'A named place in the program at which plugins may do something.'],
+      ['Waterfall, parallel, bail', 'Three ways to run several plugins at one hook.']
     ],
     big: [
       { figure: 'onion' },
@@ -72,6 +74,25 @@
           { play: { id: 'order', title: 'Try it: expired key', wait: 200, js: "const compose = s => (req, last) => { const go = async i => i === s.length ? last(req) : s[i](req, () => go(i + 1)); return go(0); };\nfunction world() {\n  let keys = 0;\n  return {\n    signIn: async (req, next) => { req.key = ++keys; return next(); },\n    again: async (req, next) => { for (let i = 1; ; i++) { try { return await next(); } catch (e) { console.log('  attempt', i, 'with key', req.key + ':', e.message); if (i === 3) return 'given up'; } } },\n    server: async req => { if (req.key < 2) throw new Error('401 expired'); return 'answer'; },\n  };\n}\n(async () => {\n  for (const names of [['signIn', 'again'], ['again', 'signIn']]) { const w = world(); console.log(names.join(', then ')); console.log(' ', await compose(names.map(n => w[n]))({}, w.server)); }\n})();", task: 'Where does \"measure the time\" belong: outside, so that all attempts together are measured, or inside?' } },
           { demo: 0 },
           { think: { q: 'The cache uses only the address as its key. What goes wrong when signed in?', a: 'Ravi gets the answer that Asha\'s request had fetched. The key must contain the person. This is a real gap in security, and not only a small mistake.' } }
+        ]
+      },
+      {
+        title: 'Not every place works like an onion',
+        body: [
+          '`compose` puts all stations around one request. But a build tool such as Vite or Rollup has dozens of places for plugins: "read a file", "change the code", "finished". Such a place is called a **hook**. Each needs another rule for how several answers become one:',
+          { word: ['Hook', 'A named place in the program. The host says: "Now I am here. Does anybody want to do something?"'] },
+          { word: ['Waterfall, parallel, bail', '**Waterfall:** each one gets the result of the one before. **Parallel:** all at once, nobody waits for another. **Bail:** ask one after the other, and the first answer ends it.'] },
+          { table: { title: 'Which rule for which place?', head: ['Place', 'Rule', 'Why?'], rows: [
+            ['change the code of a file', 'waterfall', 'each plugin works on what the last one has made'],
+            ['"the build is finished"', 'parallel', 'everybody only wants to know it. The order does not matter.'],
+            ['"where does this file lie?"', 'bail', 'the first who knows it is right. The others need not search.'],
+            ['sending with sign-in and repeating', 'onion', 'something must happen before **and** after']
+          ] } },
+          { play: { id: 'hooks', title: 'Try it: three rules', task: 'Let `b` answer `null` at "resolve". Who is asked then?', js: "const plugins = [\n  { name: 'a', transform: c => c.replaceAll('  ', ' '), resolve: id => null,            done: async () => 'a: 120 files' },\n  { name: 'b', transform: c => c + ' // checked',       resolve: id => '/src/' + id,    done: async () => 'b: 34 kB' },\n  { name: 'c',                                          resolve: id => { console.log('c was asked'); return '/c/' + id; } },\n];\nconst having = hook => plugins.filter(p => p[hook]);           // only those that know this hook\n\nconst waterfall = (hook, value) => having(hook).reduce((v, p) => p[hook](v) ?? v, value);   // nothing returned: keep the old one\nconst bail = (hook, ...args) => { for (const p of having(hook)) { const r = p[hook](...args); if (r != null) return r; } return null; };\nconst parallel = async (hook, ...args) => (await Promise.allSettled(having(hook).map(p => p[hook](...args)))).map(r => r.value ?? r.reason);\n\nconsole.log(waterfall('transform', 'const  x  = 1'));\nconsole.log(bail('resolve', 'app.js'));\nparallel('done').then(r => console.log(r));" } },
+          'Look at two details. In the waterfall `?? v` stands: if a plugin forgets to return something, the old value goes on. Without it, the next one would get `undefined`. That is the most frequent mistake when writing plugins.',
+          'And in parallel `allSettled` and not `all`: if one of them fails, the others should finish nevertheless.',
+          "You find these names in the documentation of Rollup and Vite, and in webpack's library Tapable. If you are asked \"How does a Vite plugin work?\", you can now answer: an object with a name and functions for certain hooks. For each hook it is fixed whether it is a waterfall, bail or parallel.",
+          { think: { q: 'Why is "change the code" not run in parallel? It would be faster.', a: 'Two plugins would each change the **original**. Which of the two results counts? One change would be lost. Only different files can run in parallel.' } }
         ]
       },
       {
@@ -145,7 +166,8 @@
       { wrong: 'Forgetting `return await` before `next()`.', right: 'Otherwise the answer or the error is lost.' },
       { wrong: 'A cache with only the address as its key.', right: 'Person and address.' },
       { wrong: 'The order by numbers.', right: 'Wishes by name, and calculate.' },
-      { wrong: 'Handing over the whole program to plugins.', right: 'A small `api`. Everything in it stays for years.' }
+      { wrong: 'Handing over the whole program to plugins.', right: 'A small `api`. Everything in it stays for years.' },
+      { wrong: 'Running all plugins in parallel although each changes the same value.', right: 'Then changes are lost. Take a waterfall: each one gets the result of the one before.' }
     ],
     say: [
       'First I ask who writes the plugins. For my own team a list of functions is enough, for other teams I need names, time limits and a small interface, and for strangers a wall such as an iframe.',
@@ -157,7 +179,9 @@
       ['How do you add a time limit for the whole request?', 'As a station on the very outside: with an `AbortSignal` in the request that all the others pass on. After the limit it aborts and answers with an error.'],
       ['How does this differ from Redux middleware?', 'The same idea with `next`. But there `next` answers at once, while here one waits. So here one can repeat, and there one cannot.'],
       ['How do you test that the order stays right?', 'Not the list, but the behaviour: "with an expired key the second attempt succeeds". Then you may change the list, and the test still says whether it works.'],
-      ['How does the interface change later without breaking plugins?', 'Only add. Give the `api` a version, and let each plugin say which one it needs. Remove something only when nobody uses it any more.']
+      ['How does the interface change later without breaking plugins?', 'Only add. Give the `api` a version, and let each plugin say which one it needs. Remove something only when nobody uses it any more.'],
+      ['Which kinds of hooks do you know?', 'Waterfall: the value is passed on. Parallel: everybody at once. Bail: the first answer counts. And the onion with `next` if something happens before and after.'],
+      ['How does a Vite plugin work?', 'It is an object with a name and functions such as `resolveId` and `transform`. The first one is "bail", the second one a waterfall.']
     ],
     quiz: [
       ['What does `next` do?', 'It runs all the following stations and hands back the answer.'],
@@ -165,7 +189,8 @@
       ['What runs with each attempt?', 'What stands inside "try again".'],
       ['Why wishes instead of numbers?', 'So one can calculate the order, and sees why it is like that.'],
       ['In which order does one close?', 'Backwards.'],
-      ['What do you need for strangers?', 'A wall, such as an iframe or a worker.']
+      ['What do you need for strangers?', 'A wall, such as an iframe or a worker.'],
+      ['A plugin in a waterfall returns nothing. What should the host do?', 'Pass on the old value.']
     ],
     takeaways: [
       '`next` is everything after me.',

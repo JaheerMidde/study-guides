@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'RTK Query versus TanStack Query: server state versus client state',
     concepts: ['redux', 'data fetching', 'caching', 'server state'],
-    verified: '2026-12-26',
+    verified: '2026-12-29',
     goal: 'After this guide you can say what a query library does for you, write the same page with TanStack Query and with RTK Query, and choose one with a reason.',
     ask: ['What does such a library do that `fetch` in `useEffect` does **not** do?', 'When does each of them ask the server **again** by itself?', 'How does the list get up to date after a **change**?', 'How do you show something at once and take it **back** if it goes wrong?', 'Which one would you take, and **why**?'],
     plain: 'You load a list with `fetch` in `useEffect`, and it works. Then come the questions: loading twice, going back, out-of-date lists, errors. Two libraries solve all of this. What do they do, and which one do you take?',
@@ -49,21 +49,21 @@
           { word: ['Query', 'Loading a list of products by category. First in TanStack Query:'] },
           { word: ['Query key', 'A list that is the name of the copy. **Everything** that changes the answer belongs in it.'] },
           { lines: { title: 'TanStack Query', lang: 'jsx', rows: [
-            ['const { data, error, isPending } = useQuery({', ''],
+            ['const { data, error, isPending } = useQuery({', 'Three answers: the data, an error, and "not there yet".'],
             ["  queryKey: ['products', category],", 'The name. Another category is another copy.'],
             ["  queryFn: () => getJson('/api/products?c=' + category),", 'How to fetch it. Must throw on an error.'],
-            ['});', '']
+            ['});', 'The end of `const { data, error, isPending } = useQuery`.']
           ] } },
           { word: ['Endpoint', 'In RTK Query you describe all requests in one place, and it makes a hook out of each:'] },
           { lines: { title: 'RTK Query', lang: 'jsx', rows: [
             ['const api = createApi({', 'One for the whole app.'],
             ["  baseQuery: fetchBaseQuery({ baseUrl: '/api' }),", 'The beginning of all addresses.'],
-            ['  endpoints: build => ({', ''],
+            ['  endpoints: build => ({', 'The list of all questions and changes that this API knows.'],
             ['    products: build.query({', 'The endpoint is called "products".'],
             ["      query: category => 'products?c=' + category,", 'The argument becomes the name by itself.'],
-            ['    }),', ''],
-            ['  }),', ''],
-            ['});', ''],
+            ['    }),', 'The end of `products: build.query`.'],
+            ['  }),', 'The end of `endpoints: build =>`.'],
+            ['});', 'The end of `const api = createApi`.'],
             ['const { data, error, isLoading } = api.useProductsQuery(category);', 'The finished hook.']
           ] } },
           { play: { id: 'share', title: 'Try it: a tiny cache', js: "const cache = new Map();\nlet requests = 0;\nconst fetchProducts = async category => { requests++; return category + ': Pen, Bag'; };\n\nfunction query(key, load) {\n  const name = JSON.stringify(key);\n  if (!cache.has(name)) cache.set(name, load());      // keep the promise, not only the answer\n  return cache.get(name);\n}\n\nasync function main() {\n  const answers = await Promise.all([\n    query(['products', 'office'], () => fetchProducts('office')),\n    query(['products', 'office'], () => fetchProducts('office')),\n    query(['products', 'school'], () => fetchProducts('school')),\n  ]);\n  console.log(answers);\n  console.log('requests:', requests);\n}\nmain();", task: 'Leave the category out of all three keys. What is wrong with the third answer now?' } },
@@ -103,14 +103,33 @@
             ["  await client.cancelQueries({ queryKey: ['products'] });", '1. Stop running requests, they would overwrite it.'],
             ["  const before = client.getQueryData(['products']);", '2. Remember the old copy.'],
             ["  client.setQueryData(['products'], list => like(list, id));", '3. Show the hoped-for result.'],
-            ['  return { before };', ''],
-            ['},', ''],
+            ['  return { before };', 'Whatever is returned here is handed to `onError` as the third value.'],
+            ['},', 'The end of `async onMutate(id)`.'],
             ['onError: (_error, _id, kept) =>', '4. Went wrong? Put the old one back.'],
-            ["  client.setQueryData(['products'], kept.before),", ''],
+            ["  client.setQueryData(['products'], kept.before),", 'Put the old list back.'],
             ["onSettled: () => client.invalidateQueries({ queryKey: ['products'] }),", 'And in any case ask for the truth.']
           ] } },
           'In RTK Query the same thing happens in `onQueryStarted` with `updateQueryData`, which gives you an `undo()` function.',
           { think: { q: 'With what should you not be optimistic?', a: 'With payments, bookings, and anything that is often refused. Showing "Paid" and taking it back destroys trust.' } }
+        ]
+      },
+      {
+        title: 'Waiting outside: Suspense',
+        body: [
+          'In every component stands the same: `if (isPending) return <Spinner />; if (error) return …`. With Suspense the component no longer cares. It is only drawn when the data is there:',
+          { lines: { title: 'with useSuspenseQuery', lang: 'jsx', rows: [
+            ['function Products() {', 'Knows only the good case.'],
+            ["  const { data } = useSuspenseQuery({ queryKey: ['products'], queryFn: getProducts });", '`data` is **always** there. With TypeScript, too: no `undefined`.'],
+            ['  return <List items={data} />;', 'Simply use it.'],
+            ['}', 'The end.'],
+            ['<ErrorBoundary fallback={<Problem />}>', 'Outside: what is shown on an error?'],
+            ['  <Suspense fallback={<Skeleton />}><Products /></Suspense>', 'What is shown while waiting?'],
+            ['</ErrorBoundary>', 'The end.']
+          ] } },
+          'This is only available in TanStack Query. RTK Query has no official hook for it so far.',
+          { callout: { kind: 'warn', title: 'The trap: one after the other', paras: ['Two `useSuspenseQuery` in **one** component: the first one stops the drawing, so the second request only begins when the first is finished. Take `useSuspenseQueries`, or start both beforehand in the loader of the router.'] } },
+          { play: { id: 'waterfall', title: 'Try it: one after the other', task: 'Put the two queries into two components side by side. What changes?', js: "const wait = { products: 300, user: 200 };                         // ms\n// useSuspenseQuery: the component is stopped at the first missing one, and starts again from the top\nfunction render(startAll) {\n  let time = 0; const there = new Set(), startedAt = {};\n  if (startAll) for (const name in wait) startedAt[name] = 0;\n  for (;;) {\n    const missing = Object.keys(wait).find(name => !there.has(name));\n    if (!missing) return time;\n    startedAt[missing] ??= time;\n    time = Math.max(time, startedAt[missing] + wait[missing]);\n    there.add(missing);\n  }\n}\nconsole.log('two hooks one below the other:', render(false), 'ms');\nconsole.log('both started beforehand:      ', render(true), 'ms');" } },
+          { think: { q: 'Does useSuspenseQuery also stop when the data are only stale?', a: 'No. If there is a copy, it is shown at once and checked in the background. It only waits if there is nothing at all.' } }
         ]
       },
       {
@@ -121,6 +140,31 @@
           { demo: 1 },
           'And what else belongs in Redux then? Much less than before. Often a `useState` or a small context is enough for what is left.',
           { think: { q: 'A colleague copies `data` from the query into a slice, "so that it is in Redux". What is the problem?', a: 'Then there are two copies, and only one is refreshed. Better call the hook wherever the data is needed. It does not load twice.' } }
+        ]
+      },
+      {
+        title: 'Keep the copies, and make the code yourself',
+        body: [
+          'Two more points where the libraries differ, and which are decisive in large projects:',
+          '**Keeping the cache beyond a reload.** Normally everything is gone. For an app that is used on the train one wants the last lists at once, even without a network.',
+          { table: { title: 'The cache on the device', head: ['', 'TanStack Query', 'RTK Query'], rows: [
+            ['how?', 'the package `persistQueryClient`, with `localStorage` or IndexedDB', '`redux-persist`, plus the function `extractRehydrationInfo`'],
+            ['effort', 'ready to use', 'more to set up yourself'],
+            ['changes without a network', 'mutations can wait and are sent later', 'you build it yourself']
+          ] } },
+          'Always store a **version number** along with it. If the shape of the data changes with a release, old copies must be thrown away. In TanStack Query this is called `buster`. And limit the age, for example 24 hours. And when somebody signs out: delete everything.',
+          '**Code from the description of the server.** If the server has an OpenAPI file, nobody has to write the questions by hand:',
+          { table: { title: 'From OpenAPI to code', head: ['', 'RTK Query', 'TanStack Query'], rows: [
+            ['tool', '`@rtk-query/codegen-openapi`, from the same team', 'several from other teams, for example `openapi-ts` or Orval'],
+            ['what comes out?', 'all endpoints, hooks and types', 'types and functions, often finished query options too']
+          ] } },
+          'The advantage is not the saved typing. If the server renames a field, the generated types change at the next run, and TypeScript shows you **every** place. Without this you only notice it when a customer does.',
+          { lines: { title: 'a run in the pipeline', lang: 'bash', rows: [
+            ['npx @rtk-query/codegen-openapi openapi-config.ts', 'Reads the description and writes `api.generated.ts`.'],
+            ['git diff --exit-code src/api.generated.ts', 'Is there a difference to what is in the repository? Then stop: somebody has forgotten to run it.']
+          ] } },
+          'Never change the generated file by hand. Put your own additions, such as tags, into a second file with `enhanceEndpoints`.',
+          { think: { q: 'The API has no OpenAPI file. What do you do?', a: 'Write the types by hand, and check the answers when they arrive, for example with Zod. Otherwise the types only claim something.' } }
         ]
       }
     ],
@@ -159,7 +203,9 @@
       { wrong: "`['products']`, although the category changes the answer.", right: "`['products', category]`" },
       { wrong: '"It loads all the time!"', right: '`staleTime` is 0 by default. Choose one that fits the data.' },
       { wrong: 'Forgetting `api.middleware` in the store.', right: 'RTK Query needs both: the reducer and the middleware.' },
-      { wrong: 'Optimistic without a way back.', right: 'Keep the old copy, and ask the server again in any case.' }
+      { wrong: 'Optimistic without a way back.', right: 'Keep the old copy, and ask the server again in any case.' },
+      { wrong: 'Several `useSuspenseQuery` one below the other.', right: 'They run one after the other. Take `useSuspenseQueries`, or start them in the loader.' },
+      { wrong: 'Storing the cache on the device without a version.', right: 'After a release, old shapes meet new code. Store a version, and throw the old one away.' }
     ],
     say: [
       'I first ask who owns the data. What belongs to the server I have only as a copy, and it gets old. For this I take a query library. What belongs to the page goes into useState or a small store.',
@@ -171,7 +217,9 @@
       ['What is the difference between staleTime and gcTime?', '`staleTime` decides when it asks again, `gcTime` when an unused copy is thrown away.'],
       ['Would you write such a cache yourself?', 'For learning, yes. In a project no: sharing, late answers, retries, tidying up and focus together are a lot of work and many mistakes.'],
       ['How do you load something before it is needed?', 'With `prefetchQuery` or `usePrefetch`, for example when the mouse is over the link.'],
-      ['Why must the queryFn throw on an error?', 'Because the library recognises an error only by that. `fetch` does not throw with a 404 or 500, so one has to look at `res.ok` oneself.']
+      ['Why must the queryFn throw on an error?', 'Because the library recognises an error only by that. `fetch` does not throw with a 404 or 500, so one has to look at `res.ok` oneself.'],
+      ['What does `useSuspenseQuery` change?', '`data` is always there. Waiting and errors are handled outside, by `Suspense` and an error boundary. Watch out that several do not run one after the other.'],
+      ['What would you gain from an OpenAPI file?', 'Generated types, hooks and endpoints. If the server changes something, TypeScript shows all places at the next run.']
     ],
     quiz: [
       ['What is server state?', 'Data that belong to the server. You have a copy that can get old.'],
@@ -179,7 +227,8 @@
       ['What is the default staleTime in TanStack Query?', '0: a copy is out of date at once.'],
       ['How does RTK Query know what is out of date?', 'By tags: `providesTags` and `invalidatesTags`.'],
       ['Which steps does an optimistic change have?', 'Stop, remember, show, put back on an error, and ask again.'],
-      ['When do you take RTK Query?', 'When Redux Toolkit is already there and stays.']
+      ['When do you take RTK Query?', 'When Redux Toolkit is already there and stays.'],
+      ['What must be deleted when somebody signs out?', 'The whole cache, also the copy that is stored on the device.']
     ],
     takeaways: [
       'Server data are a copy that gets old.',

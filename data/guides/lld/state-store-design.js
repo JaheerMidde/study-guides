@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Design a small state store: observer, singleton and testability',
     concepts: ['low-level design', 'state management', 'observer pattern', 'testing'],
-    verified: '2026-12-26',
+    verified: '2026-12-29',
     goal: 'After this guide you can build a small Zustand yourself: a store in twenty lines, connected to React, and safe in tests and on the server.',
     ask: ['Which **functions** does it need at the very least?', 'How is only that component drawn whose part has **changed**?', 'What is `useSyncExternalStore` there for?', 'Why is a **finished** global store dangerous, in tests and on the server?', 'How would you add **undo**?'],
     plain: 'Libraries like Zustand or Redux look large. The core of them is surprisingly small. In this design question you build it yourself and explain each decision.',
@@ -58,12 +58,12 @@
         body: [
           'So that not every component knows how a cart works, put the functions right into the store. For this `createStore` gets a function that receives `set` and `get`:',
           { lines: { title: 'A cart', lang: 'js', rows: [
-            ['const createCart = () => createStore((set, get) => ({', ''],
+            ['const createCart = () => createStore((set, get) => ({', 'A function that makes a **new** cart store at each call.'],
             ['  items: [],', 'Data.'],
-            ['  search: \'\',', ''],
+            ['  search: \'\',', 'The second part of the state: what was typed in the search field.'],
             ['  add: item => set({ items: [...get().items, item] }),', 'Action. `get()` reads the present state.'],
-            ['  type: search => set({ search }),', ''],
-            ['}));', '']
+            ['  type: search => set({ search }),', 'Replace only this part. `items` stays the same object.'],
+            ['}));', 'The end of `const createCart = () => createStore((set, …`.']
           ] } },
           'Do **not** store what you can calculate, for example the number of articles. It is always `items.length`.',
           { think: { q: 'Is a request to the server allowed in an action?', a: 'Yes: `load: async () => set({ items: await fetchItems() })`. The store does not care when `set` is called.' } }
@@ -74,18 +74,29 @@
         body: [
           { word: ['useSyncExternalStore', 'React does not know our store. This hook connects both. It wants two things: how one subscribes, and how one gets the present value.'] },
           { lines: { title: 'useStore', lang: 'jsx', rows: [
-            ['function useStore(store, select = s => s) {', ''],
-            ['  return useSyncExternalStore(', ''],
+            ['function useStore(store, select = s => s) {', 'Without a selector one gets everything.'],
+            ['  return useSyncExternalStore(', 'React asks for three functions.'],
             ['    store.subscribe,', 'Tell me when something changes.'],
             ['    () => select(store.getState()),', 'This is the present value.'],
             ['    () => select(store.getInitialState()),', 'For the server: the start value.'],
-            ['  );', ''],
-            ['}', '']
+            ['  );', 'The end of `return useSyncExternalStore`.'],
+            ['}', 'The end of `function useStore(store, select = s => s)`.']
           ] } },
           { word: ['Tearing', 'Why not simply `useEffect` and `useState`? Between drawing and subscribing there is a gap. If something changes just then, nobody notices. And with large updates, two components could show different values. This hook prevents both.'] },
           { word: ['Selector', 'After each change React calls all selectors. Drawn are only those whose result is another one:'] },
           { demo: 0 },
           { think: { q: 'What happens with `useStore(cart, s => ({ a: s.a, b: s.b }))`?', a: 'A new object each time. React thinks that something changes all the time, and stops with "Maximum update depth exceeded". Better ask for single values, one after the other.' } }
+        ]
+      },
+      {
+        title: 'What happens at one change',
+        body: [
+          'Follow a click on "Add pen" through the whole store. If you can tell this without looking, you have understood it:',
+          { ordered: ['The button calls `add(pen)`. This calls `set({ items: [...] })`.', '`setState` puts old and new together into a **new** object. It compares: has any part really changed? Yes.', 'It calls every listener. Each `useStore` in the page is such a listener.', 'React asks each one again: `select(store.getState())`. The badge gets `3` instead of `2`: different, so draw it. The search field gets the same text as before: nothing to do.', 'Only the badge and the list are drawn.'] },
+          { play: { id: 'who', title: 'Try it: who is drawn?', task: 'Let the last component take the whole state, `s => s`. Who is drawn when somebody types?', js: "const state = { items: ['Pen'], search: '' };\nconst components = {\n  badge: s => s.items.length,\n  list: s => s.items,\n  searchField: s => s.search,\n  isEmpty: s => s.items.length === 0,\n};\nconst last = Object.fromEntries(Object.entries(components).map(([n, f]) => [n, f(state)]));\nfunction change(part, what) {\n  Object.assign(state, part);                                    // only for this small test\n  const drawn = Object.keys(components).filter(n => {\n    const now = components[n](state), differs = !Object.is(now, last[n]);\n    last[n] = now;\n    return differs;\n  });\n  console.log(what.padEnd(16), '-> drawn:', drawn.join(', ') || 'nobody');\n}\nchange({ items: ['Pen', 'Bag'] }, 'add a bag');\nchange({ search: 'p' }, 'type a letter');\nchange({ search: 'p' }, 'the same again');" } },
+          'See `isEmpty`: its selector ran, but `false` stayed `false`. So it is not drawn. A good selector returns as **little** as possible.',
+          'And the costs? With 500 listeners, 500 selectors run at each change. As long as each one only reads something, this is far below a millisecond. It becomes slow if they calculate.',
+          { think: { q: 'Context would also tell everybody. What is the difference?', a: 'With a context, everybody who reads it is drawn at **each** change. The store asks each one first whether its small part is different.' } }
         ]
       },
       {
@@ -154,7 +165,8 @@
       ['How does it differ from Context?', 'With a context every reader is drawn when the value changes. With a store each one says by its selector what concerns it.'],
       ['How do you notice that a component is drawn too often?', 'With the React Profiler. Then I look at its selector: does it return something new each time?'],
       ['What would you test?', 'Without React: does a change tell, does an unchanged value stay silent, does unsubscribing work, does undo go back? Then one test with a component.'],
-      ['How does this compare with Redux?', 'Redux additionally prescribes that every change is a named action and goes through a reducer. That is more to write, but one can follow everything.']
+      ['How does this compare with Redux?', 'Redux additionally prescribes that every change is a named action and goes through a reducer. That is more to write, but one can follow everything.'],
+      ['What happens from the click to the new picture?', 'The action calls `set`, a new state object comes into being, all listeners are told. React runs each selector again and only draws components whose value differs.']
     ],
     quiz: [
       ['Which three functions does a store need?', '`getState`, `setState`, `subscribe`.'],
@@ -162,7 +174,8 @@
       ['Why a new object with each change?', 'So that one can recognise a change by comparing the object.'],
       ['What does useSyncExternalStore need?', 'How to subscribe, and how to get the present value.'],
       ['Why does a singleton leak on the server?', 'All requests share the same module.'],
-      ['Where does undo belong?', 'In a wrapper around the store.']
+      ['Where does undo belong?', 'In a wrapper around the store.'],
+      ['A selector returns `true` before and after a change. Is the component drawn?', 'No. Only a different value leads to drawing.']
     ],
     takeaways: [
       'Get, set, subscribe: that is the core.',

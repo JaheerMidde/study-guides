@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Selectors and reselect: memoisation and avoiding needless re-renders',
     concepts: ['redux', 'selectors', 'memoisation', 'performance'],
-    verified: '2026-12-26',
+    verified: '2026-12-29',
     goal: 'After this guide you can stop a component from being drawn again for no reason, and write createSelector yourself.',
     ask: ['Why does this component render after **every** action in the app?', 'By what does createSelector decide whether it calculates **anew**?', 'What happens if many rows share **one** selector, each with its own id?', 'Can you **write** createSelector yourself?', 'When is it **not** worth it?'],
     plain: 'A component shows a filtered list from the Redux store. Everything is right on the screen, and yet it is drawn again after every action, even if somebody only types into a search field elsewhere. Why, and how do you stop it?',
@@ -25,7 +25,8 @@
       need: 'This last fact explains the whole guide. Two lists with the same contents are still **two different objects**.'
     },
     words: [
-      ['Selector', 'A function that reads something out of the state.'], ['Derived data', 'What can be calculated from the state, for example a sum.'], ['Reference', 'Which object it is, not what is in it.'], ['Memoisation', 'Remembering the last result and returning it again.'], ['Reselect', 'The library with createSelector. It is part of Redux Toolkit.'], ['Input selector', 'Gets one piece out of the state, without calculating.'], ['Result function', 'Calculates from these pieces.'], ['shallowEqual', 'Compares the contents of two objects, one level deep.'], ['Cache size', 'How many results are remembered.']
+      ['Selector', 'A function that reads something out of the state.'], ['Derived data', 'What can be calculated from the state, for example a sum.'], ['Reference', 'Which object it is, not what is in it.'], ['Memoisation', 'Remembering the last result and returning it again.'], ['Reselect', 'The library with createSelector. It is part of Redux Toolkit.'], ['Input selector', 'Gets one piece out of the state, without calculating.'], ['Result function', 'Calculates from these pieces.'], ['shallowEqual', 'Compares the contents of two objects, one level deep.'], ['Cache size', 'How many results are remembered.'],
+      ['weakMapMemoize', 'The memory of Reselect 5. It keeps an answer for each argument, and forgets objects that nobody needs.']
     ],
     big: [
       { figure: 'after' },
@@ -40,7 +41,7 @@
           { lines: { title: 'Three selectors', lang: 'js', rows: [
             ['const selectItems = state => state.cart.items;', 'Only reads.'],
             ['const selectCount = state => state.cart.items.length;', 'Returns a number.'],
-            ['const selectCheap = state =>', ''],
+            ['const selectCheap = state =>', 'The third one: it calculates a list.'],
             ['  state.cart.items.filter(i => i.price < 100);', 'Makes a new list. Careful!']
           ] } },
           'Why write a function for this? If the shape of the state changes, you change one place and not thirty components.',
@@ -65,10 +66,10 @@
           { word: ['Memoisation', 'If you do need the list, the selector has to remember its last answer.'] },
           { word: ['Reselect', '`createSelector` comes from there, and you import it from `@reduxjs/toolkit`.'] },
           { lines: { title: 'With a memory', lang: 'js', rows: [
-            ['const selectCheap = createSelector(', ''],
+            ['const selectCheap = createSelector(', 'Makes a selector with a memory. First the inputs, then the calculation.'],
             ['  [state => state.cart.items],', 'Input: what does it depend on?'],
             ['  items => items.filter(i => i.price < 100)', 'Calculating: only when the input is new.'],
-            [');', '']
+            [');', 'The end of `const selectCheap = createSelector`.']
           ] } },
           { word: ['Input selector', 'The functions in the square brackets. They run each time, so they should be quick and only **read**.'] },
           { word: ['Result function', 'The last function. It runs only if one of the inputs is a different object from last time. Otherwise the old answer comes back: the **same** object.'] },
@@ -89,10 +90,10 @@
         body: [
           'A shop shows three groups, and each wants only its own articles:',
           { lines: { title: 'With an argument', lang: 'js', rows: [
-            ['const selectByGroup = createSelector(', ''],
+            ['const selectByGroup = createSelector(', 'The same, but with a second input.'],
             ['  [state => state.items, (state, group) => group],', 'The second input passes the argument on.'],
-            ['  (items, group) => items.filter(i => i.group === group)', ''],
-            [');', ''],
+            ['  (items, group) => items.filter(i => i.group === group)', 'The calculation gets both inputs, in the order of the list above.'],
+            [');', 'The end of `const selectByGroup = createSelector`.'],
             ['useSelector(state => selectByGroup(state, group));', 'This is how you use it.']
           ] } },
           { word: ['Cache size', 'If the selector remembers only **one** answer, the three groups push each other out: A, B, C, A … Every call calculates anew. That was so in older versions.'] },
@@ -100,6 +101,23 @@
           { demo: 1 },
           'But a new one appears: if the argument is a search word that somebody types, the memory grows with each letter. Then set a limit: `memoizeOptions: { maxSize: 20 }` and the same for `argsMemoizeOptions`.',
           { think: { q: 'How would you have solved it with a memory of one?', a: 'Each component gets its own selector: `const select = useMemo(makeSelectByGroup, [])`. You will still meet this in older code.' } }
+        ]
+      },
+      {
+        title: 'How does the new memory work?',
+        body: [
+          'Before version 5, a selector remembered **one** answer. Three groups on the page threw each other out all the time. The new one remembers an answer for each argument. Does the memory then not grow for ever?',
+          { word: ['weakMapMemoize', 'It builds a small tree: one level for each argument. For objects it uses a `WeakMap`, for texts and numbers an ordinary `Map`.'] },
+          'The difference between the two maps is important:',
+          { table: { title: 'Two kinds of Map', head: ['', '`Map`', '`WeakMap`'], rows: [
+            ['key', 'anything', 'only objects'],
+            ['if nobody else needs the key any more', 'the entry stays', 'the entry **disappears by itself**'],
+            ['can one go through it?', 'yes', 'no']
+          ] } },
+          'With Redux this fits very well. The first argument is `state`, an object that is replaced at each change. As soon as nobody holds the old state any more, everything that was remembered for it disappears too.',
+          { play: { id: 'weak', title: 'Try it: a memory as a tree', task: 'Ask with a hundred different texts. Which of the two maps grows?', js: "function weakMapMemoize(fn) {\n  const root = { objects: new WeakMap(), others: new Map() };\n  let runs = 0;\n  const memo = (...args) => {\n    let node = root;\n    for (const arg of args) {                                             // one level per argument\n      const map = arg !== null && typeof arg === 'object' ? node.objects : node.others;\n      if (!map.has(arg)) map.set(arg, { objects: new WeakMap(), others: new Map() });\n      node = map.get(arg);\n    }\n    if (!('result' in node)) { runs++; node.result = fn(...args); }       // nothing there yet: calculate\n    return node.result;\n  };\n  memo.runs = () => runs;\n  return memo;\n}\nconst byGroup = weakMapMemoize((items, group) => items.filter(i => i.group === group));\nconst items = [{ id: 1, group: 'office' }, { id: 2, group: 'home' }];\nconst a = byGroup(items, 'office');\nbyGroup(items, 'home');\nconsole.log('office again, same object:', byGroup(items, 'office') === a, '| runs:', byGroup.runs());\nbyGroup([...items], 'office');\nconsole.log('new list:', byGroup.runs(), 'runs');" } },
+          'Now you also understand the warning about typed texts. Texts are not objects, so they lie in an ordinary `Map` and stay. With a new list everything begins anew, but as long as the list is the same, each typed letter adds an entry.',
+          { think: { q: 'Why can a text not be the key of a `WeakMap`?', a: 'The map would have to know when nobody needs the text any more. But a text can be typed or put together anew at any time, and it would be "the same". With an object this cannot happen.' } }
         ]
       },
       {
@@ -154,7 +172,8 @@
       ['How do you find out which selector is to blame?', 'Look at the warnings of React Redux in development, and at `recomputations()`. The React Profiler shows which component is drawn.'],
       ['When would you store a calculated value after all?', 'When it is very expensive, or when it has to stay as it was, for example the price at the time of the order.'],
       ['Is it bad if a component is drawn once too often?', 'Mostly not. It becomes bad with long lists, or if it happens with every letter that somebody types.'],
-      ['Is this the same as useMemo?', 'The same idea. But `useMemo` belongs to one component, while a selector is shared by all of them and can prevent the drawing itself.']
+      ['Is this the same as useMemo?', 'The same idea. But `useMemo` belongs to one component, while a selector is shared by all of them and can prevent the drawing itself.'],
+      ['How does Reselect 5 remember several arguments?', 'With a tree of maps, one level per argument. Objects lie in a `WeakMap`, so their entries disappear when the old state is no longer used.']
     ],
     quiz: [
       ['When does useSelector run?', 'After every action, and when the component is drawn.'],
@@ -162,7 +181,8 @@
       ['When does the result function of createSelector run?', 'When an input is a different object from before.'],
       ['What may an input selector do?', 'Only read.'],
       ['Which selectors need no createSelector?', 'Those that only read, or return a number, a text or true/false.'],
-      ['Where do you define selectors?', 'Outside the component.']
+      ['Where do you define selectors?', 'Outside the component.'],
+      ['Whose entries disappear by themselves, those of objects or of texts?', 'Of objects. Texts lie in an ordinary `Map`.']
     ],
     takeaways: [
       'After every action: call, compare, perhaps draw.',

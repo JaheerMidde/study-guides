@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'SOLID and the factory, strategy and adapter patterns in frontend code',
     concepts: ['low-level design', 'design patterns', 'solid', 'refactoring'],
-    verified: '2026-12-26',
+    verified: '2026-12-29',
     goal: 'After this guide you can explain the five letters of SOLID with frontend examples, and rebuild a growing if/else into something that one can extend safely.',
     ask: ['This function has a growing `if / else`. How do you improve it **without breaking** anything?', 'What does the L in SOLID mean for a **component**?', 'When do you need an **adapter**?', 'What does a **factory** decide?', 'Can one have **too many** patterns?'],
     plain: 'SOLID, factory, strategy, adapter: these words come from books on object-oriented programming. What of it does one need in frontend code, and how do you recognise the moment?',
@@ -25,7 +25,12 @@
       need: 'Do not learn the patterns by their definitions but by the **pain** that they take away. Each one is an answer to an annoyance that you have already had.'
     },
     words: [
-      ['SOLID', 'Five rules for code that one can change easily.'], ['Single responsibility', 'S: only one reason to change.'], ['Open/closed', 'O: add something new without changing the old.'], ['Liskov substitution', 'L: a stand-in must keep the promises of the original.'], ['Interface segregation', 'I: only ask for what you need.'], ['Dependency inversion', 'D: your rules do not depend on foreign details.'], ['Strategy', 'Several ways of doing the same thing, exchangeable.'], ['Factory', 'One place that decides what is created.'], ['Adapter', 'Translates a foreign shape into yours.'], ['Refactoring', 'Rebuilding code without changing its behaviour.'], ['Contract', 'What everybody may rely on.']
+      ['SOLID', 'Five rules for code that one can change easily.'], ['Single responsibility', 'S: only one reason to change.'], ['Open/closed', 'O: add something new without changing the old.'], ['Liskov substitution', 'L: a stand-in must keep the promises of the original.'], ['Interface segregation', 'I: only ask for what you need.'], ['Dependency inversion', 'D: your rules do not depend on foreign details.'], ['Strategy', 'Several ways of doing the same thing, exchangeable.'], ['Factory', 'One place that decides what is created.'], ['Adapter', 'Translates a foreign shape into yours.'], ['Refactoring', 'Rebuilding code without changing its behaviour.'], ['Contract', 'What everybody may rely on.'],
+      ['Composition', 'Put something together out of small parts.'],
+      ['Inheritance', 'A class takes over everything from another one: `extends`.'],
+      ['Singleton', 'There is exactly one of it in the whole program.'],
+      ['Builder', 'Puts a complicated object together step by step.'],
+      ['Command', 'An action as an object that one can store, send or undo.']
     ],
     big: [
       { figure: 'five' },
@@ -74,6 +79,21 @@
         ]
       },
       {
+        title: 'Put together, do not inherit',
+        body: [
+          '"Composition over inheritance" is a sentence that every interviewer knows. What does it mean?',
+          { word: ['Inheritance', '`class IconButton extends Button`. The new class **is** a button and gets everything from it, whether it wants it or not.'] },
+          { word: ['Composition', 'The new thing **has** or **uses** other things: a button in which an icon stands.'] },
+          'It begins harmlessly. Then come the wishes: a button with an icon, one with a loading state, one with both, one as a link with an icon:',
+          { play: { id: 'classes', title: 'Try it: how many classes?', task: 'Add a fourth wish. How many classes come out, and how many props would it be?', js: "const wishes = ['icon', 'loading', 'link'];\nconst classes = [''];\nfor (const w of wishes) for (const c of [...classes]) classes.push(c + w[0].toUpperCase() + w.slice(1));\nconsole.log('with inheritance:', classes.length, 'classes:', classes.map(c => c + 'Button').join(', '));\nconsole.log('put together:    ', 1, 'component with', wishes.length, 'things that one can put in');" } },
+          'With inheritance there is one class for each **combination**. When put together, there is one part for each **wish**.',
+          { code: { label: 'in React', lang: 'jsx', src: "<Button onClick={save} disabled={saving}>\n  {saving ? <Spinner /> : <DiskIcon />} Save\n</Button>", notes: ['The button knows nothing of icons or loading. It simply shows its `children`.'] } },
+          'The React team writes that it has never found a case in which one component should inherit from another. With hooks it is the same: `useCart` **uses** `useLocalStorage` and does not inherit from it.',
+          'When is `extends` right after all? When a framework demands it, for example `class MyElement extends HTMLElement`, and for your own errors, `class NotFound extends Error`. There it really **is** one.',
+          { think: { q: 'A test question for "is it inheritance?"', a: 'Say aloud "X **is a** Y", and check whether X may be used everywhere where Y may be. If one hesitates, put it together.' } }
+        ]
+      },
+      {
         title: 'I and D: ask for little, translate at the border',
         body: [
           { word: ['Interface segregation', 'A component gets only what it shows. `<Label name={…} kg={…} />` and not `<Label customer={customer} />`. Otherwise it depends on everything that is in the customer, and can be used only there.'] },
@@ -81,10 +101,10 @@
           { word: ['Adapter', 'So translate at **one** place, where the data comes in:'] },
           { lines: { title: 'adapter.js', lang: 'js', rows: [
             ['const toProduct = raw => ({', 'Their shape in, our shape out.'],
-            ['  id: String(raw.product_id),', ''],
-            ['  name: raw.product_name.trim(),', ''],
+            ['  id: String(raw.product_id),', 'A number becomes a text, because our app only knows ids as text.'],
+            ['  name: raw.product_name.trim(),', 'Their name becomes our name, and spaces at the ends disappear.'],
             ['  price: parsePrice(raw.price_inr),', "`'1,200.50'` becomes a number."],
-            ['});', ''],
+            ['});', 'The end of `const toProduct = raw =>`.'],
             ["// parsePrice throws on 'n/a', instead of passing on NaN", 'Be strict here, then you can trust it inside.']
           ] } },
           { stepper: 'border' },
@@ -100,6 +120,32 @@
           { demo: 1 },
           'And now the most important sentence: **with two cases leave the `if`**. Every pattern costs the reader one more jump. It has to have deserved it.',
           { think: { q: 'When does the table pay off?', a: 'From about three cases on, if more will come, or if the same `if` stands in several places.' } }
+        ]
+      },
+      {
+        title: 'Three more names you should know',
+        body: [
+          'You will rarely build them yourself. But interviewers ask for them, and you use them every day without noticing:',
+          { word: ['Singleton', 'Exactly one. The analytics client or the query client exists only once in the whole program.'] },
+          'In JavaScript you do not need a pattern for this. A module is run only once, so everything that it exports exists once:',
+          { lines: { title: 'a module is enough', lang: 'js', rows: [
+            ['export const queryClient = new QueryClient();', 'Whoever imports this file gets the same object.']
+          ] } },
+          'The danger is known from stores: on the **server** all visitors share it. So only things without personal data may be singletons there.',
+          { word: ['Builder', 'Step by step. An object with many optional parts is put together in a readable chain. Each step returns the builder again.'] },
+          { play: { id: 'builder', title: 'Try it: a query step by step', task: "Add `.orderBy('price')`. In which order may one call the steps?", js: "const from = table => {\n  const parts = { table, where: [], limit: null };\n  const api = {\n    where: (field, value) => { parts.where.push(`${field} = ${JSON.stringify(value)}`); return api; },   // give itself back\n    limit: n => { parts.limit = n; return api; },\n    text: () => `from ${parts.table}` + (parts.where.length ? ' where ' + parts.where.join(' and ') : '') + (parts.limit ? ' limit ' + parts.limit : ''),\n  };\n  return api;\n};\nconsole.log(from('products').where('colour', 'red').where('size', 42).limit(10).text());\nconsole.log(from('products').text());" } },
+          'You know this from Zod (`z.string().min(1).max(20)`) and from database libraries. For your own components props are the better way: `<Button size="l" primary />` says the same in one line.',
+          { word: ['Command', 'An action as an object. Not "do it now" but "here is a note on which it is written".'] },
+          'You can store such an object, send it, repeat it or turn it round. Redux actions are commands, and so are the steps of an undo.',
+          { table: { title: 'Names and where you already use them', head: ['Name', 'Idea', 'Everyday example'], rows: [
+            ['Singleton', 'only one of it', '`queryClient` in a module'],
+            ['Builder', 'step by step', '`z.string().min(1)`'],
+            ['Command', 'the action is an object', "`{ type: 'cart/added' }`, undo"],
+            ['Observer', 'tell all who listen', '`addEventListener`, a store'],
+            ['Adapter', 'translate at the border', '`toProduct(raw)`']
+          ] } },
+          'In the interview do not say "here I take the builder pattern". Say what the problem is and how you solve it, and mention the name in passing.',
+          { think: { q: 'Which of these patterns is used too often?', a: 'The singleton. A global object with changeable content makes tests depend on each other. Hand it in, and create it in one place.' } }
         ]
       }
     ],
@@ -136,7 +182,8 @@
       { wrong: 'Rebuilding and adding something new in one commit.', right: 'First rebuild with green tests, then add.' },
       { wrong: 'A pretty input that swallows `ref` and `onBlur`.', right: '`{...rest}`' },
       { wrong: '`price_inr` in thirty components.', right: 'Translate it once, where the data comes in.' },
-      { wrong: 'A factory for one single product.', right: 'Wait for the third case.' }
+      { wrong: 'A factory for one single product.', right: 'Wait for the third case.' },
+      { wrong: 'A class for each combination: `IconLoadingLinkButton`.', right: 'One component that takes parts as `children` or props.' }
     ],
     say: [
       'I explain SOLID by the pain that it takes away: many reasons in one file, many places for one addition, stand-ins that surprise, too many props, and foreign field names everywhere.',
@@ -148,7 +195,9 @@
       ['When does SOLID get in the way?', 'In small things and in things you will soon throw away. Ten files for one form are harder to read than one with two hundred lines.'],
       ['What is the difference between adapter and facade?', 'An adapter gives something another shape so that it fits. A facade hides something complicated behind a few simple functions.'],
       ['How do you use the strategy pattern in React?', 'With a table of components, or by handing in a function as a prop, for example `sortBy`.'],
-      ['How do you convince a team of it?', 'Not with the word SOLID. With the last ticket: "We touched seven files for one new way of shipping. After rebuilding it would be one."']
+      ['How do you convince a team of it?', 'Not with the word SOLID. With the last ticket: "We touched seven files for one new way of shipping. After rebuilding it would be one."'],
+      ['What does "composition over inheritance" mean in React?', 'Components are put together with `children` and props, and hooks use other hooks. I do not inherit from components. Inheritance remains for errors and custom elements.'],
+      ['What is a singleton, and what is its danger?', 'Something that exists only once. In JavaScript an exported object in a module. On a server all visitors share it, and in tests one test leaves something for the next.']
     ],
     quiz: [
       ['Which question belongs to the S?', 'Who could want a change here?'],
@@ -156,7 +205,8 @@
       ['What does the L mean for a PrettyInput?', 'It passes on everything that a normal input can do.'],
       ['What does an adapter do?', 'It translates a foreign shape into yours, once at the border.'],
       ['What comes first when rebuilding?', 'Tests that hold today\'s behaviour.'],
-      ['When do you leave the if?', 'With two cases that hardly change.']
+      ['When do you leave the if?', 'With two cases that hardly change.'],
+      ['Three optional features with inheritance: how many classes?', 'Eight, one for each combination. Put together it is one component.']
     ],
     takeaways: [
       'Learn patterns by the pain they take away.',

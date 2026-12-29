@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'React Router v6: nested routes, loaders and actions, protected routes and lazy routes',
     concepts: ['routing', 'react router', 'data loading', 'code splitting', 'authentication'],
-    verified: '2026-12-26',
+    verified: '2026-12-29',
     goal: 'After this guide you can build an app with several pages: nested routes, data that loads at the click, forms that save, protected pages, and code that is fetched only when needed.',
     ask: ['What does **Outlet** do, and why does the list keep its place?', 'Why load in a **loader** and not in `useEffect`?', 'What happens after an **action**?', 'How do you **protect** a route, and against whom does it help?', 'How do you load the code of a page only **when it is needed**?'],
     plain: 'React itself knows no pages. Somebody has to decide: at `/products` show this, at `/products/7` show that. This is done by a router. The current one can do more: it also loads the data and takes care of forms.',
@@ -25,7 +25,10 @@
       need: 'With a normal link the browser loads a whole new page. A router catches the click, changes only the address, and shows other components. The app stays as it is.'
     },
     words: [
-      ['Route', 'A rule: at this address, show this component.'], ['Parameter', 'A variable part of the address, like `:id`.'], ['Nested route', 'A route inside another one.'], ['Outlet', 'The place in the parent where the child appears.'], ['Index route', 'What is shown when no child is chosen.'], ['Loader', 'A function that loads the data for a route.'], ['Action', 'A function that receives a form.'], ['Error element', 'What is shown if something goes wrong in this route.'], ['Protected route', 'A route that only signed-in people see.'], ['Lazy route', 'A route whose code is fetched at the first visit.'], ['Open redirect', 'A mistake through which your site sends people to a foreign one.']
+      ['Route', 'A rule: at this address, show this component.'], ['Parameter', 'A variable part of the address, like `:id`.'], ['Nested route', 'A route inside another one.'], ['Outlet', 'The place in the parent where the child appears.'], ['Index route', 'What is shown when no child is chosen.'], ['Loader', 'A function that loads the data for a route.'], ['Action', 'A function that receives a form.'], ['Error element', 'What is shown if something goes wrong in this route.'], ['Protected route', 'A route that only signed-in people see.'], ['Lazy route', 'A route whose code is fetched at the first visit.'], ['Open redirect', 'A mistake through which your site sends people to a foreign one.'],
+      ['useSearchParams', 'Reads and changes the part of the address after the question mark.'],
+      ['Data mode', 'React Router with loaders and actions, but without a server of its own.'],
+      ['Framework mode', 'React Router as a complete framework with a server and files for routes.']
     ],
     big: [
       { figure: 'boxes' },
@@ -37,14 +40,14 @@
         body: [
           { word: ['Route', 'First draw your page as boxes. The frame with the menu is always there, and inside it something changes. Then write exactly this:'] },
           { lines: { title: 'The routes', lang: 'jsx', rows: [
-            ['const router = createBrowserRouter([', ''],
+            ['const router = createBrowserRouter([', 'A list of routes. Each can have `children`.'],
             ["  { path: '/', element: <Layout />, children: [", 'The frame.'],
             ['    { index: true, element: <Home /> },', 'At exactly `/`.'],
             ["    { path: 'products', element: <Products />, children: [", 'At `/products`.'],
             ["      { path: ':id', element: <Product /> },", 'At `/products/7`. The 7 is called `id`.'],
-            ['    ] },', ''],
-            ['  ] },', ''],
-            [']);', ''],
+            ['    ] },', "The end of `{ path: 'products', element: <Products />, …`."],
+            ['  ] },', "The end of `{ path: '/', element: <Layout />, children:`."],
+            [']);', 'The end of `const router = createBrowserRouter`.'],
             ['<RouterProvider router={router} />', 'This is your whole app.']
           ] } },
           { word: ['Nested route', '`products` is inside `/`, and `:id` is inside `products`. At `/products/7` all three are shown, one in the other.'] },
@@ -66,18 +69,41 @@
         ]
       },
       {
+        title: 'After the question mark: useSearchParams',
+        body: [
+          '`/products?q=pen&page=2`: search text and page belong in the address. The path (`/products`) decides **which** page it is. What stands after the question mark says **how** it is shown.',
+          { word: ['useSearchParams', 'Works like `useState`, but the value stands in the address. It gives a `URLSearchParams` object and a function for changing.'] },
+          { lines: { title: 'a filter in the address', lang: 'jsx', rows: [
+            ['const [params, setParams] = useSearchParams();', 'Read and change.'],
+            ["const q = params.get('q') ?? '';", 'A text, or `null` if it is missing. Therefore a default value.'],
+            ["const page = Math.max(1, Number(params.get('page')) || 1);", '**Everything is text.** Somebody can type `page=abc`. Then 1 comes out here.'],
+            ['function changeSearch(text) {', 'At a change of the search field.'],
+            ['  setParams(old => {', 'Gets the present ones, like `setState` with a function.'],
+            ["    old.set('q', text);", 'Change only this one. All others stay.'],
+            ["    old.delete('page');", 'Other results: back to page 1.'],
+            ['    return old;', 'Give it back.'],
+            ['  }, { replace: true });', 'While typing, do not make an entry in the history for each letter.'],
+            ['}', 'The end.']
+          ] } },
+          'The trap: `setParams({ q: text })` throws away **all other** values, for example the sorting. Take the form with the function.',
+          "In a loader there is no hook. There you read the address yourself: `new URL(request.url).searchParams.get('q')`. And because the address changes, the router runs the loader again. So for a search with a loader you need no effect at all.",
+          { play: { id: 'params', title: 'Try it: text and nothing but text', task: "What does `Number('')` give? Is this what you want for `page`?", js: "let address = '?q=blue+pen&sort=price&page=3';\nfunction change(address, changes) {\n  const p = new URLSearchParams(address);\n  for (const [k, v] of Object.entries(changes)) v === null || v === '' ? p.delete(k) : p.set(k, v);\n  return '?' + p;\n}\nconsole.log(new URLSearchParams(address).get('q'));\nconsole.log(change(address, { q: 'bag', page: null }));                 // the sorting stays\nconst page = text => Math.max(1, Number(text) || 1);\nconsole.log(['3', 'abc', null, '-5'].map(page));" } },
+          { think: { q: 'When push and when replace?', a: 'A click on a filter or a page: push, so that "Back" undoes it. Typing in a field: replace, otherwise "Back" goes letter by letter.' } }
+        ]
+      },
+      {
         title: 'Loading at the click',
         body: [
           { word: ['Loader', 'With `useEffect` this happens: first the component is drawn, **then** it asks the server. If there is another component inside with its own effect, that one asks only afterwards. They wait for each other.'] },
           'A loader belongs to the **route**. The router knows at the click which ones it needs, and starts them all together.',
           { lines: { title: 'A loader', lang: 'jsx', rows: [
-            ["{ path: ':id', element: <Product />,", ''],
+            ["{ path: ':id', element: <Product />,", 'The route of a single product.'],
             ['  loader: async ({ params, request }) => {', 'Gets the parameters.'],
-            ["    const res = await fetch('/api/products/' + params.id,", ''],
+            ["    const res = await fetch('/api/products/' + params.id,", '`params.id` is the number from the address.'],
             ['      { signal: request.signal });', 'Stops if one clicks away.'],
             ["    if (!res.ok) throw new Response('', { status: res.status });", 'Goes to the error element.'],
-            ['    return res.json();', ''],
-            ['  } }', ''],
+            ['    return res.json();', 'What is returned here is given by `useLoaderData()` in the component.'],
+            ['  } }', 'The end of `loader: async ({ params, request }) =>`.'],
             ['const product = useLoaderData();', 'In the component: simply there.']
           ] } },
           { stepper: 'time' },
@@ -99,13 +125,13 @@
         body: [
           { word: ['Action', 'The counterpart to the loader. A `<Form method="post">` sends its fields not to the server but to the action of the route.'] },
           { lines: { title: 'Adding a review', lang: 'jsx', rows: [
-            ['action: async ({ request, params }) => {', ''],
+            ['action: async ({ request, params }) => {', 'Runs when a `<Form method="post">` on this route is sent.'],
             ['  const form = await request.formData();', 'The fields.'],
-            ["  const text = form.get('text').trim();", ''],
+            ["  const text = form.get('text').trim();", 'The field with `name="text"`, without spaces at the ends.'],
             ["  if (!text) return { error: 'Please write something.' };", 'Back to the form.'],
-            ['  await saveReview(params.id, text);', ''],
+            ['  await saveReview(params.id, text);', 'Save it on the server, and wait.'],
             ["  return redirect('/products/' + params.id);", 'Continue here.'],
-            ['}', '']
+            ['}', 'The end of `action: async ({ request, params }) =>`.']
           ] } },
           'The best thing comes afterwards by itself: after every action, the router runs **the loaders of the page again**. The new review is in the list without you doing anything.',
           'In the component you get the error with `useActionData()`, and with `useNavigation().state === \'submitting\'` you know that it is being saved.',
@@ -132,6 +158,27 @@
           'The file exports `Component` and `loader` under exactly these names. At the first click it is fetched, and then the loader runs.',
           { demo: 1 },
           { think: { q: 'Would you make the start page lazy, too?', a: 'No. It is needed at once, and then there would only be one more round trip. Large pages that few people visit are worth it.' } }
+        ]
+      },
+      {
+        title: 'Three ways to use React Router',
+        body: [
+          'Under the same name you find very different examples in articles. The reason: since version 7 there are three **modes**. Each contains the one before it:',
+          { table: { title: 'Three modes', head: ['Mode', 'How do you recognise it?', 'What do you get?'], rows: [
+            ['declarative', '`<BrowserRouter>` with `<Routes>`', 'only changing pages: links, parameters, nested routes'],
+            ['**data**', '`createBrowserRouter([ … ])`', 'in addition loaders, actions, error elements, pending states. **This guide.**'],
+            ['framework', 'a file `routes.ts`, a Vite plugin, a server', 'in addition rendering on the server, splitting code by route, types for each route']
+          ] } },
+          { word: ['Data mode', 'You build and publish as before, only files. The loaders run in the **browser**.'] },
+          { word: ['Framework mode', 'This is what used to be called Remix. The loaders run on the **server** and may ask the database directly.'] },
+          'So `loader` means two different things. In data mode everybody can see its code, so no secret key belongs in it. In framework mode it stays on the server.',
+          { table: { title: 'Which one do you take?', head: ['Situation', 'Mode'], rows: [
+            ['a small tool, data come from TanStack Query', 'declarative or data'],
+            ['an app behind a login, there is already an API', '**data**'],
+            ['pages for search engines, a quick first picture, a new project', 'framework, or Next.js'],
+            ['an old app with `<BrowserRouter>`', 'first change to data mode, then page by page']
+          ] } },
+          { think: { q: 'You see `loader` in a project. How do you find out where it runs?', a: 'Is there `createBrowserRouter`? Then in the browser. Is there a `routes.ts` and a server build? Then on the server.' } }
         ]
       }
     ],
@@ -166,7 +213,8 @@
       { wrong: '`useEffect` in each page for its data.', right: 'A loader begins at the click, and all of them together.' },
       { wrong: '`<a href="/products">` inside the app.', right: '`<Link>` or `<NavLink>`, otherwise everything loads anew.' },
       { wrong: '"The page is protected, there is a check in the router."', right: 'The server protects. The router only shows the way.' },
-      { wrong: '`redirect(from)` without looking at it.', right: 'Only your own paths, with exactly one slash at the beginning.' }
+      { wrong: '`redirect(from)` without looking at it.', right: 'Only your own paths, with exactly one slash at the beginning.' },
+      { wrong: '`setParams({ q })` when there are other values in the address.', right: 'It deletes them. Take the form with a function and change only one.' }
     ],
     say: [
       'Routes are a tree that looks like the screen. The parent holds what stays and has an Outlet in which the child appears. If only the child changes, the parent keeps its state.',
@@ -178,7 +226,9 @@
       ['What is the difference between Link, navigate and redirect?', '`Link` for everything one clicks on. `navigate` in the component after an event. `redirect` in loaders and actions, before anything is drawn.'],
       ['How do you warn somebody who leaves a half-filled form?', 'With `useBlocker` for changes within the app, and with the event `beforeunload` for closing the tab.'],
       ['Do you still need TanStack Query with loaders?', 'Loaders keep no copies: if you go back, they load again. If this bothers you, let the loader ask the query cache. Both work well together.'],
-      ['How do you test a page with loaders?', 'With `createMemoryRouter(routes, { initialEntries: [\'/orders\'] })` in a test. And check that nothing secret is asked for when nobody is signed in.']
+      ['How do you test a page with loaders?', 'With `createMemoryRouter(routes, { initialEntries: [\'/orders\'] })` in a test. And check that nothing secret is asked for when nobody is signed in.'],
+      ['What is the difference between path parameters and search parameters?', 'The path says which thing it is, `/products/7`. The part after the question mark says how it is shown: search, sorting, page. All of it is text and must be checked.'],
+      ['Which modes does React Router have?', 'Declarative, data and framework. Data mode adds loaders and actions in the browser, framework mode a server.']
     ],
     quiz: [
       ['What does `<Outlet />` do?', 'It shows the child route at this place.'],
@@ -186,7 +236,8 @@
       ['Of which type is `useParams().id`?', 'Always text.'],
       ['What does the router do after an action?', 'It runs the loaders again.'],
       ['Is a check in the parent loader enough for the children?', 'No. All loaders start at the same time.'],
-      ['Which names does a lazy file export?', '`Component` and `loader`.']
+      ['Which names does a lazy file export?', '`Component` and `loader`.'],
+      ['Where does a loader run with `createBrowserRouter`?', 'In the browser. So it may not contain any secret.']
     ],
     takeaways: [
       'Routes are a tree, like the boxes on the screen.',

@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Middleware internals: write one, and thunks versus sagas',
     concepts: ['redux', 'middleware', 'async', 'functions'],
-    verified: '2026-12-26',
+    verified: '2026-12-29',
     goal: 'After this guide you can write a middleware yourself, explain the three arrows, and choose between thunk, listener and saga.',
     ask: ['Should something happen before or after the change?', 'Is it about loading data?', 'Does it react to an action, or is it one course of events?', 'What happens if the same thing is started twice?'],
     plain: 'In Redux an action goes straight to the reducer, and this calculates the new state. But where does one put what does **not** belong into a reducer: write a log, call a server, save, wait half a second? For this there is a place in between: the middleware. When one looks at its code for the first time, one sees `store => next => action =>`. Three arrows in a row. What is that supposed to mean?',
@@ -42,7 +42,7 @@
             ['  const result = next(action);', 'Hand it on. When this line is finished, the reducer has run.'],
             ['  console.log(action.type, before, store.getState());', 'After it: the new state.'],
             ['  return result;', 'Hand back what came back.'],
-            ['};', '']
+            ['};', 'The end of `const log = store => next => action =>`.']
           ] } },
           { play: { id: 'log', title: 'Try it: before and after', js: "let state = { n: 1 };\nconst store = { getState: () => state };\nconst reducer = action => { if (action.type === 'add') state = { n: state.n + action.by }; return action; };\nconst log = store => next => action => {\n  const before = store.getState().n;\n  const result = next(action);\n  console.log(action.type + ':', before, '->', store.getState().n);\n  return result;\n};\nconst send = log(store)(reducer);\nsend({ type: 'add', by: 4 });\nsend({ type: 'unknown' });", task: 'Leave out the line with `next`. What happens to the action?' } },
           { think: { q: 'Why does this not belong in the reducer?', a: 'A reducer only calculates: the same input, the same result. As soon as it writes, loads or takes the time, one can no longer test or repeat it.' } }
@@ -90,6 +90,17 @@
           'So the order matters: A is on the outside, B on the inside. The log belongs at the very **end**, since otherwise it also sees functions and not only finished actions.',
           { demo: 0 },
           { think: { q: 'In Redux Toolkit one writes `getDefaultMiddleware().concat(log)`. What happens with only `[log]`?', a: 'Then thunk is missing, and the helpful checks as well. All `createAsyncThunk` calls break. So always add to the default list.' } }
+        ]
+      },
+      {
+        title: 'Three useful ones that are asked in interviews',
+        body: [
+          '"Write a middleware that …" is a popular task. With the pattern from step 1 each of them is only a few lines. Three that you should have written once:',
+          { play: { id: 'three', title: 'Try it: crash report, delay, once', task: 'Write a fourth: it counts how often each action type came.', js: "const report = store => next => action => {                    // 1. mistakes in the reducer\n  try { return next(action); }\n  catch (error) { console.log('REPORT', action.type, error.message); throw error; }\n};\nconst delay = store => next => action => {                     // 2. { meta: { delay: 50 } }: send it later\n  const ms = action.meta?.delay;\n  if (!ms) return next(action);\n  const timer = setTimeout(() => next(action), ms);\n  return () => clearTimeout(timer);                            // whoever sent it can take it back\n};\nconst once = store => { const seen = new Set();                // 3. the same id only once\n  return next => action => {\n    const id = action.meta?.id;\n    if (id && seen.has(id)) return;                            // stop it here: no next\n    if (id) seen.add(id);\n    return next(action);\n  };\n};\nconst reducer = (n, a) => { if (a.type === 'bad') throw new Error('broken'); return a.type === 'add' ? n + 1 : n; };\nlet state = 0;\nconst store = { getState: () => state, dispatch: null };\nconst chain = [report, delay, once].map(m => m(store));\nstore.dispatch = chain.reduceRight((next, m) => m(next), a => { state = reducer(state, a); return a; });\n\nstore.dispatch({ type: 'add', meta: { id: 'x1' } });\nstore.dispatch({ type: 'add', meta: { id: 'x1' } });\nconsole.log('twice with the same id:', state);\nconst cancel = store.dispatch({ type: 'add', meta: { delay: 20 } }); cancel();\ntry { store.dispatch({ type: 'bad' }); } catch {}\nsetTimeout(() => console.log('the delayed one was cancelled:', state), 60);" } },
+          'Look at where each one keeps its memory. `once` needs a `Set` that lives as long as the store. So it is created in the **outermost** function.',
+          'And at what each one returns. `delay` returns a function for cancelling. This is allowed: `dispatch` returns whatever the outermost station returns. That is exactly how a thunk gives back its promise.',
+          '`meta` is the usual place for such additions. The reducer does not look at it. It is for the stations on the way.',
+          { think: { q: 'Why does `report` throw the error again after reporting it?', a: 'Otherwise everybody would think that all is well. The state did not change, and the button did nothing. Report it, but do not hide it.' } }
         ]
       },
       {
@@ -153,7 +164,8 @@
       ['Write a middleware that holds back actions until somebody has signed in.', 'Keep a list. As long as nobody is signed in, put them in it. When "signed in" comes: first `next` for this, then `dispatch` for each one that is waiting. And empty the list when signing out.'],
       ['How do you test a middleware?', 'Without Redux: pretend `store` and `next`, call `m(store)(next)(action)`, and look at whether `next` was called and what came back.'],
       ['How do you stop a listener when the page is left?', '`startListening` returns a function for stopping. Or let it listen to an action such as "page left".'],
-      ['Is a middleware the right place for analytics?', 'Yes, a very good one: it sees all actions. But send only what you really want to count, and never whole states, since there may be something personal in them.']
+      ['Is a middleware the right place for analytics?', 'Yes, a very good one: it sees all actions. But send only what you really want to count, and never whole states, since there may be something personal in them.'],
+      ['Write a middleware that delays an action.', 'If `action.meta.delay` is set, start a timer that calls `next(action)` later, and return a function that clears the timer. Otherwise simply `return next(action)`.']
     ],
     quiz: [
       ['Where does a middleware stand?', 'Between `dispatch` and the reducer.'],
@@ -161,7 +173,8 @@
       ['What happens without `return`?', 'Whoever waits for `dispatch` waits for nothing.'],
       ['What is the difference between `next` and `dispatch`?', '`next` goes on, `dispatch` begins from the front.'],
       ['Where does the log belong?', 'At the very end of the list.'],
-      ['What do you take for loading data?', 'RTK Query.']
+      ['What do you take for loading data?', 'RTK Query.'],
+      ['Where does the `Set` of a middleware belong that remembers ids?', 'Into the outermost function, `store =>`. It runs once, so all actions share it.']
     ],
     takeaways: [
       'A row of stations.',

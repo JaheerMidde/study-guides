@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Redux Toolkit: createSlice, Immer and createAsyncThunk',
     concepts: ['redux', 'redux toolkit', 'immutability', 'async'],
-    verified: '2026-12-26',
+    verified: '2026-12-29',
     goal: 'After this guide you can write a slice, load something from the server with createAsyncThunk, and explain what Immer does.',
     ask: ['Why may one write `state.items.push(item)` in a **slice**?', 'What exactly does **createAsyncThunk** send, and when?', 'What happens if somebody clicks **twice**, or if an old answer comes late?', 'What does **configureStore** switch on by itself?', 'When would you take **RTK Query** instead of thunks?'],
     plain: 'Redux by hand needs a lot of code: action names, functions that build actions, a long `switch`, copies with `...`. Redux Toolkit writes most of this for you. What exactly does it do, and what must you still know yourself?',
@@ -25,7 +25,9 @@
       need: 'Redux Toolkit (RTK) is not a second Redux. It is the **official way** to write the same Redux with less code.'
     },
     words: [
-      ['Redux Toolkit', 'The official package for writing Redux.'], ['Slice', 'One area of the state with its reducers.'], ['Action creator', 'A function that builds an action.'], ['Immer', 'The library that turns "changes" into a new state.'], ['Draft', 'The stand-in for the state on which you may write.'], ['Thunk', 'A function that you dispatch and that may wait.'], ['extraReducers', 'Where a slice reacts to actions from elsewhere.'], ['unwrap', 'Turns the result of a thunk into a normal promise.'], ['requestId', 'The number of one single call of a thunk.'], ['Serialisable', 'It can be written as text (JSON).'], ['RTK Query', 'The part of Redux Toolkit for server data.']
+      ['Redux Toolkit', 'The official package for writing Redux.'], ['Slice', 'One area of the state with its reducers.'], ['Action creator', 'A function that builds an action.'], ['Immer', 'The library that turns "changes" into a new state.'], ['Draft', 'The stand-in for the state on which you may write.'], ['Thunk', 'A function that you dispatch and that may wait.'], ['extraReducers', 'Where a slice reacts to actions from elsewhere.'], ['unwrap', 'Turns the result of a thunk into a normal promise.'], ['requestId', 'The number of one single call of a thunk.'], ['Serialisable', 'It can be written as text (JSON).'], ['RTK Query', 'The part of Redux Toolkit for server data.'],
+      ['createEntityAdapter', 'Stores a list as a directory by id, and brings the usual changes along.'],
+      ['Listener middleware', 'Runs code when a certain action has come.']
     ],
     big: [
       { figure: 'slice' },
@@ -38,15 +40,15 @@
           { word: ['Redux Toolkit', 'You install `@reduxjs/toolkit` and `react-redux`.'] },
           { word: ['Slice', 'You describe one area, for example the shopping cart:'] },
           { lines: { title: 'cartSlice.js', lang: 'js', rows: [
-            ["const cartSlice = createSlice({", ''],
+            ["const cartSlice = createSlice({", 'One slice. The object describes everything about the cart.'],
             ["  name: 'cart',", 'Stands in front of every action name.'],
             ['  initialState: { items: [] },', 'How it begins.'],
             ['  reducers: {', 'One function for each thing that can happen.'],
-            ['    added(state, action) {', ''],
+            ['    added(state, action) {', 'A change. `state` is a draft, `action.payload` is what was handed over.'],
             ['      state.items.push(action.payload);', 'Looks forbidden, but is allowed here. Step 2.'],
-            ['    },', ''],
-            ['  },', ''],
-            ['});', ''],
+            ['    },', 'The end of `added(state, action)`.'],
+            ['  },', 'The end of `reducers:`.'],
+            ['});', 'The end of `const cartSlice = createSlice`.'],
             ['export const { added } = cartSlice.actions;', 'The action creators, made for you.'],
             ['export default cartSlice.reducer;', 'The reducer, made for you.']
           ] } },
@@ -67,15 +69,41 @@
         ]
       },
       {
+        title: 'Lists with ids: createEntityAdapter',
+        body: [
+          'Products, orders, messages: nearly every slice is a list of things with an `id`. And nearly always the same changes come: add, change one, remove one, replace all. In an array you search for each one with `find`.',
+          { word: ['createEntityAdapter', 'A ready-made tool for this. It stores `{ ids: [1, 2], entities: { 1: …, 2: … } }`. `ids` holds the order, `entities` is a directory. Any one is found in one step.'] },
+          { lines: { title: 'with the adapter', lang: 'js', rows: [
+            ['const adapter = createEntityAdapter({', 'Make the tool.'],
+            ['  sortComparer: (a, b) => a.name.localeCompare(b.name),', 'Optional: `ids` always stays sorted by name.'],
+            ['});', 'The end.'],
+            ['const slice = createSlice({', 'An ordinary slice.'],
+            ["  name: 'products',", 'The name.'],
+            ["  initialState: adapter.getInitialState({ status: 'idle' }),", "`{ ids: [], entities: {}, status: 'idle' }`. Your own fields stand next to it."],
+            ['  reducers: {', 'The changes. Each of these functions already is a complete reducer.'],
+            ['    productsReceived: adapter.setAll,', 'Replace everything.'],
+            ['    productAdded: adapter.addOne,', 'Add one. If the id is already there, it does nothing.'],
+            ['    productChanged: adapter.updateOne,', 'Payload: `{ id: 7, changes: { price: 90 } }`.'],
+            ['    productRemoved: adapter.removeOne,', 'Payload: only the id.'],
+            ['  },', 'The end of the changes.'],
+            ['});', 'The end of the slice.'],
+            ['export const { selectAll, selectById } = adapter.getSelectors(state => state.products);', 'Ready-made selectors. `selectAll` gives the list, and the same object as long as nothing has changed.']
+          ] } },
+          { play: { id: 'entity', title: 'Try it: the idea in small', task: 'What happens with `updateOne` for an id that does not exist? Repair it.', js: "const addOne = (s, item) => item.id in s.entities ? s\n  : { ids: [...s.ids, item.id], entities: { ...s.entities, [item.id]: item } };\nconst updateOne = (s, { id, changes }) => ({ ...s, entities: { ...s.entities, [id]: { ...s.entities[id], ...changes } } });\nconst removeOne = (s, id) => { const { [id]: gone, ...entities } = s.entities; return { ids: s.ids.filter(x => x !== id), entities }; };\nconst selectAll = s => s.ids.map(id => s.entities[id]);\n\nlet s = { ids: [], entities: {} };\ns = addOne(s, { id: 7, name: 'Pen', price: 40 });\ns = addOne(s, { id: 8, name: 'Bag', price: 900 });\nconst pen = s.entities[7];\ns = updateOne(s, { id: 8, changes: { price: 850 } });\nconsole.log(JSON.stringify(s));\nconsole.log('the pen is still the same object:', s.entities[7] === pen);\ns = removeOne(s, 7);\nconsole.log(selectAll(s).map(p => p.name));" } },
+          'The second line is the gain for React: only the changed row gets a new object. All other rows can stay as they are.',
+          { think: { q: 'Is the adapter useful for data from the server?', a: 'If you use RTK Query, you rarely need it. It pays off for lists that many events change, for example a chat with live messages.' } }
+        ]
+      },
+      {
         title: 'The store',
         body: [
           { lines: { title: 'store.js', lang: 'js', rows: [
-            ['export const store = configureStore({', ''],
-            ['  reducer: {', ''],
+            ['export const store = configureStore({', 'Creates the store. Only one per app.'],
+            ['  reducer: {', 'Which slice looks after which part?'],
             ['    cart: cartReducer,', 'The area is called `state.cart`.'],
-            ['    user: userReducer,', ''],
-            ['  },', ''],
-            ['});', '']
+            ['    user: userReducer,', 'The part `state.user`.'],
+            ['  },', 'The end of `reducer:`.'],
+            ['});', 'The end of `export const store = configureStore`.']
           ] } },
           'And around your app: `<Provider store={store}>`. What `configureStore` switches on by itself:',
           { list: ['The Redux DevTools in the browser.', 'Thunks, so that you can wait for a server.', 'During development two watchers: they warn you if you change the real state, or if you put something odd into it.'] },
@@ -90,10 +118,10 @@
           { lines: { title: 'Loading products', lang: 'js', rows: [
             ["const loadProducts = createAsyncThunk('products/load',", 'The beginning of the action names.'],
             ['  async (category, { signal }) => {', 'What you pass in, and helpers.'],
-            ["    const res = await fetch('/api/products?c=' + category, { signal });", ''],
+            ["    const res = await fetch('/api/products?c=' + category, { signal });", 'Ask the server. With `signal` the request can be stopped.'],
             ["    if (!res.ok) throw new Error('Status ' + res.status);", 'This becomes "rejected".'],
             ['    return res.json();', 'This becomes the payload of "fulfilled".'],
-            ['  });', '']
+            ['  });', 'The end of `async (category, { signal }) =>`.']
           ] } },
           'With each call it sends **two** actions: at once `products/load/pending`, and later either `products/load/fulfilled` or `products/load/rejected`.',
           { word: ['extraReducers', 'These actions do not belong to `reducers`, because they were made elsewhere. The slice listens to them here:'] },
@@ -117,15 +145,44 @@
         body: [
           'Two problems that you should name without being asked:',
           { lines: { title: 'Clicked twice: condition', lang: 'js', rows: [
-            ["const saveOrder = createAsyncThunk('order/save', saveOnServer, {", ''],
+            ["const saveOrder = createAsyncThunk('order/save', saveOnServer, {", 'Name, the function that saves, and as the third thing the options.'],
             ['  condition: (order, { getState }) =>', 'Asked before it begins.'],
             ["    getState().order.status !== 'saving',", 'false: nothing is sent at all.'],
-            ['});', '']
+            ['});', "The end of `const saveOrder = createAsyncThunk('order/ …`."]
           ] } },
           { word: ['requestId', 'Against late answers: each call has a number in `action.meta.requestId`. With "pending" you note it down. With "fulfilled" you compare: is this still the newest one?'] },
           { demo: 1 },
           { word: ['RTK Query', 'If you are only loading and showing lists, you do not need any of this by hand. RTK Query does all this for you, including the cache. Thunks are for sequences with decisions.'] },
           { think: { q: 'Why is a disabled button not enough against double clicks?', a: 'It helps, but between click and drawing there is a moment. And the thunk could be called from elsewhere, too. `condition` protects it at the source.' } }
+        ]
+      },
+      {
+        title: 'When this happens, do that: the listener',
+        body: [
+          '"After each change of the cart, save it." Where does this belong? Not in the reducer, because it may not have side effects. In every component that changes the cart? Then somebody forgets it.',
+          { word: ['Listener middleware', 'A place for such rules: "When this action has come, run this function."'] },
+          { lines: { title: 'store.js', lang: 'js', rows: [
+            ['const listener = createListenerMiddleware();', 'Make one.'],
+            ['listener.startListening({', 'Register a rule.'],
+            ['  matcher: isAnyOf(added, removed),', 'At **one of these** actions. For a single one write `actionCreator: added`.'],
+            ['  effect: async (action, api) => {', 'This runs **after** the reducer.'],
+            ['    api.cancelActiveListeners();', 'An older run that is still waiting is stopped.'],
+            ['    await api.delay(500);', 'Wait half a second. If another change comes, this run was stopped here: a debounce.'],
+            ['    await saveCart(api.getState().cart);', 'Now save the newest state.'],
+            ['  },', 'The end.'],
+            ['});', 'The end.'],
+            ['export const store = configureStore({', 'The store.'],
+            ['  reducer: { cart: cartReducer },', 'As before.'],
+            ['  middleware: getDefault => getDefault().prepend(listener.middleware),', 'Put it at the **front**, so that it sees everything.'],
+            ['});', 'The end.']
+          ] } },
+          { table: { title: 'Thunk or listener?', head: ['Question', 'Thunk', 'Listener'], rows: [
+            ['who starts it?', 'a component calls it', 'an action that has already happened'],
+            ['example', '"save the order now"', '"whenever the cart changes, save it"'],
+            ['who knows of it?', 'the component', 'only the store']
+          ] } },
+          'A listener makes components simpler. But the course of events is harder to see: you read `dispatch(added(…))` and do not notice that something is saved. So use it for rules that apply **everywhere**, and not as a hidden continuation of a single click.',
+          { think: { q: 'Why not simply `store.subscribe` for saving?', a: '`subscribe` reports every change, without saying which one. You would have to compare and to build the waiting yourself.' } }
         ]
       }
     ],
@@ -159,7 +216,8 @@
       { wrong: '`added: state => state.items.push(x)`', right: 'Use braces, otherwise you change and return at the same time.' },
       { wrong: '`state = action.payload`', right: '`return action.payload`' },
       { wrong: '`try { await dispatch(save()) } catch`', right: 'Without `.unwrap()` it never throws.' },
-      { wrong: 'A `Date` or a promise in the state.', right: 'Only things that can be written as JSON.' }
+      { wrong: 'A `Date` or a promise in the state.', right: 'Only things that can be written as JSON.' },
+      { wrong: 'A side effect such as saving in the reducer.', right: 'Reducers only calculate. Put the rule into a listener, or into a thunk.' }
     ],
     say: [
       'Redux Toolkit is the official way to write Redux. A slice holds the name, the start value and the changes, and makes the reducer and the action creators out of them.',
@@ -171,7 +229,9 @@
       ['How does Immer work inside?', 'With a Proxy. It catches reading and writing, copies only the touched parts, and puts a new state together at the end.'],
       ['What is the difference between reducers and extraReducers?', '`reducers` makes new actions. `extraReducers` listens to actions that already exist, for example from a thunk or another slice.'],
       ['How do you update the screen before the server has answered?', 'Already with "pending" show the new value and keep the old one. With "rejected" put the old one back.'],
-      ['Would you still take Redux today for a new project?', 'Only if much state is changed from many places and one wants to be able to follow it. For server data a query library is enough, and for little state `useState` or context.']
+      ['Would you still take Redux today for a new project?', 'Only if much state is changed from many places and one wants to be able to follow it. For server data a query library is enough, and for little state `useState` or context.'],
+      ['What does `createEntityAdapter` give you?', 'A state `{ ids, entities }`, ready-made changes such as `addOne` and `updateOne`, and selectors. Each entry is found in one step.'],
+      ['When do you take a listener and not a thunk?', 'When something should happen after an action, no matter who sent it. For example saving the cart half a second after the last change.']
     ],
     quiz: [
       ['What does createSlice make for you?', 'The reducer and the action creators.'],
@@ -179,7 +239,8 @@
       ['Which actions does a thunk send?', 'pending, and then fulfilled or rejected.'],
       ['How do you notice an error with `await dispatch(…)`?', 'With `.unwrap()`, or in the state.'],
       ['What is `condition` for?', 'It prevents a thunk from starting, for example on a double click.'],
-      ['What does configureStore switch on?', 'DevTools, thunks, and warnings during development.']
+      ['What does configureStore switch on?', 'DevTools, thunks, and warnings during development.'],
+      ['What does the state of an entity adapter look like?', '`{ ids: […], entities: { … } }`: the order, and a directory by id.']
     ],
     takeaways: [
       'A slice is name, start value and changes.',

@@ -3051,9 +3051,7 @@
    "useSelector and useDispatch": "useSelector|useDispatch",
    "Folder structure": "folder|file|slice",
    "Provider": "Provider",
-   "Selectors": "selector"
-  },
-  "gaps": {
+   "Selectors": "selector",
    "combineReducers": "combineReducers"
   }
  },
@@ -3063,9 +3061,7 @@
    "Immer limits": "return|draft",
    "Folder and slices": "slice",
    "configureStore defaults": "configureStore|middleware",
-   "Persist": "persist|localStorage|save"
-  },
-  "gaps": {
+   "Persist": "persist|localStorage|save",
    "createEntityAdapter": "createEntityAdapter",
    "Listener middleware": "listener"
   }
@@ -3076,9 +3072,7 @@
    "Selector testing": "test",
    "Input stability warning": "stability|warn|development",
    "createAppSelector types": "type",
-   "Selector factories": "factory|make[A-Z]|each component"
-  },
-  "gaps": {
+   "Selector factories": "factory|make[A-Z]|each component",
    "Weak map memoize": "weakMap|WeakMap"
   }
  },
@@ -3087,9 +3081,7 @@
    "Websocket updates": "websocket|live|stream",
    "Request de-duplication": "once|same request|twice|together",
    "Error and retry": "retry|error",
-   "Selecting part of data": "select"
-  },
-  "gaps": {
+   "Selecting part of data": "select",
    "Code generation": "generat",
    "Suspense": "suspense",
    "Offline/persist": "persist|offline"
@@ -3102,9 +3094,7 @@
    "Scroll restoration": "scroll",
    "Pending UI": "navigation\\.state|pending|loading",
    "404 route": "path: '\\*'|not found|404",
-   "Blockers": "blocker|leave"
-  },
-  "gaps": {
+   "Blockers": "blocker|leave",
    "useSearchParams": "useSearchParams",
    "Data mode and framework mode": "framework|mode"
   }
@@ -3135,9 +3125,7 @@
    "Downsides": "price|cost|too many",
    "React context as DI": "context",
    "Test doubles": "fake",
-   "Inversion of control": "inversion|SOLID"
-  },
-  "gaps": {
+   "Inversion of control": "inversion|SOLID",
    "Constructor injection": "constructor",
    "Circular dependencies": "circular|circle"
   }
@@ -3146,9 +3134,7 @@
   "topics": {
    "Observer, decorator, facade": "observer|decorator|facade",
    "Before and after code": "before",
-   "When not to use": "stop|enough|too early"
-  },
-  "gaps": {
+   "When not to use": "stop|enough|too early",
    "Composition over inheritance": "composition|inherit",
    "Singleton": "singleton",
    "Builder/command": "command|builder"
@@ -3185,9 +3171,7 @@
    "Sandboxing": "worker|iframe|stranger",
    "Priorities and dependencies": "order|sorting",
    "Real examples (Express, Vite, Koa)": "express|koa|vite|webpack",
-   "Typing context": "type"
-  },
-  "gaps": {
+   "Typing context": "type",
    "Hook types (waterfall, parallel, bail)": "waterfall|parallel"
   }
  },

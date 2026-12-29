@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'What is dependency injection?',
     concepts: ['low-level design', 'testing', 'coupling', 'architecture'],
-    verified: '2026-12-26',
+    verified: '2026-12-29',
     goal: 'After this guide you can explain dependency injection in one sentence, use it in plain JavaScript and in React, and say when it is too much.',
     ask: ['Explain it in **one sentence**, without a framework.', 'How does it make code easier to **test**?', 'What do you use for it in **React**?', 'What is the difference from a **global** variable, or from replacing a module in a test?', 'When is it **too much**?'],
     plain: 'A function shows a greeting: "Good morning" or "Good evening". How do you test it at three in the afternoon? The answer to this small question is dependency injection.',
@@ -25,7 +25,9 @@
       need: 'The word sounds difficult, the idea is not: **a function does not fetch what it needs. It is handed it.** You have done this many times already.'
     },
     words: [
-      ['Dependency', 'Something your code needs from outside: the clock, the server, the storage.'], ['Inject', 'To hand it in from outside.'], ['Hidden dependency', 'One that you cannot see when calling the function.'], ['Factory', 'A function that builds an object and gets the parts handed in.'], ['Interface', 'The agreement on which functions a part has.'], ['Composition root', 'The one place in which the real parts are put together.'], ['Fake', 'A simple stand-in that really works, for example a list instead of a database.'], ['Mock', 'A stand-in that notes down how it was called.'], ['Service locator', 'A global shelf from which everybody takes something.'], ['Container', 'A tool that puts the parts together by itself.']
+      ['Dependency', 'Something your code needs from outside: the clock, the server, the storage.'], ['Inject', 'To hand it in from outside.'], ['Hidden dependency', 'One that you cannot see when calling the function.'], ['Factory', 'A function that builds an object and gets the parts handed in.'], ['Interface', 'The agreement on which functions a part has.'], ['Composition root', 'The one place in which the real parts are put together.'], ['Fake', 'A simple stand-in that really works, for example a list instead of a database.'], ['Mock', 'A stand-in that notes down how it was called.'], ['Service locator', 'A global shelf from which everybody takes something.'], ['Container', 'A tool that puts the parts together by itself.'],
+      ['Constructor injection', 'The parts are handed over when an object is created with `new`.'],
+      ['Circular dependency', 'A needs B, and B needs A.']
     ],
     big: [
       { figure: 'before' },
@@ -58,20 +60,36 @@
           { word: ['Factory', 'If several functions need the same parts, you do not want to pass them each time. So a function gets them once and builds an object:'] },
           { lines: { title: 'cart.js', lang: 'js', rows: [
             ['function createCart({ storage, saveOrder }) {', 'The parts, handed in once.'],
-            ['  return {', ''],
-            ['    add(product) {', ''],
+            ['  return {', 'The cart is an object with two functions. Both can still see `storage` and `saveOrder`.'],
+            ['    add(product) {', 'Put something in.'],
             ['      storage.save([...storage.load(), product]);', 'Knows the parts through the closure.'],
-            ['    },', ''],
-            ['    async order() {', ''],
-            ['      await saveOrder(storage.load());', ''],
+            ['    },', 'The end of `add(product)`.'],
+            ['    async order() {', 'Order everything that is in it.'],
+            ['      await saveOrder(storage.load());', 'First send it. If this fails, the next line does not run, and the cart stays full.'],
             ['      storage.save([]);', 'Only emptied if it worked.'],
-            ['    },', ''],
-            ['  };', ''],
-            ['}', '']
+            ['    },', 'The end of `async order()`.'],
+            ['  };', 'The end of `return`.'],
+            ['}', 'The end of `function createCart({ storage, saveOrder })`.']
           ] } },
           { word: ['Interface', 'The cart asks for two things: something with `load` and `save`, and a function `saveOrder`. It does not care who is behind it.'] },
           'Hand in the **smallest** thing that is enough, and name it after what **your** code wants: `saveOrder` and not `axiosClient`. Then the stand-in in the test is one line long.',
           { think: { q: 'Why not hand in the whole API client with its forty functions?', a: 'Then nobody can see what the cart really needs, and the stand-in in the test would have to copy forty functions, or guess.' } }
+        ]
+      },
+      {
+        title: 'The same with classes',
+        body: [
+          'In many companies, and in Angular, you find classes. There the parts come through the **constructor**. The idea is exactly the same, it only looks different:',
+          { word: ['Constructor injection', 'The class says in its constructor what it needs. Whoever writes `new Cart(…)` has to hand it over.'] },
+          { code: { label: 'cart.ts', lang: 'ts', src: "class Cart {\n  constructor(private storage: Storage, private saveOrder: SaveOrder) {}\n\n  async order() {\n    await this.saveOrder(this.storage.load());\n    this.storage.save([]);\n  }\n}\nconst cart = new Cart(browserStorage, sendToServer);     // the real parts\nconst test = new Cart(new FakeStorage(), async () => {}); // stand-ins", notes: ['`private storage` in the brackets is a short form of TypeScript: it creates the field `this.storage` and fills it.'] } },
+          { table: { title: 'Three ways to hand something in', head: ['Way', 'Example', 'When?'], rows: [
+            ['as a parameter of the function', '`greet(now)`', 'one function needs it'],
+            ['when creating (constructor, factory)', '`new Cart(storage)`', 'several functions share it'],
+            ['afterwards, by a setter', '`cart.setLogger(log)`', '**avoid it.** In between, the object is half finished.']
+          ] } },
+          'Why is the third one bad? Between creating and setting, `cart.order()` can already be called, and then `this.log` is `undefined`. With the constructor there is no half-finished object.',
+          'In Angular you do not write `new` yourself. You say `private http = inject(HttpClient)`, and the framework finds the fitting part. This is the **container** that you have met.',
+          { think: { q: 'A constructor has nine parameters. What does it tell you?', a: 'The class does too much. Look which parameters are used together. Usually two or three smaller classes are hidden in it.' } }
         ]
       },
       {
@@ -83,6 +101,19 @@
           { word: ['Service locator', 'Do not confuse this with a global shelf: `services.get(\'storage\')` in the middle of a function. There the need is hidden again, only behind another name.'] },
           { word: ['Container', 'In large systems, for example in Angular, a tool puts the parts together. In a frontend with React you rarely need one. The few lines above are enough.'] },
           { think: { q: 'How do you recognise a good composition root?', a: 'It contains almost no logic, only putting together. And everywhere else there is no `localStorage` and no `fetch` in the rules.' } }
+        ]
+      },
+      {
+        title: 'When two need each other',
+        body: [
+          'The cart needs the prices, and the prices need the cart for a discount. Which one do you create first?',
+          { word: ['Circular dependency', 'A needs B and B needs A. With handing in one notices it at once: neither can be created before the other. With `import` one does not notice it, and it breaks strangely later.'] },
+          { play: { id: 'circle', title: 'Try it: the import that is empty', task: 'Change the order: load `prices` first. Who is empty then?', js: "// This is roughly how modules load each other.\nconst files = {\n  cart:   need => { const prices = need('prices'); return { total: () => 2 * prices.of('pen'), name: 'cart' }; },\n  prices: need => { const cart = need('cart');     return { of: () => 40, sees: cart === undefined ? 'NOTHING yet' : cart.name }; },\n};\nconst loaded = {}, loading = new Set();\nfunction need(name) {\n  if (name in loaded) return loaded[name];\n  if (loading.has(name)) { console.log('circle! \"' + name + '\" is asked for, but not finished'); return undefined; }\n  loading.add(name);\n  loaded[name] = files[name](need);\n  return loaded[name];\n}\nconsole.log('total:', need('cart').total());\nconsole.log('prices sees the cart as:', need('prices').sees);" } },
+          'It half works, and that is the nasty thing: whether it breaks depends on which file is loaded first. A small change elsewhere, and suddenly it says "Cannot read properties of undefined".',
+          'Three ways out, the best one first:',
+          { ordered: ['**Take out what both need.** The discount rule becomes a file of its own. Now both point to it, and the circle is gone.', '**Hand over the value and not the part.** Prices do not need the cart, only the number of pieces: `discount(count)`.', '**An event.** The cart says "changed", and prices listens. Then only one side knows the other.'] },
+          'Tools find such circles for you: the ESLint rule `import/no-cycle`, or the program `madge`.',
+          { think: { q: 'Does a circle always have to go?', a: 'Not if only types are imported: `import type`. They disappear when building. All others make it difficult to understand and test the two parts separately, because one never gets one without the other.' } }
         ]
       },
       {
@@ -100,12 +131,12 @@
           'Props **are** dependency injection: `<Clock now={…} />`, `<Cart onOrder={saveOrder} />`. Always begin with that.',
           'If a part is needed far below, hand it down through a context. But only **tools** that do not change, no data:',
           { lines: { title: 'services.jsx', lang: 'jsx', rows: [
-            ['const Services = createContext(null);', ''],
-            ['function useServices() {', ''],
-            ['  const services = useContext(Services);', ''],
+            ['const Services = createContext(null);', 'The channel through which the tools are handed down. `null`: nobody has given anything yet.'],
+            ['function useServices() {', 'A small hook, so that everybody asks in the same way.'],
+            ['  const services = useContext(Services);', 'Look for the nearest `<Services>` above.'],
             ['  if (!services) throw new Error(\'<Services> is missing\');', 'An error that one understands.'],
-            ['  return services;', ''],
-            ['}', ''],
+            ['  return services;', 'Now it is certain that it is there.'],
+            ['}', 'The end of `function useServices()`.'],
             ['<Services value={{ saveOrder, track }}>', 'At the very outside, or in a test with stand-ins.']
           ] } },
           { demo: 1 },
@@ -145,7 +176,8 @@
       { wrong: '`new Date()` in the middle of a rule.', right: 'Hand in the time, with a default value.' },
       { wrong: 'Handing in the whole API client.', right: 'The smallest thing: `saveOrder`.' },
       { wrong: "`services.get('storage')` inside the function.", right: 'This hides the need again.' },
-      { wrong: 'A parameter for each small function.', right: 'Only for what is slow, accidental or acts in the world.' }
+      { wrong: 'A parameter for each small function.', right: 'Only for what is slow, accidental or acts in the world.' },
+      { wrong: 'Handing in a part afterwards with a setter.', right: 'Hand it over when creating. Then there is never a half-finished object.' }
     ],
     say: [
       'Dependency injection means: code does not fetch what it needs, it is handed it. A parameter is already enough for this.',
@@ -157,7 +189,9 @@
       ['Why not simply replace the module in the test?', 'One can, and with old code it is often the quickest way. But then the need stays hidden, and the test depends on file names.'],
       ['What is the difference from a global variable?', 'With a global variable everybody secretly reaches for the same thing. When it is handed in, one can see it, and each test can have its own.'],
       ['Does it make the code slower?', 'Not noticeably. The price is another one: one more jump while reading. So only where it is worth it.'],
-      ['What is the difference between a fake and a mock?', 'A fake really works, only more simply. A mock notes down calls. I prefer fakes, because the test then looks at the result and not at the inner steps.']
+      ['What is the difference between a fake and a mock?', 'A fake really works, only more simply. A mock notes down calls. I prefer fakes, because the test then looks at the result and not at the inner steps.'],
+      ['What is constructor injection?', 'The class names in its constructor what it needs, and whoever creates it hands it over. In plain JavaScript a factory function does the same.'],
+      ['How do you resolve a circular dependency?', 'I take out what both need into a third part, or hand over only the value. If one side only has to know that something happened, an event is enough.']
     ],
     quiz: [
       ['What is dependency injection in one sentence?', 'Code is handed what it needs, instead of fetching it itself.'],
@@ -165,7 +199,8 @@
       ['What is a composition root?', 'The one place in which the real parts are put together.'],
       ['How do you name what is handed in?', 'After what your code wants, and as small as possible.'],
       ['What are the first means in React?', 'Props, then context for tools.'],
-      ['Why are tests with stand-ins not enough?', 'The stand-in may differ from the real thing, or be put together wrongly.']
+      ['Why are tests with stand-ins not enough?', 'The stand-in may differ from the real thing, or be put together wrongly.'],
+      ['Why is a constructor with nine parameters a warning?', 'The class probably does several things. Divide it.']
     ],
     takeaways: [
       'Hand in, do not fetch.',

@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Design a reusable component API: controlled and uncontrolled, compound and headless',
     concepts: ['low-level design', 'component api', 'react', 'design systems', 'accessibility'],
-    verified: '2026-12-26',
+    verified: '2026-12-29',
     goal: 'After this guide you can design a component that other teams like to use: easy in the simple case, flexible in the unusual one, and changeable later.',
     ask: ['With what do you **begin**: with the code, or with the use?', 'What do **controlled** and **uncontrolled** mean, and do you support both?', 'What are **compound** and **headless** components for?', 'How do you prevent it from getting a **new prop** each week?', 'How do you change it later without **breaking** anything for others?'],
     plain: 'You are to build a component for choosing one of several options, and five teams will use it. The inside is quickly written. The difficult question is: **which props does it have?** This cannot easily be changed later.',
@@ -48,16 +48,16 @@
           { word: ['Controlled', '`value={size}`: the page has the value. If it does not change it, nothing changes, even if somebody clicks.'] },
           'Good components can do **both**. A small hook does it:',
           { lines: { title: 'useOwnOrGiven', lang: 'jsx', rows: [
-            ['function useOwnOrGiven({ value, defaultValue, onValueChange }) {', ''],
+            ['function useOwnOrGiven({ value, defaultValue, onValueChange }) {', 'The three props that every such component has.'],
             ['  const [own, setOwn] = useState(defaultValue);', 'In case we remember it ourselves.'],
             ['  const given = value !== undefined;', 'Does the page decide?'],
-            ['  const current = given ? value : own;', ''],
-            ['  function set(next) {', ''],
+            ['  const current = given ? value : own;', 'This is what is shown.'],
+            ['  function set(next) {', 'Called when somebody chooses something.'],
             ['    if (!given) setOwn(next);', 'Only change our own.'],
             ['    onValueChange?.(next);', 'Tell it in both cases.'],
-            ['  }', ''],
-            ['  return [current, set];', ''],
-            ['}', '']
+            ['  }', 'The end of `function set(next)`.'],
+            ['  return [current, set];', 'Used exactly like `useState`.'],
+            ['}', 'The end of `function useOwnOrGiven({ value, defaultVal …`.']
           ] } },
           { demo: 0 },
           'Agree on what "nothing chosen" is: `null`. For `undefined` means "you remember it".',
@@ -73,6 +73,25 @@
           'The parts find each other through a context: `Choice` puts the chosen value into it, `Choice.Option` reads it.',
           { word: ['Impossible state', 'And if you do need a switch: `size="s" | "m" | "l"` and not `isSmall` and `isLarge`. With two switches somebody will set both.'] },
           { think: { q: 'When is `options={[…]}` nevertheless better?', a: 'When it is always the same, simple text, for example a list of countries from the server. You can offer it in addition, built on the same parts.' } }
+        ]
+      },
+      {
+        title: 'Judge an API: seven questions',
+        body: [
+          'Before you publish a component, go through this list. In the interview you can use it to judge a given API, a frequent task: "What do you think of these props?"',
+          { table: { title: 'Seven questions', head: ['Question', 'Bad', 'Good'], rows: [
+            ['Does the simplest case need one line?', 'six required props', 'one or two'],
+            ['Are there switches that contradict each other?', '`primary` and `danger` and `ghost`', '`kind="danger"`'],
+            ['Is a name positive?', '`disableClose={false}`', '`closable`'],
+            ['Is it called like in the browser?', '`isDisabled`, `onPress`', '`disabled`, `onClick`'],
+            ['Can one put anything in?', '`title="…"` only text', '`children`'],
+            ['Does it know too much?', '`user={user}`', '`name`, `photo`'],
+            ['Can one get at the element?', 'no `ref`, no `className`', 'both are passed on']
+          ] } },
+          { play: { id: 'states', title: 'Try it: how many states are possible?', task: 'Add a fourth switch. How many of the combinations make sense?', js: "const switches = ['primary', 'danger', 'ghost'];\nconst all = 2 ** switches.length;\nconst combos = Array.from({ length: all }, (_, i) => switches.filter((_, bit) => i & (1 << bit)));\nconst sensible = combos.filter(c => c.length <= 1);\nconsole.log('with switches:', all, 'combinations, of which', all - sensible.length, 'contradict themselves:');\nconsole.log(combos.filter(c => c.length > 1).map(c => c.join('+')).join(', '));\nconsole.log('with kind=\"…\":', sensible.length, 'values, none of them is nonsense');" } },
+          'What should happen with `<Button primary danger>`? Whoever wrote the component has to decide it, and everybody else has to guess. With one prop `kind` the question does not arise.',
+          'The sixth question deserves an example. `<Avatar user={user} />` looks short. But now the component only works with your `user` object. For a company, a guest or a test one has to build a fake user. `<Avatar name="Asha" photo="…" />` works for everybody.',
+          { think: { q: 'When is a whole object as a prop right after all?', a: 'If the component belongs to exactly this thing and shows most of it, for example `<OrderDetails order={order} />`. For small, general components take single values.' } }
         ]
       },
       {
@@ -151,7 +170,8 @@
       ['Compound or headless, how do you decide?', 'If the look is about the same everywhere, compound parts. If each team has its own design, headless. Both together, one built on the other, is often best.'],
       ['How do you test such a component?', 'From outside: with the keyboard, controlled and uncontrolled, in a form, and whether foreign props and the ref arrive.'],
       ['Would you build it yourself at all?', 'For simple things on native elements, yes. For menus and comboboxes I take a finished headless library, because the keyboard and screen readers are a lot of work.'],
-      ['How do you know that the API is good?', 'If people use it correctly without asking, and if nobody copies it in order to change something.']
+      ['How do you know that the API is good?', 'If people use it correctly without asking, and if nobody copies it in order to change something.'],
+      ['What do you look at when you judge the props of a component?', 'Is the simple case short? Do switches contradict each other? Are the names like in the browser? Does it accept `children`, `className` and `ref`? Does it know only what it needs?']
     ],
     quiz: [
       ['With what do you begin?', 'With three real uses.'],
@@ -159,7 +179,8 @@
       ['What do parts prevent?', 'A new prop for each special wish.'],
       ['Why a real radio button?', 'Keyboard, form, screen reader and `:checked` for free.'],
       ['What happens to unknown props?', 'They are passed on to the real element.'],
-      ['How does a prop disappear?', 'New one beside it, warning, script, removal in a big version.']
+      ['How does a prop disappear?', 'New one beside it, warning, script, removal in a big version.'],
+      ['Why is `kind="danger"` better than `danger` as a switch?', 'Only one value is possible at a time. With several switches contradictions arise.']
     ],
     takeaways: [
       'First the use, then the code.',

@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Design an event emitter',
     concepts: ['low-level design', 'events', 'observer pattern', 'memory leaks'],
-    verified: '2026-12-26',
+    verified: '2026-12-29',
     goal: 'After this guide you can design an event emitter in a design round: ask the right questions first, decide the difficult cases, and give reasons for them.',
     ask: ['Which **questions** do you ask before you write?', 'What happens if a listener **throws**?', 'What applies if the list **changes** while it is being called?', 'In which **order** do the listeners hear two events, if one triggers the other?', 'How do you prevent it from **leaking**?'],
     plain: 'In the coding round you write `on`, `off` and `emit` in ten minutes. In a **design round** something else is wanted: which decisions are hidden in it, and why do you make them like this?',
@@ -54,6 +54,21 @@
         ]
       },
       {
+        title: 'The small version first',
+        body: [
+          'Before all the special cases, write the version that you must be able to write in five minutes. In the interview it is worth a lot to have something that **runs** early:',
+          { play: { id: 'small', title: 'Try it: on, off, emit, once', task: 'Subscribe the same function twice, and unsubscribe once. How often is it called?', js: "function createHub() {\n  const lists = new Map();                                       // name -> Set of entries\n  function on(name, fn) {\n    const entry = { fn };\n    if (!lists.has(name)) lists.set(name, new Set());\n    lists.get(name).add(entry);\n    return () => lists.get(name)?.delete(entry);                 // the function for unsubscribing\n  }\n  function once(name, fn) {\n    const off = on(name, data => { off(); fn(data); });          // first unsubscribe, then call\n    return off;\n  }\n  function emit(name, data) {\n    for (const entry of [...(lists.get(name) ?? [])]) entry.fn(data);\n  }\n  return { on, once, emit };\n}\nconst cart = createHub();\nconst off = cart.on('added', p => console.log('badge:', p));\ncart.once('added', p => console.log('hint only once:', p));\ncart.emit('added', 'Pen');\ncart.emit('added', 'Bag');\noff();\ncart.emit('added', 'Ink');\nconsole.log('nobody is listening any more');" } },
+          'Why does `once` unsubscribe **first** and call afterwards? Imagine the function itself emits `added` again. If it were still registered, it would call itself for ever.',
+          { table: { title: 'Which structure for the lists?', head: ['Structure', 'Good', 'Not so good'], rows: [
+            ['`{ added: [ … ] }`', 'easy to read', 'names such as `constructor` are already there. Removing from an array while going through it skips one.'],
+            ['`Map` with arrays', 'any name', 'removing must search'],
+            ['`Map` with `Set`', 'removing in one step, the order is kept', 'the same function only once, unless one uses entries']
+          ] } },
+          'Say these three aloud, and why you take the last one. Then go on to the difficult questions.',
+          { think: { q: 'What does `emit` return?', a: 'Nothing, or how many listeners were called. Never the answers of the listeners: then somebody would begin to rely on them, and the parts would be tied together again.' } }
+        ]
+      },
+      {
         title: 'Coming and going during the call',
         body: [
           { word: ['Event', 'While `emit` walks through the list, a listener may unsubscribe another one, or subscribe a new one. What then?'] },
@@ -61,8 +76,8 @@
           { lines: { title: 'emit', lang: 'js', rows: [
             ['for (const entry of [...list]) {', 'A **copy**: whoever comes now waits for the next event.'],
             ['  if (!entry.live) continue;', 'Whoever has left in the meantime is skipped.'],
-            ['  entry.fn(data);', ''],
-            ['}', '']
+            ['  entry.fn(data);', 'Call the listener with the data of the event.'],
+            ['}', 'The end of `for (const entry of [...list])`.']
           ] } },
           { stepper: 'during' },
           { think: { q: 'What could happen without the copy?', a: 'A listener that subscribes a new one at each event would lengthen the list while it is being walked through. In a `Set` this goes on without an end.' } }
@@ -141,7 +156,8 @@
       ['How do you make sure that one listener comes before another?', 'Better not at all. If the order matters, it is one process and belongs in one function that calls both, one after the other.'],
       ['How fast is it?', 'Calling a hundred functions takes hardly any time. What costs time is in the listeners. With scrolling or mouse events I limit how often I emit.'],
       ['What would you test?', 'The five decisions: the same function twice, order, errors, coming and going during the call, and `count` after cleaning up.'],
-      ['When have you regretted events?', 'An honest example: a form with eleven events between its steps. Nobody knew any more what happens after "Next". One function with the whole process was longer, but everybody understood it.']
+      ['When have you regretted events?', 'An honest example: a form with eleven events between its steps. Nobody knew any more what happens after "Next". One function with the whole process was longer, but everybody understood it.'],
+      ['Write `once` with the help of `on`.', 'Subscribe a small function that first unsubscribes itself and then calls the real one. First unsubscribing prevents that it calls itself again.']
     ],
     quiz: [
       ['What do you do before you write?', 'Ask about duplicates, order, errors, changes during the call, and lifetime.'],
@@ -149,7 +165,8 @@
       ['Why a copy of the list?', 'So that new listeners do not get into the running event.'],
       ['What happens to an error?', 'It is caught, reported, and the others go on.'],
       ['Why does `once` unsubscribe before the call?', 'So that a nested event does not call it again.'],
-      ['When is an event the wrong tool?', 'When you need an answer or a fixed order.']
+      ['When is an event the wrong tool?', 'When you need an answer or a fixed order.'],
+      ['Why is the list copied before going through it?', 'Listeners may come or go during the call. The copy holds those who were there at the beginning.']
     ],
     takeaways: [
       'First questions, then code.',

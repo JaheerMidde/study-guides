@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'How does data flow in Redux?',
     concepts: ['redux', 'state management', 'reducers', 'immutability'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can follow a click through Redux, from the button to the new screen, and write a small store with Redux Toolkit.',
     ask: ['What happens, in order, between a **click** and the new screen?', 'What is a **reducer**, and why must it be **pure**?', 'Why can a component not simply **change** the state?', 'When would you **not** use Redux?'],
     plain: 'Redux has many new words: store, action, dispatch, reducer. What do they mean, and how do they fit together?',
@@ -24,7 +24,8 @@
     },
     words: [
       ['Store', 'The one object that holds the common state.'], ['State', 'The data in the store.'], ['Action', 'An object that says what happened.'], ['Payload', 'The additional data in an action.'], ['Dispatch', 'To send an action to the store.'], ['Reducer', 'The function that calculates the new state.'], ['Pure function', 'Same input, same result, and it changes nothing outside.'], ['Selector', 'A function that reads something out of the state.'], ['Slice', 'One area of the state with its rules, in Redux Toolkit.'], ['Thunk', 'A function in which you can wait for a server.'],
-      ['Unidirectional data flow', 'Data run in one direction only: action, reducer, store, component. A component never changes the store directly.'], ['Mutate', 'Change an existing object or array in place, instead of creating a new one.']
+      ['Unidirectional data flow', 'Data run in one direction only: action, reducer, store, component. A component never changes the store directly.'], ['Mutate', 'Change an existing object or array in place, instead of creating a new one.'],
+      ['combineReducers', 'Makes one reducer out of several. Each looks after its own part of the state.']
     ],
     big: [
       { figure: 'circle' },
@@ -48,10 +49,10 @@
           { word: ['Action', 'An object with a `type`.'] },
           { word: ['Payload', 'What the reducer must know about it.'] },
           { lines: { title: 'An action', lang: 'js', rows: [
-            ['{', ''],
+            ['{', 'An action is an ordinary object, nothing more.'],
             ["  type: 'cart/added',", 'What happened? Area, slash, event.'],
             ["  payload: { id: 1, name: 'Pen' }", 'With what?'],
-            ['}', '']
+            ['}', 'The end of the object. Now it can be sent with `dispatch`.']
           ] } },
           'Name it after the **event** and not after what should be set: `cart/added` and not `setItems`. Then the list of actions reads like a diary of your app.',
           { word: ['Dispatch', '`dispatch(action)` hands it to the store. It is the only way to change something.'] },
@@ -66,6 +67,18 @@
           { word: ['Pure function', 'In a reducer there is no `fetch`, no `Date.now()`, no `Math.random()`, and it does not change the old state.'] },
           'Why so strict? With the same actions, the same state must always come out. Then you can test it easily, and in the developer tools go back and forth in time.',
           { think: { q: 'Why does an unknown action return the old state?', a: 'Every action goes to **all** reducers. Whoever has nothing to do with it leaves everything as it is.' } }
+        ]
+      },
+      {
+        title: 'Several reducers, one state',
+        body: [
+          'With one reducer for the whole shop, it soon has 60 cases. So you divide the state into parts: cart, user, products. Each part gets its own small reducer that knows only this part.',
+          { word: ['combineReducers', 'Puts them together again. It gives each reducer **its own** part and builds the whole state from the answers.'] },
+          { play: { id: 'combine', title: 'Try it: build it yourself', task: "Add a reducer `theme` with the start value `'light'`. Which places do you change?", js: "function combineReducers(parts) {                              // { cart: cartReducer, user: userReducer }\n  return (state = {}, action) => {\n    let changed = false;\n    const next = {};\n    for (const [name, reducer] of Object.entries(parts)) {\n      next[name] = reducer(state[name], action);               // each one gets only its part\n      if (next[name] !== state[name]) changed = true;\n    }\n    return changed ? next : state;                             // nothing new: the same object\n  };\n}\nconst cart = (state = [], action) => action.type === 'cart/added' ? [...state, action.payload] : state;\nconst user = (state = null, action) => action.type === 'user/signedIn' ? action.payload : state;\n\nconst root = combineReducers({ cart, user });\nlet state = root(undefined, { type: 'start' });\nconsole.log(JSON.stringify(state));\nconst before = state;\nstate = root(state, { type: 'cart/added', payload: 'Pen' });\nconsole.log(JSON.stringify(state), '| user untouched:', state.user === before.user);\nconsole.log('unknown action, same object:', root(state, { type: 'x' }) === state);" } },
+          'Two things to notice. **Every** reducer sees **every** action. The cart reducer simply ignores `user/signedIn`. That is why it must return its old state for unknown actions.',
+          'And the first call comes with `undefined`. Then the start value applies. So the whole start state comes into being without anybody writing it down in one place.',
+          'With Redux Toolkit you write `configureStore({ reducer: { cart, user } })`. It calls `combineReducers` for you.',
+          { think: { q: 'The cart needs to know who is signed in to calculate a discount. The cart reducer does not see the user. What do you do?', a: 'Do not calculate it in the reducer. A **selector** sees the whole state and can take from both. Or the thunk puts what is needed into the payload.' } }
         ]
       },
       {
@@ -145,7 +158,8 @@
       ['Why must a reducer be pure?', 'So that the same actions always give the same state. This makes tests easy and allows the time travel in the developer tools.'],
       ['How does a component know that something has changed?', '`useSelector` listens to the store, runs the selector after every action and compares with `===`.'],
       ['Where do you load data?', 'In a thunk or with RTK Query, never in the reducer.'],
-      ['What is the difference from Zustand?', 'Zustand is smaller and needs no actions. Redux gives more rules and better tools, which helps large teams.']
+      ['What is the difference from Zustand?', 'Zustand is smaller and needs no actions. Redux gives more rules and better tools, which helps large teams.'],
+      ['What does `combineReducers` do?', 'It gives each reducer its own part of the state and puts the answers together. All of them see every action. If no part has changed, the same object comes back.']
     ],
     quiz: [
       ['What is the only way to change the state?', 'Send an action with `dispatch`.'],
@@ -153,7 +167,8 @@
       ['May a reducer load data?', 'No, it must be pure.'],
       ['Where may you write `push`?', 'Only in the reducers of `createSlice`.'],
       ['Which hook reads from the store?', '`useSelector`.'],
-      ['Where does the text of a form belong?', 'In `useState`.']
+      ['Where does the text of a form belong?', 'In `useState`.'],
+      ['Which reducers are called when `cart/added` is sent?', 'All of them. Those who do not know the action return their old part.']
     ],
     takeaways: [
       'Action, reducer, store, selector, screen: always in this direction.',
