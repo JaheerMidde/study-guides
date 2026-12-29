@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Webpack and Babel basics: entry, loaders, plugins and transpiling · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/webpack-babel-basics">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><details class="toc-fold" open><summary>On this page</summary>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></details></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/js">Core JS &amp; Tooling</a></li><li aria-current="page">webpack-babel-basics</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip">Guide 29 of 384</span><span class="tag chip id-chip">webpack-babel-basics</span><span class="tag chip">About 9 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/tooling">tooling</a><a class="tag chip concept-chip" href="../../index.html#/tag/bundling">bundling</a><a class="tag chip concept-chip" href="../../index.html#/tag/build">build</a></p>
+  <h1>Webpack and Babel basics: entry, loaders, plugins and transpiling</h1>
+  <p class="lede">After this guide you can read a webpack config, explain entry, output, loaders, plugins and mode, say what Babel does and how it differs from a polyfill, and compare webpack with Vite.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What does a <b>bundler</b> do, and why do we need one?</li><li>What is the difference between a <b>loader</b> and a <b>plugin</b>?</li><li>What does <b>Babel</b> do, and what is a <b>polyfill</b>?</li><li>When would you pick webpack over <b>Vite</b>?</li></ol></div>
+    <p>In everyday words: <em>“Our older app has a big <code>webpack.config.js</code> and a <code>babel.config.json</code>. Nobody on the team dares to touch them. What do they actually do?”</em></p>
+    <div class="callout callout-tip"><h4>Before you start</h4><p>You know ES modules (<code>import</code> and <code>export</code>) and have run <code>npm run build</code> before.</p><p>A bundler follows your <code>import</code> lines from one start file, builds a <b>graph</b> of every module, and writes a few files the browser can load fast. Babel is a separate tool that <b>rewrites new syntax</b> into older syntax.</p><p>It helps to read <a href="../js/vite-dev-vs-prod.html">What Vite does in development vs production, and why dev starts so fast</a> first.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Just read them once. You do not have to remember them, because each one comes back in the steps below.</p>
+    <dl class="words glossary"><div><dt>Entry</dt><dd>The file where webpack starts following imports. The default is <code>./src/index.js</code>.</dd></div><div><dt>Output</dt><dd>Where the bundles are written. The default is <code>./dist/main.js</code>.</dd></div><div><dt>Loader</dt><dd>A transform for one kind of file, such as <code>babel-loader</code> for JavaScript or <code>css-loader</code> for CSS, set in <code>module.rules</code>.</dd></div><div><dt>Plugin</dt><dd>A tool that works on the whole build, such as creating the HTML page or splitting chunks.</dd></div><div><dt>Transpile</dt><dd>Rewrite code into another version of the same language, such as optional chaining into older checks.</dd></div><div><dt>Polyfill</dt><dd>Code that adds a missing feature at run time, such as <code>Array.prototype.at</code> in an old browser.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><figure class="diagram" id="fig-webpack-babel-basics-pipeline"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: How webpack builds"><svg class="dg dg-fit" viewBox="0 0 360 150" role="img" aria-labelledby="webpack-babel-basics-pipeline-t webpack-babel-basics-pipeline-d" preserveAspectRatio="xMidYMid meet">
+  <title id="webpack-babel-basics-pipeline-t">How webpack builds</title><desc id="webpack-babel-basics-pipeline-d">From the entry, files enter the graph through loaders. Plugins then work on the whole build and write the output bundles.</desc><rect class="f-blue" x="5" y="20" width="80" height="50" rx="8"/><text class="d-bold d-mid" x="45" y="50">entry</text><path class="d-arrow" d="M88 45 H98"/><rect class="f-yellow" x="100" y="20" width="90" height="50" rx="8"/><text class="d-bold d-mid" x="145" y="41">loaders</text><text class="d-dim d-small d-mid" x="145" y="59">per file</text><path class="d-arrow" d="M193 45 H203"/><rect class="f-grey" x="205" y="20" width="70" height="50" rx="8"/><text class="d-bold d-mid" x="240" y="50">graph</text><path class="d-arrow" d="M278 45 H288"/><rect class="f-green" x="290" y="20" width="65" height="50" rx="8"/><text class="d-bold d-mid" x="322.5" y="50">output</text><rect class="f-blue" x="150" y="90" width="180" height="46" rx="8"/><text class="d-bold d-mid" x="240" y="109">plugins</text><text class="d-dim d-small d-mid" x="240" y="127">whole build</text><path class="d-arrow" d="M240 88 V74"/></svg></div>
+  <figcaption>Loaders change files. Plugins change the build.</figcaption></figure><p>Loaders work <b>per file</b>, as each file enters the graph. Plugins see <b>the whole build</b> and can change what comes out.</p></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><h3>Step 1: Entry, output and the graph</h3><div class="new-word"><p><b>Entry:</b> From the entry, webpack reads each <code>import</code>, finds the file, reads its imports, and so on. Files that nothing imports are not in the bundle.</p></div><div class="new-word"><p><b>Output:</b> Use <code>[contenthash]</code> in file names, so a file gets a new name only when its content changes, and browsers can cache it for a long time.</p></div><div class="codewalk"><div class="codebar"><span>JavaScript</span><span class="what">webpack.config.js: the smallest useful config</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="webpack.config.js: the smallest useful config"><code><span class="k">const</span> path = <span class="f">require</span>(<span class="s">'path'</span>);
+
+module.exports = {
+  entry: <span class="s">'./src/index.js'</span>,
+  output: {
+    path: path.<span class="f">resolve</span>(__dirname, <span class="s">'dist'</span>),
+    filename: <span class="s">'[name].[contenthash].js'</span>,
+    clean: <span class="n">true</span>,                       <span class="c">// remove old files from dist</span>
+  },
+  mode: <span class="s">'production'</span>,                  <span class="c">// or 'development'</span>
+};</code></pre>
+  <div class="walk-note"><p><b><code>mode: production</code></b> turns on minifying and tree shaking. It is also the default when no mode is set.</p><p><b><code>mode: development</code></b> builds faster and keeps code readable for debugging.</p></div></div><div class="play" data-play="js" id="play-webpack-babel-basics-graph">
+  <h3>Try it: follow the imports</h3><p>Add a file &quot;unused.js&quot; that nothing imports. Is it in the bundle?</p>
+  <label for="play-webpack-babel-basics-graph-code">Your code</label>
+  <textarea id="play-webpack-babel-basics-graph-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="16">const files = {
+  'index.js': ['app.js', 'styles.css'],
+  'app.js': ['utils.js'],
+  'utils.js': [],
+  'styles.css': [],
+};
+
+function graph(entry) {
+  const seen = new Set();
+  const visit = f =&gt; { if (seen.has(f)) return; seen.add(f); for (const dep of files[f] || []) visit(dep); };
+  visit(entry);
+  return [...seen];
+}
+
+console.log('in the bundle:', graph('index.js').join(', '));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-webpack-babel-basics-graph-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-webpack-babel-basics-graph-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Why does <code>[contenthash]</code> help users?</p><details class="qa"><summary>Show the answer</summary><p>Unchanged files keep their old name, so returning visitors load them from the cache. Only changed files download again.</p></details></div><h3>Step 2: Loaders</h3><div class="new-word"><p><b>Loader:</b> A rule has a <code>test</code> that matches file names and a <code>use</code> that names the loaders. When several loaders are listed, they run from the <b>last to the first</b>.</p></div><div class="codewalk"><div class="codebar"><span>JavaScript</span><span class="what">module.rules</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="module.rules"><code>module: {
+  rules: [
+    { test: <span class="s">/\.[jt]sx?$/</span>, exclude: <span class="s">/node_modules/</span>, use: <span class="s">'babel-loader'</span> },
+    { test: <span class="s">/\.css$/</span>, use: [<span class="s">'style-loader'</span>, <span class="s">'css-loader'</span>] },
+    { test: <span class="s">/\.(png|svg|jpg)$/</span>, <span class="k">type</span>: <span class="s">'asset/resource'</span> },
+  ],
+},</code></pre>
+  <div class="walk-note"><p><b>css-loader</b> reads the CSS and its imports. <b>style-loader</b> then puts it into the page. Right to left.</p><p><b><code>exclude: /node_modules/</code></b> saves time, because most packages are already built.</p><p><b>Asset modules</b> (<code>type: 'asset/resource'</code>) copy images and give you their URL, without an extra loader.</p></div></div><div class="think"><p><b>Stop and think.</b> You write <code>use: ['css-loader', 'style-loader']</code>. What goes wrong?</p><details class="qa"><summary>Show the answer</summary><p>style-loader runs first on raw CSS and css-loader then gets JavaScript it does not expect, so the build fails or styles do not appear. The order matters.</p></details></div><h3>Step 3: Plugins</h3><div class="new-word"><p><b>Plugin:</b> Plugins are created with <code>new</code> and listed in <code>plugins</code>. They hook into the build at many points.</p></div><h4>Plugins you will often see</h4><div class="scroll" tabindex="0" role="region" aria-label="Plugins you will often see"><table>
+  <thead><tr><th scope="col">Plugin</th><th scope="col">What it does</th></tr></thead>
+  <tbody><tr><th scope="row">HtmlWebpackPlugin</th><td>writes <code>index.html</code> with script tags for the hashed bundles</td></tr><tr><th scope="row">MiniCssExtractPlugin</th><td>puts CSS in its own files for production, instead of inside JavaScript</td></tr><tr><th scope="row">DefinePlugin</th><td>replaces names such as <code>process.env.API_URL</code> with values at build time</td></tr><tr><th scope="row">webpack-bundle-analyzer</th><td>draws which packages make the bundle large</td></tr></tbody></table></div>
+  <p>Code splitting needs no plugin. A dynamic <code>import('./Chart.js')</code> makes webpack put that module in its own chunk, loaded only when needed.</p><div class="think"><p><b>Stop and think.</b> Why is DefinePlugin dangerous for secrets?</p><details class="qa"><summary>Show the answer</summary><p>Whatever it puts in is written into the JavaScript that every visitor downloads. Never put a secret key there.</p></details></div><h3>Step 4: Babel: new syntax, old browsers</h3><div class="new-word"><p><b>Transpile:</b> Babel reads your code, changes syntax that your target browsers do not understand, and writes it out again. It also turns JSX and TypeScript into plain JavaScript.</p></div><div class="codewalk"><div class="codebar"><span>JSON</span><span class="what">babel.config.json</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="babel.config.json"><code>{
+  <span class="a">&quot;presets&quot;</span>: [
+    [<span class="s">&quot;@babel/preset-env&quot;</span>, { <span class="a">&quot;useBuiltIns&quot;</span>: <span class="s">&quot;usage&quot;</span>, <span class="a">&quot;corejs&quot;</span>: <span class="s">&quot;3.40&quot;</span> }],
+    [<span class="s">&quot;@babel/preset-react&quot;</span>, { <span class="a">&quot;runtime&quot;</span>: <span class="s">&quot;automatic&quot;</span> }],
+    <span class="s">&quot;@babel/preset-typescript&quot;</span>
+  ]
+}</code></pre>
+  <div class="walk-note"><p><b>preset-env</b> reads your browser list, such as <code>browserslist</code> in package.json, and changes only what those browsers need.</p><p><b><code>useBuiltIns: usage</code></b> adds core-js polyfills only for features your code uses.</p><p>Set <b>corejs</b> to the version you installed.</p></div></div><div class="new-word"><p><b>Polyfill:</b> Syntax such as <code>a?.b</code> can be rewritten. A missing function such as <code>structuredClone</code> cannot, so a polyfill must add it at run time.</p></div><div class="play" data-play="js" id="play-webpack-babel-basics-transpile">
+  <h3>Try it: transpile or polyfill?</h3><p>Add &quot;top-level await&quot; and &quot;Promise.withResolvers&quot;. Which kind is each?</p>
+  <label for="play-webpack-babel-basics-transpile-code">Your code</label>
+  <textarea id="play-webpack-babel-basics-transpile-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="12">const features = [
+  ['optional chaining  a?.b', 'syntax'],
+  ['arrow functions', 'syntax'],
+  ['Array.prototype.at', 'built-in'],
+  ['class fields', 'syntax'],
+  ['structuredClone', 'built-in'],
+];
+
+for (const [name, kind] of features) {
+  console.log(name.padEnd(26), kind === 'syntax' ? 'Babel rewrites it' : 'needs a polyfill such as core-js');
+}</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-webpack-babel-basics-transpile-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-webpack-babel-basics-transpile-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Your browser list only has the last two versions of modern browsers. What does preset-env do to optional chaining?</p><details class="qa"><summary>Show the answer</summary><p>Nothing. Those browsers support it, so the code stays as written and the bundle stays small.</p></details></div><h3>Step 5: Webpack or Vite?</h3><div class="svg-stepper" data-stepper id="stepper-webpack-babel-basics-compare">
+  <div class="stepper-head"><b>Development start: webpack and Vite</b> <span class="stepper-count">3 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: Development start: webpack and Vite"><svg class="dg dg-fit" viewBox="0 0 360 120" role="img" aria-labelledby="webpack-babel-basics-compare-t webpack-babel-basics-compare-d" preserveAspectRatio="xMidYMid meet">
+  <title id="webpack-babel-basics-compare-t">Development start: webpack and Vite</title><desc id="webpack-babel-basics-compare-d">webpack bundles everything before the dev server is ready. Vite starts the server at once and lets the browser load modules as needed.</desc><g class="step-frame" data-caption="webpack builds the whole bundle first. In a big app this takes a while before the page opens."><rect class="f-yellow" x="20" y="30" width="320" height="60" rx="8"/><text class="d-bold d-mid" x="180" y="56">webpack dev</text><text class="d-dim d-small d-mid" x="180" y="74">bundle all, then serve</text></g><g class="step-frame" data-caption="Vite starts the server at once. The browser asks for each module as it imports it."><rect class="f-green" x="20" y="30" width="320" height="60" rx="8"/><text class="d-bold d-mid" x="180" y="56">Vite dev</text><text class="d-dim d-small d-mid" x="180" y="74">serve now, transform on request</text></g><g class="step-frame is-last" data-caption="For production, both bundle, minify and split chunks."><rect class="f-blue" x="20" y="30" width="150" height="60" rx="8"/><text class="d-bold d-mid" x="95" y="65">webpack build</text><rect class="f-blue" x="190" y="30" width="150" height="60" rx="8"/><text class="d-bold d-mid" x="265" y="65">Vite build</text></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>webpack builds the whole bundle first. In a big app this takes a while before the page opens.</li><li>Vite starts the server at once. The browser asks for each module as it imports it.</li><li>For production, both bundle, minify and split chunks.</li></ol>
+  <div class="stepper-controls"></div></div><ul><li><b>Vite</b> serves files to the browser as ES modules in development, so the dev server starts almost at once. For production it bundles with its own bundler.</li><li><b>webpack</b> bundles in development too, which is slower to start, but it has the largest set of plugins and loaders and powers many older projects.</li><li><b>Module Federation</b> for micro-frontends started in webpack, and many teams with it stay on webpack.</li><li>Many new projects pick Vite. Many large existing projects keep webpack, or move step by step.</li></ul><div class="think"><p><b>Stop and think.</b> Your team has a working webpack setup with custom loaders. Should you switch to Vite to &quot;be modern&quot;?</p><details class="qa"><summary>Show the answer</summary><p>Only if there is a real gain, such as slow dev start or hard upkeep, and you have checked that each custom loader has a replacement.</p></details></div></section><section id="s5"><h2><span class="num">5</span>Going deeper</h2><p>You can skip this part the first time. Come back when the steps above feel easy.</p>
+    <h3>Tree shaking</h3><p>In production mode, webpack removes exports that nothing imports. It needs ES modules, and a package must mark files without side effects with <code>&quot;sideEffects&quot;: false</code> in package.json.</p><h3>Source maps</h3><p>The <code>devtool</code> option, such as <code>source-map</code>, writes files that map the bundle back to your source, so errors show your own lines.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Read an unknown config from top to bottom:</p><div class="lines-box"><p class="lines-title">Reading webpack.config.js</p><dl class="by-line"><div><dt><code>entry</code></dt><dd>Where does the graph start? One page or several?</dd></div><div><dt><code>output</code></dt><dd>Where do files go, and are names hashed?</dd></div><div><dt><code>module.rules</code></dt><dd>Which file types are handled, by which loaders, in which order?</dd></div><div><dt><code>plugins</code></dt><dd>What happens to the whole build: HTML, CSS files, env values?</dd></div><div><dt><code>mode and devtool</code></dt><dd>Production or development, and which source maps?</dd></div><div><dt><code>resolve, devServer, optimization</code></dt><dd>Aliases, the local server, and how chunks are split.</dd></div></dl></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Thinking Babel adds missing functions.</p><p><span class="right">Right</span> Babel rewrites syntax. Polyfills add functions.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Loaders in the wrong order.</p><p><span class="right">Right</span> They run from last to first.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Secrets in DefinePlugin.</p><p><span class="right">Right</span> Everything there ends up in the public bundle.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> File names without a hash.</p><p><span class="right">Right</span> Use <code>[contenthash]</code> for long caching.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Running Babel over all of node_modules.</p><p><span class="right">Right</span> Exclude it unless a package really needs it.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 45 seconds at a calm pace. Use your own words, not these.</p><p>“Webpack starts at the entry, follows every import to build a module graph, and writes bundles to the output, with content hashes for caching. Loaders transform single files as they enter the graph and run from last to first, while plugins work on the whole build, such as writing the HTML or extracting CSS.”</p><p>“Babel transpiles newer syntax, JSX and TypeScript for the browsers in our browser list, and polyfills from core-js add missing built-in functions.”</p><p>“Vite starts much faster in development by serving ES modules, so I would choose it for new projects, but webpack still makes sense for big existing setups or ones that depend on its loaders or Module Federation.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>What does <code>mode: production</code> turn on?</summary><p>Minifying, tree shaking and other optimisations.</p></details><details class="qa"><summary>How do you split a big library into its own chunk?</summary><p>Use a dynamic import, or set <code>optimization.splitChunks</code>.</p></details><details class="qa"><summary>Do you still need Babel with TypeScript?</summary><p>Not always. tsc, esbuild or SWC can also turn TypeScript into JavaScript. Babel only removes types and does not type-check.</p></details><details class="qa"><summary>What is browserslist?</summary><p>A shared list of target browsers that Babel, PostCSS and others read.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If one is wrong, that is normal. Go back to that step and read it once more.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What is the default entry?</summary><h4>Answer</h4><p><code>./src/index.js</code>.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What is the default output?</summary><h4>Answer</h4><p><code>./dist/main.js</code>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> In which order do loaders run?</summary><h4>Answer</h4><p>From the last in the list to the first.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Loader or plugin: writing index.html?</summary><h4>Answer</h4><p>A plugin, HtmlWebpackPlugin.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Babel or polyfill: <code>structuredClone</code>?</summary><h4>Answer</h4><p>A polyfill.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Why <code>[contenthash]</code>?</summary><h4>Answer</h4><p>File names change only when content changes, so caching works.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>Entry, graph, output.</li><li>Loaders per file, last to first.</li><li>Plugins for the whole build.</li><li>Babel rewrites syntax, polyfills add functions.</li><li>Vite for new projects, webpack where it already works.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>29 December 2026</b>. If they have changed since, trust the pages:</p>
+    <ul><li><a href="https://webpack.js.org/concepts/" target="_blank" rel="noopener noreferrer">webpack: Concepts</a></li><li><a href="https://webpack.js.org/concepts/loaders/" target="_blank" rel="noopener noreferrer">webpack: Loaders</a></li><li><a href="https://babeljs.io/docs/babel-preset-env" target="_blank" rel="noopener noreferrer">Babel: @babel/preset-env</a></li><li><a href="https://vite.dev/guide/why" target="_blank" rel="noopener noreferrer">Vite: Why Vite</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Related guides</b></p><ul><li><a href="../js/eslint-prettier-husky.html">ESLint, Prettier and Git hooks: catch mistakes and end style arguments</a> <span class="tag Easy">Easy</span></li><li><a href="../design/micro-frontends-from-zero.html">Micro-frontends from zero: what they are, how the parts join, and when not to use them</a> <span class="tag Easy">Easy</span></li><li><a href="../design/lazy-loading-code-splitting.html">Lazy loading and code splitting: what to defer, and how</a> <span class="tag Easy">Easy</span></li><li><a href="../ts/tsconfig-declarations.html">tsconfig.json, strict mode and .d.ts files: set up TypeScript in a frontend project</a> <span class="tag Easy">Easy</span></li></ul>
+    <p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/webpack-babel-basics">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../js/vite-dev-vs-prod.html"><small>Previous</small>What Vite does in development vs production, and why dev starts so fast</a><a class="next" href="../js/eslint-prettier-husky.html"><small>Next</small>ESLint, Prettier and Git hooks: catch mistakes and end style arguments</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>webpack-babel-basics</code>. Works offline.</p></footer></article></div></main>
+<script>
+(function(){
+  var fold=document.querySelector('.toc-fold');
+  if(fold&&matchMedia('(max-width: 64em)').matches){
+    fold.open=false;
+    fold.addEventListener('click',function(e){if(e.target.closest('a'))setTimeout(function(){fold.open=false;});});
+  }
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  // Schema 1 step-through diagrams (learn.js): Previous, Next and Restart.
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.stepper button[data-step]');
+    if(!b)return;
+    var fig=b.closest('.stepper'),frames=[].slice.call(fig.querySelectorAll('.frame'));
+    var by=Number(b.dataset.step),now=frames.findIndex(function(f){return !f.hidden;});
+    var next=by?Math.min(Math.max(0,now+by),frames.length-1):0;
+    frames.forEach(function(f,i){f.hidden=i!==next;});
+    var c=fig.querySelectorAll('[data-step]');
+    c[0].disabled=c[2].disabled=next===0;c[1].disabled=next===frames.length-1;
+    fig.querySelector('[aria-live]').textContent=frames[next].querySelector('p').textContent;
+    if(b.disabled)(by>0?c[0]:c[1]).focus();
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+// Browser runtime for schema-3 lessons, on top of guide-runtime.js. It is inlined only into their pages.
+(function () {
+  // Runs inside the frame, before the reader's code: prints console.log and errors on the page.
+  function hook() {
+    var out;
+    function show(v, deep, seen) {
+      seen = seen || [];
+      if (typeof v === 'string') return deep ? "'" + v + "'" : v;
+      if (typeof v === 'bigint') return v + 'n';
+      if (typeof v === 'function') return (/^class\b/.test(String(v)) ? '[class ' : '[function ') + (v.name || 'without a name') + ']';
+      if (Object.is(v, -0)) return '-0';
+      if (v === null || typeof v !== 'object') return String(v);
+      if (v instanceof Error) return v.name + ': ' + v.message;
+      if (v instanceof Promise) return 'Promise {}';
+      if (v instanceof Date) return v.toISOString();
+      if (v instanceof RegExp) return String(v);
+      if (v.nodeType) return v.outerHTML || String(v.textContent);
+      if (seen.indexOf(v) >= 0) return '[circular]';
+      seen = seen.concat([v]);
+      var inner = function (x) { return show(x, true, seen); }, name = v.constructor && v.constructor.name;
+      if (Array.isArray(v)) return '[' + v.map(inner).join(', ') + ']';
+      if (v instanceof Map) return 'Map {' + Array.from(v, function (e) { return inner(e[0]) + ' => ' + inner(e[1]); }).join(', ') + '}';
+      if (v instanceof Set) return 'Set {' + Array.from(v, inner).join(', ') + '}';
+      var body = Object.keys(v).map(function (k) { return k + ': ' + inner(v[k]); }).join(', ');
+      return (name && name !== 'Object' ? name + ' ' : '') + (body ? '{ ' + body + ' }' : '{}');
+    }
+    function print(text, bad) {
+      if (!out) { out = document.createElement('pre'); out.style.cssText = 'font:14px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0'; }
+      if (!out.parentNode) (document.body || document.documentElement).appendChild(out);
+      var line = document.createElement('div');
+      line.textContent = text; if (bad) line.style.color = '#b91c1c';
+      out.appendChild(line);
+    }
+    ['log', 'info', 'warn', 'error'].forEach(function (k) {
+      console[k] = function () { print(Array.prototype.map.call(arguments, function (v) { return show(v); }).join(' '), k === 'error'); };
+    });
+    addEventListener('error', function (e) { print(e.message, true); });
+    addEventListener('unhandledrejection', function (e) { print('Uncaught (in promise) ' + show(e.reason), true); });
+  }
+
+  // A small editor for lessons: change the code, see the result.
+  function play(root) {
+    if (root.classList.contains('is-ready')) return;
+    var code = root.querySelector('textarea'), frame = root.querySelector('iframe'), bar = root.querySelector('.play-buttons');
+    var first = code.value, solution = root.getAttribute('data-solution'), kind = root.getAttribute('data-play'), timer;
+    var base = '<base target="_blank"><style>@layer base{body{font:16px/1.5 system-ui,sans-serif;margin:12px;color:#111;background:#fff}}</style>';
+    var start = '<script>(' + hook + ')()<\/script>';
+    function page() {
+      if (kind === 'js') return '<!doctype html>' + base + '<body>' + start + '<script>' + code.value.replace(/<\/script/gi, '<\\/script') + '<\/script>';
+      // Without a doctype the browser would switch to its old layout rules.
+      return (/^\s*<!doctype/i.test(code.value) ? '' : '<!doctype html>') + (kind === 'run' ? start : '') + code.value + base;
+    }
+    // A frame that gets a second srcdoc while it still loads the first can stay empty.
+    // So each result comes in a new frame, which loads only once.
+    function load(html) {
+      var next = frame.cloneNode(false);
+      next.setAttribute('srcdoc', html);
+      frame.parentNode.replaceChild(next, frame);
+      frame = next;
+    }
+    function run() { load(page()); }
+    function wait() { load(base + '<p style="color:#555">Press Run.</p>'); }
+    function use(text) { code.value = text; if (kind === 'live') run(); else wait(); code.focus(); }
+    if (kind === 'live') code.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
+    Guide.put(bar, kind !== 'live' && Guide.el('button', { type: 'button', class: 'play-run', onclick: run }, 'Run'),
+      Guide.el('button', { type: 'button', onclick: function () { use(first); } }, 'Start again'),
+      solution && Guide.el('button', { type: 'button', onclick: function () { use(solution); } }, 'Show one solution'));
+    root.classList.add('is-ready');
+    if (kind === 'live') run(); else wait();
+  }
+  Guide.initPlays = function (scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-play]')).forEach(play);
+  };
+})();
+Guide.initSteppers(document);
+Guide.initPlays(document);
+
+</script>
+</body>
+</html>

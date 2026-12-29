@@ -60,11 +60,12 @@ const TRACK_ROADMAPS = {
   js: {
     code: 'cj',
     headline: 'Core JS & Tooling, explained from zero',
-    intro: '41 interview questions, from "what does let change?" to ESM evaluation order, flaky Playwright suites and a GitLab CI pipeline. Each guide assumes only the basics: variables, functions, objects and that JavaScript runs in the browser and in Node.',
+    intro: '42 interview questions, from "what does let change?" to ESM evaluation order, flaky Playwright suites and a GitLab CI pipeline. Each guide assumes only the basics: variables, functions, objects and that JavaScript runs in the browser and in Node.',
     cols: { Easy: 'Easy: the language', Medium: 'Medium: build and test', Hard: 'Hard: internals and CI' },
     sections: { Easy: 'Easy: how the language works', Medium: 'Medium: implement and test it', Hard: 'Hard: internals, Playwright and CI' },
     caption: 'Each arrow means "read this one first". For example, closures unlock debounce/throttle and loop-leak puzzles, the event loop unlocks exact-output and promise internals, and ESM vs CJS unlocks production cycle bugs and Vite build failures.',
     labels: {
+      'webpack-babel-basics': "Webpack & Babel",
       'git-beyond-basics': "Git beyond basics",
       'eslint-prettier-husky': "ESLint, Prettier, hooks",
       'regular-expressions': "Regular expressions",
@@ -108,6 +109,8 @@ const TRACK_ROADMAPS = {
       'gitlab-ci-mfe-pipeline': 'GitLab CI pipeline'
     },
     edges: [
+      ['vite-dev-vs-prod', 'webpack-babel-basics'],
+
       ['eslint-prettier-husky', 'sonarqube-quality-gates-security'],
 
       ['this-rules', 'proxy-reflect'],

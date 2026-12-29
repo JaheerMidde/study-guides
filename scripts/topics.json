@@ -4796,5 +4796,40 @@
    "Counter-offer": "Counter-offer",
    "Written offer before resigning": "written offer"
   }
+ },
+ "webpack-babel-basics": {
+  "topics": {
+   "Entry and the module graph": [
+    "Entry",
+    "graph"
+   ],
+   "Output with contenthash": [
+    "Output",
+    "contenthash"
+   ],
+   "Mode development and production": "mode: ",
+   "Loaders and their order": [
+    "Loader",
+    "last to first|last to the first"
+   ],
+   "Asset modules": "asset/resource",
+   "Plugins": [
+    "Plugin",
+    "HtmlWebpackPlugin"
+   ],
+   "DefinePlugin and secrets": "DefinePlugin",
+   "Dynamic import code splitting": "dynamic",
+   "Babel preset-env and browserslist": [
+    "preset-env",
+    "browserslist"
+   ],
+   "Transpile versus polyfill": [
+    "Transpile",
+    "Polyfill",
+    "core-js"
+   ],
+   "Webpack versus Vite": "Vite",
+   "Tree shaking and sideEffects": "sideEffects"
+  }
  }
 }
