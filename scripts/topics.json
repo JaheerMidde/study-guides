@@ -4644,5 +4644,34 @@
     "blur"
    ]
   }
+ },
+ "breadcrumbs": {
+  "topics": {
+   "Building crumbs from path segments": [
+    "Segment",
+    "filter\\(Boolean\\)"
+   ],
+   "href from the segments up to each crumb": "slice\\(0, i \\+ 1\\)",
+   "Readable labels from slugs": [
+    "Slug",
+    "toWords"
+   ],
+   "nav landmark and ordered list": [
+    "aria-label=\\\"Breadcrumb\\\"",
+    "<ol"
+   ],
+   "aria-current on the last item": "aria-current",
+   "CSS separators with empty alt text": "::before",
+   "Collapsing long trails": [
+    "Collapse",
+    "KEEP_END"
+   ],
+   "Focus after expanding": "focus",
+   "Router links and route crumbs": [
+    "useLocation",
+    "handle"
+   ],
+   "BreadcrumbList structured data": "BreadcrumbList"
+  }
  }
 }

@@ -78,7 +78,7 @@ const STUDY_ORDER = [
   ['Machine coding', [
     'counter-quantity-stepper', 'shopping-cart', 'toggle-switch', 'textarea-character-counter', 'progress-bar', 'traffic-light', 'grid-lights',
     'password-field', 'contact-form', 'accordion', 'todo-list', 'stopwatch-laps', 'autocomplete-build',
-    'dropdown-menu-button', 'tooltip', 'pagination-ellipsis', 'countdown-timer', 'analog-clock', 'otp-input', 'phone-input-mask',
+    'dropdown-menu-button', 'tooltip', 'pagination-ellipsis', 'countdown-timer', 'analog-clock', 'otp-input', 'phone-input-mask', 'breadcrumbs',
     'tags-chips-input', 'image-carousel', 'multi-step-form-wizard', 'nested-checkbox-tree', 'transfer-list',
     'tic-tac-toe-nxn', 'memory-game', 'concurrency-promise-pool', 'intersection', 'star-rating', 'poll-widget',
     'job-board', 'accessible-modal-component', 'toast-notification-system', 'infinite-scroll-feed',
