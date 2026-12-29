@@ -148,7 +148,7 @@ const STUDY_ORDER = [
   ], 'only if the job asks'],
   ['Micro-frontends and pipelines', [
     'playwright-gitlab-ci', 'vitest-sonarqube-coverage', 'sonarqube-quality-gates-security',
-    'migrate-monolith-to-mfe', 'mfe-remote-entry-contracts', 'mfe-federated-nextjs-routing',
+    'micro-frontends-from-zero', 'migrate-monolith-to-mfe', 'mfe-remote-entry-contracts', 'mfe-federated-nextjs-routing',
     'mfe-cross-communication', 'mfe-fault-isolation-degradation', 'mfe-react-version-skew',
     'mfe-design-system-distribution', 'mfe-auth-bff-step-up', 'mfe-ssr-versions-hydration-cache', 'mfe-cut-lcp-pdp',
     'mfe-concurrent-ab-experiments', 'mfe-partner-remote-checkout-sandbox', 'mfe-observability-team-attribution',

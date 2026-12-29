@@ -4128,5 +4128,55 @@
    "Higher-order function": "Higher-order function",
    "Event": "Event"
   }
+ },
+ "micro-frontends-from-zero": {
+  "topics": {
+   "What a micro-frontend is and the one real gain": [
+    "own build",
+    "release alone"
+   ],
+   "Cutting by user journey, not by technology": "Vertical slice",
+   "Host (shell) and remotes": [
+    "\\bHost\\b",
+    "\\bRemote\\b",
+    "shell"
+   ],
+   "Ways of composition: npm packages, server, iframes, Web Components, Module Federation": [
+    "npm packages",
+    "Server composition",
+    "iframes",
+    "Web Components",
+    "Module Federation"
+   ],
+   "remoteEntry.js and exposes": [
+    "remoteEntry\\.js",
+    "exposes"
+   ],
+   "The name@url remote format": "checkout@https",
+   "Sharing React as a singleton": [
+    "singleton",
+    "requiredVersion",
+    "hooks throw|Invalid hook call"
+   ],
+   "Async boundary with import(./bootstrap)": [
+    "bootstrap",
+    "eager consumption"
+   ],
+   "React.lazy, Suspense and an error boundary around a remote": [
+    "lazy",
+    "Suspense",
+    "error boundary"
+   ],
+   "Talking through URL, props and custom events": [
+    "CustomEvent",
+    "cart:add",
+    "The address"
+   ],
+   "Avoiding one shared global store": "one big store",
+   "Costs and when not to split": [
+    "More JavaScript",
+    "start with one app"
+   ]
+  }
  }
 }

@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Micro-frontends from zero: what they are, how the parts join, and when not to use them · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/micro-frontends-from-zero">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><details class="toc-fold" open><summary>On this page</summary>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></details></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/design">System Design</a></li><li aria-current="page">micro-frontends-from-zero</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip">Guide 344 of 361</span><span class="tag chip id-chip">micro-frontends-from-zero</span><span class="tag chip">About 18 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/architecture">architecture</a><a class="tag chip concept-chip" href="../../index.html#/tag/microfrontends">microfrontends</a></p>
+  <h1>Micro-frontends from zero: what they are, how the parts join, and when not to use them</h1>
+  <p class="lede">After this guide you can explain what a micro-frontend is, how a host page loads parts from other teams with Module Federation, and when one app is the better choice.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What is a <b>micro-frontend</b>, and which problem does it solve?</li><li>What are the <b>host</b> and the <b>remotes</b>, and what is in <code>remoteEntry.js</code>?</li><li>Why must <b>React be shared</b> as a single copy?</li><li>How do the parts talk to each other without knowing each other?</li><li>When should you <b>not</b> split a frontend?</li></ol></div>
+    <p>In everyday words: <em>“A big shop website is built by five teams. Each team wants to release its part on its own day. How can one website be made of parts that are built and released separately?”</em></p>
+    <div class="callout callout-tip"><h4>Before you start</h4><p>You know React components and props, what a bundler does, and that code can be split into chunks that load later.</p><p>Keep one sentence in mind: micro-frontends are about <b>teams</b>, not about code. They let a team release alone. Everything else in this guide is the price you pay for that.</p><p>It helps to read <a href="../web/npm-bundlers.html">npm, package.json, Node and bundlers</a> and <a href="../web/react-basics.html">React basics: components, JSX, props, state and effects</a> and <a href="../design/lazy-loading-code-splitting.html">Lazy loading and code splitting: what to defer, and how</a> first.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Just read them once. You do not have to remember them, because each one comes back in the steps below.</p>
+    <dl class="words glossary"><div><dt>Monolith</dt><dd>One frontend app with one build and one release.</dd></div><div><dt>Micro-frontend</dt><dd>A part of the page with its own code, its own build and its own release.</dd></div><div><dt>Vertical slice</dt><dd>A part cut by what a user does, such as search or checkout, from the button down to the data.</dd></div><div><dt>Host</dt><dd>The app that the browser opens first. It draws the frame of the page and loads the parts. Also called the shell.</dd></div><div><dt>Remote</dt><dd>A separately built app that offers parts to the host.</dd></div><div><dt>Composition</dt><dd>Putting the parts together into one page.</dd></div><div><dt>Module Federation</dt><dd>A bundler feature that lets one build load code from another build while the page runs.</dd></div><div><dt>remoteEntry.js</dt><dd>The small file a remote publishes. It lists what the remote offers and how to load it.</dd></div><div><dt>Exposes</dt><dd>The list of modules a remote offers to others.</dd></div><div><dt>Shared dependency</dt><dd>A library, such as React, that the host and the remotes agree to load once.</dd></div><div><dt>Singleton</dt><dd>A shared library of which only one copy may exist on the page.</dd></div><div><dt>Custom event</dt><dd>A browser event with your own name and data, which any part can send or hear.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><figure class="diagram" id="fig-micro-frontends-from-zero-shell"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: A host and three remotes"><svg class="dg dg-fit" viewBox="0 0 360 220" role="img" aria-labelledby="micro-frontends-from-zero-shell-t micro-frontends-from-zero-shell-d" preserveAspectRatio="xMidYMid meet">
+  <title id="micro-frontends-from-zero-shell-t">A host and three remotes</title><desc id="micro-frontends-from-zero-shell-d">A host box at the top draws the header and routes. Arrows go down to three parts: product, cart and account, each built by a different team.</desc><rect class="f-blue" x="10" y="10" width="340" height="44" rx="8"/><text class="d-bold d-mid" x="180" y="28">Host (shell)</text><text class="d-dim d-small d-mid" x="180" y="46">header, menu, routes</text><path class="d-arrow" d="M62 56 V86"/><path class="d-arrow" d="M180 56 V86"/><path class="d-arrow" d="M298 56 V86"/><rect class="f-green" x="10" y="90" width="104" height="70" rx="8"/><text class="d-bold d-mid" x="62" y="121">Product</text><text class="d-dim d-small d-mid" x="62" y="139">team A</text><rect class="f-yellow" x="128" y="90" width="104" height="70" rx="8"/><text class="d-bold d-mid" x="180" y="121">Cart</text><text class="d-dim d-small d-mid" x="180" y="139">team B</text><rect class="f-purple" x="246" y="90" width="104" height="70" rx="8"/><text class="d-bold d-mid" x="298" y="121">Account</text><text class="d-dim d-small d-mid" x="298" y="139">team C</text><text class="d-dim d-small d-mid" x="180" y="192">Each part: own build, own release</text></svg></div>
+  <figcaption>The visitor sees one site. Each box below the host is released by its own team.</figcaption></figure><p>The visitor sees <b>one</b> website. Behind it, the frame and each part come from different teams, with different builds, released on different days.</p><h4>One app or many parts?</h4><div class="scroll" tabindex="0" role="region" aria-label="One app or many parts?"><table>
+  <thead><tr><th scope="col"></th><th scope="col">Monolith</th><th scope="col">Micro-frontends</th></tr></thead>
+  <tbody><tr><th scope="row">Builds</th><td>one</td><td>one per part</td></tr><tr><th scope="row">Releases</th><td>all together</td><td>each team alone</td></tr><tr><th scope="row">Page size</th><td>smaller</td><td>usually bigger</td></tr><tr><th scope="row">Effort to run</th><td>low</td><td>high</td></tr></tbody></table></div>
+  </section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><h3>Step 1: The problem: many teams, one release</h3><div class="new-word"><p><b>Monolith:</b> Most frontends start like this, and that is good. One repository, one build, one release.</p></div><p>Now imagine seven teams in one app. The search team has a fix ready on Monday. The release is on Thursday, together with everybody else. If one team breaks the build, nobody can ship.</p><div class="new-word"><p><b>Micro-frontend:</b> Split the page into parts. Each part has its own build and its own release. Then the search team ships on Monday, alone.</p></div><p>This is the one real gain. Micro-frontends do not make code tidier, and they do not make the page faster.</p><div class="think"><p><b>Stop and think.</b> A team of four people has a slow build of 20 minutes. Do micro-frontends help?</p><details class="qa"><summary>Show the answer</summary><p>No. Four people do not wait for each other much. A faster build tool or caching fixes the slow build. Micro-frontends would add work and fix nothing.</p></details></div><h3>Step 2: Where to cut</h3><figure class="diagram" id="fig-micro-frontends-from-zero-cut"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Two ways to cut a frontend"><svg class="dg dg-fit" viewBox="0 0 360 200" role="img" aria-labelledby="micro-frontends-from-zero-cut-t micro-frontends-from-zero-cut-d" preserveAspectRatio="xMidYMid meet">
+  <title id="micro-frontends-from-zero-cut-t">Two ways to cut a frontend</title><desc id="micro-frontends-from-zero-cut-d">Left: three horizontal layers, UI, state and API, each a team. One wish crosses all three. Right: three vertical slices, find, item and buy. One wish stays in one slice.</desc><text class="d-bold d-mid" x="90" y="18">By technology</text><rect class="f-red" x="10" y="30" width="160" height="40" rx="8"/><text class="d-bold d-mid" x="90" y="55">UI team</text><rect class="f-red" x="10" y="78" width="160" height="40" rx="8"/><text class="d-bold d-mid" x="90" y="103">State team</text><rect class="f-red" x="10" y="126" width="160" height="40" rx="8"/><text class="d-bold d-mid" x="90" y="151">API team</text><text class="d-dim d-small d-mid" x="90" y="188">one wish: 3 teams</text><text class="d-bold d-mid" x="270" y="18">By subject</text><rect class="f-green" x="190" y="30" width="50" height="136" rx="8"/><text class="d-bold d-mid" x="215" y="103">Find</text><rect class="f-green" x="245" y="30" width="50" height="136" rx="8"/><text class="d-bold d-mid" x="270" y="103">Item</text><rect class="f-green" x="300" y="30" width="50" height="136" rx="8"/><text class="d-bold d-mid" x="325" y="103">Buy</text><text class="d-dim d-small d-mid" x="270" y="188">one wish: 1 team</text></svg></div>
+  <figcaption>Red: every wish needs three teams. Green: one wish needs one team.</figcaption></figure><p>The bad cut is by <b>technology</b>: one team for the look, one for the state, one for the API calls. Then every new wish needs three teams.</p><div class="new-word"><p><b>Vertical slice:</b> The good cut is by what a user <b>wants to do</b>: find a product, look at it, pay. One team owns its slice from the button to the data.</p></div><p>A quick test: take the last 20 wishes from the product owner. How many touch only one part? If most of them touch two or three parts, the cut is in the wrong place.</p><div class="think"><p><b>Stop and think.</b> The header shows the number of items in the cart. Which team owns it?</p><details class="qa"><summary>Show the answer</summary><p>The header belongs to the host. The number belongs to the cart team. The cart team can offer a small part that the host places in the header.</p></details></div><h3>Step 3: Host and remotes</h3><div class="new-word"><p><b>Host:</b> The app the browser opens first. It draws the header and the menu, reads the address, and decides which part to show.</p></div><div class="new-word"><p><b>Remote:</b> A separate app, built and released by another team. It offers parts, for example a product page or a cart.</p></div><p>The host does not contain the code of the remotes. It knows only <b>where</b> to find them. When a visitor needs the cart, the host downloads the cart code at that moment.</p><p>A remote can usually also run alone. The cart team then works on the cart without starting the whole shop.</p><div class="think"><p><b>Stop and think.</b> The cart team releases a new version. Does the host have to be built again?</p><details class="qa"><summary>Show the answer</summary><p>No. The host loads the cart from the same address, and that address now has the new code. This is what independent release means.</p></details></div><h3>Step 4: Five ways to put the parts together</h3><div class="new-word"><p><b>Composition:</b> Putting the parts into one page. It can happen on the server, at the build, or in the browser.</p></div><h4>Ways of composition</h4><div class="scroll" tabindex="0" role="region" aria-label="Ways of composition"><table>
+  <thead><tr><th scope="col">Way</th><th scope="col">Where</th><th scope="col">Good</th><th scope="col">Bad</th></tr></thead>
+  <tbody><tr><th scope="row">npm packages</th><td>at the build</td><td>simple</td><td>the host must be built again for each change</td></tr><tr><th scope="row">Server composition</th><td>on the server</td><td>fast first page</td><td>the server must know all parts</td></tr><tr><th scope="row">iframes</th><td>in the browser</td><td>strong walls between parts</td><td>hard to size, route and style</td></tr><tr><th scope="row">Web Components</th><td>in the browser</td><td>any framework inside</td><td>more work for shared styles</td></tr><tr><th scope="row">Module Federation</th><td>in the browser</td><td>shares React, feels like one app</td><td>versions must be managed</td></tr></tbody></table></div>
+  <p>Look at the first row. If each part is an npm package, every change still needs a new build of the host. The teams are back to one release. So this is not really micro-frontends.</p><p>Many React teams today choose <b>Module Federation</b>. The rest of this guide uses it.</p><div class="think"><p><b>Stop and think.</b> A bank wants to place a partner's insurance form in its checkout, and does not trust the partner's code. Which way fits?</p><details class="qa"><summary>Show the answer</summary><p>An iframe from the partner's own domain. Its code cannot read the bank's page. Here the strong wall is worth the extra trouble.</p></details></div><h3>Step 5: Module Federation in one picture</h3><div class="new-word"><p><b>Module Federation:</b> It started in webpack 5. It is now also available for Rspack, Vite and others. One build can load modules from another build while the page runs.</p></div><div class="new-word"><p><b>Exposes:</b> The remote writes down which files it offers, each with a public name such as <code>./Cart</code>.</p></div><div class="new-word"><p><b>remoteEntry.js:</b> At the build, the remote also produces this small file. It is like a menu card: what is on offer, and where each piece lies.</p></div><div class="svg-stepper" data-stepper id="stepper-micro-frontends-from-zero-load">
+  <div class="stepper-head"><b>How the host loads the cart</b> <span class="stepper-count">5 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: How the host loads the cart"><svg class="dg dg-fit" viewBox="0 0 360 130" role="img" aria-labelledby="micro-frontends-from-zero-load-t micro-frontends-from-zero-load-d" preserveAspectRatio="xMidYMid meet">
+  <title id="micro-frontends-from-zero-load-t">How the host loads the cart</title><desc id="micro-frontends-from-zero-load-d">The browser loads the host. The host downloads remoteEntry.js of the checkout team, shares React, asks for the cart, and shows it.</desc><g class="step-frame" data-caption="The browser opens the shop. Only the host loads: header, menu and React."><rect class="f-blue" x="20" y="30" width="140" height="64" rx="8"/><text class="d-bold d-mid" x="90" y="58">host</text><text class="d-dim d-small d-mid" x="90" y="76">React 19</text></g><g class="step-frame" data-caption="The visitor opens the cart. The host downloads remoteEntry.js from the checkout team."><rect class="f-blue" x="20" y="30" width="140" height="64" rx="8"/><text class="d-bold d-mid" x="90" y="58">host</text><text class="d-dim d-small d-mid" x="90" y="76">React 19</text><path class="d-arrow" d="M164 62 H196"/><rect class="f-yellow" x="200" y="30" width="140" height="64" rx="8"/><text class="d-bold d-mid" x="270" y="58">remoteEntry.js</text><text class="d-dim d-small d-mid" x="270" y="76">menu card</text></g><g class="step-frame" data-caption="The host shares what it has. The checkout team sees that React is already here and will not load its own."><rect class="f-blue" x="20" y="30" width="140" height="64" rx="8"/><text class="d-bold d-mid" x="90" y="58">host</text><text class="d-dim d-small d-mid" x="90" y="76">shares React</text><path class="d-arrow" d="M164 62 H196"/><rect class="f-yellow" x="200" y="30" width="140" height="64" rx="8"/><text class="d-bold d-mid" x="270" y="58">checkout</text><text class="d-dim d-small d-mid" x="270" y="76">uses that React</text></g><g class="step-frame" data-caption="The host asks for ./Cart. Only that chunk is downloaded."><rect class="f-blue" x="20" y="30" width="140" height="64" rx="8"/><text class="d-bold d-mid" x="90" y="58">host</text><text class="d-dim d-small d-mid" x="90" y="76">get ./Cart</text><path class="d-arrow" d="M164 62 H196"/><rect class="f-green" x="200" y="30" width="140" height="64" rx="8"/><text class="d-bold d-mid" x="270" y="58">Cart chunk</text><text class="d-dim d-small d-mid" x="270" y="76">small file</text></g><g class="step-frame is-last" data-caption="The cart appears inside the host page, like any other component."><rect class="f-green" x="20" y="30" width="320" height="64" rx="8"/><text class="d-bold d-mid" x="180" y="58">one page</text><text class="d-dim d-small d-mid" x="180" y="76">host frame with the cart inside</text></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>The browser opens the shop. Only the host loads: header, menu and React.</li><li>The visitor opens the cart. The host downloads remoteEntry.js from the checkout team.</li><li>The host shares what it has. The checkout team sees that React is already here and will not load its own.</li><li>The host asks for ./Cart. Only that chunk is downloaded.</li><li>The cart appears inside the host page, like any other component.</li></ol>
+  <div class="stepper-controls"></div></div><p>In the host, the remote code then looks like a normal import: <code>import('checkout/Cart')</code>. The bundler turns it into a download at run time.</p><div class="play" data-play="js" id="play-micro-frontends-from-zero-container">
+  <h3>Try it: a pretend remoteEntry.js</h3><p>Ask for <code>./Payment</code> instead of <code>./Cart</code>. What does the host get?</p>
+  <label for="play-micro-frontends-from-zero-container-code">Your code</label>
+  <textarea id="play-micro-frontends-from-zero-container-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="21">// A pretend remote. The bundler builds the real one for you.
+const checkout = {
+  shared: null,
+  init(scope) { this.shared = scope; },          // the host hands over what it already has
+  async get(name) {                               // the host asks for one part
+    const parts = {
+      './Cart': () =&gt; items =&gt; 'Cart with ' + items + ' items, drawn with React ' + this.shared.react
+    };
+    if (!parts[name]) throw new Error('checkout does not expose ' + name);
+    return parts[name];
+  }
+};
+
+async function host() {
+  checkout.init({ react: '19.2' });               // 1. share React
+  const factory = await checkout.get('./Cart');   // 2. find the part
+  const Cart = factory();                         // 3. make it
+  console.log(Cart(3));
+}
+host().catch(e =&gt; console.log('The host must handle this:', e.message));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-micro-frontends-from-zero-container-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-micro-frontends-from-zero-container-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> The cart team renames <code>./Cart</code> to <code>./Basket</code> and releases. What happens in the host?</p><details class="qa"><summary>Show the answer</summary><p>The host still asks for <code>./Cart</code> and gets an error. The public names in <code>exposes</code> are a promise to other teams. Change them only together with the host, or keep the old name for a while.</p></details></div><h3>Step 6: Load React only once</h3><p>Each part is a React app. Without care, the host brings React, the cart brings React, and the product page brings React too. The visitor downloads it three times.</p><div class="new-word"><p><b>Shared dependency:</b> You list React under <code>shared</code>. Then the host and the remotes agree: whoever loads React first, the others use that copy.</p></div><div class="new-word"><p><b>Singleton:</b> For React this is not only about size. The cart is drawn inside the host's React tree. If its hooks come from a second copy of React, they throw an error. So React must be a singleton: exactly one copy.</p></div><p>If the copies have different versions, the highest one is used. The bundler warns when it does not fit what a part asked for.</p><div class="play" data-play="js" id="play-micro-frontends-from-zero-versions">
+  <h3>Try it: which React does everybody get?</h3><p>Change the product page to <code>^18.2.0</code>. Who is now in trouble?</p>
+  <label for="play-micro-frontends-from-zero-versions-code">Your code</label>
+  <textarea id="play-micro-frontends-from-zero-versions-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="14">// The version each part was built with, and the range it accepts.
+const parts = [
+  { name: 'host',    has: '19.2.0', needs: '^19.0.0' },
+  { name: 'cart',    has: '19.1.0', needs: '^19.0.0' },
+  { name: 'product', has: '19.0.0', needs: '^19.0.0' }
+];
+const num = v =&gt; v.split('.').map(Number);
+const newer = (a, b) =&gt; { const x = num(a), y = num(b); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; };
+const fits = (v, range) =&gt; num(v)[0] === num(range.slice(1))[0] &amp;&amp; newer(v, range.slice(1)) &gt;= 0;
+
+const chosen = parts.map(p =&gt; p.has).sort(newer).pop();   // singleton: the highest wins
+console.log('Everybody uses React', chosen);
+for (const p of parts) console.log(p.name, fits(chosen, p.needs) ? 'is fine' : 'gets a version it did not ask for');</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-micro-frontends-from-zero-versions-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-micro-frontends-from-zero-versions-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><div class="think"><p><b>Stop and think.</b> Why not let every part bring its own React, to be safe?</p><details class="qa"><summary>Show the answer</summary><p>The page gets bigger. And a cart drawn inside the host's tree would call hooks from the wrong copy, which throws &quot;Invalid hook call&quot;. Two copies only work when each one runs its own separate app.</p></details></div><h3>Step 7: How the parts talk</h3><p>The product page has an &quot;Add to cart&quot; button. The cart must update. But the two teams should not import each other's code, or they are tied together again.</p><ol class="steps"><li><b>The address</b>: the URL is the safest shared language. <code>/product/42</code> means the same to everybody.</li><li><b>Props from the host</b>: the host passes small data, such as the user id, into each part.</li><li><b>Events</b>: a part announces that something happened. Whoever cares, listens.</li></ol><div class="new-word"><p><b>Custom event:</b> A browser event with your own name, such as <code>cart:add</code>, and your own data. The sender does not know who listens.</p></div><div class="play" data-play="js" id="play-micro-frontends-from-zero-events">
+  <h3>Try it: two parts that never import each other</h3><p>Delete the listener. Does the product part break?</p>
+  <label for="play-micro-frontends-from-zero-events-code">Your code</label>
+  <textarea id="play-micro-frontends-from-zero-events-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="16">// Product team: announce, do not call the cart directly.
+function addToCart(id) {
+  window.dispatchEvent(new CustomEvent('cart:add', { detail: { id, qty: 1 } }));
+}
+
+// Cart team: listen, do not know who sent it.
+let count = 0;
+window.addEventListener('cart:add', e =&gt; {
+  count += e.detail.qty;
+  console.log('cart got', e.detail.id, '| items in the cart:', count);
+});
+
+addToCart('phone-15');
+addToCart('blue-case');
+console.log('product part is done');</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-micro-frontends-from-zero-events-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-micro-frontends-from-zero-events-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><p>Avoid one big store that all parts read and write. Then every change to the store needs every team. Each part keeps its own state.</p><div class="think"><p><b>Stop and think.</b> Two teams want to change the shape of <code>detail</code> in <code>cart:add</code>. What must they agree on first?</p><details class="qa"><summary>Show the answer</summary><p>The event is a contract between teams, like the public names in <code>exposes</code>. Write it down, give it a version, and add new fields without removing old ones.</p></details></div><h3>Step 8: The price, and when not to split</h3><p>Micro-frontends move work from the code to the organisation. Somebody must own the host, the shared versions, the design system and the rules for events.</p><h4>What you pay</h4><div class="scroll" tabindex="0" role="region" aria-label="What you pay"><table>
+  <thead><tr><th scope="col">Cost</th><th scope="col">Why</th></tr></thead>
+  <tbody><tr><th scope="row">More JavaScript</th><td>each part brings its own code and some copies</td></tr><tr><th scope="row">More to run</th><td>many builds, many pipelines, many addresses</td></tr><tr><th scope="row">Harder testing</th><td>the full page exists only when all parts are live</td></tr><tr><th scope="row">Mixed look</th><td>each team may drift from the shared design</td></tr></tbody></table></div>
+  <p>So the usual advice is: start with one app, and give each team its own folder with firm borders. Split only when teams really wait for each other.</p><div class="demo" id="demo-micro-frontends-from-zero-1">
+  <div class="demo-head"><h3>Split it or not?</h3><p>Read each team situation, then choose.</p></div>
+  <div class="demo-stage"><b class="sp-q"></b></div><div class="demo-controls"><button type="button" data-a="split">Split</button><button type="button" data-a="one">Keep one app</button><button type="button" class="sp-n">Next</button></div><p class="demo-readout sp-r" aria-live="polite"></p>
+  <p class="demo-nojs static-note">This demo needs JavaScript. Everything else on the page works without it.</p>
+  <p class="demo-read muted">In the interview, say who waits for whom. That is the reason that counts.</p></div><div class="think"><p><b>Stop and think.</b> A remote is down. What should the visitor see?</p><details class="qa"><summary>Show the answer</summary><p>The rest of the page. The host wraps each part, so a missing part shows a small message or a simple fallback, not a white page.</p></details></div></section><section id="s5"><h2><span class="num">5</span>Going deeper</h2><p>You can skip this part the first time. Come back when the steps above feel easy.</p>
+    <h3>Not only webpack</h3><p>Module Federation began in webpack 5. The Module Federation project now supports Rspack and webpack, with plugins for Vite and for frameworks such as Next.js. The ideas in this guide stay the same.</p><h3>Without a bundler feature</h3><p>Some teams load each part with a normal script tag, or with an import map that tells the browser where each module lives. Tools such as single-spa then mount and unmount the parts when the route changes.</p><h3>On the server</h3><p>The parts can also be joined into HTML on the server, before the browser sees anything. The first page is fast, and each fragment can still be released alone.</p><h3>Where to go next</h3><p>The Hard guides in this track take each topic further: moving a monolith piece by piece, contracts between remotes, React versions, failures, sign-in and speed.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Here is a small shop in webpack. The checkout team offers a cart, and the host loads it.</p><div class="codewalk"><div class="codebar"><span>JavaScript</span><span class="what">checkout/webpack.config.js (the remote)</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="checkout/webpack.config.js (the remote)"><code><span class="k">const</span> { ModuleFederationPlugin } = <span class="f">require</span>(<span class="s">'webpack'</span>).container;
+<span class="k">const</span> deps = <span class="f">require</span>(<span class="s">'./package.json'</span>).dependencies;
+
+module.exports = {
+  output: { publicPath: <span class="s">'auto'</span> },
+  plugins: [
+    <span class="k">new</span> <span class="f">ModuleFederationPlugin</span>({
+      name: <span class="s">'checkout'</span>,
+      filename: <span class="s">'remoteEntry.js'</span>,
+      exposes: { <span class="s">'./Cart'</span>: <span class="s">'./src/Cart'</span> },
+      shared: {
+        react: { singleton: <span class="n">true</span>, requiredVersion: deps.react },
+        <span class="s">'react-dom'</span>: { singleton: <span class="n">true</span>, requiredVersion: deps[<span class="s">'react-dom'</span>] }
+      }
+    })
+  ]
+};</code></pre>
+  <div class="walk-note"><p><b><code>name</code></b> must be unique on the page. <b><code>filename</code></b> is the menu card that the host will download.</p><p><b><code>exposes</code></b> is the public list. <code>./Cart</code> is the name other teams use.</p><p><b><code>shared</code></b> with <b><code>singleton: true</code></b> means one copy of React on the whole page.</p></div></div><div class="lines-box"><p class="lines-title">host/webpack.config.js, line by line</p><dl class="by-line"><div><dt><code><span class="k">new</span> <span class="f">ModuleFederationPlugin</span>({</code></dt><dd>The same plugin. Every build can offer parts and use parts.</dd></div><div><dt><code>  name: <span class="s">'shell'</span>,</code></dt><dd>The host has a name too.</dd></div><div><dt><code>  remotes: {</code></dt><dd>The remotes this host uses.</dd></div><div><dt><code>    checkout: <span class="s">'checkout@https://checkout.shop.example/remoteEntry.js'</span></code></dt><dd>Before the <code>@</code>: the name the remote gave itself. After it: where its <code>remoteEntry.js</code> lives.</dd></div><div><dt><code>  },</code></dt><dd>More remotes would follow here.</dd></div><div><dt><code>  shared: { react: { singleton: <span class="n">true</span> }, <span class="s">'react-dom'</span>: { singleton: <span class="n">true</span> } }</code></dt><dd>The host shares React on the same terms.</dd></div><div><dt><code>})</code></dt><dd>The end of the plugin options.</dd></div></dl></div><div class="codewalk"><div class="codebar"><span>JavaScript</span><span class="what">host/src/index.js and bootstrap.js</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="host/src/index.js and bootstrap.js"><code><span class="c">// index.js: only this line</span>
+<span class="k">import</span>(<span class="s">'./bootstrap'</span>);
+
+<span class="c">// bootstrap.js: the real start of the app</span>
+<span class="k">import</span> { createRoot } <span class="k">from</span> <span class="s">'react-dom/client'</span>;
+<span class="k">import</span> App <span class="k">from</span> <span class="s">'./App'</span>;
+<span class="f">createRoot</span>(document.<span class="f">getElementById</span>(<span class="s">'root'</span>)).<span class="f">render</span>(&lt;App /&gt;);</code></pre>
+  <div class="walk-note"><p>The extra <b><code>import()</code></b> gives the bundler a moment to agree on shared React before any React code runs.</p><p>Without it, a common error is &quot;Shared module is not available for eager consumption&quot;.</p></div></div><div class="codewalk"><div class="codebar"><span>JSX</span><span class="what">host/src/App.jsx</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="host/src/App.jsx"><code><span class="k">import</span> { lazy, Suspense } <span class="k">from</span> <span class="s">'react'</span>;
+<span class="k">import</span> { ErrorBoundary } <span class="k">from</span> <span class="s">'./ErrorBoundary'</span>;
+
+<span class="k">const</span> Cart = <span class="f">lazy</span>(() =&gt; <span class="k">import</span>(<span class="s">'checkout/Cart'</span>));
+
+<span class="k">export</span> <span class="k">default</span> <span class="k">function</span> <span class="f">App</span>() {
+  <span class="k">return</span> (
+    <span class="t">&lt;ErrorBoundary</span> <span class="a">fallback</span>={<span class="t">&lt;p</span>&gt;The cart is not available right now.&lt;/p&gt;}&gt;
+      <span class="t">&lt;Suspense</span> <span class="a">fallback</span>={<span class="t">&lt;p</span>&gt;Loading the cart…<span class="t">&lt;/p</span>&gt;}&gt;
+        <span class="t">&lt;Cart</span> <span class="a">userId</span>=<span class="s">&quot;u-17&quot;</span> /&gt;
+      <span class="t">&lt;/Suspense</span>&gt;
+    <span class="t">&lt;/ErrorBoundary</span>&gt;
+  );
+}</code></pre>
+  <div class="walk-note"><p><b><code>lazy</code></b> downloads the cart only when it is needed.</p><p><b><code>Suspense</code></b> shows a placeholder while it loads. The <b>error boundary</b> catches a remote that is down.</p><p>The host passes only a small prop. It does not reach into the cart's code.</p></div></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Micro-frontends make the page faster.</p><p><span class="right">Right</span> They usually make it a little slower. They help teams release alone.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Split by technology: a UI team, a state team, an API team.</p><p><span class="right">Right</span> Split by what the user does, so one team owns a slice from button to data.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Publish each part as an npm package and call it micro-frontends.</p><p><span class="right">Right</span> Then the host must be rebuilt for every change. The parts are not released alone.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Let every remote bring its own React.</p><p><span class="right">Right</span> Share React and React DOM as singletons. A part drawn by one copy cannot use hooks from another copy.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Share one global store between all parts.</p><p><span class="right">Right</span> Each part keeps its own state. Talk through the URL, props from the host, and events.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Split a small app with one or two teams.</p><p><span class="right">Right</span> Keep one app with firm folder borders. Split only when teams wait for each other.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 50 seconds at a calm pace. Use your own words, not these.</p><p>“Micro-frontends split one frontend into parts that are built and released by different teams. The main gain is that a team can release alone. The page is usually a little slower, so I only choose them when teams really block each other.”</p><p>“I cut by what the user does, like search, product and checkout, not by technology. A host draws the frame and loads the parts. With Module Federation each remote publishes a remoteEntry.js, the host loads parts at run time, and React is shared as a singleton.”</p><p>“The parts talk through the URL, small props from the host and custom events, never through each other's code. Each part is wrapped in an error boundary, so one broken part does not blank the page.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>How is this different from microservices?</summary><p>It is the same idea on the frontend: small parts owned by teams. But all parts end up on one page in one browser, so they share the screen, the URL and the styles.</p></details><details class="qa"><summary>What happens if a remote is down?</summary><p>The host catches the error with an error boundary and shows a fallback. The rest of the page keeps working.</p></details><details class="qa"><summary>How do you stop styles from clashing?</summary><p>Use one design system with tokens, prefix or scope the CSS of each part, or use CSS Modules or cascade layers.</p></details><details class="qa"><summary>How does a remote get its data?</summary><p>It calls its own API. The host passes only small things such as the user id or the language.</p></details><details class="qa"><summary>When would you choose iframes instead?</summary><p>When the code comes from someone you do not trust, such as a partner. The iframe is a strong wall.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If one is wrong, that is normal. Go back to that step and read it once more.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What is the main gain of micro-frontends?</summary><h4>Answer</h4><p>Teams can build and release their part alone.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What is the host?</summary><h4>Answer</h4><p>The app the browser opens first. It draws the frame and loads the parts.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What is in remoteEntry.js?</summary><h4>Answer</h4><p>The list of what a remote offers and how to load it.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Why must React be a singleton?</summary><h4>Answer</h4><p>The remote is drawn inside the host's React tree. Hooks from a second copy of React throw an error.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Why are npm packages not real micro-frontends?</summary><h4>Answer</h4><p>Every change still needs a new build of the host.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> How should the cart hear about &quot;Add to cart&quot; from the product page?</summary><h4>Answer</h4><p>Through an event such as <code>cart:add</code>, not by importing the product code.</p></details><details class="quiz"><summary><b class="q-num">Q7</b> Two teams, one app. Split it?</summary><h4>Answer</h4><p>Usually not. Keep one app with firm borders inside.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>Micro-frontends are about teams releasing alone, not about speed.</li><li>Cut by what the user does, not by technology.</li><li>The host draws the frame and loads remotes at run time.</li><li>With Module Federation, a remote publishes remoteEntry.js and lists what it exposes.</li><li>Share React once, as a singleton.</li><li>Talk through the URL, props and events. Start with one app, and split only when teams wait.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>29 December 2026</b>. If they have changed since, trust the pages:</p>
+    <ul><li><a href="https://martinfowler.com/articles/micro-frontends.html" target="_blank" rel="noopener noreferrer">Cam Jackson: Micro Frontends</a></li><li><a href="https://webpack.js.org/concepts/module-federation/" target="_blank" rel="noopener noreferrer">webpack: Module Federation concepts</a></li><li><a href="https://webpack.js.org/plugins/module-federation-plugin/" target="_blank" rel="noopener noreferrer">webpack: ModuleFederationPlugin</a></li><li><a href="https://module-federation.io/" target="_blank" rel="noopener noreferrer">Module Federation</a></li><li><a href="https://react.dev/warnings/invalid-hook-call-warning" target="_blank" rel="noopener noreferrer">React: invalid hook call, duplicate React</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/CustomEvent" target="_blank" rel="noopener noreferrer">MDN: CustomEvent</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Related guides</b></p><ul><li><a href="../design/migrate-monolith-to-mfe.html">Migrate a legacy monolith to micro-frontends incrementally, and know when not to</a> <span class="tag Hard">Hard</span></li><li><a href="../design/mfe-remote-entry-contracts.html">Orchestrate remote-entry contracts across 6 independently deployed repos</a> <span class="tag Hard">Hard</span></li><li><a href="../design/mfe-react-version-skew.html">React version skew across federated remotes: singleton negotiation and upgrade waves</a> <span class="tag Hard">Hard</span></li><li><a href="../design/mfe-cross-communication.html">Design cross-micro-frontend communication that survives independent deploys</a> <span class="tag Hard">Hard</span></li><li><a href="../design/mfe-fault-isolation-degradation.html">Keep the page usable when a remote is down, slow, or half-deployed</a> <span class="tag Hard">Hard</span></li></ul>
+    <p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/micro-frontends">Micro-frontends</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/micro-frontends-from-zero">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../js/sonarqube-quality-gates-security.html"><small>Previous</small>Enforce SonarQube quality gates and close open security findings on squad-owned surfaces</a><a class="next" href="../design/migrate-monolith-to-mfe.html"><small>Next</small>Migrate a legacy monolith to micro-frontends incrementally, and know when not to</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>micro-frontends-from-zero</code>. Works offline.</p></footer></article></div></main>
+<script>
+(function(){
+  var fold=document.querySelector('.toc-fold');
+  if(fold&&matchMedia('(max-width: 64em)').matches){
+    fold.open=false;
+    fold.addEventListener('click',function(e){if(e.target.closest('a'))setTimeout(function(){fold.open=false;});});
+  }
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  // Schema 1 step-through diagrams (learn.js): Previous, Next and Restart.
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.stepper button[data-step]');
+    if(!b)return;
+    var fig=b.closest('.stepper'),frames=[].slice.call(fig.querySelectorAll('.frame'));
+    var by=Number(b.dataset.step),now=frames.findIndex(function(f){return !f.hidden;});
+    var next=by?Math.min(Math.max(0,now+by),frames.length-1):0;
+    frames.forEach(function(f,i){f.hidden=i!==next;});
+    var c=fig.querySelectorAll('[data-step]');
+    c[0].disabled=c[2].disabled=next===0;c[1].disabled=next===frames.length-1;
+    fig.querySelector('[aria-live]').textContent=frames[next].querySelector('p').textContent;
+    if(b.disabled)(by>0?c[0]:c[1]).focus();
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+// Browser runtime for schema-3 lessons, on top of guide-runtime.js. It is inlined only into their pages.
+(function () {
+  // Runs inside the frame, before the reader's code: prints console.log and errors on the page.
+  function hook() {
+    var out;
+    function show(v, deep, seen) {
+      seen = seen || [];
+      if (typeof v === 'string') return deep ? "'" + v + "'" : v;
+      if (typeof v === 'bigint') return v + 'n';
+      if (typeof v === 'function') return (/^class\b/.test(String(v)) ? '[class ' : '[function ') + (v.name || 'without a name') + ']';
+      if (Object.is(v, -0)) return '-0';
+      if (v === null || typeof v !== 'object') return String(v);
+      if (v instanceof Error) return v.name + ': ' + v.message;
+      if (v instanceof Promise) return 'Promise {}';
+      if (v instanceof Date) return v.toISOString();
+      if (v instanceof RegExp) return String(v);
+      if (v.nodeType) return v.outerHTML || String(v.textContent);
+      if (seen.indexOf(v) >= 0) return '[circular]';
+      seen = seen.concat([v]);
+      var inner = function (x) { return show(x, true, seen); }, name = v.constructor && v.constructor.name;
+      if (Array.isArray(v)) return '[' + v.map(inner).join(', ') + ']';
+      if (v instanceof Map) return 'Map {' + Array.from(v, function (e) { return inner(e[0]) + ' => ' + inner(e[1]); }).join(', ') + '}';
+      if (v instanceof Set) return 'Set {' + Array.from(v, inner).join(', ') + '}';
+      var body = Object.keys(v).map(function (k) { return k + ': ' + inner(v[k]); }).join(', ');
+      return (name && name !== 'Object' ? name + ' ' : '') + (body ? '{ ' + body + ' }' : '{}');
+    }
+    function print(text, bad) {
+      if (!out) { out = document.createElement('pre'); out.style.cssText = 'font:14px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0'; }
+      if (!out.parentNode) (document.body || document.documentElement).appendChild(out);
+      var line = document.createElement('div');
+      line.textContent = text; if (bad) line.style.color = '#b91c1c';
+      out.appendChild(line);
+    }
+    ['log', 'info', 'warn', 'error'].forEach(function (k) {
+      console[k] = function () { print(Array.prototype.map.call(arguments, function (v) { return show(v); }).join(' '), k === 'error'); };
+    });
+    addEventListener('error', function (e) { print(e.message, true); });
+    addEventListener('unhandledrejection', function (e) { print('Uncaught (in promise) ' + show(e.reason), true); });
+  }
+
+  // A small editor for lessons: change the code, see the result.
+  function play(root) {
+    if (root.classList.contains('is-ready')) return;
+    var code = root.querySelector('textarea'), frame = root.querySelector('iframe'), bar = root.querySelector('.play-buttons');
+    var first = code.value, solution = root.getAttribute('data-solution'), kind = root.getAttribute('data-play'), timer;
+    var base = '<base target="_blank"><style>@layer base{body{font:16px/1.5 system-ui,sans-serif;margin:12px;color:#111;background:#fff}}</style>';
+    var start = '<script>(' + hook + ')()<\/script>';
+    function page() {
+      if (kind === 'js') return '<!doctype html>' + base + '<body>' + start + '<script>' + code.value.replace(/<\/script/gi, '<\\/script') + '<\/script>';
+      // Without a doctype the browser would switch to its old layout rules.
+      return (/^\s*<!doctype/i.test(code.value) ? '' : '<!doctype html>') + (kind === 'run' ? start : '') + code.value + base;
+    }
+    // A frame that gets a second srcdoc while it still loads the first can stay empty.
+    // So each result comes in a new frame, which loads only once.
+    function load(html) {
+      var next = frame.cloneNode(false);
+      next.setAttribute('srcdoc', html);
+      frame.parentNode.replaceChild(next, frame);
+      frame = next;
+    }
+    function run() { load(page()); }
+    function wait() { load(base + '<p style="color:#555">Press Run.</p>'); }
+    function use(text) { code.value = text; if (kind === 'live') run(); else wait(); code.focus(); }
+    if (kind === 'live') code.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
+    Guide.put(bar, kind !== 'live' && Guide.el('button', { type: 'button', class: 'play-run', onclick: run }, 'Run'),
+      Guide.el('button', { type: 'button', onclick: function () { use(first); } }, 'Start again'),
+      solution && Guide.el('button', { type: 'button', onclick: function () { use(solution); } }, 'Show one solution'));
+    root.classList.add('is-ready');
+    if (kind === 'live') run(); else wait();
+  }
+  Guide.initPlays = function (scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-play]')).forEach(play);
+  };
+})();
+Guide.initSteppers(document);
+Guide.initPlays(document);
+Guide.mount("demo-micro-frontends-from-zero-1", function js(root, G) {
+          const $ = s => root.querySelector(s);
+          const Q = [
+            ['A start-up with 6 developers and one product.', 'one', 'Nobody waits for anybody. One app is cheaper and faster.'],
+            ['8 teams, one release each Thursday, often stopped by one broken test.', 'split', 'Teams block each other every week. This is the problem micro-frontends solve.'],
+            ['The build takes 25 minutes, with 2 teams.', 'one', 'Make the build faster with caching. Splitting would not fix it.'],
+            ['A shop where checkout must ship security fixes on the same day, but search releases weekly.', 'split', 'Different speeds for different parts are a good reason.'],
+            ['Each team wants to pick its own framework, just because.', 'one', 'This alone is a weak reason. It makes the page heavier and the look mixed.']
+          ];
+          let at = 0;
+          function draw() { G.put($('.sp-q'), Q[at][0]); G.put($('.sp-r'), 'Situation ' + (at + 1) + ' of ' + Q.length); }
+          for (const b of root.querySelectorAll('[data-a]')) b.addEventListener('click', () => { const [, a, why] = Q[at]; G.put($('.sp-r'), (b.dataset.a === a ? 'Right. ' : 'Not quite. ') + why); });
+          $('.sp-n').addEventListener('click', () => { at = (at + 1) % Q.length; draw(); });
+          draw();
+        });
+</script>
+</body>
+</html>
