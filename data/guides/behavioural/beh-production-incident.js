@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Tell me about a production incident you led or handled',
     concepts: ['incidents', 'leadership', 'reliability', 'communication'],
-    verified: '2026-12-26',
+    verified: '2026-12-29',
     goal: 'After this guide you can tell in two minutes about an outage in production, so that one sees how you act under pressure and what you made of it.',
     ask: ['How many people were affected, and for how long?', 'What was your own part?', 'What did you get wrong at first?', 'What is different today, and by what do you see that it helps?'],
     plain: '"Tell me about an incident in production." A candidate begins: "So we had Kubernetes, and there was a problem with the ingress, and then the pods …" After two minutes the interviewer still does not know what was broken, for whom, and what this person did. Yet it was a good story! How do you tell it so that it can be followed, and so that **you** can be seen in it?',
@@ -67,6 +67,24 @@
         ]
       },
       {
+        title: 'Order in the head: how do you search?',
+        body: [
+          '"What did you do then?" Here many say: "I looked in the logs." This sounds like chance. Show that you proceeded with a method. The simplest is: halve what comes into question each time.',
+          { table: { title: 'Halving', head: ['Question', 'Answer (invented)', 'What drops out'], rows: [
+            ['Everybody or only some?', 'one in twelve', 'the server as a whole works'],
+            ['Which ones?', 'only those who open the list', 'sign-in, payment, start page'],
+            ['Since when?', 'since 11:02', 'everything that is older'],
+            ['All devices?', 'yes', 'an old browser'],
+            ['All languages?', 'yes', 'the texts'],
+            ['What changed at 11:02?', 'no release, but new products', 'our code. It is the data!']
+          ] } },
+          { play: { id: 'halve', title: 'Try it: how many questions?', task: 'With 1,000 possible causes: how many questions do you need?', js: "let suspects = ['release', 'server', 'database', 'browser', 'texts', 'product data', 'network', 'third-party script'];\nconst questions = [\n  ['only the product list?', s => ['release', 'product data', 'texts', 'browser', 'third-party script'].includes(s)],\n  ['also in other browsers?', s => !['browser', 'third-party script'].includes(s)],\n  ['is there a release since 11:00? no', s => s !== 'release'],\n  ['also in English and Hindi?', s => s !== 'texts'],\n];\nfor (const [question, stays] of questions) {\n  suspects = suspects.filter(stays);\n  console.log(question.padEnd(36), suspects.length, 'left:', suspects.join(', '));\n}" } },
+          'Each question costs one minute, and after four of them eight suspects have become one. In the interview two of these steps are enough: "It affected only the list, and there had been no release. So I looked at the data." One hears at once that this was no luck.',
+          'Say also what you did at the **same time**. Looking for the cause and reducing the damage are two things. "While Ravi was looking, I put the old list in front, so that people could go on shopping."',
+          { think: { q: 'You find nothing in five minutes. What do you say in the interview?', a: 'What you did at that time: "I asked for help. After five minutes without a lead we were three." Nobody expects a hero, but somebody who does not get stuck alone.' } }
+        ]
+      },
+      {
         title: 'Leave the wrong turn in',
         body: [
           { word: ['Wrong turn', 'In a real incident the first idea is often wrong. If your story has none, it sounds invented.'] },
@@ -84,6 +102,23 @@
           { play: { id: 'cause', title: 'Try it: the real cause', js: "const names = ['Pen', '100% cotton bag', 'Book'];\nconst fragile = names => names.map(n => decodeURIComponent(n));                      // one breaks all\nconst sturdy = names => names.flatMap(n => { try { return [decodeURIComponent(n)]; } catch { console.log('  left out:', n); return []; } });\ntry { fragile(names); } catch (e) { console.log('before: list empty,', e.name); }\nconsole.log('after: ', sturdy(names));", task: 'The second version is sturdier. What would be the real correction? Think of where the names are packed.' } },
           { word: ['Follow-up', 'Think of the levels: one sentence for everybody, then one level deeper, then two. The interviewer decides how far down it goes.'] },
           { think: { q: 'Why not say "the editor had typed a wrong name"?', a: 'Because the name was all right! Our page could not cope with it. Whoever puts the blame on a person here shows how they would treat colleagues.' } }
+        ]
+      },
+      {
+        title: 'The questions behind it',
+        body: [
+          'After an incident story, interviewers go deeper than anywhere else. These six come again and again. Write one sentence for each:',
+          { table: { title: 'Six follow-ups', head: ['Question', 'They want to hear'], rows: [
+            ['"Why was it not noticed in the tests?"', 'what the test data lacked, and that this is different today'],
+            ['"How did you find out about it?"', 'an alarm. If a customer: that this was the second mistake'],
+            ['"How sure were you when you turned it back?"', '"Not sure, perhaps 60 percent. But it cost nothing."'],
+            ['"What did you tell the customers?"', 'who wrote it, what, and when'],
+            ['"What would you do differently today?"', 'one action, with a time'],
+            ['"Why had nobody seen this risk before?"', 'an honest answer, without a person as the cause']
+          ] } },
+          'The third question separates beginners from experienced people. Beginners say: "I knew it was the release." Experienced ones say how sure they were, and why they acted **although** they were not sure.',
+          'Practise with a friend: tell the story, and then they ask only "Why?" and "How do you know?", five times. If you begin to swim, you have found the place that you have to look up again.',
+          { think: { q: 'They ask about a technical detail that you no longer remember. What do you do?', a: 'Say so, and say what you know: "I no longer remember the exact error message. I know that it came from the list, because the product page worked."' } }
         ]
       },
       {
@@ -148,7 +183,8 @@
       ['Who was to blame?', '"Nobody did anything unusual. A product may be called that. Our page should have coped with it." Stay with this, even if they ask again.'],
       ['How could you have found it faster?', 'Name one real place: "If texts had been in the list of changes, we would have seen it in the first minute."'],
       ['What was the hardest thing about it?', 'An honest, human answer: "Not looking into the code myself, since I was leading." This shows more than any technology.'],
-      ['Why did you turn back although you did not know whether it was that?', '"It cost three minutes and would have been the right thing in most cases. And I had set a time by which we would notice that it was not."']
+      ['Why did you turn back although you did not know whether it was that?', '"It cost three minutes and would have been the right thing in most cases. And I had set a time by which we would notice that it was not."'],
+      ['How did you narrow down the cause?', 'By halving: everybody or some, which page, since when, what has changed at that time. After four questions there was one suspect left.']
     ],
     quiz: [
       ['What is in the first sentence?', 'How long, how many, what they saw, who I was.'],
@@ -156,7 +192,8 @@
       ['Why tell the wrong turn?', 'It makes the story believable and shows your method.'],
       ['How long is the cause?', 'Two sentences, about 15 seconds.'],
       ['How does the story end?', 'With a finished change, a proof, and something about yourself.'],
-      ['Who is to blame?', 'Nobody. The system could not cope with it.']
+      ['Who is to blame?', 'Nobody. The system could not cope with it.'],
+      ['Eight equally likely causes, and each question excludes half of them. How many questions?', 'Three.']
     ],
     takeaways: [
       'Size first, technology last.',

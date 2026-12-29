@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'How would you lead a large migration?',
     concepts: ['staff', 'architecture', 'migration', 'leadership'],
-    verified: '2026-12-26',
+    verified: '2026-12-29',
     goal: 'After this guide you can explain how to move a large, running application to something new, without a standstill, and how to really bring it to an end.',
     ask: ['What hurts today, in numbers?', 'What exactly counts as "finished"?', 'How many pages or places are there, and which are still used?', 'How do we get back if it goes wrong?'],
     plain: 'A shop with 60 pages runs on an old framework. Plan A: rebuild everything for a year, and switch over on one Sunday. On Monday nothing works, and nobody can go back. Plan B: page by page. After eight months 45 are finished, then there are more urgent things. Three years later both systems still run, and each change has to be built twice. Both plans have failed. How does one do it right?',
@@ -52,6 +52,17 @@
         ]
       },
       {
+        title: 'Who pays, and with what?',
+        body: [
+          'A migration rarely fails because of the technology. It fails because after four months nobody wants to give people for it any more. So calculate at the beginning what it costs **per page**, and check it with the first one:',
+          { play: { id: 'cost', title: 'Try it: what does it cost altogether?', task: 'The first page took 9 days and not 5. What does the whole cost then?', js: "const pages = [                                 // after throwing away\n  { kind: 'simple', count: 40, days: 0.5 },\n  { kind: 'normal', count: 15, days: 3 },\n  { kind: 'hard',   count: 4,  days: 12 },\n];\nconst work = pages.reduce((sum, p) => sum + p.count * p.days, 0);\nconst foundation = 25;                          // sign-in, menu, measuring, pipeline: only once\nconst twoSystems = 0.15;                        // everything new has to fit both\nconst people = 3, daysPerMonth = 14;            // days that really remain for it\nconst total = (work + foundation) * (1 + twoSystems);\nconsole.log('pages:', work, 'days, foundation:', foundation, 'days');\nconsole.log('altogether about', Math.round(total), 'days =', (total / (people * daysPerMonth)).toFixed(1), 'months with', people, 'people');\nfor (const p of pages) console.log(p.kind.padEnd(7), Math.round(p.count * p.days / work * 100) + ' % of the work');" } },
+          'Look at the last lines: four hard pages cost more than forty simple ones. If you begin with the simple ones, after two months 40 of 59 pages are finished. It looks like 68 percent, and it is a fifth of the work.',
+          'So report **days** and not pages. Say from the beginning: "68 percent of the pages, 18 percent of the work." It sounds worse, but nobody is surprised afterwards.',
+          'And agree on what the business gets in between. "In a year everything will be better" is no answer. "After the first month the offer pages open twice as fast" is one. So choose the order such that every few weeks something useful is finished.',
+          { think: { q: 'Three people for a year, or everybody for three months?', a: 'Mostly the small group that stays. They know the difficult places. But the owners of each page have to look over it, otherwise nobody knows the new code afterwards.' } }
+        ]
+      },
+      {
         title: 'One page all the way',
         body: [
           { word: ['Big bang', 'Rebuilding everything and switching over on one day fails so often because one learns everything too late, and all of it at the same time.'] },
@@ -82,6 +93,21 @@
           'And change only **one** thing. No new design along with it, "since we are at it anyway". Otherwise you never know what a change in the numbers comes from.',
           { demo: 0 },
           { think: { q: 'The new page has the same errors, but 5 percent fewer purchases. What do you do?', a: 'Back. Then look: is it slower, is a payment method missing, is a button further down? A move has to be **at least** as good as before.' } }
+        ]
+      },
+      {
+        title: 'What breaks at the border?',
+        body: [
+          'For months a visitor walks back and forth between old and new. They do not know this, and they must not notice it. These things break most often:',
+          { table: { title: 'Five things at the border', head: ['What', 'How it shows', 'What you do beforehand'], rows: [
+            ['sign-in', 'suddenly signed out', 'both read the same cookie'],
+            ['basket', 'empty after changing the page', 'one place for the data, never two copies'],
+            ['address', 'old links lead nowhere', 'keep addresses, or forward with a 301'],
+            ['measuring', 'numbers jump on the day of switching over', 'both send the same names. Measure two weeks before with both.'],
+            ['look', 'the menu jumps by 4 pixels', 'compare pictures of both pages automatically']
+          ] } },
+          'The line "measuring" is the treacherous one. If the new page counts visitors differently, then on the day of switching over it looks as if 10 percent had disappeared. Everybody gets a fright, and you switch back for nothing. So first let the measurement run along on both sides and compare the numbers.',
+          { think: { q: 'Why is one shared cookie better than signing people in twice in the background?', a: 'Two sign-ins run out at different times and have two ways of signing out. Someone signs out in the new part and is still signed in in the old one. This is a security hole.' } }
         ]
       },
       {
@@ -148,7 +174,9 @@
       ['When would a big bang be right after all?', 'With something small that one can switch over in an evening and back again. Or if both cannot run side by side at all. Then practise it several times beforehand.'],
       ['How do you keep the team going for a year?', 'With visible steps: each deleted page is a small celebration. And by letting people change over: nobody should only move pages for twelve months.'],
       ['How do you explain it to management?', 'With their number: "A change takes three days today, afterwards 20 minutes." And with the cost of stopping in the middle, before it comes to that.'],
-      ['Which numbers do you watch while moving?', 'For each page: errors, speed, and what people do there, for example purchases. For the whole: pages left, and the weekly cost of two systems.']
+      ['Which numbers do you watch while moving?', 'For each page: errors, speed, and what people do there, for example purchases. For the whole: pages left, and the weekly cost of two systems.'],
+      ['How do you estimate a migration?', 'Sort the pages into simple, normal and hard, do one to the end, then calculate. Plus the foundation, plus a share for two systems at the same time. I report days and not pages.'],
+      ['What breaks typically between old and new?', 'Sign-in, shared data such as the basket, addresses, and the measurement. Those I settle before the first page moves.']
     ],
     quiz: [
       ['When is a migration finished?', 'When the old code has been deleted.'],
@@ -156,7 +184,8 @@
       ['Which page do you move first?', 'One with many visitors and little risk.'],
       ['What happens when running alongside?', 'Both calculate, people get the old answer, and differences are written down.'],
       ['What do you do first after a mistake?', 'Switch back. Then look for the reason.'],
-      ['Why is 80 percent the most dangerous moment?', 'Two systems run, and the interest is gone.']
+      ['Why is 80 percent the most dangerous moment?', 'Two systems run, and the interest is gone.'],
+      ['40 of 59 pages are finished. Is the project two thirds finished?', 'Not necessarily. The hard pages often cost more than all the simple ones together. Count days and not pages.']
     ],
     takeaways: [
       'A number, and a clear end.',

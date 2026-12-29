@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Lead an incident and write a blameless postmortem',
     concepts: ['staff', 'reliability', 'observability', 'leadership'],
-    verified: '2026-12-26',
+    verified: '2026-12-29',
     goal: 'After this guide you can lead a team through a serious outage, and afterwards learn from it without looking for somebody to blame.',
     ask: ['How many people are affected, and by what?', 'What has changed in the past hours?', 'Who leads, and who writes the messages?', 'By what do we recognise that it is really over?'],
     plain: 'Friday, 6 PM. In the shop, paying does not work any more. In the chat 14 people write at the same time: "Is it the bank?" "I am looking at the logs." "Did somebody change something?" Three repair the same thing, nobody informs support, and the boss asks every two minutes when it will be finished. All of them are good at their work. What is missing is somebody who **leads**, and an order in which one does things.',
@@ -25,7 +25,9 @@
       need: 'Separate two times. **In the evening** only one thing counts: that it stops, even if nobody understands why. **In the week after** you find out how it could happen. Whoever mixes the two looks for causes while customers cannot pay.'
     },
     words: [
-      ['Incident', 'Something works so badly that people have to drop everything else.'], ['Severity', 'How bad it is, in levels. Level 1 is the worst.'], ['Incident commander', 'Whoever leads. This person repairs nothing.'], ['Mitigation', 'Stop the damage, even without understanding it.'], ['Rollback', 'Back to the previous version.'], ['Status message', 'Short, at fixed times: who is affected, what is happening.'], ['Postmortem', 'The review afterwards, in writing.'], ['Blameless', 'It asks "how?", not "who?".'], ['Contributing factor', 'One of several things that made it possible.']
+      ['Incident', 'Something works so badly that people have to drop everything else.'], ['Severity', 'How bad it is, in levels. Level 1 is the worst.'], ['Incident commander', 'Whoever leads. This person repairs nothing.'], ['Mitigation', 'Stop the damage, even without understanding it.'], ['Rollback', 'Back to the previous version.'], ['Status message', 'Short, at fixed times: who is affected, what is happening.'], ['Postmortem', 'The review afterwards, in writing.'], ['Blameless', 'It asks "how?", not "who?".'], ['Contributing factor', 'One of several things that made it possible.'],
+      ['MTTD', 'Mean time to detect: how long until somebody notices it.'],
+      ['MTTR', 'Mean time to recover: how long until it works again.']
     ],
     big: [
       { figure: 'two' },
@@ -90,6 +92,18 @@
         ]
       },
       {
+        title: 'Two numbers over the year',
+        body: [
+          'One incident tells a story. Twenty of them show whether you are getting better. For this there are two well-known numbers:',
+          { word: ['MTTD', '"Mean time to detect." From the **beginning** of the damage until somebody notices it.'] },
+          { word: ['MTTR', '"Mean time to recover." From the beginning until people can work again. Some count only from noticing it. So always say which one you mean.'] },
+          { play: { id: 'mttr', title: 'Try it: calculate both', task: 'Leave out the longest incident. How much do the numbers change?', js: "const incidents = [                               // minutes after the beginning\n  { name: 'payment',  noticed: 17, stopped: 24, by: 'customers' },\n  { name: 'pictures', noticed: 2,  stopped: 9,  by: 'alarm' },\n  { name: 'search',   noticed: 3,  stopped: 31, by: 'alarm' },\n  { name: 'sign-in',  noticed: 65, stopped: 78, by: 'customers' },\n];\nconst mean = list => list.reduce((a, b) => a + b, 0) / list.length;\nconst middle = list => { const s = [...list].sort((a, b) => a - b); return (s[Math.floor((s.length - 1) / 2)] + s[Math.ceil((s.length - 1) / 2)]) / 2; };\nconst detect = incidents.map(i => i.noticed), recover = incidents.map(i => i.stopped);\nconsole.log('until noticed: mean', mean(detect).toFixed(1), '| middle one', middle(detect), 'minutes');\nconsole.log('until it works: mean', mean(recover).toFixed(1), '| middle one', middle(recover), 'minutes');\nconsole.log('noticed by customers first:', incidents.filter(i => i.by === 'customers').length, 'of', incidents.length);\nconsole.log('share of the time before anybody knew:', Math.round(mean(detect) / mean(recover) * 100) + ' %');" } },
+          'Read the last two lines. More than half of the time passed before anybody knew of it! Then it helps little to become faster at repairing. The better investment is an alarm that watches what people **do**: orders per minute, and not only whether the server answers.',
+          'And look at the difference between the mean and the middle one. A single bad incident pulls the mean far up. With four incidents a year both numbers are only a hint. So never promise "We will halve the MTTR". Better: "In the next incident of this kind we notice it within two minutes."',
+          { think: { q: 'The MTTR rises, although the team has become better. How can this be?', a: 'The small, quickly repaired incidents no longer happen at all. Only the difficult ones remain, and they take longer. So look at the number and the damage as well.' } }
+        ]
+      },
+      {
         title: 'The review without blame',
         body: [
           { word: ['Postmortem', 'A few days later you sit down together and write down what happened.'] },
@@ -101,6 +115,28 @@
           'At the end stand two or three changes, each with **one name and one day**, and somebody tries them out. "We will be more careful" is a wish and no change.',
           { demo: 1 },
           { think: { q: 'The alarm now comes after one minute. How do you know that this is true?', a: 'By trying it: on a quiet morning, announce it, break payment on the test system, and stop the time.' } }
+        ]
+      },
+      {
+        title: 'How do you run the hour?',
+        body: [
+          'A good review does not come by itself. If everybody just talks, after ten minutes somebody asks "Who approved this?", and then nobody says anything any more. A plan for sixty minutes:',
+          { table: { title: 'One hour', head: ['Minutes', 'What', 'Sentence for it'], rows: [
+            ['5', 'the rule', '"Everybody did what seemed sensible with what they knew at that time."'],
+            ['15', 'the course of events, only facts and times', '"What did you **see** at 6:10?"'],
+            ['20', 'what made it possible?', '"What would have made it easier?"'],
+            ['15', 'at most three changes, name and day', '"Which one would have saved the most minutes?"'],
+            ['5', 'what went well', '"What do we want to keep?"']
+          ] } },
+          'The most useful question is "What did you see?" and not "Why did you do that?". "Why" forces people to defend themselves. "What did you see" brings out that the screen showed green while nobody could pay. **This** is the thing to repair.',
+          { lines: { title: 'Turn sentences round', lang: 'text', rows: [
+            ['"Tom did not test it."', 'Blame. After this Tom will say nothing any more.'],
+            ['"Why did the test system not show the mistake?"', 'The same event, and suddenly there is something to repair.'],
+            ['"The alarm was ignored."', 'Also blame, only without a name.'],
+            ['"The alarm came 40 times that week. How should one recognise the real one?"', 'Now everybody sees that there were too many alarms.']
+          ] } },
+          'And afterwards? Send the document to everybody, also to those who were not there. Other teams have the same gap and do not know it yet. Put the three changes into the normal plan, not into a list of their own. A list of its own is never opened again.',
+          { think: { q: 'Somebody from management wants to know the name of the person responsible. What do you say?', a: '"One person pressed the button. The system allowed it to hit everybody at once. If we name the person, next time we will hear of it later." And offer the three changes instead.' } }
         ]
       }
     ],
@@ -133,7 +169,8 @@
       { wrong: 'Leading and repairing at the same time.', right: 'Whoever leads touches no code.' },
       { wrong: '"Can somebody have a look?"', right: 'A name, a task, a time.' },
       { wrong: '"It will work again in ten minutes."', right: '"Next message at 6:40 PM."' },
-      { wrong: 'One guilty person, and "we will be more careful".', right: 'Several factors, and changes with a name and a day.' }
+      { wrong: 'One guilty person, and "we will be more careful".', right: 'Several factors, and changes with a name and a day.' },
+      { wrong: 'Only getting faster at repairing.', right: 'First look where the time goes. Often more than half passes before anybody notices it.' }
     ],
     say: [
       'I separate the evening from the week after. In the evening it is about stopping the damage. I say in one sentence that it is an incident and that I am leading, and hand out tasks by name. I repair nothing myself.',
@@ -145,7 +182,9 @@
       ['What if two people want to lead?', 'Ask aloud: "Who is leading?" Both are all right. Only nobody or both at once is dangerous.'],
       ['How do you practise something like this?', 'Once every three months, one hour: somebody plays the incident from a list, on the test system. The new ones lead, the experienced ones are silent.'],
       ['Who reads the review?', 'Everybody in the company may. Other teams often have the same gap. This is also why it must not name anybody as guilty.'],
-      ['Nobody has time for the changes. What do you do?', 'Take the one that would have saved the most minutes, and calculate: "One day of work, and on Friday 200 people more could have paid."']
+      ['Nobody has time for the changes. What do you do?', 'Take the one that would have saved the most minutes, and calculate: "One day of work, and on Friday 200 people more could have paid."'],
+      ['What are MTTD and MTTR?', 'The mean time until an incident is noticed, and the mean time until people can work again. I look at both, because a long MTTD needs better alarms, a long MTTR needs a quicker way back.'],
+      ['How do you prevent blame in a review?', 'I ask "What did you see?" instead of "Why did you do that?", begin with facts and times, and end with at most three changes with a name and a day.']
     ],
     quiz: [
       ['What does whoever leads not do?', 'Repair anything.'],
@@ -153,7 +192,8 @@
       ['Do you turn back before you understand it?', 'Yes.'],
       ['Which three things are in a message?', 'Who is affected, what is happening, when the next one comes.'],
       ['When is it over?', 'When as many people as usual get through, for 15 minutes.'],
-      ['What does "blameless" mean?', 'One asks how it could happen, and not who it was.']
+      ['What does "blameless" mean?', 'One asks how it could happen, and not who it was.'],
+      ['An incident begins at 6:00, is noticed at 6:17 and stopped at 6:24. Which times are these?', 'Seventeen minutes until detection, 24 until recovery.']
     ],
     takeaways: [
       'First stop it, then understand it.',

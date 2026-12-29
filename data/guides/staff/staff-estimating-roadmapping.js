@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Estimating, scoping and roadmapping ambiguous frontend projects',
     concepts: ['staff', 'planning', 'prioritization', 'communication'],
-    verified: '2026-12-26',
+    verified: '2026-12-29',
     goal: 'After this guide you can answer "How long will it take?" honestly and usefully, even if much is still unclear.',
     ask: ['What is the date for?', 'What has to work on that day, and what may come later?', 'What do we not know yet?', 'Who else has to deliver something?'],
     plain: 'In the corridor somebody asks: "The new checkout, how long will that take? Just roughly." You say: "About six weeks." On the same evening it stands in a plan: "Checkout finished on 15 March." In April it is still not finished. Everybody worked hard, nobody made a big mistake. What went wrong? The number was a guess, it was heard as a **promise**, and half of the work had not occurred to anybody.',
@@ -25,7 +25,10 @@
       need: 'Three words that are often mixed up. A **goal** is what somebody wishes. An **estimate** is what you believe. A **promise** is what you stand by. If you say each time which of the three it is, half of the trouble is already gone.'
     },
     words: [
-      ['Estimate', 'What you believe, with all uncertainty.'], ['Promise', 'What others may rely on.'], ['Range', '"9 to 14 weeks" instead of one number.'], ['Assumption', 'What has to be true for the estimate to hold.'], ['Spike', 'A short trial to find out something.'], ['Scope', 'What belongs to it and what does not.'], ['Slice', 'A thin piece that goes through everything and works.'], ['Planning fallacy', 'Everybody believes that this time it will go smoothly.'], ['Velocity', 'How much a team really finishes per week.']
+      ['Estimate', 'What you believe, with all uncertainty.'], ['Promise', 'What others may rely on.'], ['Range', '"9 to 14 weeks" instead of one number.'], ['Assumption', 'What has to be true for the estimate to hold.'], ['Spike', 'A short trial to find out something.'], ['Scope', 'What belongs to it and what does not.'], ['Slice', 'A thin piece that goes through everything and works.'], ['Planning fallacy', 'Everybody believes that this time it will go smoothly.'], ['Velocity', 'How much a team really finishes per week.'],
+      ['Dependency map', 'A drawing: what must be finished before what?'],
+      ['Critical path', 'The longest chain in this drawing. It decides the earliest end.'],
+      ['Confidence level', 'How sure you are of a date, in percent.']
     ],
     big: [
       { figure: 'cone' },
@@ -68,6 +71,24 @@
         ]
       },
       {
+        title: 'How sure are you?',
+        body: [
+          '"Finished on 12 March." A date alone hides the most important thing: is this nearly certain, or a coin toss?',
+          { word: ['Confidence level', '"50 percent" means: in one of two such projects we are later. "85 percent" means: in one of seven.'] },
+          'From the 10,000 runs you can read any level. Sort all results and count up to it. What do you then say to whom?',
+          { table: { title: 'Which number for whom?', head: ['For what', 'Level', 'Example'], rows: [
+            ['a goal within the team', '50 percent', '"We aim for 1 March."'],
+            ['a date on which others rely', '85 percent', '"Sales can plan with 22 March."'],
+            ['printed, with penalty', '95 percent, or make the scope smaller', '"On 5 April, or on 1 March without instalments."']
+          ] } },
+          'Always say both sentences: "Probably 1 March. If you want to print it, 22 March." The other person can then choose what risk they carry. If you give only the first date, they print it. And if you give only the second one, they think you are lazy.',
+          'How do you become better at it? Write down your level each time, and afterwards what happened:',
+          { play: { id: 'sure', title: 'Try it: are your 80 percent really 80?', task: 'Add ten estimates of your own. Are you too optimistic?', js: "const past = [                       // \"I am 80 percent sure that it takes at most … days\", and what it was\n  [5, 4], [3, 6], [8, 7], [2, 2], [10, 15], [4, 3], [6, 9], [5, 5], [3, 3], [7, 12],\n];\nconst right = past.filter(([said, was]) => was <= said).length;\nconsole.log('said: 80 % sure. Right in', right, 'of', past.length, 'cases');\nconst factors = past.map(([said, was]) => was / said).sort((a, b) => a - b);\nconsole.log('for real 80 percent, multiply your numbers by', factors[Math.ceil(factors.length * 0.8) - 1].toFixed(1));" } },
+          'Nearly everybody is right in 6 of 10 cases when they say "80 percent". This is no lack of ability. One simply does not see the surprises beforehand. Whoever knows their factor calculates it in.',
+          { think: { q: 'Somebody asks: "Is 85 percent not simply a buffer?"', a: 'It is an honest buffer: visible, calculated, and with a reason. A secret buffer is the opposite. It is discovered at some time, and then every number is cut.' } }
+        ]
+      },
+      {
         title: 'The dangerous part first',
         body: [
           'Most people begin with the easy things, since it feels good: "80 percent finished!" Then comes the interface of the bank, and it can do something quite different.',
@@ -75,6 +96,18 @@
           { stepper: 'order' },
           { play: { id: 'risk', title: 'Try it: which part first?', js: "const parts = [\n  { name: 'form', good: 4, bad: 6 }, { name: 'bank interface', good: 3, bad: 25 },\n  { name: 'summary', good: 2, bad: 4 }, { name: 'old orders', good: 2, bad: 12 },\n];\nfor (const p of parts.toSorted((a, b) => (b.bad - b.good) - (a.bad - a.good)))\n  console.log(p.name.padEnd(15), 'uncertain by', String(p.bad - p.good).padStart(2), 'days', '#'.repeat(p.bad - p.good));", task: 'After the trial you know: the bank takes 8 to 10 days. What becomes of the whole range?' } },
           { think: { q: 'The trial shows that it does not work. Were the two days wasted?', a: 'They were the best two days of the project. The alternative would have been to find out in week eight.' } }
+        ]
+      },
+      {
+        title: 'What waits for what? The dependency map',
+        body: [
+          'Eight tasks of five days each, four people. Is that ten days? Only if nobody has to wait. Mostly they do: the page needs the interface, the interface needs the contract with the bank.',
+          { word: ['Dependency map', 'Draw each task as a box, and an arrow to everything that has to wait for it. A sheet of paper is enough.'] },
+          { word: ['Critical path', 'The longest chain of arrows. If one task in it takes a day longer, the whole project takes a day longer. Everything else has some air.'] },
+          { play: { id: 'path', title: 'Try it: find the longest chain', task: 'Shorten `form` by three days. Does the project become quicker? And `api`?', js: "const tasks = {\n  contract: { days: 4, needs: [] },\n  design:   { days: 5, needs: [] },\n  api:      { days: 8, needs: ['contract'] },\n  form:     { days: 6, needs: ['design'] },\n  payment:  { days: 6, needs: ['api', 'form'] },\n  texts:    { days: 3, needs: ['design'] },\n  test:     { days: 4, needs: ['payment', 'texts'] },\n};\nconst end = {};\nconst finish = name => end[name] ??= Math.max(0, ...tasks[name].needs.map(finish)) + tasks[name].days;\nconst last = Object.keys(tasks).reduce((a, b) => (finish(a) >= finish(b) ? a : b));\nconst path = [last];\nwhile (tasks[path[0]].needs.length) path.unshift(tasks[path[0]].needs.reduce((a, b) => (finish(a) >= finish(b) ? a : b)));\nfor (const name in tasks) console.log(name.padEnd(9), ' '.repeat(finish(name) - tasks[name].days) + '='.repeat(tasks[name].days), path.includes(name) ? '<- on the path' : '');\nconsole.log('altogether', finish(last), 'days:', path.join(' -> '));" } },
+          'Three things that one sees only here:',
+          { ordered: ['More people on `form` bring nothing. It has a day of air anyway.', 'The most valuable step is to loosen an arrow. If the team agrees on the form of the answer, `payment` can begin with an invented answer and does not have to wait for `api`.', 'Arrows to **other teams** are the most dangerous ones. Mark them in red and ask about them each week.'] },
+          { think: { q: 'A task is not on the longest chain. May it be late?', a: 'As long as it has air. If it takes longer than its air, it becomes part of the longest chain itself. So look at the map again each week.' } }
         ]
       },
       {
@@ -138,7 +171,9 @@
       { wrong: 'Adding up the normal values.', right: 'Bad luck costs more than good luck saves. Play it through.' },
       { wrong: 'Estimating only what one sees on the design.', right: 'Go through the list of forgotten things each time.' },
       { wrong: 'The easy parts first.', right: 'Two days for the most dangerous part.' },
-      { wrong: 'Hoping until the last week.', right: 'Say it on the same day, with a choice.' }
+      { wrong: 'Hoping until the last week.', right: 'Say it on the same day, with a choice.' },
+      { wrong: 'Adding up all tasks and dividing by the number of people.', right: 'Tasks wait for each other. Draw the dependencies. The longest chain gives the earliest end.' },
+      { wrong: 'A date without saying how sure it is.', right: '"Probably 1 March, with 85 percent certainty 22 March."' }
     ],
     say: [
       'First I ask what the date is for and what has to work on that day. If it is fixed, I ask what fits into the time.',
@@ -150,7 +185,9 @@
       ['What if they insist on one single number?', 'Give the one that holds in 85 of 100 cases, and say so: "14 weeks. In half of the cases it will be 12."'],
       ['What do you think of story points?', 'They help a team to talk about size. For a date, it is simpler to count finished tasks per week.'],
       ['You were wrong. How do you tell of it?', 'With numbers: "I said 6 weeks, it took 11. I had forgotten the old data and the release. Since then I go through a list." That is a strong answer.'],
-      ['How exact does an estimate have to be?', 'As exact as the decision needs. If one would do it at three as well as at six months, more exact work brings nothing.']
+      ['How exact does an estimate have to be?', 'As exact as the decision needs. If one would do it at three as well as at six months, more exact work brings nothing.'],
+      ['What is the critical path?', 'The longest chain of tasks that wait for each other. A day of delay in it is a day of delay for the project. So I look at it first, and try to loosen arrows, for example with an agreed answer of the API.'],
+      ['Which confidence level do you give?', 'Within the team 50 percent as a goal. For dates on which others rely, about 85. And I say which one it is.']
     ],
     quiz: [
       ['What is the difference between an estimate and a promise?', 'An estimate is what you believe, a promise is what others rely on.'],
@@ -158,7 +195,8 @@
       ['What do you do first?', 'The most uncertain part, for two days.'],
       ['What is a slice?', 'A thin piece that goes through everything and works.'],
       ['When do you say that it will be late?', 'On the day on which you notice it.'],
-      ['What moves if the date is fixed?', 'The scope.']
+      ['What moves if the date is fixed?', 'The scope.'],
+      ['A task has two days of air. It gets one day late. What happens to the end?', 'Nothing. Only when the air is used up does the end move.']
     ],
     takeaways: [
       'Goal, estimate, promise: say which.',

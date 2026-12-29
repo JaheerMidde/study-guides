@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'Tell me about yourself, why you are leaving, and why this company',
     concepts: ['communication', 'career', 'behavioural'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you have an answer of one minute to the first question of nearly every interview, and you know how to speak about leaving.',
     ask: ['How do you answer **"Tell me about yourself"** in about a minute?', 'How do you explain **why you are leaving**, truthfully and without blaming anybody?', 'How do you find a reason for **this company** that is really about it?', 'What should you **leave out**?'],
     plain: 'The interview begins: "Tell me something about yourself." What do you say, and what not?',
@@ -23,7 +23,8 @@
       need: 'The interviewer has your CV. They do not want to hear it again. They want to know in one minute: **who are you as a developer, and why do you fit here?**'
     },
     words: [
-      ['Opener', 'Your first answer. It gives the direction for the rest.'], ['Job advert', 'The text in which the company says what it is looking for.'], ['Evidence', 'A concrete fact that supports what you say.'], ['Hook', 'A half sentence that invites a question.'], ['Handover', 'The last sentence, with which you give the word back.'], ['Notice period', 'The time between giving notice and leaving.'], ['Career gap', 'A time without a job in the CV.']
+      ['Opener', 'Your first answer. It gives the direction for the rest.'], ['Job advert', 'The text in which the company says what it is looking for.'], ['Evidence', 'A concrete fact that supports what you say.'], ['Hook', 'A half sentence that invites a question.'], ['Handover', 'The last sentence, with which you give the word back.'], ['Notice period', 'The time between giving notice and leaving.'], ['Career gap', 'A time without a job in the CV.'],
+      ['Questions to ask back', 'What you ask the interviewer at the end. It shows what matters to you.']
     ],
     big: [
       { figure: 'three' },
@@ -66,6 +67,17 @@
         ]
       },
       {
+        title: 'Cut it down',
+        body: [
+          "Your first version is too long. Everybody's is. How do you get from three minutes to one? Not by speaking faster. Delete in this order:",
+          { ordered: ['Everything that is **already in your CV**: years, all employers, degrees.', 'Every list with more than three things. "React, Redux, TypeScript, Jest, Webpack" becomes "React and TypeScript".', 'Every word that praises yourself: "passionate", "team player", "fast learner". Nobody can check it.', 'Every sentence after which the interviewer would ask "And?".'] },
+          { play: { id: 'clock', title: 'Try it: how long is it?', task: 'Paste your own answer. At a calm pace one says about 130 words per minute.', js: "const answer = `I am a frontend developer in a team of five. We build the pages on which customers pay.\nRecently I made the form keep its entries when the network fails, and the complaints about it stopped.\nBefore that I worked in customer support for two years. That is why I like to listen to what users say.\nNow I am looking for a product that people use on weak phones, and your app is exactly that.\nI can say more about the form or about the support time.`;\nconst words = answer.split(/\\s+/).length;\nconst seconds = Math.round(words / 130 * 60);\nconsole.log(words, 'words, about', seconds, 'seconds:', seconds < 35 ? 'a little short' : seconds <= 75 ? 'good' : 'too long, delete something');\nconst sentences = answer.split(/(?<=\\.)\\s+/).map(s => s.split(/\\s+/).length);\nconsole.log('words per sentence:', sentences.join(', '), Math.max(...sentences) > 25 ? '-> one is too long to say in one breath' : '-> easy to say');" } },
+          'Then say it **aloud**, three times, with a clock. What reads well is often too long to speak. If you run out of breath, divide the sentence.',
+          'And do not learn it by heart word for word. Learn the first sentence and the four stations. In between it may be different each time. This sounds alive, and you cannot lose the thread.',
+          { think: { q: 'You have deleted something that you are proud of. Is it lost?', a: 'No. That is what the handover is for: "I can say more about …". Then the interviewer asks for it, and it gets much more time.' } }
+        ]
+      },
+      {
         title: 'Next: why this company?',
         body: [
           'The test for a good reason: **would the sentence also fit another company?** If yes, it is too weak.',
@@ -99,6 +111,24 @@
           { word: ['Handover', '"I can say more about the payment page or about the time before. Whichever is more useful." Then be silent.'] },
           { think: { q: 'After your answer there is silence for three seconds. What do you do?', a: 'Nothing. Wait. They are writing something down or thinking about the next question. Whoever goes on talking now usually spoils the good ending.' } }
         ]
+      },
+      {
+        title: '"Do you have any questions for us?"',
+        body: [
+          'This question comes at the end of nearly every conversation. "No, everything is clear" is the weakest answer. It sounds as if you did not care where you work.',
+          { word: ['Questions to ask back', 'Two or three questions that you have prepared. They help you to decide, and they show what matters to you.'] },
+          'Good questions have two properties: one cannot find the answer on the website, and the answer would **change** something for you.',
+          { table: { title: 'Whom do you ask what?', head: ['Person', 'Question', 'What do you learn?'], rows: [
+            ['developer', '"How does a change get from your computer to the customers?"', 'whether there are tests, and how often they release'],
+            ['developer', '"What annoys you most in the code?"', 'whether they are honest, and what awaits you'],
+            ['future boss', '"How would you notice after six months that I was the right choice?"', 'what is really expected'],
+            ['future boss', '"What is the next large thing for the team?"', 'whether there is a plan'],
+            ['HR', '"How does it go on from here, and by when may I expect an answer?"', 'the next step']
+          ] } },
+          'Listen, and ask **one** more question about the answer. This is what makes a list into a conversation.',
+          'What do you rather not ask here? What the company does (you should know that), and pay and holidays with a developer. For that there is a conversation with HR.',
+          { think: { q: 'All your questions were answered during the conversation. What do you say?', a: 'Say exactly that, with proof: "I wanted to ask about releases, and you have explained that. One thing is still open for me: what do you like most here yourself?"' } }
+        ]
       }
     ],
     deeper: [
@@ -131,7 +161,8 @@
       { wrong: 'Listing all technologies.', right: 'Name one thing that you built with them.' },
       { wrong: '"I love your culture."', right: 'Something that fits only this company.' },
       { wrong: 'Speaking badly about the old boss.', right: 'One fact, one direction.' },
-      { wrong: 'Learning the text by heart.', right: 'Learn the order and the first sentence. Speak the rest freely.' }
+      { wrong: 'Learning the text by heart.', right: 'Learn the order and the first sentence. Speak the rest freely.' },
+      { wrong: '"No, I have no questions."', right: 'Have three ready. One of them always fits, for example "What annoys you most in the code?"' }
     ],
     say: [
       'I am a frontend developer and build the pages on which customers order and pay. Last spring I made the payment page clearly faster, on a slow phone from about five seconds to two.',
@@ -142,7 +173,8 @@
       ['How do you know that the page became faster?', '"I measured it in the browser with a slowed-down network, before and after, five times each." A prepared sentence is enough.'],
       ['Where else are you interviewing?', 'You need not name any companies. "I am speaking with a few teams. Yours is interesting for me because …"'],
       ['What would your boss say about you?', 'One strength with an example, and one thing you are working on. Only what they would really say.'],
-      ['Why are you leaving after only one year?', '"The job changed: I was hired for the frontend and now do mostly support. I would like to go back to building."']
+      ['Why are you leaving after only one year?', '"The job changed: I was hired for the frontend and now do mostly support. I would like to go back to building."'],
+      ['Which questions do you ask at the end?', 'Two or three that the website does not answer: how a change reaches the customers, how my boss would notice that I was the right choice, and how it goes on.']
     ],
     quiz: [
       ['Which three parts does the answer have?', 'Now, before, next. Then the handover.'],
@@ -150,7 +182,8 @@
       ['How do you test a reason for the company?', 'Would it also fit another company? Then it is too weak.'],
       ['How do you explain leaving?', 'One fact and one direction, without blame.'],
       ['What do you do with a number that you cannot explain?', 'Leave it out.'],
-      ['What do you do after the last sentence?', 'Be silent and wait.']
+      ['What do you do after the last sentence?', 'Be silent and wait.'],
+      ['What makes a good question to ask back?', 'The answer is not on the website, and it would change something for you.']
     ],
     takeaways: [
       'Now, before, next, handover. About one minute.',

@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Influence across teams without authority: standards, migrations and adoption',
     concepts: ['staff', 'leadership', 'communication', 'dx'],
-    verified: '2026-12-26',
+    verified: '2026-12-29',
     goal: 'After this guide you can get several teams to take over something new, although none of them has to do what you say.',
     ask: ['What went wrong for these teams in the past year?', 'How many hours does it cost **them**?', 'Who has already tried this, and what became of it?', 'When is it finished?'],
     plain: 'Nine teams build one shop, and each formats prices differently. You have built a good shared function. You write to everybody: "Please use it from now on." 14 people react with a thumbs up. Three months later, one team is using it: yours. You are not their boss. You cannot order anything. How do you get the other eight to take part, and gladly?',
@@ -41,6 +41,22 @@
           { play: { id: 'listen', title: 'Try it: what do they really say?', js: "const talks = [\n  { team: 'basket', trouble: ['prices', 'slow tests'] }, { team: 'search', trouble: ['prices'] }, { team: 'account', trouble: ['slow tests'] },\n  { team: 'invoice', trouble: ['prices', 'slow tests'] }, { team: 'help', trouble: ['slow tests'] },\n];\nconst count = {};\nfor (const t of talks) for (const x of t.trouble) (count[x] ??= []).push(t.team);\nfor (const [what, teams] of Object.entries(count).sort((a, b) => b[1].length - a[1].length)) console.log(what.padEnd(11), teams.length, 'teams:', teams.join(', '));", task: 'You wanted to improve the prices. What do these conversations tell you?' } },
           'And ask: "Has anybody tried this before?" The answer is nearly always yes. Find out why it came to nothing.',
           { think: { q: 'Why speak with each team by itself, and not all together in one meeting?', a: 'In a large round nobody says "we have a hole there". And in the single conversation you already learn who will be against it, and why.' } }
+        ]
+      },
+      {
+        title: 'Who decides, and who is listened to?',
+        body: [
+          'You need the agreement of eight teams. So eight conversations? Not quite. In each group there are people whose opinion the others wait for. Often they have no title for it.',
+          { table: { title: 'Four people to find', head: ['Person', 'How you recognise them', 'What you need from them'], rows: [
+            ['the owner of the decision', 'their name stands under earlier decisions', 'a yes'],
+            ['the one who is asked', 'in discussions everybody waits for them', 'that they have read it, and are not surprised'],
+            ['the one who bears the work', 'their team has the most old places', 'an honest number'],
+            ['the one who was burnt', 'says "we already had that once"', 'the story of why it failed']
+          ] } },
+          'Speak to the last one **first**. They are the best tester of your plan. If they say in a meeting later "This time it was thought of", this is worth more than ten slides.',
+          'How do you begin such a conversation? Not with your plan. A sentence that nearly always works: "I believe there is trouble with X. I may be wrong. How is it with you?" Then keep quiet. Most people need ten seconds before they say the important thing.',
+          'And in the large meeting nobody should hear it for the first time. A surprise makes people careful, and careful people say no. So the meeting is only the place where the yes becomes visible.',
+          { think: { q: 'Is it not secretive to talk to everybody beforehand?', a: 'Only if you tell everybody something different. Tell all the same thing, and write down openly who has said what. Then it is good preparation.' } }
         ]
       },
       {
@@ -83,6 +99,17 @@
           { play: { id: 'brake', title: 'Try it: fall yes, rise no', js: "function check(before, now) {\n  const rose = Object.keys(now).filter(t => now[t] > (before[t] ?? 0));\n  return rose.length ? 'RED for ' + rose.join(', ') + ': please use money(). Help: channel #prices' : 'green';\n}\nconst before = { basket: 0, search: 14, invoice: 40 };\nconsole.log(check(before, { basket: 0, search: 14, invoice: 40 }));\nconsole.log(check(before, { basket: 0, search: 9, invoice: 40 }));\nconsole.log(check(before, { basket: 1, search: 14, invoice: 40 }));", task: 'What would happen if you forbade all old places on the first day?' } },
           'The message has to help: what is wrong, what to write instead, whom to ask. Not only "not permitted".',
           { think: { q: 'When is the right moment for the brake?', a: 'As soon as the new way really works, so after the pilot. Before that you would forbid something without offering anything in its place.' } }
+        ]
+      },
+      {
+        title: 'How far are we?',
+        body: [
+          '"How is the standard doing?" If you answer "quite well", nobody believes you. You need one picture that everybody can open, and that makes itself every night:',
+          { play: { id: 'progress', title: 'Try it: who is where?', task: 'Which team would you call tomorrow, and what would you say?', js: "const teams = [\n  { name: 'basket',  old: 0,  weekAgo: 0,  owner: 'Asha' },\n  { name: 'search',  old: 6,  weekAgo: 14, owner: 'Ravi' },\n  { name: 'account', old: 21, weekAgo: 21, owner: 'Meena' },\n  { name: 'invoice', old: 33, weekAgo: 30, owner: 'Tom' },\n];\nfor (const t of teams.toSorted((a, b) => a.old - b.old)) {\n  const change = t.old - t.weekAgo;\n  const state = t.old === 0 ? 'done' : change < 0 ? `moving, about ${Math.ceil(t.old / -change)} weeks left` : change === 0 ? 'standing still' : 'getting WORSE';\n  console.log(t.name.padEnd(8), '#'.repeat(t.old).padEnd(34), String(t.old).padStart(2), state);\n}" } },
+          'Look at the change and not at the number. "21" can be fine if last week it was 40. "33, and rising" means: here somebody does not know about the new way, or it does not fit.',
+          'Do not use this picture to put a team in the pillory. If you show it in front of everybody with a red mark, you get a no for the next five years.',
+          'Call instead: "I see that new ones are being added in your code. Is something missing in the new way?" In half of the cases, something **is** missing.',
+          { think: { q: 'Management asks for a ranking list of the teams. Do you make it?', a: 'Rather a list of obstacles: "Two teams are waiting for the currencies, one has a freeze until March." A ranking list leads to teams deleting places without solving the problem.' } }
         ]
       },
       {
@@ -146,7 +173,9 @@
       ['What if a team refuses without a good reason?', 'First ask once more whether you have understood it. Then ask what it costs the others. If little, let it be and come back in half a year. If much, the two managers decide, with your facts.'],
       ['Is that not the task of a manager?', 'A manager can decide **that** something is done. That it fits, is easy and is really used, somebody has to see to who knows the code.'],
       ['How long does something like this take?', 'For nine teams, reckon with months, not weeks. The first half goes quickly, the last two teams take as long as all the others.'],
-      ['How do you keep it alive afterwards?', 'With a name behind it: who maintains it, where does one ask, how quickly does one get an answer? Without an owner, the next own version arises after a year.']
+      ['How do you keep it alive afterwards?', 'With a name behind it: who maintains it, where does one ask, how quickly does one get an answer? Without an owner, the next own version arises after a year.'],
+      ['Whom do you talk to first?', 'To the person who has seen an earlier attempt fail. They tell me what my plan is missing. Then to those on whom the others wait. In the large meeting nobody is surprised.'],
+      ['How do you measure adoption?', 'The number of old places per team, automatically every night, and its change. If it stands still, I ask what is missing in the new way.']
     ],
     quiz: [
       ['When do people change something?', 'If it solves their problem and costs them little.'],
@@ -154,7 +183,8 @@
       ['Which team is a good pilot?', 'One with the trouble, to which others listen.'],
       ['What does the brake do?', 'The number of old places may fall but not rise.'],
       ['What is your first sentence after a no?', '"What would go wrong for you?"'],
-      ['When is it finished?', 'When the old way has been deleted.']
+      ['When is it finished?', 'When the old way has been deleted.'],
+      ['A team has 33 old places, last week it was 30. What does that tell you?', 'New ones are being added. Either they do not know the new way, or it does not fit. So call and ask.']
     ],
     takeaways: [
       'A thumbs up is no use.',

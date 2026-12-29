@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Tell me about a cross-team dependency that was blocking you',
     concepts: ['behavioural', 'leadership', 'planning', 'communication'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can go on working when you have to wait for another team, and tell about it without speaking badly of them.',
     ask: ['**Why** could the other team not deliver?', 'How did your team go on **working** in the meantime?', 'When and how did you **escalate**?', 'What was your **plan B**?', 'What do you do **earlier** today?'],
     plain: 'Your page needs data from another team. They say: "In three weeks at the earliest." Your release is in two. What do you do, and how do you tell it in an interview?',
@@ -43,6 +43,22 @@
         ]
       },
       {
+        title: 'See it coming',
+        body: [
+          'The best story about a dependency begins **before** you are stuck. How do you notice early that another team will become a problem? Ask four questions about each thing you need from others:',
+          { table: { title: 'Four questions', head: ['Question', 'A bad sign'], rows: [
+            ['Do they know about it?', 'only your boss has told their boss'],
+            ['Is it in **their** plan, with a name?', '"We will squeeze it in somehow"'],
+            ['What happens for them if it does not come?', 'nothing'],
+            ['When would we notice that it is not coming?', 'only on the last evening']
+          ] } },
+          { play: { id: 'risk', title: 'Try it: which one will bite?', task: 'What would make the riskiest line harmless?', js: "const needs = [                                  // what we need from others\n  { what: 'status address', known: true,  inPlan: false, matters: false, weeksEarly: 0 },\n  { what: 'translations',   known: true,  inPlan: true,  matters: true,  weeksEarly: 2 },\n  { what: 'legal check',    known: false, inPlan: false, matters: false, weeksEarly: 1 },\n];\nconst danger = n => (n.known ? 0 : 3) + (n.inPlan ? 0 : 2) + (n.matters ? 0 : 1) + (n.weeksEarly >= 2 ? 0 : 2);\nfor (const n of needs.toSorted((a, b) => danger(b) - danger(a)))\n  console.log(n.what.padEnd(15), 'danger', danger(n), danger(n) >= 6 ? '-> talk to them TODAY' : danger(n) >= 3 ? '-> this week' : '-> fine, ask every week');" } },
+          'The third question surprises many: "What happens for **them** if it does not come?" If the answer is "nothing", their own work will always come first. This is no ill will, it is their job. So give them a reason of their own, or make it so small that it can be done in between.',
+          'In the interview this is a strong last sentence: "Today I make this list in the first week." It shows that the trouble has turned into a method.',
+          { think: { q: 'The other team says "Yes, we will manage". Is this enough?', a: 'It is a friendly sentence and no plan. Ask: "Who will do it, and when can I try it for the first time?" If there is no answer, it is not in their plan yet.' } }
+        ]
+      },
+      {
         title: 'Make the wish smaller',
         body: [
           'Often one asks for everything at once: seven fields, sorting, filters, history. That is three weeks. So ask yourself: **what do I need for the first release?**',
@@ -65,6 +81,25 @@
           { word: ['Contract test', 'And later a small test compares the real answer with this page:'] },
           { play: { id: 'fits', title: 'Try it: does the real answer fit?', js: "const agreed = { id: 'string', status: ['new', 'packed', 'sent'], since: 'string' };\n\nfunction check(answer) {\n  const problems = [];\n  for (const [name, rule] of Object.entries(agreed)) {\n    const value = answer[name];\n    if (Array.isArray(rule) ? !rule.includes(value) : typeof value !== rule) {\n      problems.push(name + ': got ' + JSON.stringify(value));\n    }\n  }\n  return problems.length ? problems : 'fits';\n}\n\nconsole.log(check({ id: 'A17', status: 'packed', since: '2027-03-04T09:00:00Z' }));\nconsole.log(check({ id: 17, status: 'PACKED' }));", task: 'The second answer has three problems. Would you rather find them today or on the last evening?' } },
           { think: { q: 'The other team changes something. Is the page now worthless?', a: 'No. Because it is written down, one notices the change, and usually only one place in your code has to be adapted.' } }
+        ]
+      },
+      {
+        title: 'The first message',
+        body: [
+          'How do you write to a team that does not know you and has no time? The first message often decides. Two versions of the same request:',
+          { lines: { title: 'Weak', lang: 'text', rows: [
+            ['"Hi, we need the status API urgently for our release. When can you deliver?"', 'Your trouble, your date, and an order. Nothing about them.'],
+            ['"Can we have a quick call?"', 'About what? They have to ask back. This costs a day.']
+          ] } },
+          { lines: { title: 'Better', lang: 'text', rows: [
+            ['"We are building a page on which customers see where their order is. 300 people a day call support because of this."', 'Why it matters, in one sentence.'],
+            ['"For it we need one thing from you: the status of an order by its number."', 'Exactly one wish.'],
+            ['"I have written down how the answer could look, five lines. Does this fit your data?"', 'A question that can be answered in two minutes.'],
+            ['"We could write the first version ourselves, and you only look over it."', 'An offer.'],
+            ['"Our date is 20 March, with a way out if it does not work."', 'An honest date, without a threat.']
+          ] } },
+          'What makes the difference? The reader can **answer** the second one straight away. A message to which one can reply "Fits, but the field is called `state` in our system" gets a reply. One that first needs an appointment stays lying there.',
+          { think: { q: 'There is no answer for two days. Write again?', a: 'Once in their public channel, short and friendly, with the question who the right person is. Then go there or call. After five days with nothing, tell your own boss. This is not telling tales, it is planning.' } }
         ]
       },
       {
@@ -138,7 +173,8 @@
       ['What if the managers had said no?', '"Then plan B: release without the status. And I would have asked for a date for later, so that later does not become never."'],
       ['Is it not risky to build against something that does not exist?', '"A little. That is why there is one page written by both, and a test that compares. We found two differences in an hour."'],
       ['Why did you not simply write it yourselves without asking?', '"It is their system, and they have to look after it at night. Without them we would have got it once, and never again."'],
-      ['What did you do for the other team afterwards?', 'Something real: thanks by name, written documentation, or help with the next thing.']
+      ['What did you do for the other team afterwards?', 'Something real: thanks by name, written documentation, or help with the next thing.'],
+      ['How do you notice a risky dependency early?', 'Four questions in the first week: do they know about it, is it in their plan with a name, does it matter to them, and when would we notice that it is not coming?']
     ],
     quiz: [
       ['What do you do first?', 'Talk to a person and ask why.'],
@@ -146,7 +182,8 @@
       ['How do you go on without the server?', 'With an agreed page and a stand-in.'],
       ['What belongs to a plan B?', 'A date on which you decide.'],
       ['How do you escalate?', 'Together, and with a choice.'],
-      ['What do you do earlier next time?', 'Ask in the first week whom you need.']
+      ['What do you do earlier next time?', 'Ask in the first week whom you need.'],
+      ['What belongs in the first message to another team?', 'Why it matters, exactly one wish, a question that can be answered at once, and an offer.']
     ],
     takeaways: [
       'Their reason is sensible. Find it out.',

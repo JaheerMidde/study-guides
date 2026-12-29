@@ -2874,9 +2874,7 @@
    "T-shirt sizing, story points": "t-shirt|points|velocity",
    "Walking skeleton": "skeleton|thin|all the way",
    "Roadmap formats (now, next, later)": "next|later|half a year",
-   "Buffer": "buffer|reserve"
-  },
-  "gaps": {
+   "Buffer": "buffer|reserve",
    "Dependency map": "other team|depend",
    "Confidence levels": "confidence|per cent"
   }
@@ -2900,9 +2898,7 @@
    "On-call handover": "hand over|handover|rotate|swap",
    "Status page": "status",
    "Action item examples": "change|action",
-   "Timeline": "timeline|minute"
-  },
-  "gaps": {
+   "Timeline": "timeline|minute",
    "MTTR, MTTD": "MTT"
   }
  },
@@ -2912,9 +2908,7 @@
    "Length": "seconds",
    "Recruiter or engineer versions": "recruiter|interviewer",
    "Layoff": "dismiss|let go|laid off|company cut",
-   "Salary question": "salary|pay"
-  },
-  "gaps": {
+   "Salary question": "salary|pay",
    "Questions to ask back": "ask them|question for|do you have any questions"
   }
  },

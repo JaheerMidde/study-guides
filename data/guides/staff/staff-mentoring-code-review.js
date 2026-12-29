@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Mentoring, code review and behavioural interview stories',
     concepts: ['staff', 'communication', 'mentoring', 'leadership'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can write reviews that help, support a colleague so that they manage without you, and tell it in an interview.',
     ask: ['What do you look at in a review, and what do you leave to **tools**?', 'How does the other person know what is a **must** and what is a wish?', 'When do you give the **answer**, and when a question?', 'How do you help somebody who is **stuck**?', 'How do you tell it in an **interview**?'],
     plain: 'A colleague asks you to look at their code. You find eleven things. What do you write, in which tone, and what do you leave out?',
@@ -43,6 +43,25 @@
         ]
       },
       {
+        title: 'In which order do you read?',
+        body: [
+          '40 changed lines in six files. Most people begin with the first file and read to the end. Then they find commas and overlook the large thing. Better in three passes:',
+          { ordered: ['**Why?** Read only the description. What should be different for the user afterwards? If this is not clear, ask first, before you read one line.', '**Where?** Look only at the names of the files and at the tests. Does it fit the task? Why is a file from the payment part among them?', '**How?** Now the lines. Begin with the file in which the decision lies, not with the first in the alphabet.'] },
+          'In the third pass, do not only read what stands there. Look for what is **missing**. A machine does not notice this, and neither does a tired eye:',
+          { table: { title: 'What is missing?', head: ['There is …', 'Then ask about …'], rows: [
+            ['a request', 'loading, error, answer after leaving the page'],
+            ['a list', 'empty, a thousand entries, the `key`'],
+            ['an input', 'empty, very long, pasted, with a space at the end'],
+            ['a `useEffect`', 'cleaning up, and the second run'],
+            ['a new button', 'keyboard, a name for the screen reader, double-click'],
+            ['a deleted line', 'why was it there? `git blame` tells you']
+          ] } },
+          'And open it. Five minutes in the preview find more than half an hour of reading. There you do what a user does, and not what the author had in mind.',
+          'How much can one check at a time? After about 400 lines attention falls noticeably. If a PR is larger, ask for it to be divided, or take a break in between.',
+          { think: { q: 'The description says "Small refactoring", and there are 600 lines in 30 files. What do you do?', a: 'Ask before reading: does the behaviour change anywhere? If not, the author can say how one sees that, for example by unchanged tests. Mechanical changes and real ones belong in two PRs.' } }
+        ]
+      },
+      {
         title: 'Say what is a must',
         body: [
           { word: ['Blocking', 'Put a word in front of each comment. Then nobody has to guess:'] },
@@ -61,6 +80,21 @@
           { table: { title: 'The same, twice', head: ['Rather not', 'Better'], rows: [['"You forgot the empty list."', '"What does this show when the list is empty? I see a blank page there."'], ['"Why do you do it so complicated?"', '"I had to read it twice. Would `filter` be possible here?"'], ['"Wrong."', '"With 0 pieces, -20 comes out here."']] } },
           'And praise something that is really good, precisely. "Nice!" says little, "The test with two clicks is a good idea" says a lot.',
           { think: { q: 'Somebody takes every comment as an attack. What do you do?', a: 'First look at your own comments. Then talk alone: "I have the impression that my reviews annoy you. How do they come across?" And agree to look at the plan together earlier.' } }
+        ]
+      },
+      {
+        title: 'When you do not agree',
+        body: [
+          'You write "I would do it differently", the author answers "I would not". What now? First find out **what kind** of disagreement it is:',
+          { table: { title: 'Four kinds', head: ['About what?', 'Who decides'], rows: [
+            ['a fact ("this crashes with an empty list")', 'nobody. Try it out.'],
+            ['an agreed rule', 'the rule. If it is bad, change the rule, but not in this PR.'],
+            ['taste', 'the author'],
+            ['the direction ("this belongs in another module")', 'talk, at most ten minutes. Then the owner of the module.']
+          ] } },
+          'The first line saves most of the time. Do not write "I believe this crashes". Write a test, or the input with which it happens. Then there is nothing to argue about any more.',
+          'And sometimes you notice during the discussion that the author was right. Then write it down where everybody sees it: "You have convinced me, please leave it." For a younger colleague this is one of the strongest things that they can learn from you.',
+          { think: { q: 'You have commented on the same thing in three PRs. What should you do?', a: "Turn it into a rule that a machine checks, or into one sentence in the team's document. A comment that comes three times is no longer a comment, it is a missing rule." } }
         ]
       },
       {
@@ -142,7 +176,9 @@
       ['An experienced colleague sends 1,500 lines: "Just approve it." What do you do?', 'Say honestly what you can stand for, and offer to go through it together. If it happens often, talk in the team about size.'],
       ['How do you know that your mentoring works?', 'The questions change: from "How does this work?" to "I would do it like this. Do you see a problem?"'],
       ['How much time does it take?', 'An hour a week with one person plus reviews. More important than the length is that it does not get cancelled.'],
-      ['Do juniors also review seniors?', 'Yes. They ask questions that others no longer ask, and learn the code. If something is not understandable to them, that is a useful comment.']
+      ['Do juniors also review seniors?', 'Yes. They ask questions that others no longer ask, and learn the code. If something is not understandable to them, that is a useful comment.'],
+      ['How do you read a pull request?', 'Three passes: first why, then which files and tests, then the lines, beginning with the decision. I look above all for what is missing, and open the preview.'],
+      ['Author and reviewer do not agree. What now?', 'Facts are tried out, rules are followed, taste belongs to the author. For the direction we talk for ten minutes, and the owner of the module decides.']
     ],
     quiz: [
       ['Who checks spaces and quotation marks?', 'A tool.'],
@@ -150,7 +186,8 @@
       ['When do you approve?', 'When it makes the code better.'],
       ['How quickly do you answer?', 'Within one working day.'],
       ['When do you ask instead of telling?', 'When they can find it themselves.'],
-      ['How do you end the story in the interview?', 'With what the person can do alone today.']
+      ['How do you end the story in the interview?', 'With what the person can do alone today.'],
+      ['What do you look for that is not in the changed lines?', 'What is missing: the empty list, the error, cleaning up, the keyboard.']
     ],
     takeaways: [
       'Machines check form, people check meaning.',

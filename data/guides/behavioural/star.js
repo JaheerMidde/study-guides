@@ -14,7 +14,7 @@
     level: 'Easy',
     title: 'How do you answer “tell me about a time…”?',
     concepts: ['communication', 'behavioural', 'leadership'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can turn an event from your work into a clear answer of two minutes, and prepare six stories for nearly all questions.',
     ask: ['What does the question **test**, and what do Situation, Task, Action, Result and Learning each need?', 'How do you keep a story to **about two minutes**?', 'How do you build a **bank of stories** for the usual questions?', 'What do you do with **follow-up questions**, and when you have **no story**?'],
     plain: '"Tell me about a time when you disagreed with somebody." How do you answer such questions without rambling?',
@@ -23,7 +23,8 @@
       need: 'The question asks for **one real event**, not for what you usually do. "I always listen to everybody" is not an answer. "In March, Ravi and I …" is one.'
     },
     words: [
-      ['Behavioural question', 'A question about something that really happened.'], ['STAR', 'Situation, Task, Action, Result. The order for the answer.'], ['Situation', 'Where, when, and what was at stake.'], ['Task', 'What was your job in it.'], ['Action', 'What you did, and why.'], ['Result', 'What came out of it.'], ['Learning', 'What you have done differently since then.'], ['Story bank', 'Your list of prepared events.'], ['Hypothetical question', '"What would you do if …?"']
+      ['Behavioural question', 'A question about something that really happened.'], ['STAR', 'Situation, Task, Action, Result. The order for the answer.'], ['Situation', 'Where, when, and what was at stake.'], ['Task', 'What was your job in it.'], ['Action', 'What you did, and why.'], ['Result', 'What came out of it.'], ['Learning', 'What you have done differently since then.'], ['Story bank', 'Your list of prepared events.'], ['Hypothetical question', '"What would you do if …?"'],
+      ['Scorecard', 'The sheet on which the interviewer notes what they heard, point by point.']
     ],
     big: [
       { figure: 'parts' },
@@ -38,6 +39,23 @@
           'Each question tests a skill. Find out which one **before** you begin to tell:',
           { table: { title: 'Question and skill', head: ['Question', 'They want to hear'], rows: [['A disagreement', 'That you understand the other side'], ['A mistake', 'That you admit it and change something'], ['Under time pressure', 'How you decide what is left out'], ['Something you are proud of', 'How large your own part was']] } },
           { think: { q: 'The question is about a disagreement. You tell how you made a page fast. What is wrong?', a: 'The story may be good, but it does not answer the question. The interviewer cannot give you a point for "dealing with conflicts".' } }
+        ]
+      },
+      {
+        title: 'What happens with your answer?',
+        body: [
+          'You speak, and the interviewer types. What do they type? In most larger companies there is a sheet for it:',
+          { word: ['Scorecard', 'A list of skills with a level for each, for example "takes responsibility: weak, enough, strong". Beside it the interviewer must write a **proof**: a sentence that you said.'] },
+          'Later several people sit together and compare their sheets. Most of them have never seen you. They read only the notes. So ask yourself with each sentence: could somebody write this down?',
+          { table: { title: 'What remains on the sheet?', head: ['You say', 'The note'], rows: [
+            ['"We always tried to work well together."', 'nothing. It fits everybody.'],
+            ['"I asked Ravi what worried him, and then changed my plan."', '"Asks about the other side, changes own plan." This is a proof.'],
+            ['"It was a really difficult time."', 'nothing'],
+            ['"I decided against it, because customers could have ordered twice."', '"Gives reasons, thinks of customers."']
+          ] } },
+          'From this follows the rule that explains nearly all the others in this guide: **only what can be written down counts**. An action, a reason, a number, a sentence that somebody said.',
+          'It also explains the follow-ups. If the interviewer asks "And what did **you** do?", they are not suspicious. The field "own part" on their sheet is still empty. They are helping you to fill it.',
+          { think: { q: 'The interviewer interrupts you in the middle and asks for a detail. Is this a bad sign?', a: 'No, mostly a good one. They need the detail for their sheet. Answer it in one sentence, and then go on where you stopped.' } }
         ]
       },
       {
@@ -63,6 +81,23 @@
           '**"I" and "we":** say "I" for what you did and "we" for what the group did. Give others their part by name: "Ravi built the check on the server." That is honest and sounds strong.',
           { demo: 0 },
           { think: { q: 'You say "we" all the time. What does the interviewer ask next?', a: '"And what exactly did **you** do?" It is not a trick. They cannot judge the team, only you.' } }
+        ]
+      },
+      {
+        title: 'From weak to strong, sentence by sentence',
+        body: [
+          'How does a weak answer become a strong one? Not with better words, but with four small operations. Here is one sentence, repaired step by step:',
+          { table: { title: 'The same sentence, four times', head: ['Operation', 'Result'], rows: [
+            ['start', '"There were some problems with the form, and we fixed them."'],
+            ['**who?** Put a person in front', '"**I** repaired the form."'],
+            ['**what exactly?** Replace the general word', '"I made the form keep its entries when sending fails."'],
+            ['**why?** Add the reason', '"… because people on trains had to type everything again."'],
+            ['**and then?** Add what one could see', '"… After that, the complaints about it stopped."']
+          ] } },
+          'Take each sentence of your action through these four questions. Two of them mostly have an answer that you simply forgot to say.',
+          { play: { id: 'words', title: 'Try it: find the empty words', task: 'Paste three sentences from one of your own stories.', js: "const text = `We had various issues with the page. It was decided to improve the performance.\nI measured the page and found a picture of 4 MB. I replaced it, and the page opened in 1.5 seconds.`;\nconst empty = ['various', 'issues', 'improve', 'some', 'several', 'things', 'communicate', 'better', 'it was decided', 'we '];\nfor (const sentence of text.split(/(?<=\\.)\\s+/)) {\n  const found = empty.filter(w => sentence.toLowerCase().includes(w));\n  const number = /\\d/.test(sentence), self = /\\bI\\b/.test(sentence);\n  console.log(found.length ? 'WEAK  ' : 'strong', '|', sentence, '|', found.join(', ') || '-', self ? '' : '(who?)', number ? '' : '(no number)');\n}" } },
+          'The program is simple-minded, but it finds what one overlooks oneself. Not every sentence needs a number. If **no** sentence in the whole story has one, something is missing.',
+          { think: { q: 'Is "I improved the performance" wrong?', a: 'It is not wrong, but nobody can write it down. "The page opened in 1.5 seconds instead of 6" says the same and can be checked.' } }
         ]
       },
       {
@@ -130,7 +165,8 @@
       { wrong: 'Explaining the situation for a minute and a half.', right: 'Three sentences. Half of the time is for the action.' },
       { wrong: 'Only "we".', right: '"I" for your part, others by name.' },
       { wrong: 'Inventing a story or a number.', right: 'Say that you do not have one, and what you would do.' },
-      { wrong: 'Ending without a result.', right: 'What changed, and how do you know?' }
+      { wrong: 'Ending without a result.', right: 'What changed, and how do you know?' },
+      { wrong: '"We communicated a lot and improved things."', right: 'Who, what exactly, why, and what could one see afterwards?' }
     ],
     say: [
       'I will tell you how we stopped losing orders. In June 30 customers wrote that their order had disappeared. The form was my part.',
@@ -141,7 +177,8 @@
       ['Why not simply send again automatically?', '"If only the answer was lost, the order would arrive twice. With the number, a second one is recognised."'],
       ['What would you do differently?', '"Write down the errors first, and only then change something. Then I could compare better."'],
       ['Did anybody disagree?', 'Say who, what worried them, and how you solved it. If nobody did, say that.'],
-      ['May I look at notes?', 'Yes, briefly at key words. In a video interview say: "I have made a few notes." Do not read out.']
+      ['May I look at notes?', 'Yes, briefly at key words. In a video interview say: "I have made a few notes." Do not read out.'],
+      ['What does the interviewer do with my answer?', 'They write proofs on a sheet, one field for each skill. Others who have never seen you decide with these notes. So say things that can be written down.']
     ],
     quiz: [
       ['What does STAR stand for?', 'Situation, Task, Action, Result.'],
@@ -149,7 +186,8 @@
       ['How many stories do you need?', 'Six to eight.'],
       ['When do you say "we"?', 'For what the group did.'],
       ['What do you do if no story fits?', 'Say so, and tell the nearest one or what you would do.'],
-      ['What belongs in the learning?', 'One thing that you do differently today.']
+      ['What belongs in the learning?', 'One thing that you do differently today.'],
+      ['Which four questions make a weak sentence strong?', 'Who? What exactly? Why? And then?']
     ],
     takeaways: [
       'One real event, not a habit.',

@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'A tight-deadline trade-off: quality versus speed',
     concepts: ['trade-offs', 'technical debt', 'planning'],
-    verified: '2026-12-26',
+    verified: '2026-12-29',
     goal: 'After this guide you can decide where you may take a shortcut and where not, and tell about such a decision in an interview.',
     ask: ['What did you **leave out**, and what did you refuse to leave out?', 'By what did you **decide** it?', '**Who** knew about the shortcut and agreed?', 'Did you ever go **back** and repair it?'],
     plain: 'There is too little time to do everything well. What do you do properly, and what only roughly? This question is not about "good or fast". It is about whether you can **choose**.',
@@ -41,6 +41,21 @@
           { table: { title: 'Example: a shop before a sale (invented)', head: ['Part', 'If it is wrong', 'So'], rows: [['calculating the price', 'customers pay the wrong amount', 'strict'], ['stock', 'we sell what we do not have', 'strict'], ['design of the start page', 'looks a bit simple', 'simple'], ['report for the office', 'somebody has to count by hand', 'simple']] } },
           { demo: 0 },
           { think: { q: 'A mistake hits everybody, but can be undone in a minute. Strict or simple?', a: 'Usually simple with a safety net: watch it closely after the release, and be ready to go back.' } }
+        ]
+      },
+      {
+        title: 'Three levels instead of two',
+        body: [
+          'Strict or simple: in reality there is a middle. If you have to divide twenty parts, three levels help, and for each one it is clear what it means:',
+          { table: { title: 'What does each level mean?', head: ['Level', 'You do', 'You leave out'], rows: [
+            ['**strict**', 'tests for the edge cases, a second person looks over it, tried on a real phone', 'nothing'],
+            ['**normal**', 'one test for the usual case, a quick review', 'rare cases, written down in a ticket'],
+            ['**simple**', 'try it by hand once', 'tests, beauty, everything that can be added later']
+          ] } },
+          { play: { id: 'levels', title: 'Try it: divide it up', task: 'Change one property of the report so that it becomes strict.', js: "const parts = [\n  { name: 'calculate price', harm: 5, undo: 'hard', people: 'all' },\n  { name: 'stock',           harm: 4, undo: 'hard', people: 'some' },\n  { name: 'product list',    harm: 3, undo: 'easy', people: 'all' },\n  { name: 'start page',      harm: 1, undo: 'easy', people: 'all' },\n  { name: 'report',          harm: 1, undo: 'easy', people: 'office' },\n];\nconst level = p => p.harm >= 4 || (p.harm >= 2 && p.undo === 'hard') ? 'strict' : p.harm >= 2 ? 'normal' : 'simple';\nfor (const p of parts) console.log(level(p).padEnd(7), p.name);" } },
+          'The trick is that you agree on this list **beforehand**, with the whole team and in ten minutes. Without it, everybody decides alone in the evening when they are tired. One person polishes the start page while another skips a test for the price.',
+          'And everybody may say: "I think this belongs one level higher." Then you talk about one part and not about "quality" in general. About quality in general everybody always agrees, and it changes nothing.',
+          { think: { q: 'Accessibility: which level?', a: 'What people need in order to order at all, strict: keyboard, labels, contrast. Whoever cannot order is not "a rare case". Extras such as a nicer announcement may be normal.' } }
         ]
       },
       {
@@ -96,6 +111,19 @@
           { demo: 1 },
           { think: { q: 'Which question surely comes next?', a: '"Tell me about a shortcut that you regret." Have an example ready, with what it cost.' } }
         ]
+      },
+      {
+        title: 'When it goes wrong',
+        body: [
+          'What if the shortcut hits you? For example, the text in the code was wrong on the day of the sale, and changing it took 40 minutes. This does not make the story worse, if you can answer three questions:',
+          { ordered: ['**Was it the risk that you had agreed on?** "Yes, we had said: a text change takes an hour." Then the decision was right, and the case simply occurred.', '**Or was it one that you had not seen?** Then this is your learning: "We had not thought of the translations."', '**What did you do at that moment?** Not: "It was agreed." But: "I changed it and told Meena how long it would take."'] },
+          { table: { title: 'Good decision, bad end', head: ['Rather not', 'Better'], rows: [
+            ['"It was bad luck."', '"We had expected this case, and it cost what we had said: 40 minutes."'],
+            ['"Never again a shortcut."', '"I would do it again. But the texts of the sale I would now put into a file that sales can change."']
+          ] } },
+          'Remember the difference: a decision is good if it was sensible with what was known **then**. The result depends on luck as well. Interviewers at higher levels ask exactly about this.',
+          { think: { q: 'Everything went well, although you had left out the tests. Was it a good decision?', a: 'Not necessarily. Perhaps you were only lucky. Say what would have happened if it had gone wrong, and whether this price would have been all right.' } }
+        ]
       }
     ],
     deeper: [
@@ -139,7 +167,9 @@
       ['What would you never leave out?', '"Money, data, and what somebody else is not allowed to see. And that people can use it with the keyboard."'],
       ['Tell me about a shortcut that you regret.', 'An honest example with its price: "We had written the cities into the code, for one week. It became two years, and every new city cost a release. What was missing was a date."'],
       ['How do you convince a boss who always wants it faster?', '"With parts and numbers, not with the word quality: this part saves a day and risks wrong prices. Do we want that?"'],
-      ['And if the team wants it to be perfect?', 'The same question the other way round: "What happens if we leave it simple? If nothing, then we leave it."']
+      ['And if the team wants it to be perfect?', 'The same question the other way round: "What happens if we leave it simple? If nothing, then we leave it."'],
+      ['How does the team know where to be careful?', 'We divide the parts into three levels before we begin, and for each it is written down what it means. That takes ten minutes.'],
+      ['Was the shortcut right although something went wrong?', 'It was right if this risk was known and agreed. If I had not seen it, that is what I learned.']
     ],
     quiz: [
       ['Which question sorts the parts?', 'What happens if it is wrong, and how do we get back?'],
@@ -147,7 +177,8 @@
       ['What is a shortcut?', 'Deliberately simple, agreed, with a date.'],
       ['Who has to agree?', 'Whoever bears the consequences.'],
       ['Which four things belong in the ticket?', 'What, who, when, trigger.'],
-      ['When does tidying up get into the plan?', 'Before you take the shortcut.']
+      ['When does tidying up get into the plan?', 'Before you take the shortcut.'],
+      ['When does one decide on the level of a part?', 'Before beginning, and together. Not in the evening before the release.']
     ],
     takeaways: [
       'Decide for each part, not for everything.',

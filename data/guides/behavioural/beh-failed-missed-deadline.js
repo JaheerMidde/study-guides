@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Tell me about a time you failed or missed a deadline',
     concepts: ['behavioural', 'communication', 'leadership'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can talk about a failure of your own honestly and calmly, so that it speaks for you.',
     ask: ['What was **your** part in it?', 'When did you **notice**, and when did you **say** it?', 'What did you do **then**?', 'What has **changed** in the way you work, and does it hold?'],
     plain: '"Tell me about a time you failed." You do not want to look bad, and you do not want to lie. What do you tell?',
@@ -49,6 +49,22 @@
           { table: { title: 'The first sentence', head: ['Rather not', 'Better'], rows: [['"Well, it was a difficult time, and the other team …"', '"I promised a release for the 1st of March, and it came three weeks later. My estimate was wrong."'], ['"Mistakes were made."', '"I made a mistake: I released without testing on a phone."']] } },
           { word: ['Ownership', '"My estimate", "I had not …". Then **no** "but". If the others are to blame too, wait until somebody asks.'] },
           { think: { q: 'Why does it seem stronger to say it straight away?', a: 'Whoever says it first seems to have it under control. Whoever has to have it drawn out of them does not.' } }
+        ]
+      },
+      {
+        title: 'What are they really afraid of?',
+        body: [
+          'With this question the interviewer has a worry in mind. They have worked with people who hide mistakes, and it was expensive. So they listen for signals:',
+          { table: { title: 'What they hear', head: ['You say', 'They think'], rows: [
+            ['"I am a perfectionist, so it took longer."', 'avoids the question. What do they hide in everyday life?'],
+            ['"The others did not deliver."', 'next time it will be us'],
+            ['"I noticed it on Tuesday and said it on Tuesday."', 'with this person I can plan'],
+            ['"It was terrible, I still feel bad about it."', 'can they work after a mistake?'],
+            ['"Since then I do it like this, last month it helped."', 'the mistake was worth its price']
+          ] } },
+          'So the size of the mistake is not decisive. Decisive is the **time** between your noticing it and your saying it. If you have only one sentence in the story that you check carefully, then the one with this time in it.',
+          'And if the time was long? Then this is the actual mistake, and the better story: "I noticed it on Tuesday and only said it on Friday. The three days were worse than the wrong estimate." Hardly anybody dares to say this. That is why it is remembered.',
+          { think: { q: 'The interviewer says nothing after your story and writes. Should you add something good?', a: 'No. Do not soften it afterwards. If you want to say something, then ask: "Would you like to know how we solved it?"' } }
         ]
       },
       {
@@ -94,6 +110,16 @@
           { word: ['Proof', 'And then the strongest sentence: a later case in which it worked. "In September I tried the payment part first, and noticed after one day that a contract was missing. We moved the date before anybody had been promised anything."'] },
           { think: { q: 'You have no proof yet, because it was only recently. What do you say?', a: 'What you do now, and honestly: "I have done it like this for two months. It has not had to prove itself yet."' } }
         ]
+      },
+      {
+        title: 'Test the learning',
+        body: [
+          '"I have learned to communicate better." How do you find out whether your learning is a real one? Ask it four questions:',
+          { ordered: ['**When** does it happen? "Before each estimate" is a moment. "In future" is none.', '**What** do I do, so that somebody could film it?', 'Would it have **prevented** the failure at that time?', 'Has it already **helped** once?'] },
+          { play: { id: 'learn', title: 'Try it: real or empty?', task: 'Add your own learning. Which question does it fail?', js: "const learnings = [\n  { text: 'I communicate better now.', when: false, visible: false, prevents: false, proof: false },\n  { text: 'I add 20 percent to every estimate.', when: true, visible: true, prevents: false, proof: false },\n  { text: 'Before I estimate, I try the unknown part for half a day.', when: true, visible: true, prevents: true, proof: true },\n];\nfor (const { text, ...points } of learnings) {\n  const missing = Object.entries(points).filter(([, ok]) => !ok).map(([name]) => name);\n  console.log(missing.length === 0 ? 'STRONG' : missing.length > 2 ? 'EMPTY ' : 'HALF  ', '|', text, missing.length ? '| missing: ' + missing.join(', ') : '');\n}" } },
+          'The second line is interesting. Adding 20 percent sounds sensible, but it would not have prevented a delay of three weeks. The estimate was not 20 percent too small. It was blind in one place. So the learning has to hit the **cause** that you found with "why".',
+          { think: { q: 'Your habit has failed again since then. Can you say that?', a: 'Yes: "Once I left it out, because it seemed clear. It promptly went wrong again. Now it is in our checklist." This is honest, and shows that you no longer rely on your memory.' } }
+        ]
       }
     ],
     deeper: [
@@ -137,7 +163,8 @@
       ['Why did you wait four days?', '"I hoped to solve it before anybody noticed. That was the real mistake, larger than the estimate."'],
       ['What did your manager say?', 'Say it honestly, also if it was unpleasant: "I would have liked to know it earlier. That is where the rule with the two days comes from."'],
       ['Do you have a second example?', 'Have one ready, from another area. If the first one was about time, take one about a wrong decision.'],
-      ['How do you deal with mistakes of others?', 'As you would like it yourself: first repair, then ask how it could happen, without looking for a guilty person.']
+      ['How do you deal with mistakes of others?', 'As you would like it yourself: first repair, then ask how it could happen, without looking for a guilty person.'],
+      ['What would have happened if you had said it earlier?', 'Have the answer ready: "Sales would have moved two appointments instead of twelve." This shows that you know the price of being silent.']
     ],
     quiz: [
       ['Where does the failure stand in the story?', 'In the first sentence.'],
@@ -145,7 +172,8 @@
       ['What belongs in the message on the same day?', 'What, where we are, two ways, a recommendation.'],
       ['What comes after "my part"?', 'No "but".'],
       ['What is a spike?', 'Trying out the most uncertain part before promising.'],
-      ['What is the strongest end?', 'A later case in which the new habit worked.']
+      ['What is the strongest end?', 'A later case in which the new habit worked.'],
+      ['Which stretch of time do interviewers look at most?', 'The one between noticing the problem and saying it.']
     ],
     takeaways: [
       'A real failure, not a disguised strength.',

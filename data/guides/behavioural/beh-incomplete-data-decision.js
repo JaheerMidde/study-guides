@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Tell me about a decision you made with incomplete data',
     concepts: ['decision making', 'risk', 'leadership'],
-    verified: '2026-12-26',
+    verified: '2026-12-29',
     goal: 'After this guide you can tell about a decision for which you did not know everything, so that one sees **how** you think.',
     ask: ['What did you know, and what did you only suppose?', 'Why could you not wait?', 'What would have been worse: this mistake or the other one?', 'How would you have noticed that you were wrong?'],
     plain: '"Tell me about a decision that you made with incomplete data." Many answer: "I trusted my gut feeling, and it went well." That sounds confident, but the interviewer learns nothing from it. With every important decision something is missing. They want to see how you deal with the gap: do you guess, do you wait for ever, or do you have a method?',
@@ -60,6 +60,22 @@
         ]
       },
       {
+        title: 'How much does a small number say?',
+        body: [
+          '"3 of 40 testers had the mistake." Does it affect 7.5 percent of all customers? Perhaps. With few cases chance plays along strongly. You do not need statistics for it, only a simulation:',
+          { play: { id: 'few', title: 'Try it: what can stand behind 3 of 40?', task: 'Try it with 30 of 400. How narrow does the range become?', js: "function possible(hits, tested) {\n  const fits = [];\n  for (let share = 0.5; share <= 40; share += 0.5) {             // assume the true share is …\n    let same = 0;\n    for (let round = 0; round < 1500; round++) {\n      let found = 0;\n      for (let i = 0; i < tested; i++) if (Math.random() * 100 < share) found++;\n      if (found === hits) same++;\n    }\n    if (same / 1500 > 0.03) fits.push(share);                    // … then our result is not unusual\n  }\n  return `${hits} of ${tested}: the true share is probably between ${Math.round(fits[0])} and ${Math.round(fits.at(-1))} percent`;\n}\nconsole.log(possible(3, 40));" } },
+          'So: somewhere between about 2 and 19 percent. That is a wide range, and it is enough for a decision. If your limit is at 1 percent, you are above it in any case. If it is at 10 percent, you do not know it, and have to look further.',
+          'And ask **who** the 40 were. If all testers are colleagues with new phones, the number says little about customers. A small number from the right group is worth more than a large one from the wrong group.',
+          { table: { title: 'Before you rely on a number', head: ['Question', 'Example'], rows: [
+            ['How many?', '"50 percent" can be 1 of 2'],
+            ['Who?', 'only colleagues, only volunteers, only people with a fast network?'],
+            ['When?', 'on a Sunday, during a sale, before the last change?'],
+            ['What is missing?', 'those for whom the page did not open at all do not appear in any measurement']
+          ] } },
+          { think: { q: '"Nobody has complained." What does this say?', a: 'Little. Most people leave without a word. Look at whether they still finish what they began.' } }
+        ]
+      },
+      {
         title: 'What does waiting cost?',
         body: [
           { word: ['Cost of waiting', 'The interviewer thinks: "Why did you not simply find out more?" So answer this before they ask, with one sentence and a time: "Until 8 PM the old version could still be tested. After that no longer."'] },
@@ -91,6 +107,21 @@
           'Whoever has decided afterwards finds a hundred reasons to go on. A sentence written down beforehand has no pride.',
           'And write down who was **against** it, with their reason. That is fair, and it helps when reviewing.',
           { think: { q: 'What if you were overruled by a colleague\'s good objection?', a: 'Then tell that. "Ravi showed me that I had forgotten the refunds. So I changed my mind." This is one of the strongest sentences in this question.' } }
+        ]
+      },
+      {
+        title: 'Buy information cheaply',
+        body: [
+          'Between "decide blindly" and "examine for three weeks" there is something in between: what is the **smallest** test that could change your mind?',
+          { ordered: ['Write down what you would do **without** a test.', 'Ask: which result would make me do something else?', 'If there is none, save yourself the test. You already know the answer.', 'Otherwise look for the quickest way to exactly this result.'] },
+          { table: { title: 'Large question, small test', head: ['Question', 'Smallest test'], rows: [
+            ['Will people use the feature?', 'a button that says "coming soon", and count the clicks'],
+            ['Does the new library work with our data?', 'half a day, with the ugliest page'],
+            ['How many customers have this old phone?', 'a look at the statistics, ten minutes'],
+            ['Is the supplier reliable?', 'order something small, today']
+          ] } },
+          'In the story about the checkout this would have been: "How many customers have this phone?" Ten minutes instead of a discussion of an hour. It is strong if you can say in the interview: "We had one question whose answer would have changed everything. I looked for it first."',
+          { think: { q: 'A test would take two days, and the decision is on Friday. How do you decide whether it is worth it?', a: 'Compare: what do two days cost, and how likely is it that the result changes the decision? If it changes it in one of ten cases and little depends on it, leave it.' } }
         ]
       },
       {
@@ -157,7 +188,9 @@
       ['How sure were you?', 'Say a number: "About 70 percent." And what would have made you surer, and why there was no time for it.'],
       ['What would you have done if it had gone wrong?', 'Name the tripwire and the way back. If you had none at that time, say so: that is then your learning.'],
       ['Tell about one that turned out badly.', 'The same shape. "Thought through well, bad luck" or "I had overlooked X" are both all right, if you say honestly which one it was.'],
-      ['When do you collect more data instead?', 'If the decision cannot be taken back, if the check is quick, and if its result could change my mind. All three.']
+      ['When do you collect more data instead?', 'If the decision cannot be taken back, if the check is quick, and if its result could change my mind. All three.'],
+      ['How do you deal with small samples?', 'I give a range and not one number: 3 of 40 can mean 2 or 19 percent. Then I look whether the whole range is on the same side of my limit. If so, it is enough.'],
+      ['Which information do you get before deciding?', 'Only the one that could change my decision, and in the quickest way. If no result would change it, I decide at once.']
     ],
     quiz: [
       ['What is the heart of the answer?', 'The comparison of the two possible mistakes.'],
@@ -165,7 +198,8 @@
       ['When is one more check worth it?', 'If it is in time and could change your mind.'],
       ['What belongs to a tripwire?', 'How much, until when, what then.'],
       ['How do you judge a decision?', 'By what one knew at that time.'],
-      ['When may one decide quickly?', 'If it can easily be taken back.']
+      ['When may one decide quickly?', 'If it can easily be taken back.'],
+      ['When is a test not worth it?', 'If no possible result would change your decision.']
     ],
     takeaways: [
       'Something is always missing.',

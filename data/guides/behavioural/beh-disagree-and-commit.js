@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Tell me about a time you disagreed with a decision and then committed to it',
     concepts: ['behavioural', 'leadership', 'communication'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can tell how you contradicted a decision and then honestly supported it.',
     ask: ['What did you **say**, to whom, and when?', 'Why was it decided **differently**?', 'How could one see that you **really** supported it?', 'What came out, and what do you think about it **today**?', 'When would you not go along?'],
     plain: 'Your team decides something that you consider wrong. Do you go on arguing? Do you do it half-heartedly? Or is there a third way? That is what "disagree and commit" is about.',
@@ -58,6 +58,20 @@
         ]
       },
       {
+        title: 'How strongly do you contradict?',
+        body: [
+          'Not every objection deserves a meeting. If you are loud about everything, nobody listens when it matters. Decide with two questions: how bad would it be, and how sure am I?',
+          { table: { title: 'How loud?', head: ['', 'I am quite sure', 'I am not sure'], rows: [
+            ['hard to undo', 'clearly, in writing, to the decider, with a proposal', 'ask for a day to find out'],
+            ['easy to undo', 'one sentence, then go along', 'say nothing, or ask a question']
+          ] } },
+          { play: { id: 'loud', title: 'Try it: weigh it', task: 'Put in three disagreements from your last months.', js: "const cases = [\n  { about: 'colour of the button', damage: 1, undo: 'easy', sure: 0.9 },\n  { about: 'new database for everything', damage: 9, undo: 'hard', sure: 0.7 },\n  { about: 'release before the sale', damage: 8, undo: 'hard', sure: 0.3 },\n  { about: 'another library for dates', damage: 3, undo: 'easy', sure: 0.8 },\n];\nfor (const c of cases) {\n  const heavy = c.damage >= 5 && c.undo === 'hard';\n  console.log(c.about.padEnd(28), heavy ? (c.sure >= 0.6 ? 'contradict clearly, in writing' : 'ask for a day to find out') : (c.sure >= 0.6 ? 'one sentence, then go along' : 'let it go'));\n}" } },
+          'The top right field is the interesting one. You have a bad feeling, but no proof. Do not swallow it, and do not inflate it either. Say exactly that: "I have a bad feeling, and cannot prove it. May I look at it until tomorrow at noon?" Nobody refuses this.',
+          'In the interview, tell also how often you contradict. "About twice a year I do it really clearly" says more about you than any story.',
+          { think: { q: 'You have let something go, and it became a problem after all. What now?', a: 'Help to repair it, and say in the review: "I had doubts and did not mention them. Next time I will say one sentence."' } }
+        ]
+      },
+      {
         title: 'Understand the other reason',
         body: [
           'It was decided differently. Now ask: "What was decisive for you?" In the interview you must be able to explain it so that it makes **sense**:',
@@ -73,6 +87,22 @@
           { word: ['Trigger', 'And a sign at which one looks again: "If more than 2 percent of the payments fail, we switch it off."'] },
           { stepper: 'both' },
           { think: { q: 'Why is the trigger useful for you as well?', a: 'You do not have to keep asking or worrying. As long as the sign does not appear, the question is settled.' } }
+        ]
+      },
+      {
+        title: 'Words for the difficult moments',
+        body: [
+          'What do you say when it becomes concrete? These sentences hold both halves. Change them until they sound like you:',
+          { table: { title: 'Five moments', head: ['Moment', 'Sentence'], rows: [
+            ['in the meeting, just after the decision', '"I would have decided differently, and I understand why. I am in. What do you need first?"'],
+            ['your team asks: "Do we really have to?"', '"Yes. I was sceptical too. This is the reason that convinced the others: …"'],
+            ['a colleague grumbles', '"I said it to Meena directly. If you have something new, come along, then we will tell her."'],
+            ['you find a real new fact', '"We decided this on Monday without knowing X. Does X change anything for you?"'],
+            ['the thing goes wrong', '"The sign has come that we agreed on. I will switch it off now."']
+          ] } },
+          'Look at the fourth sentence. It is the only allowed way of opening a decision again: a **fact** that nobody knew. "I have thought about it again" is not one.',
+          'And at the last: no "as I said". The agreed sign speaks for itself. Whoever has helped to define it beforehand never needs to be right afterwards.',
+          { think: { q: 'How do you show in the interview that your support was real?', a: 'With an action that cost you something: you took on the risky part, or explained the reason to others who were also against it.' } }
         ]
       },
       {
@@ -137,7 +167,8 @@
       ['And if it had gone wrong?', '"Then we would have switched off at the sign and talked about how we decide on releases. Not about who was right."'],
       ['Have you ever decided something against the advice of others?', 'Tell what the best counter-argument was, and what you did with it. If they were right: "You had warned me. Next time I will ask earlier."'],
       ['How do you deal with somebody who does not commit?', 'Alone, and listening first: "You are still not happy with it. What is it exactly?" Perhaps there is a point nobody has heard.'],
-      ['Have you given up a conviction too easily?', 'If it happened, say it. What matters is whether you had said it once clearly.']
+      ['Have you given up a conviction too easily?', 'If it happened, say it. What matters is whether you had said it once clearly.'],
+      ['How do you decide when to contradict?', 'Two questions: how bad is it if it goes wrong and can it be undone, and how sure am I? If it is grave and I am unsure, I ask for a day to find out.']
     ],
     quiz: [
       ['What are the two halves?', 'Contradict clearly, and then support fully.'],
@@ -145,7 +176,8 @@
       ['Which four parts does a good objection have?', 'Risk, how likely, proposal, price.'],
       ['How large is a safeguard?', 'Small: days, not weeks.'],
       ['When may you open the question again?', 'With new information, or at the agreed sign.'],
-      ['Name a red line.', 'Law, safety or deceiving people.']
+      ['Name a red line.', 'Law, safety or deceiving people.'],
+      ['Which is the only good reason to open a decision again?', 'New information that the decider did not have.']
     ],
     takeaways: [
       'Contradict early and in the right place.',

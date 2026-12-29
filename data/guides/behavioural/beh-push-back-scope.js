@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Push back on scope or an unrealistic deadline',
     concepts: ['communication', 'planning', 'stakeholders'],
-    verified: '2026-12-26',
+    verified: '2026-12-29',
     goal: 'After this guide you can say that a plan is too large without simply saying "no", and tell about it in an interview.',
     ask: ['How did you know that it was **too much**?', 'How did you explain it to somebody who does not write **code**?', 'Which **choice** did you offer?', 'What happened when they still **disagreed**?'],
     plain: '"We need all six features by the 14th." You know: that does not work. If you say no, you look difficult. If you say yes, it will go wrong. What do you say instead?',
@@ -53,6 +53,24 @@
         ]
       },
       {
+        title: 'What belongs to the core?',
+        body: [
+          '"Everything is important." How do you find the core in spite of this? Turn the question round. Do not ask "What do you need?", because the answer is "everything". Ask: "**Can the event on the 14th take place without it?**"',
+          { table: { title: 'Ask about each part', head: ['Part', 'Without it on the 14th?', 'So'], rows: [
+            ['ordering', 'no, then we have nothing to show', 'core'],
+            ['paying', 'no, then nobody can order', 'core'],
+            ['filter', 'yes, with 12 products one can look through them', 'later'],
+            ['invoice as PDF', 'yes, the office can send it by hand for a week', 'later, with a detour'],
+            ['four languages', 'yes, all visitors of the fair read English', 'later']
+          ] } },
+          'The column in the middle needs a **reason** each time. "Yes, because at the fair there are only 12 products" convinces. A plain "later" sounds like laziness.',
+          'And look for detours. Between "finished" and "missing" there is nearly always something in between: somebody does it by hand for two weeks. Many features can be started like this, and sometimes one then sees that nobody needs them.',
+          { play: { id: 'core', title: 'Try it: what fits in?', task: 'You have 12 days. Which part would you take in next, and why?', js: "const parts = [\n  { name: 'ordering', days: 5, needed: true }, { name: 'paying', days: 5, needed: true },\n  { name: 'filter', days: 3, value: 3 }, { name: 'invoice', days: 4, value: 5, detour: 'by hand' },\n  { name: 'ratings', days: 3, value: 1 }, { name: 'languages', days: 2, value: 4 },\n];\nlet left = 12;\nfor (const p of parts.filter(p => p.needed)) { left -= p.days; console.log('core:     ', p.name); }\nfor (const p of parts.filter(p => !p.needed).toSorted((a, b) => b.value / b.days - a.value / a.days)) {\n  if (p.days <= left) { left -= p.days; console.log('fits too: ', p.name); }\n  else console.log('later:    ', p.name, p.detour ? `(until then ${p.detour})` : '');\n}\nconsole.log('days left:', left, '(no buffer! so better promise only the core)');" } },
+          'Look at the last line. The calculation comes out exactly, and that is dangerous. There is no room for one bad day. So **promise** the core, and call the languages "if everything goes well". Then you can only surprise people pleasantly.',
+          { think: { q: 'Two people each say that their part belongs to the core. How do you decide?', a: 'I do not. I show both the 12 days and ask them to decide together, or their common boss does. Only the order matters: what would you leave out first if we lose two days?' } }
+        ]
+      },
+      {
         title: 'Two ways instead of a no',
         body: [
           { word: ['Push back', 'Never come only with the problem. Come with a choice, and with a recommendation:'] },
@@ -78,6 +96,24 @@
           { word: ['Swap', 'Calculate openly: "The filter fits in if we leave out paying by card. Shall we?" You do not say no, you name the **price**.'] },
           { stepper: 'insist' },
           { think: { q: 'Your boss says: "All six, that is an order." What now?', a: 'Say calmly what you expect: "Then I expect three or four to be finished, and nobody can choose which. May I at least decide the order?" Then do the core first, and put it in writing.' } }
+        ]
+      },
+      {
+        title: 'A whole conversation',
+        body: [
+          'What does it sound like when somebody really insists? An example (invented) with remarks:',
+          { lines: { title: 'Under pressure', lang: 'text', rows: [
+            ['"The customer was promised all six. It has to work."', 'No argument, but pressure. Do not take it personally.'],
+            ['"I understand that this is unpleasant for you. What exactly was promised, and to whom?"', 'First the feeling, then a question about facts.'],
+            ['"That on the 14th they can show it at the fair."', 'Aha: nobody promised six features. They promised **something to show**.'],
+            ['"Then ordering and paying are the most important things. Those will be ready and tested."', 'Take their goal and tie your proposal to it.'],
+            ['"And the filter? The boss loves the filter."', 'The last attachment. It is allowed to exist.'],
+            ['"If we take it in, the test of the payment drops out. Would you rather risk that at the fair?"', 'An honest price instead of a no.'],
+            ['"No. All right, filter by the 30th."', 'They have decided. You have only shown the choice.'],
+            ['"I will write it to you in three lines, then you can pass it on to the customer."', 'Help them with **their** next difficult conversation.']
+          ] } },
+          'The last sentence is the one that turns an opponent into a partner. The other person has a conversation ahead of them that is more unpleasant than yours. If you make it easy for them, they come to you earlier next time.',
+          { think: { q: 'What do you never say in such a conversation?', a: '"That is impossible", because then somebody proves the opposite. And "I will try", because the other person hears "yes".' } }
         ]
       },
       {
@@ -133,7 +169,8 @@
       ['What if Tom had chosen the wrong way?', '"The decision was with Tom. I had said what it costs. Then I would have made sure that the core is finished first."'],
       ['Did you ask your team beforehand?', '"Yes, all three estimated. A number that only I have does not belong to the team, and nobody feels bound by it."'],
       ['When do you simply say yes?', '"When it fits, or when it is small. I do not push back against every wish, otherwise nobody listens any more."'],
-      ['How do you deal with a customer who demands it?', 'In the same way, but never alone: first agree inside the company what may be promised.']
+      ['How do you deal with a customer who demands it?', 'In the same way, but never alone: first agree inside the company what may be promised.'],
+      ['How do you find the core?', 'For each part I ask: can the event take place without it, and why? And whether somebody could do it by hand for the first weeks.']
     ],
     quiz: [
       ['What do you ask first?', 'What happens on that day.'],
@@ -141,7 +178,8 @@
       ['What do you say instead of no?', 'Two ways, with a recommendation.'],
       ['What must be stated for each way?', 'What is not included.'],
       ['What do you say to a new wish?', '"Gladly. What do we take out for it?"'],
-      ['When do you raise it?', 'In the first days.']
+      ['When do you raise it?', 'In the first days.'],
+      ['Why is "I will try" dangerous?', 'The other person hears a yes and plans with it. Say what will be ready for certain, and what only if everything goes well.']
     ],
     takeaways: [
       'First ask what for.',

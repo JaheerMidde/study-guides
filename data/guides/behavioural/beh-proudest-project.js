@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Your proudest project: impact and metrics',
     concepts: ['behavioural', 'communication', 'leadership'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can choose one of your projects and tell it in two minutes so that your own part, your decision and the effect are clear.',
     ask: ['**Which** of your projects do you take?', 'What was the hardest **decision**, and what did you not do?', 'How do you know that it **worked**?', 'What would you do differently **today**?'],
     plain: '"Which project are you most proud of?" Almost every interview contains this question. Which project do you choose, and what do you tell about it?',
@@ -49,6 +49,22 @@
           { table: { title: 'The first sentence', head: ['Weak', 'Strong'], rows: [['"I built a dashboard with Next.js and Redux."', '"I built a page with which support answers questions about orders in 1 minute instead of 9."'], ['"We modernised the frontend."', '"Our checkout lost the entries of people on slow phones. I changed that."']] } },
           'After this the interviewer knows what it is about, and listens to the rest differently. The technology comes later, if it matters for the decision.',
           { think: { q: 'The interviewer is no developer. What do you change?', a: 'Hardly anything, if you begin with people and results. Only leave out technical names.' } }
+        ]
+      },
+      {
+        title: 'The path to the number: one example, worked out',
+        body: [
+          'You know that your page was good. But "how much did it bring?" Most people say: "We did not measure it." Usually there is still a way. Go through these four questions with your project:',
+          { table: { title: 'From work to effect', head: ['Question', 'Example (invented)'], rows: [
+            ['What did I build?', 'a page that shows everything about an order'],
+            ['What can people do **now** that they could not do before?', 'support finds the answer without asking the warehouse'],
+            ['How often does it happen?', 'about 40 questions a day'],
+            ['What does this save or bring each time?', '9 minutes before, 1 minute now']
+          ] } },
+          { play: { id: 'effect', title: 'Try it: calculate it', task: 'Take your own numbers. Which of them is the least certain?', js: "const perDay = 40, before = 9, after = 1;                // minutes\nconst solved = 0.9;                                      // in nine of ten cases the page is enough\nconst saved = perDay * solved * (before - after);\nconsole.log('per day about', Math.round(saved / 60 * 10) / 10, 'hours');\nconsole.log('per year about', Math.round(saved / 60 * 220 / 1650 * 10) / 10, 'full-time jobs');\nconsole.log('for the conversation: \"about', Math.round(saved / 60), 'hours of waiting less each day\"');" } },
+          'Notice the last line. In the conversation you do not say "0.6 full-time jobs". You say a number that one can imagine, and "about". And if somebody asks, you can calculate it aloud. This is often more convincing than the number itself.',
+          'And if really nothing can be counted? Then three other things are proof. Somebody else has taken it over. It still runs two years later. Or a person said something about it that you can quote.',
+          { think: { q: 'Is it honest to calculate the number only now?', a: 'Yes, if you say so: "I calculated it afterwards from the number of questions." It becomes dishonest if you present it as if it had been measured.' } }
         ]
       },
       {
@@ -96,6 +112,22 @@
           'And practise a drawing: four boxes, one minute. "I can draw it, if you like" is a good last sentence.',
           { think: { q: 'You do not know the answer to a detail question. What do you say?', a: '"I do not remember that exactly. I believe …, but I would have to look it up." Inventing is noticed at the next question.' } }
         ]
+      },
+      {
+        title: 'Draw it in one minute',
+        body: [
+          '"Can you draw how it is built?" With this question they test whether you really understood the project. Practise it on paper until you can do it without thinking.',
+          { ordered: ['**The person** on the left. Whom does it start with?', '**Four boxes** at most: page, server, database, foreign service.', '**One arrow** that you follow aloud: "Somebody types the number, the page asks here, …"', '**One cross** where it was difficult: "Here the old system answered only after six seconds."'] },
+          'The cross is the most important thing. It leads the conversation to the place where you have the most to say.',
+          { table: { title: 'What do they ask then?', head: ['They point at …', 'Prepare'], rows: [
+            ['an arrow', 'what happens if it fails?'],
+            ['the database', 'why this one, and what is stored?'],
+            ['the page', 'how does it behave with ten times as much data?'],
+            ['nothing, they only look', '"Shall I say more about the slow part?"']
+          ] } },
+          'You do not know a box because a colleague built it? Say it: "Ravi built that. I know that it keeps the answers for a minute, but not how." This costs you nothing. Making something up costs you everything.',
+          { think: { q: 'You draw, and the interviewer says: "I would have done that differently." What do you do?', a: 'Ask: "What would you have done?" Then compare: "This would have saved us the second request. At that time we did not know that …" They want to see how you react and not whether you give in.' } }
+        ]
       }
     ],
     deeper: [
@@ -139,7 +171,8 @@
       ['Why not simply make the server faster?', '"We tried that for two days. It brought it from nine to six seconds. The four old programs behind it were not ours."'],
       ['That does not sound difficult.', 'Stay calm: "Technically it was simple. The difficult thing was finding out which five orders people really need."'],
       ['May I use an AI to prepare?', 'For asking you questions, yes. But do not let it write the story: it then sounds like all the others, and it likes to invent numbers.'],
-      ['How long should the answer be?', 'Two minutes. Then stop and let them ask.']
+      ['How long should the answer be?', 'Two minutes. Then stop and let them ask.'],
+      ['How do you know that it was a success if nothing was measured?', 'I calculate from what I know: how often it happens and what is saved each time. I say that it is calculated. Or I name a proof that one can see: it is still running, another team took it over.']
     ],
     quiz: [
       ['What do you begin with?', 'With a headline: for whom, what, what came of it.'],
@@ -147,7 +180,8 @@
       ['What does every number need?', 'A before, and where it comes from.'],
       ['How do you make your part clear?', 'Say once who did what.'],
       ['What do you do if the number is secret?', 'Use a relation.'],
-      ['What do you prepare besides the story?', 'The five questions you like least.']
+      ['What do you prepare besides the story?', 'The five questions you like least.'],
+      ['Which mark in your drawing leads the conversation?', 'The cross at the place where it was difficult.']
     ],
     takeaways: [
       'Not the largest, but the clearest project.',

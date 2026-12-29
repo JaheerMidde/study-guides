@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Tell me about owning an ambiguous problem with no clear spec',
     concepts: ['ownership', 'problem solving', 'communication'],
-    verified: '2026-12-26',
+    verified: '2026-12-29',
     goal: 'After this guide you can make a clear task out of a vague wish, and tell about it in an interview.',
     ask: ['How did you decide what to do **first**?', 'How did you know that it was the **right** problem?', 'How did you get the others to **agree**?', 'What **changed** along the way?'],
     plain: '"Make our search better." Nobody can tell you exactly what is meant. What do you do on the first day? With this question the interviewer wants to see whether you can work without instructions.',
@@ -40,6 +40,22 @@
           'Then look yourself. For a search, for example:',
           { play: { id: 'log', title: 'Try it: what are people looking for?', js: "const searches = [\n  { text: 'pen', hits: 12 }, { text: 'bagg', hits: 0 }, { text: 'book', hits: 30 },\n  { text: 'pensil', hits: 0 }, { text: 'bag', hits: 8 }, { text: 'notbook', hits: 0 },\n  { text: 'order A17', hits: 0 }, { text: 'pen', hits: 12 }, { text: 'bagg', hits: 0 },\n];\n\nconst empty = searches.filter(s => s.hits === 0);\nconsole.log(empty.length + ' of ' + searches.length + ' searches find nothing');\n\nconst count = {};\nfor (const s of empty) count[s.text] = (count[s.text] ?? 0) + 1;\nconsole.log(count);", task: 'What do most empty searches have in common? And which one is something completely different?' } },
           { think: { q: 'You cannot talk to any user. What now?', a: 'Take what is there: search words, mails to support, or watch a colleague who is using it for the first time. And say openly that it is only a guess.' } }
+        ]
+      },
+      {
+        title: 'Which questions bring you further?',
+        body: [
+          'You have half an hour with somebody who uses the thing. Many ask: "Would you use a better search?" Everybody says yes, and you know nothing. People are bad at predicting what they will do. They are good at **telling what they did**.',
+          { table: { title: 'Questions, turned round', head: ['Brings little', 'Brings a lot', 'Why?'], rows: [
+            ['"Would you use that?"', '"When did you last look for something? Show me."', 'the past has happened, the future is polite'],
+            ['"What do you want?"', '"What did you do when you did not find it?"', 'detours show how bad it is'],
+            ['"Is the search bad?"', '"What did you type in?"', 'no opinion, but a fact'],
+            ['"Do you like the new version?"', '"Please order a red cup. I will only watch."', 'one sees where they hesitate']
+          ] } },
+          'The most valuable answer is a **detour**. "Then I look for it on Google and come back." Somebody has built themselves a bridge, because the hurt is great enough. Where there is no detour, there is often no real problem either.',
+          'How many people do you need? Fewer than one thinks. After five or six the same thing repeats itself. If five out of six describe the same detour, you do not need a questionnaire with 500 answers.',
+          { play: { id: 'repeat', title: 'Try it: when do you stop asking?', task: 'After which conversation did nothing new come any more?', js: "const talks = [['typing mistake', 'too many hits'], ['typing mistake', 'no picture'], ['typing mistake', 'too many hits'], ['too many hits', 'filter unclear'], ['typing mistake'], ['no picture', 'typing mistake']];\nconst known = {};\ntalks.forEach((things, i) => {\n  const fresh = things.filter(t => !known[t]);\n  things.forEach(t => known[t] = (known[t] ?? 0) + 1);\n  console.log('talk', i + 1, 'new:', fresh.join(', ') || '-');\n});\nconsole.log(Object.entries(known).sort((a, b) => b[1] - a[1]).map(([t, n]) => `${t} (${n} of ${talks.length})`).join(', '));" } },
+          { think: { q: 'The person you ask is very friendly and praises everything. What do you do?', a: 'Do not ask for an opinion any more. Let them do a small task and keep quiet. What the hands do is more honest than what the mouth says.' } }
         ]
       },
       {
@@ -67,6 +83,19 @@
           { word: ['Non-goal', '"Finding orders with the search is not included." This line prevents most misunderstandings.'] },
           { word: ['Success number', 'Choose it **before** you build. Afterwards one always finds a number that looks good.'] },
           { think: { q: 'How do you ask for agreement?', a: 'Not "Is this all right?", but "What is wrong here?" and with a date: "If nobody objects by Thursday, I begin like this."' } }
+        ]
+      },
+      {
+        title: 'How do you stay capable of acting?',
+        body: [
+          'Nothing is clear, and everybody asks each day: "How far are you?" Unclear work makes others nervous, and you too. Three habits help:',
+          { ordered: ['**Fixed stretches.** "Until Thursday I look. On Thursday you get one page." The end is not the solution, but a date on which you decide together how it goes on.', '**A list with three columns:** what we know, what we believe, what we do not know. Each week something should move from right to left. This is your progress, although nothing is built yet.', '**Decide what can be undone.** Do not wait for certainty. "We begin with misspelled words. If this is wrong, we lose two days."'] },
+          { table: { title: 'A report without a result', head: ['Rather not', 'Better'], rows: [
+            ['"I am still analysing."', "\"We now know: 4 of 10 searches find nothing. We still do not know why people type 'grey'.\""],
+            ['"It is complicated."', '"There are two possible causes. By Thursday I will know which."']
+          ] } },
+          'In the interview, exactly this is the core of the question. They do not want to hear that you found the brilliant solution. They want to hear that you **do not freeze** when nobody tells you what to do, and that others always knew where you stood.',
+          { think: { q: 'After the first stretch you know less than before. What do you report?', a: 'That is a result as well: "We thought it was the design. It is not. That saves us six weeks." Then name the next question and the next date.' } }
         ]
       },
       {
@@ -139,7 +168,9 @@
       ['How did you know when to stop looking?', '"I had given myself three days, and on the third day nothing new came up."'],
       ['What if the test had failed?', '"Then I would have lost two days instead of six weeks, and would have taken the next assumption."'],
       ['Did somebody disagree?', 'Say what they were right about: "Ravi knew something that was not in my data. That is why the page goes to everybody early."'],
-      ['What if there are no data?', '"Then watch five people. That is little, but much more than none. And I say openly that it is little."']
+      ['What if there are no data?', '"Then watch five people. That is little, but much more than none. And I say openly that it is little."'],
+      ['How do you ask users without influencing them?', 'I ask about the last time and not about the future: "When did you last look for something? Show me." Detours show me how great the trouble is.'],
+      ['How do you report progress if nothing is built yet?', 'With three columns: known, believed, unknown. And a fixed date on which we decide how to go on.']
     ],
     quiz: [
       ['What do you ask instead of "What exactly do you want?"', 'What happened that made you think of it?'],
@@ -147,7 +178,8 @@
       ['What is a non-goal?', 'Something you deliberately do not solve.'],
       ['What do you try out first?', 'The assumption that is important and unsure.'],
       ['When do you choose the success number?', 'Before you build.'],
-      ['What do you tell about changes?', 'What you threw away, and why.']
+      ['What do you tell about changes?', 'What you threw away, and why.'],
+      ['Why is "Would you use that?" a weak question?', 'People are polite and cannot predict their behaviour. Ask what they did the last time.']
     ],
     takeaways: [
       'Making it clear is the task.',

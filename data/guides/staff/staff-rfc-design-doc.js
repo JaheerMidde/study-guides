@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Write an RFC or design doc that gets approved',
     concepts: ['staff', 'communication', 'architecture'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can write a short design doc that leads to a decision, and get people to agree or to object in time.',
     ask: ['**When** do you write one, and when not?', 'Which parts does it need, and which one do people **forget**?', 'How do you compare **options** in a fair way?', 'What do you do **before** the meeting?', 'What happens when somebody **disagrees** to the end?'],
     plain: 'You want to change something large in the code, and other teams are affected. Before you start, you write down what you plan and why. What does such a text look like, and how do you get a yes?',
@@ -77,6 +77,27 @@
         ]
       },
       {
+        title: 'How do people read it?',
+        body: [
+          'You have written for two weeks. How long do the others read? Mostly ten minutes, and not from top to bottom. The decider reads the first five lines and then the price. The security colleague looks for the word "login". So write in such a way that everybody finds their part:',
+          { table: { title: 'Who looks for what?', head: ['Reader', 'Looks for', 'So'], rows: [
+            ['decider', 'what do I have to decide, what does it cost?', 'in the first five lines'],
+            ['affected team', 'what do **we** have to do, and by when?', 'an own section with the name of the team'],
+            ['expert (security, data)', 'is my subject thought of?', 'a heading that names it'],
+            ['somebody in two years', 'why did they do it like this?', 'the options you did **not** take']
+          ] } },
+          'The last reader is the most important one, and nearly everybody forgets them. The code shows what was built. No code shows what was **rejected** and why. Without the document somebody proposes exactly the same thing again in two years.',
+          'How detailed should it be? A test: could a colleague from the team build it without asking you every hour? Then it is enough. If you are already writing function names and file names, you have gone too far. Those change on the first day of building.',
+          { lines: { title: 'Too fine, right, too coarse', lang: 'text', rows: [
+            ['"class PriceFetcher with the method getPriceById(id, opts)"', 'Too fine. It will be different tomorrow, and nobody can say anything about it.'],
+            ['"The page asks one address. It returns price, stock and pictures together, at most 200 ms."', 'Right. One can disagree: "200 ms will not be enough with stock."'],
+            ['"We make the communication more efficient."', 'Too coarse. Nobody can be against it, so nobody helps.']
+          ] } },
+          'The middle sentence has the decisive property: somebody can **contradict** it. That is what the document is for. A sentence to which everybody nods has not helped you.',
+          { think: { q: 'Your document has twelve pages. Which test do you make before you send it?', a: 'Give the first page to a colleague for two minutes. Then take it away and ask: what do I want, and what does it cost? If the answer is wrong, the beginning is wrong and not the reader.' } }
+        ]
+      },
+      {
         title: 'The way in and the way back',
         body: [
           'A plan that can only be switched on completely at once is dangerous. Describe small steps:',
@@ -93,6 +114,21 @@
           { word: ['Decider', 'At the top of the document stands **one** name. Not everybody has to agree, but everybody should have been heard.'] },
           { word: ['ADR', 'Afterwards write one page: what was decided, what was not chosen, and why. In two years somebody will ask exactly this.'] },
           { think: { q: 'A colleague is still against it at the end. What do you do?', a: 'Write down their best argument, so that the decider sees it. Then a decision is made. And afterwards everybody works in the same direction, including the one who was against it.' } }
+        ]
+      },
+      {
+        title: 'Deal with objections',
+        body: [
+          'Forty comments have come. Do not simply work from top to bottom. Sort them first:',
+          { table: { title: 'Four kinds of comments', head: ['Kind', 'Example', 'What you do'], rows: [
+            ['a mistake', '"The table has no such column."', 'correct it, say thank you'],
+            ['a gap', '"What happens if the address is down?"', 'add it. Often this is the most valuable comment.'],
+            ['another taste', '"I would call it differently."', 'decide quickly, one word is enough'],
+            ['another goal', '"We should replace the whole thing."', '**do not answer in writing.** Talk.']
+          ] } },
+          'The last kind is the one on which documents fail. Behind it there is no question about your plan, but another wish. In a comment this becomes endless. In a conversation of fifteen minutes it often turns out: they are afraid that their own project comes later because of yours.',
+          'And what if two deciders want different things? Then you do not need a better argument. You need **one** decider. Ask openly: "Who of you decides this?" Put the name at the top of the document.',
+          { think: { q: 'A comment is right and makes your plan look silly. What do you write?', a: '"You are right, I had overlooked this. I have changed option 1, the price goes up by a week." Whoever corrects themselves openly is believed with the next number.' } }
         ]
       }
     ],
@@ -138,7 +174,9 @@
       ['Tell me about a document that was not approved.', 'Say what you had overlooked, and what you changed. For example: "The server team would have had the most work, and I had asked them last. Now I ask those who have the work first."'],
       ['A very senior person is against it and gives no reason. What do you do?', 'Ask alone: "What would have to be true for you to be able to live with it?" There is often an old experience behind it, and it belongs in the document.'],
       ['How do you prevent everybody adding something?', 'With the non-goals. And one person writes the text. Suggestions are welcome, but not all of them are taken.'],
-      ['Does a small team need this too?', 'Rarely. But the one-page record is also worth it for three people, because everybody forgets the reasons.']
+      ['Does a small team need this too?', 'Rarely. But the one-page record is also worth it for three people, because everybody forgets the reasons.'],
+      ['How detailed do you write?', 'So that a colleague could build it without asking me every hour, but without names of functions. Each sentence has to be one that somebody could contradict.'],
+      ['What do you do if the comments go round in circles?', 'Usually somebody has another goal. I talk to them directly, write the result into the document, and if needed ask who decides.']
     ],
     quiz: [
       ['What is the purpose of a design doc?', 'A decision.'],
@@ -146,7 +184,8 @@
       ['What does one begin with?', 'With the problem and a number.'],
       ['Which option always belongs to it?', 'Do nothing.'],
       ['Which part is forgotten the most?', 'The non-goals.'],
-      ['How many people decide?', 'One.']
+      ['How many people decide?', 'One.'],
+      ['What does the document contain that no code shows?', 'What was rejected, and why.']
     ],
     takeaways: [
       'Only if there is something to decide.',

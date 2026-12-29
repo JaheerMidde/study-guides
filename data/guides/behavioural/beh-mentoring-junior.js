@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Tell me about mentoring a struggling or junior teammate',
     concepts: ['mentoring', 'leadership', 'communication'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can help a colleague who is struggling, find the real cause, and tell about it in an interview.',
     ask: ['How did you find out what the **real** problem was?', 'What did you do, and what did you **not** do?', 'How did you **notice** that it was working?', 'What if it had **not** worked?'],
     plain: 'A new colleague needs two weeks for each small task. How do you help without doing the work yourself? And how do you tell it so that it does not sound like boasting?',
@@ -53,6 +53,24 @@
         ]
       },
       {
+        title: 'Watch without taking over',
+        body: [
+          '"Show me how you do it." You sit beside them, and after three minutes you see the mistake. Now comes the hardest thing: do not grab the keyboard. What do you do instead?',
+          { table: { title: 'Instead of showing it', head: ['You see …', 'You say …'], rows: [
+            ['they search in the wrong file', '"How did you get to this file?"'],
+            ['they change something and hope', '"What do you expect to happen now?"'],
+            ['they have been silent for two minutes', '"What are you thinking about at the moment?"'],
+            ['an error message is clicked away', '"What does it say there?"'],
+            ['they are nearly there', 'nothing. Really nothing.']
+          ] } },
+          'These questions have two effects. You learn **where** the gap is. And the person hears a question that they can ask themselves next time. "What do I expect to happen now?" is worth more than any trick you could show.',
+          "How long do you wait? Count silently to ten. One's own silence feels three times as long as it is. Most people find it in this time.",
+          { play: { id: 'gap', title: 'Try it: where is the time lost?', task: 'In which phase would you help first?', js: "const day = [                                                    // minutes, noted while watching\n  ['understands the task', 10], ['looks for the right file', 95], ['writes code', 40],\n  ['waits, does not dare to ask', 120], ['tests', 15], ['waits for the review', 60],\n];\nconst total = day.reduce((sum, [, m]) => sum + m, 0);\nfor (const [what, m] of day.toSorted((a, b) => b[1] - a[1])) console.log(what.padEnd(30), '#'.repeat(m / 10), Math.round(m / total * 100) + ' %');" } },
+          'In this example the writing of code takes only an eighth of the day. If you had taught TypeScript, it would hardly have helped. What helps is the sentence "After 20 minutes you ask me, that is an order", and a map of the project.',
+          { think: { q: 'The person says: "I would rather you just told me." What do you do?', a: 'Say it if it is a fact. If it is a skill, make a deal: "You try for ten minutes and think aloud, then I will tell you what I would have done."' } }
+        ]
+      },
+      {
         title: 'Say what it is about',
         body: [
           { word: ['Feedback', 'Say it alone, early, and in three parts: what you saw, what effect it has, and a question.'] },
@@ -63,6 +81,21 @@
           ] } },
           'And say why you are asking: "This is no judgement. I would like it to become easier for both of us." Without this sentence many people hear: I am not good enough.',
           { think: { q: 'What is wrong with "You must make smaller pull requests"?', a: 'It is an instruction without a way. If the person knew how, they would do it already.' } }
+        ]
+      },
+      {
+        title: 'When feedback goes wrong',
+        body: [
+          'You have prepared it well, and yet it goes badly. The person cries, becomes loud, or says only "Yes, yes". What then?',
+          { table: { title: 'Three reactions', head: ['Reaction', 'What is behind it', 'What you do'], rows: [
+            ['tears or silence', 'shame, fear for the job', 'pause. "This is not about whether you may stay." Then go on tomorrow.'],
+            ['"That is not true!"', 'the example was too vague', 'show the example: "On Tuesday, this PR." If they are right, take it back.'],
+            ['"Yes, yes, I know"', 'want it to end, or have heard it often', '"What of it do you see differently?" and wait']
+          ] } },
+          'Three things should be settled beforehand. Alone, and never in front of others. In the same week, and not in the half-yearly talk. And **one** subject at a time. Whoever hears five points remembers none.',
+          'And check whether it was understood, without testing anybody: "What are you taking with you from this?" If something quite different comes, you have expressed yourself badly. It is better to find out now than in four weeks.',
+          'Do not forget the opposite: good feedback needs an example as well. "Well done" is forgotten in the evening. "Because you asked on the first day, we saved a week" is remembered for years, and it is repeated.',
+          { think: { q: 'You have to tell somebody that it is not enough, and they are much older than you. What changes?', a: 'Nothing in the content: an example, the effect, a question. Perhaps begin with their experience: "You know this system better than I do. That is why I want to understand why …"' } }
         ]
       },
       {
@@ -138,7 +171,8 @@
       ['How did the person react?', 'Honestly: "Cautiously at first. After the course my colleague thought I was dissatisfied. I should have said at the beginning what it was about."'],
       ['Was it not simply your job to do the reviews faster?', '"Partly yes. Small changes helped me as well. That is why I say that not all of the effect comes from the dividing."'],
       ['What did you learn from the person?', 'Have something real ready, for example a question that nobody had asked any more.'],
-      ['How do you tell good help from too much help?', 'If the person asks less and less, it is right. If they wait for you, it is too much.']
+      ['How do you tell good help from too much help?', 'If the person asks less and less, it is right. If they wait for you, it is too much.'],
+      ['What do you do when you see the mistake at once?', 'I ask a question instead of showing it: "What do you expect to happen now?" So I learn where the gap is, and they learn a question for next time.']
     ],
     quiz: [
       ['What is a symptom?', 'What one can see, not why it is so.'],
@@ -146,7 +180,8 @@
       ['Which three parts does good feedback have?', 'Seen, effect, question.'],
       ['How do you help less and less?', 'I, we, you: agreed at the beginning.'],
       ['What do you say about the person in the interview?', 'Nothing by which one could recognise them.'],
-      ['How does the story end?', 'With what the person does alone.']
+      ['How does the story end?', 'With what the person does alone.'],
+      ['Somebody loses most of the day because they do not dare to ask. What helps?', 'A clear rule, for example "after 20 minutes you ask". More knowledge about programming would hardly help.']
     ],
     takeaways: [
       'First look, then help.',

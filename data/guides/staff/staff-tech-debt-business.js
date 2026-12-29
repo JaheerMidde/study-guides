@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Prioritising and paying down tech debt with the business',
     concepts: ['staff', 'prioritization', 'communication', 'leadership'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can decide which old code is worth cleaning up, and explain it in such a way that somebody without technical knowledge says yes.',
     ask: ['Which debt do you pay **first**, and which do you leave **alone**?', 'How do you say it in the language of the **business**?', 'How do you **pay**: on the way, a fixed share, or a project?', 'How do you show **afterwards** that it was worth it?'],
     plain: 'Some code in your project is messy, and each change takes ages. You would like to clean up. Your manager says: "First the new features." How do you decide and argue?',
@@ -63,6 +63,22 @@
         ]
       },
       {
+        title: 'Where do the numbers come from?',
+        body: [
+          '"A price change takes 5 days instead of 2." Who says so? If you cannot answer this, the conversation is over. There are four sources, and all of them already lie in your tools:',
+          { table: { title: 'Four sources', head: ['Source', 'What you read from it', 'Careful'], rows: [
+            ['tickets', 'days from "begun" to "live", for similar tasks', 'waiting is included'],
+            ['Git', 'how often a file was changed to repair something: `git log --grep=fix`', 'only as good as the messages'],
+            ['incidents', 'how many were caused in this module, and hours until they were repaired', 'small numbers, so no percentages'],
+            ['asking the team', '"How many days did this cost you in the last sprint?"', 'a guess, say so']
+          ] } },
+          { play: { id: 'slow', title: 'Try it: what does one place cost?', task: 'Calculate it for the search module. Is it worth starting there?', js: "const tickets = [                                                  // finished tasks of one quarter\n  { module: 'price', days: 5 }, { module: 'price', days: 6 }, { module: 'price', days: 4 }, { module: 'price', days: 9 },\n  { module: 'profile', days: 2 }, { module: 'profile', days: 1.5 }, { module: 'profile', days: 3 },\n  { module: 'search', days: 3 }, { module: 'search', days: 2 },\n];\nconst middle = list => { const s = [...list].sort((a, b) => a - b), m = s.length / 2; return s.length % 2 ? s[Math.floor(m)] : (s[m - 1] + s[m]) / 2; };\nconst usual = middle(tickets.filter(t => t.module !== 'price').map(t => t.days));\nconst price = tickets.filter(t => t.module === 'price').map(t => t.days);\nconsole.log('usual task:', usual, 'days, in the price module:', middle(price), 'days');\nconsole.log('too much in this quarter:', price.reduce((sum, d) => sum + d - usual, 0), 'days');" } },
+          'Is that exact? No. The tasks differ. But "16 days in one quarter, give or take 5" is a basis on which somebody can decide. "It is terribly slow" is not.',
+          'And say **how** you calculated, in half a sentence: "compared with similar tasks in other modules". Whoever shows their calculation is believed. If somebody finds a mistake in it, you correct it together. Then it is already a common number.',
+          { think: { q: 'Your number comes out small: 3 days in a quarter. What do you do?', a: 'Be glad and leave it. The place is ugly, but it costs nearly nothing. This is exactly why one calculates beforehand.' } }
+        ]
+      },
+      {
         title: 'Is it worth it?',
         body: [
           { word: ['Payback time', 'Work divided by what you save per month:'] },
@@ -91,6 +107,22 @@
           'And do come back, even if the result is smaller than hoped. That is why the next yes becomes easier.',
           { demo: 1 },
           { think: { q: 'Your manager says no. What do you do?', a: 'Accept it, and ask what would have to change. Do small things on the way. Do not clean up secretly: that costs trust as soon as it comes out.' } }
+        ]
+      },
+      {
+        title: 'What the other side says, and what you answer',
+        body: [
+          'A product manager who hesitates is not against quality. They have a date and a boss of their own. Prepare for these sentences:',
+          { table: { title: 'Five sentences', head: ['They say', 'Behind it there is', 'A good answer'], rows: [
+            ['"Can this wait?"', 'something else is more urgent', '"Yes. Until March it costs us about 3 days per price change. After that the campaign begins."'],
+            ['"What do customers get out of it?"', 'they have to justify it to others', '"New prices in two days, and no more wrong amounts."'],
+            ['"You said that last time too."', 'an old promise was not kept', '"That is true. This time: one slice, two weeks, and then we look at the number."'],
+            ['"Do it on the side."', 'they think it is small', '"A part of it, yes. This one needs three days in a row. Which task moves for it?"'],
+            ['"We will do it next year in the new system."', 'a large plan is in the air', '"Then I only repair what costs us something until then."']
+          ] } },
+          'Notice what is **not** in any answer: "best practice", "clean", "that is how one does it". And no threat.',
+          'Sometimes the no is right. Perhaps the company needs a customer in the next eight weeks, otherwise there is no next year. Then debt is a sensible loan. Your job then is to keep the list and to remember it when the moment comes.',
+          { think: { q: 'You have received a yes for two weeks, and after one week you see that it takes four. What do you do?', a: 'Say so on that day, with a choice: stop after the first slice, which is already useful, or two more weeks. That is why slices must each be useful by themselves.' } }
         ]
       }
     ],
@@ -135,7 +167,8 @@
       ['How do you measure the interest if nobody records hours?', 'Look at the last five tickets in that place: from start to release. Ask the people what took so long. A rough number is enough.'],
       ['When is a complete rewrite right?', 'If the basis no longer exists, for example if a platform is switched off, or if the requirements are completely different. Even then in slices, with old and new side by side.'],
       ['How do you prevent the steady share being eaten up?', 'It is in the plan like any other work, with names. And once a month I show what has become better through it.'],
-      ['Does AI that writes code change anything?', 'It makes some repairs cheaper. But it also produces code quickly that nobody has understood. So tests and small steps become more important.']
+      ['Does AI that writes code change anything?', 'It makes some repairs cheaper. But it also produces code quickly that nobody has understood. So tests and small steps become more important.'],
+      ['Where do your numbers for technical debt come from?', 'From tickets, Git and incidents: I compare similar tasks in this module with others. And I say how I calculated it, with a range.']
     ],
     quiz: [
       ['When does debt cost interest?', 'When the code is changed.'],
@@ -143,7 +176,8 @@
       ['What do you do with ugly code that nobody touches?', 'Leave it alone.'],
       ['Which three things does the business understand?', 'Time, errors, and risk with a date.'],
       ['How do you calculate the payback time?', 'Work divided by savings per month.'],
-      ['What must every slice be?', 'Useful on its own.']
+      ['What must every slice be?', 'Useful on its own.'],
+      ['Name two sources for the cost of a bad module.', 'The duration of tasks in the ticket system, the repairs in Git, the incidents, or asking the team.']
     ],
     takeaways: [
       'Interest, not ugliness.',

@@ -16,7 +16,7 @@
     level: 'Medium',
     title: 'Tell me about a conflict with a peer or a senior engineer',
     concepts: ['behavioural', 'communication', 'leadership'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can tell about a disagreement so that both sides look sensible, and so that one can see how you deal with it.',
     ask: ['What was it **about**, in one sentence?', 'How did the **other** person see it, and why was that sensible?', 'What did **you** do so that it got better?', 'How was it **decided**, and how do you get on today?'],
     plain: '"Tell me about a conflict with a colleague." You do not want to speak badly about anybody, but "I never have conflicts" does not sound believable either. What do you say?',
@@ -50,6 +50,24 @@
           { table: { title: 'The same colleague', head: ['Straw man', 'Steelman'], rows: [['"Ravi always wanted to use the old technology."', '"Ravi wanted to keep Redux. Two years before, somebody had replaced it halfway, and for months nobody knew where the data was."'], ['"The senior was stubborn."', '"The senior had twice repaired this module at night, and did not want to risk it before the sale."']] } },
           'After this sentence the interviewer already knows a lot about you: you have listened.',
           { think: { q: 'You cannot name a good reason for the other view. What does that mean?', a: 'That you never asked. Then take another story, or tell honestly that this was exactly your mistake.' } }
+        ]
+      },
+      {
+        title: 'Find the real reason: an example conversation',
+        body: [
+          '"Ask first" is quickly said. What does it sound like? Here is a conversation about Redux (invented), with a remark on each sentence:',
+          { lines: { title: 'How it goes well', lang: 'text', rows: [
+            ['"I would like to understand why you want to keep Redux. What worries you about changing it?"', 'An open question. It cannot be answered with yes or no.'],
+            ['"It works. Why touch it?"', 'A first answer. It is nearly never the real reason.'],
+            ['"That is true, it works. What would be the worst thing that could happen?"', 'Agree with what is right, and ask **one** level deeper.'],
+            ['"Last time somebody began, and then changed the team. For a year we had both."', 'There it is. It is not about Redux. It is about being left alone with half a change.'],
+            ['"So you would be all right with a change if it is certain that it will be finished?"', 'Said back in your own words, as a question.'],
+            ['"Yes, exactly. And if somebody can say who does it."', 'Now you know the condition. An hour ago you would have argued about bundle sizes.']
+          ] } },
+          'You see: the solution to the dispute ("one module, until Friday, with a name") was not in any argument of yours. It was in **their** third answer. If you explain too early, you never hear it.',
+          { play: { id: 'reasons', title: 'Try it: what lies under the demand?', task: 'Write down the demand of a colleague from last month. Which row fits?', js: "const under = {\n  'It works, leave it alone': ['fear of being left with half of it', 'no time to learn something new', 'bad experience'],\n  'We must do it by Friday': ['a promise to somebody else', 'a holiday begins', 'fear that it will never be done'],\n  'That is not how one does it': ['a mistake in the past', 'an agreement that you do not know', 'being passed over'],\n};\nfor (const [demand, reasons] of Object.entries(under)) console.log(`\"${demand}\"\\n   perhaps: ${reasons.join(' / ')}`);" } },
+          'The list helps you to ask better questions. But do not say it to their face: "You are only afraid." You can only **ask** about a reason. Claiming to know it is an attack.',
+          { think: { q: 'The other person answers every question only briefly. What do you do?', a: 'Stop asking and offer something of your own: "I will tell you what worries me about it, perhaps then it is easier." Or put it off until tomorrow. Sometimes it is simply the wrong hour.' } }
         ]
       },
       {
@@ -92,6 +110,21 @@
           'The end is not "and I was right". The end is how you work together **today**: "Since then we show each other larger changes early."',
           { demo: 1 },
           { think: { q: 'You really were right in the end. Do you say so?', a: 'Say the result, not the victory: "The trial showed that it was enough." The interviewer draws the conclusion themselves.' } }
+        ]
+      },
+      {
+        title: 'The follow-ups to this story',
+        body: [
+          'With hardly any other question do they dig as much as here. They want to know whether you tell the story in the same way if you are pushed. Prepare these five:',
+          { table: { title: 'Five follow-ups', head: ['Question', 'They test', 'How you answer'], rows: [
+            ['"What would Ravi say about it?"', 'whether you know the other view', 'in **his** words, and in such a way that he would nod'],
+            ['"Were you right in the end?"', 'whether you need to win', '"In the point of size, yes. In the point of risk, he was."'],
+            ['"What would you do differently?"', 'whether you see your part', 'one concrete sentence that you should not have written'],
+            ['"Has it happened again?"', 'whether something has changed', '"Once. That time we talked after an hour."'],
+            ['"And if you had not agreed?"', 'whether you know an end', '"Then our boss would have decided on Friday, and I would have gone along."']
+          ] } },
+          'The first question is the hardest, and the best preparation is simple: imagine that this colleague sits beside you and hears your story. At which sentence would they protest? Change this sentence.',
+          { think: { q: 'The interviewer takes sides: "That colleague sounds really difficult." Do you agree?', a: 'No. This is often a test. "I found it strenuous at that time. But he had a reason, and without it we would have made the same mistake a second time."' } }
         ]
       }
     ],
@@ -136,7 +169,8 @@
       ['What if the other person had not wanted to talk?', '"Then I would have said openly: I need a decision by Thursday, let us go to Meena together. And if not, I would have told Ravi beforehand what I was going to say."'],
       ['Tell me about a conflict with your manager.', 'Same shape. What matters is that you said it early, privately, and with a proposal.'],
       ['What would Ravi say about it today?', 'Only answer if you know. Otherwise: "I have not asked. I believe …" You can still ask before the interview.'],
-      ['When do you give in?', '"If it can be undone and the other person has to live with it more than I do. I keep my strength for things that are hard to undo."']
+      ['When do you give in?', '"If it can be undone and the other person has to live with it more than I do. I keep my strength for things that are hard to undo."'],
+      ['How would your colleague tell the story?', 'Be able to say it in their words: "Asha wanted to throw something away that worked, and at first she had not asked why it was there. After that it went well."']
     ],
     quiz: [
       ['What kind of dispute do you choose?', 'One about a thing, in which both had a point.'],
@@ -144,7 +178,8 @@
       ['What is the difference between position and interest?', 'What somebody demands, and why.'],
       ['When do you leave the comments?', 'After the third one.'],
       ['When do you agree on the criterion?', 'Before the trial.'],
-      ['How does the story end?', 'With how you work together today.']
+      ['How does the story end?', 'With how you work together today.'],
+      ['Which answer usually contains the real reason: the first or the third?', 'Mostly a later one. The first is the demand. So ask one or two levels deeper before you argue.']
     ],
     takeaways: [
       'About a thing, not a person.',
