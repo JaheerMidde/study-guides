@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Supply-chain and third-party script risk: SRI, lockfiles, npm audit and sandboxing',
     concepts: ['security', 'devops', 'npm', 'iframe'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can name where foreign code gets into your project, and put something small and effective in the way at each of these places.',
     ask: ['How many packages does the project have, with everything they bring along?', 'Who may publish?', 'Which foreign scripts are on the page?', 'Is there a page with a password or a card?'],
     plain: 'You install a small package that formats dates. It brings along 30 others. One of their 40 authors has their password stolen on a Tuesday night. The thief publishes a new version, one that looks quite normal, with one line more: when **installing**, it copies all passwords from the computer. On Wednesday morning the pipeline runs `npm install`. Nobody has opened a browser, nobody has made a mistake, and yet the keys are gone.',
@@ -25,7 +25,10 @@
       need: 'Follow the path of foreign code like a parcel: from the author to npm, to your computer, into your files, to the visitor. At **each** station you can put one small thing in the way. None is perfect. But five together stop nearly everything.'
     },
     words: [
-      ['Supply chain', 'Everything foreign that your product rests on, and its path to you.'], ['Dependency', 'A package that yours needs, or that one of these needs.'], ['Install script', 'A command that a package runs when being installed.'], ['Lockfile', 'Writes down exactly which version with which content was installed.'], ['Fingerprint', 'A hash of the content. If one byte changes, it is a different one.'], ['npm ci', 'Installs exactly what is in the lockfile.'], ['Waiting period', 'Only take versions that are some days old.'], ['Typosquatting', 'A malicious package with nearly the right name.'], ['SRI', 'A fingerprint on a `<script>` tag.'], ['npm audit', 'Compares your packages with known gaps.']
+      ['Supply chain', 'Everything foreign that your product rests on, and its path to you.'], ['Dependency', 'A package that yours needs, or that one of these needs.'], ['Install script', 'A command that a package runs when being installed.'], ['Lockfile', 'Writes down exactly which version with which content was installed.'], ['Fingerprint', 'A hash of the content. If one byte changes, it is a different one.'], ['npm ci', 'Installs exactly what is in the lockfile.'], ['Waiting period', 'Only take versions that are some days old.'], ['Typosquatting', 'A malicious package with nearly the right name.'], ['SRI', 'A fingerprint on a `<script>` tag.'], ['npm audit', 'Compares your packages with known gaps.'],
+      ['SBOM', 'A list of ingredients: every package in your product, with its version.'],
+      ['overrides', 'A rule in `package.json` that forces a version deep in the tree.'],
+      ['Licence', 'Says what one may do with foreign code.']
     ],
     big: [
       { figure: 'chain' },
@@ -107,6 +110,45 @@
           { demo: 1 },
           { think: { q: 'How many malicious packages does `npm audit` find on their first day?', a: 'Practically none. It knows only what has already been reported. Against new ones, waiting and the switched-off install scripts help.' } }
         ]
+      },
+      {
+        title: 'Repair something that is not yours',
+        body: [
+          'The warning is about `tiny-parser 1.2.0`. You have never installed it. It came with `big-tool`, which came with `chart-lib`. And `chart-lib` has not published anything new for a year. What do you do?',
+          'First ask **who** needs it: `npm ls tiny-parser` (or `npm explain`). It shows the way from your project to it.',
+          { word: ['overrides', 'An entry in `package.json`: "Wherever this package is needed, take **this** version." In Yarn it is called `resolutions`, in pnpm it stands under `overrides` as well.'] },
+          { code: { label: 'package.json', lang: 'json', src: "{\n  \"overrides\": {\n    \"tiny-parser\": \"1.2.1\",\n    \"big-tool\": { \"left-thing\": \"2.0.3\" }\n  }\n}", notes: ['The first line applies everywhere. The second one only below `big-tool`.'] } },
+          { table: { title: 'Four steps, in this order', head: ['Step', 'When does it help?'], rows: [
+            ['1. update normally: `npm update chart-lib`', 'the package in between already allows the repaired version. **Often this is enough.**'],
+            ['2. `overrides` to the next small version (1.2.0 to 1.2.1)', 'nobody in between has updated'],
+            ['3. `overrides` to a new main version (1 to 2)', 'risky: `big-tool` was never tested with it. Only with your own tests.'],
+            ['4. exchange `chart-lib`', 'nobody looks after it any more']
+          ] } },
+          { callout: { kind: 'warn', title: 'An override is a debt', paras: ['It stays, even when it is no longer needed, and then it holds an **old** version. Write a comment with a date next to it, and delete it as soon as step 1 works.'] } },
+          { think: { q: 'You have set an override, but `npm ls` still shows the old version. Why?', a: 'The lockfile still holds the old one. Run `npm install` again and look at the change in the lockfile. Sometimes the entry in `node_modules` has to be deleted as well.' } }
+        ]
+      },
+      {
+        title: 'A list of ingredients: SBOM and licences',
+        body: [
+          'One evening the news says: "Serious gap in `log-thing`, all versions below 2.17." Your company has 40 applications. Which ones are affected? Without preparation, 40 teams now begin to search.',
+          { word: ['SBOM', 'Software Bill of Materials. A file with all packages in a product: name, version, fingerprint, licence. It is made at each release and kept.'] },
+          { code: { label: 'make one', lang: 'bash', src: 'npm sbom --sbom-format cyclonedx > sbom.json', notes: ['The two usual formats are CycloneDX and SPDX. Programs can read both.'] } },
+          'Then the question is answered in seconds: search 40 files for one name. Some customers and authorities demand such a file. In the EU, the Cyber Resilience Act will make it a duty for many products from December 2027 on.',
+          { play: { id: 'sbom', title: 'Try it: who is affected?', task: 'Search for the licence `AGPL-3.0`. Which question would you ask the team?', js: "const sboms = {\n  shop:    [{ name: 'log-thing', version: '2.14.1', licence: 'MIT' }, { name: 'react', version: '19.2.0', licence: 'MIT' }],\n  admin:   [{ name: 'log-thing', version: '2.17.0', licence: 'MIT' }, { name: 'pdf-maker', version: '3.0.0', licence: 'AGPL-3.0' }],\n  website: [{ name: 'react', version: '19.2.0', licence: 'MIT' }],\n};\nconst older = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number);\n  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i]; return false; };\nfor (const [app, list] of Object.entries(sboms)) {\n  const hit = list.find(p => p.name === 'log-thing' && older(p.version, '2.17.0'));\n  console.log(app.padEnd(8), hit ? 'AFFECTED: ' + hit.version : 'not affected');\n}" } },
+          'And in this list there is a second thing that people like to forget:',
+          { word: ['Licence', 'Foreign code belongs to somebody. The licence says what you may do with it. No licence means: you may do **nothing**.'] },
+          { table: { title: 'The usual licences', head: ['Licence', 'In short', 'In a closed product?'], rows: [
+            ['MIT, BSD, ISC', 'do what you like, but keep the notice', 'yes'],
+            ['Apache 2.0', 'the same, with rules about patents', 'yes'],
+            ['MPL', 'publish your changes to **their** files', 'yes, with care'],
+            ['GPL, AGPL', 'whoever passes it on must also open up their **own** code. AGPL: even if it only runs as a service.', 'ask the lawyers first'],
+            ['none', 'nothing is allowed', 'no']
+          ] } },
+          'A small program in the pipeline compares each new package with a list of allowed licences. This is easier than finding out after two years that the PDF library was AGPL.',
+          'And "keep the notice" is meant seriously: the bundle that you deliver must contain the licence texts. Build tools can collect them in one file.',
+          { think: { q: 'Does it matter for packages that are only used for building?', a: 'Mostly not. You do not pass them on. The licence matters for what gets into the product.' } }
+        ]
       }
     ],
     deeper: [
@@ -139,7 +181,8 @@
       { wrong: 'Always the newest version on the first day.', right: 'Wait seven days, others discover the bad ones.' },
       { wrong: '"We have a lockfile, so we are safe."', right: 'It says "the same", not "good".' },
       { wrong: '`integrity` on a script that its maker keeps changing.', right: 'It breaks at the next update. Copy it or keep it away.' },
-      { wrong: 'Keys in the same step in which foreign packages run.', right: 'Build without keys, publish without foreign code.' }
+      { wrong: 'Keys in the same step in which foreign packages run.', right: 'Build without keys, publish without foreign code.' },
+      { wrong: 'An `override` that nobody ever removes.', right: 'Write the date and the reason next to it. Later it holds back exactly the update that you need.' }
     ],
     say: [
       'I think along the path of the code: author, npm, our computers, our files, the browser. At each station I put something small in the way.',
@@ -151,7 +194,10 @@
       ['Is it not dangerous to take security updates a week late?', 'For real, known gaps there is an exception by hand, with a second person. For everything else, the danger of a fresh malicious version is greater than that of a week of delay.'],
       ['Could one not put all packages into the repository?', 'It is possible, and then nothing changes unnoticed. But then nobody reads the changes of 100,000 lines either. The lockfile with fingerprints does the same with less.'],
       ['What about packages suggested by an AI?', 'Look each one up: does it exist, since when, who uses it? Invented names are registered by others on purpose. The program above reports each new name.'],
-      ['Which measure first?', '`ignore-scripts=true` and `npm ci`. Two lines, one afternoon, and the two most frequent ways are closed.']
+      ['Which measure first?', '`ignore-scripts=true` and `npm ci`. Two lines, one afternoon, and the two most frequent ways are closed.'],
+      ['A gap is in a package deep down in the tree. What do you do?', '`npm explain` shows who needs it. First a normal update. If this is not possible, `overrides` to the next small version, with a note, and delete it later.'],
+      ['What is an SBOM good for?', 'It lists all packages of each release. When a gap becomes known, I can say in seconds which products are affected.'],
+      ['Which licences are a problem?', 'GPL and AGPL in a closed product, and packages without a licence. A check in the pipeline stops them early.']
     ],
     quiz: [
       ['When does foreign code run for the first time?', 'When installing, by an install script.'],
@@ -159,7 +205,8 @@
       ['Why wait seven days?', 'Most malicious versions are discovered by then.'],
       ['What does `integrity` do?', 'The browser refuses the script if its content is different.'],
       ['For which scripts is it unsuitable?', 'For those whose maker keeps changing them.'],
-      ['By what do you sort audit warnings first?', 'By place: browser, server, or only when building.']
+      ['By what do you sort audit warnings first?', 'By place: browser, server, or only when building.'],
+      ['A package has no licence at all. May you use it?', 'No. Without a licence nothing is allowed.']
     ],
     takeaways: [
       'You trust more people than you know.',

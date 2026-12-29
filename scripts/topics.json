@@ -2608,9 +2608,7 @@
    "Well-known config": "well-known|discovery",
    "JWKS / signature check": "signature|public key",
    "redirect_uri exact match": "redirect_uri|exact",
-   "Pushed or resource parameters": "PAR\\b|audience|\\baud\\b"
-  },
-  "gaps": {
+   "Pushed or resource parameters": "PAR\\b|audience|\\baud\\b",
    "Implicit flow and why it ended": "implicit",
    "Refresh tokens": "refresh token",
    "SAML": "SAML"
@@ -2623,9 +2621,7 @@
    "Lint rules": "eslint|lint",
    "Report format": "report",
    "Browser support": "Firefox|Safari|browsers",
-   "javascript: links": "javascript:"
-  },
-  "gaps": {
+   "javascript: links": "javascript:",
    "DOM clobbering": "clobber"
   }
  },
@@ -2635,9 +2631,7 @@
    "Dependabot/Renovate": "renovate|dependabot|program",
    "Maintainer takeover example": "stolen|takes over|account",
    "Private registry": "private|internal",
-   "CSP for scripts": "CSP"
-  },
-  "gaps": {
+   "CSP for scripts": "CSP",
    "SBOM": "SBOM",
    "Overrides/resolutions": "overrides|resolutions",
    "Licences": "licen"

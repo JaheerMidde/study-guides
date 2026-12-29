@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'OAuth 2.0 with PKCE, SSO and logout in a single-page app',
     concepts: ['security', 'auth', 'oauth', 'architecture'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can explain step by step how "Sign in with …" works, what the three random values are for, and why signing out is harder than signing in.',
     ask: ['Is there a small server belonging to the app?', 'Which other apps use the same sign-in?', 'Does anybody use the app on a shared computer?', 'What should "Sign out" mean: this app, or all of them?'],
     plain: 'Your company has five apps and does not want five passwords. So one **service** does the signing in: Google, Okta, or one of your own. Your app sends people there, they sign in, and come back. The app learns "this is Asha", but it never sees the password. It sounds simple. But everything goes through the **address bar**, and anybody can write addresses. That is why there are three random values, and each prevents a different trick.',
@@ -25,7 +25,11 @@
       need: 'Follow the path once: away, back with a **code**, exchange the code on the server. The app never gets the result through the address bar, only a voucher for it. And for each random value ask one question: what could somebody do **without** it?'
     },
     words: [
-      ['OAuth 2.0', 'Rules by which one app gets limited access through another service.'], ['OpenID Connect', 'An addition to it that says **who** somebody is.'], ['Sign-in service', 'Knows the passwords and confirms who somebody is.'], ['Code', 'A voucher in the address, valid once and briefly.'], ['PKCE', 'A secret that proves: the same one who began is redeeming the code.'], ['state', 'Connects the return with this browser.'], ['nonce', 'Connects the id token with this sign-in.'], ['Id token', 'A signed note: who, for which app, until when.'], ['SSO', 'Signed in once, valid in all apps.'], ['Back channel', 'Server speaks to server, without a browser.']
+      ['OAuth 2.0', 'Rules by which one app gets limited access through another service.'], ['OpenID Connect', 'An addition to it that says **who** somebody is.'], ['Sign-in service', 'Knows the passwords and confirms who somebody is.'], ['Code', 'A voucher in the address, valid once and briefly.'], ['PKCE', 'A secret that proves: the same one who began is redeeming the code.'], ['state', 'Connects the return with this browser.'], ['nonce', 'Connects the id token with this sign-in.'], ['Id token', 'A signed note: who, for which app, until when.'], ['SSO', 'Signed in once, valid in all apps.'], ['Back channel', 'Server speaks to server, without a browser.'],
+      ['Implicit flow', 'The old way: the token came back directly in the address. No longer allowed.'],
+      ['Refresh token', 'A long-lived key with which one gets new access tokens.'],
+      ['Rotation', 'Each refresh token is valid only once. With each use comes a new one.'],
+      ['SAML', 'An older standard for signing in to companies, with XML.']
     ],
     big: [
       { figure: 'path' },
@@ -54,6 +58,22 @@
         ]
       },
       {
+        title: 'Why the old way was given up: implicit flow',
+        body: [
+          'In older articles and projects you find `response_type=token`. There the service did not send a code but the **access token itself**, in the address after the `#`:',
+          { code: { label: 'the old way', lang: 'text', src: 'https://app.example/callback#access_token=eyJhbGci…&expires_in=3600' } },
+          { word: ['Implicit flow', 'It comes from the year 2012. At that time a page in the browser could not talk to another domain, because CORS was hardly available. So it could not exchange a code. The token had to come directly.'] },
+          'What is bad about it?',
+          { table: { title: 'Three problems', head: ['Problem', 'With a code and PKCE'], rows: [
+            ['the token stands in the address: in the history, and foreign scripts on the page can read it', 'only a code stands there. It is valid for one minute and once.'],
+            ['nobody checks for whom it was meant. A token from another app could be slipped in.', 'the secret of PKCE belongs to exactly this sign-in'],
+            ['there may be no refresh token, so a hidden iframe had to fetch new ones', 'normal renewing']
+          ] } },
+          'Today browsers can do CORS, and the reason has gone. The current rules, **OAuth 2.1** and RFC 9700, no longer contain the implicit flow. So if you find it in a project: change it to `response_type=code` with PKCE. Usually this is one setting in the library.',
+          { think: { q: 'Somebody says: "What stands after the `#` is not sent to the server, so it is safe." Is this right?', a: 'The first half is. But it is still in the history, and each script on the page can read `location.hash`.' } }
+        ]
+      },
+      {
         title: 'state and nonce',
         body: [
           'The other direction: a thief does not steal your code but gives you **theirs**. They begin a sign-in, stop before the end, and send you the link `/callback?code=…`. You click, and you are signed in to **their** account. If you enter your card there, it is with them.',
@@ -79,6 +99,20 @@
         ]
       },
       {
+        title: 'Staying signed in: refresh tokens',
+        body: [
+          'The access token is only valid for a short time, often 5 to 60 minutes. If it is stolen, the damage is limited. But nobody wants to sign in anew every hour.',
+          { word: ['Refresh token', 'A second, long-lived key. It opens no door at the API. One can only do one thing with it: get a new access token from the service.'] },
+          'So it is the most valuable thing of all. Whoever has it stays signed in for weeks. Therefore it belongs on **your server** and never in `localStorage`.',
+          'What if it is stolen nevertheless? For this there is a clever trick:',
+          { word: ['Rotation', 'Each refresh token is valid **once**. Using it, one gets a new access token **and** a new refresh token. If the old one appears again, somebody has copied it.'] },
+          { play: { id: 'rotate', title: 'Try it: the thief is noticed', task: 'Let the thief be quicker than Asha. Who notices it then, and what happens?', js: "let family = { valid: 'r1', used: new Set(), alive: true }, n = 1;\nfunction refresh(token) {\n  if (!family.alive) return 'refused: please sign in again';\n  if (family.used.has(token)) {                               // an old one comes a second time\n    family.alive = false;\n    return 'ALARM: used twice. All tokens of this sign-in are now invalid.';\n  }\n  if (token !== family.valid) return 'refused: unknown';\n  family.used.add(token);\n  family.valid = 'r' + ++n;\n  return 'new access token, new refresh token ' + family.valid;\n}\nconsole.log('Asha,  r1:', refresh('r1'));\nconsole.log('Asha,  r2:', refresh('r2'));\nconsole.log('thief, r1:', refresh('r1'));                     // had copied it earlier\nconsole.log('Asha,  r3:', refresh('r3'));" } },
+          'Asha has to sign in once more. That is annoying, but the thief is out. Nobody knows which of the two is the real one, so both lose.',
+          'A trap in practice: two requests of your server notice at the same time that the token has expired. Both use `r1`. The second one triggers the alarm. So renew only **once** per session at a time, with a lock, and let the others wait for the result.',
+          { think: { q: 'Where is the refresh token when somebody signs out?', a: 'Tell the service that it is invalid (`revocation_endpoint`), and delete it with the session. Otherwise it goes on being valid somewhere.' } }
+        ]
+      },
+      {
         title: 'Signed in once, everywhere',
         body: [
           { word: ['SSO', '"Single sign-on". You open the second app and are signed in without typing anything. How? Not because the apps know each other.'] },
@@ -86,6 +120,24 @@
           { demo: 0 },
           'So there are now **several** sessions: one at the service, and one in each app. This is exactly why signing out becomes difficult.',
           { think: { q: 'Could the app do this trip in a hidden iframe, so that one sees nothing?', a: 'This used to be usual. But many browsers block the cookie of the service there, as it counts as a third party. So do it with the whole page.' } }
+        ]
+      },
+      {
+        title: 'And what is SAML?',
+        body: [
+          'In large companies you hear: "Our customers need SAML." This is the older brother of OpenID Connect, from the year 2005. The idea is the same: away to the sign-in service, back with a signed note.',
+          { word: ['SAML', 'The note is an XML document, the **assertion**. The browser carries it back in a form that is sent by itself (`POST`).'] },
+          { table: { title: 'Two standards for the same thing', head: ['', 'OpenID Connect', 'SAML'], rows: [
+            ['note', 'JSON (JWT), short', 'XML, several kilobytes'],
+            ['way back', 'an address with a code', 'a form with the whole note'],
+            ['made for', 'web, phone apps, APIs', 'websites in companies'],
+            ['who uses it?', 'nearly everything new', 'many companies and universities, for years to come'],
+            ['names', 'client, provider', 'service provider (**SP**, that is you), identity provider (**IdP**)']
+          ] } },
+          'What does this mean for you as a frontend developer? Less than one fears. All of it happens on the server. You only have to know three things:',
+          { ordered: ['The way back is a **POST** from another website. A session cookie with `SameSite=Lax` is not sent along with it. So everything that you need for checking must lie in a cookie with `SameSite=None; Secure`, or on the server.', 'One can begin at the **other** side: the person clicks on your app in the portal of the company. The note then arrives without you having asked for it. So there is no `state` of yours. Many products forbid this or answer it by starting a sign-in of their own.', 'Never check the signature yourself. XML signatures have many traps. Take a service that stands in between.'] },
+          'Most products do it like this: your app only speaks OpenID Connect with a service such as Keycloak, Auth0 or WorkOS. This one translates to SAML for the customers who need it.',
+          { think: { q: 'A new customer wants to sign in with SAML. Do you rebuild your sign-in?', a: 'No. I connect their service to the one in between. My app continues to speak OpenID Connect.' } }
         ]
       },
       {
@@ -131,7 +183,9 @@
       { wrong: 'Unpacking the id token and believing it.', right: 'Check signature, issuer, app, expiry, nonce.' },
       { wrong: 'Leaving out `state`, "since we have PKCE".', right: 'Each of them prevents a different trick.' },
       { wrong: '`returnTo.startsWith("/")`', right: '`//evil.example` begins like this, too. Compare the origin.' },
-      { wrong: '"Sign out" only deletes the cookie of the app.', right: 'Delete the session on the server, and on shared computers also at the service.' }
+      { wrong: '"Sign out" only deletes the cookie of the app.', right: 'Delete the session on the server, and on shared computers also at the service.' },
+      { wrong: '`response_type=token` in a new project.', right: 'The implicit flow has been abolished. Take `code` with PKCE.' },
+      { wrong: 'A refresh token in `localStorage`.', right: 'Every script on the page could copy it, and it is valid for weeks. Keep it on the server.' }
     ],
     say: [
       'I use the authorization code flow with PKCE. The server makes `state`, `nonce` and a verifier, puts them in a short-lived cookie, and sends the browser to the sign-in service. Only the hash of the verifier goes along.',
@@ -143,7 +197,10 @@
       ['What if the person clicks "Cancel" at the service?', 'Then `?error=access_denied` comes back instead of a code. Show the start page and a friendly sentence, no error page.'],
       ['Two tabs begin a sign-in at the same time. Does that break?', 'If there is only one cookie, the second overwrites the first. So put the first characters of `state` into the name of the cookie. Then each has its own.'],
       ['How do you test it?', 'With a small fake service in the test that signs with its own key. Then try each trick: wrong state, wrong nonce, another app, expired, no signature.'],
-      ['How long is a session valid?', 'Two limits: 30 minutes without activity, and for example 12 hours in total. For a bank less, for a news page more.']
+      ['How long is a session valid?', 'Two limits: 30 minutes without activity, and for example 12 hours in total. For a bank less, for a news page more.'],
+      ['What was the implicit flow, and why is it gone?', 'The token came back directly in the address. It was in the history and readable for scripts. Today browsers can exchange a code themselves, with PKCE.'],
+      ['What is refresh token rotation?', 'Each refresh token is valid once. If an old one comes again, somebody has copied it, and the whole sign-in becomes invalid.'],
+      ['What do you know about SAML?', 'An older standard with XML, common in companies. The note comes back as a form POST. I let a service in between translate it to OpenID Connect.']
     ],
     quiz: [
       ['What comes back in the address?', 'A code, a voucher valid once.'],
@@ -151,7 +208,8 @@
       ['What does `state` protect against?', 'Somebody signs you in to their account by a link.'],
       ['Which five things do you check in the id token?', 'Signature, issuer, app, expiry, nonce.'],
       ['Why does the second app not ask for a password?', 'The service recognises you by its own cookie.'],
-      ['What are the three levels of signing out?', 'This app, the service, the other apps.']
+      ['What are the three levels of signing out?', 'This app, the service, the other apps.'],
+      ['Two requests use the same refresh token at the same time. What happens with rotation?', 'The second one looks like a theft, and the person is signed out. So renew only once per session at a time.']
     ],
     takeaways: [
       'A voucher in the address, never the token.',

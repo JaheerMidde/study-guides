@@ -16,7 +16,7 @@
     level: 'Hard',
     title: 'Trusted Types, DOM sinks and defending a large codebase against XSS',
     concepts: ['security', 'browser', 'architecture', 'governance'],
-    verified: '2026-12-25',
+    verified: '2026-12-29',
     goal: 'After this guide you can switch on a rule in the browser that refuses dangerous HTML by itself, and introduce it in a large old codebase without breaking the site.',
     ask: ['How large is the codebase, and how old?', 'Where does HTML from other people come in?', 'Which foreign scripts are on the page?', 'Is there already a Content Security Policy?'],
     plain: 'Somebody writes into a review: `<img src=x onerror="steal()">`. If you put this text into the page with `innerHTML`, foreign code runs in the browser of everybody who reads the review. In a codebase with 3,000 files, one single forgotten line is enough. "Everybody please be careful" does not work for years. Trusted Types turns it around: the browser **itself** refuses each text that has not passed through a checked place.',
@@ -25,7 +25,8 @@
       need: 'There are only a few places at which text can become code. They are called **sinks**. With one line in the header, the sinks no longer accept text, only a special object. And this object comes only from one small file. So instead of 3,000 files, you check one.'
     },
     words: [
-      ['XSS', 'Foreign text becomes code in your page.'], ['Sink', 'A place where text can become code.'], ['Trusted Types', 'The rule that sinks accept no plain text.'], ['TrustedHTML', 'The object that a sink does accept.'], ['Policy', 'A named place that makes such objects.'], ['Default policy', 'Is asked if plain text arrives nevertheless.'], ['Cleaning', 'Removes everything dangerous from HTML.'], ['CSP', 'The header in which the rule stands.'], ['Report-only', 'Reports but forbids nothing.'], ['Ratchet', 'A number may only go down.']
+      ['XSS', 'Foreign text becomes code in your page.'], ['Sink', 'A place where text can become code.'], ['Trusted Types', 'The rule that sinks accept no plain text.'], ['TrustedHTML', 'The object that a sink does accept.'], ['Policy', 'A named place that makes such objects.'], ['Default policy', 'Is asked if plain text arrives nevertheless.'], ['Cleaning', 'Removes everything dangerous from HTML.'], ['CSP', 'The header in which the rule stands.'], ['Report-only', 'Reports but forbids nothing.'], ['Ratchet', 'A number may only go down.'],
+      ['DOM clobbering', 'HTML without a script changes your program, only with names.']
     ],
     big: [
       { figure: 'gate' },
@@ -66,7 +67,7 @@
           { lines: { title: 'policies.js', lang: 'js', rows: [
             ["const html = trustedTypes.createPolicy('app-html', {", 'A name that stands in the header.'],
             ['  createHTML: text => DOMPurify.sanitize(text),', 'Everything goes through here.'],
-            ['});', ''],
+            ['});', "The end of `const html = trustedTypes.createPolicy('ap …`."],
             ['box.innerHTML = html.createHTML(review.text);', 'Accepted, and clean.']
           ] } },
           'And in the header you name the permitted ones: `trusted-types app-html app-script`. So nobody can quickly create a policy of their own that lets everything through.',
@@ -89,6 +90,24 @@
           ] } },
           { demo: 0 },
           { think: { q: 'In React you use one single component for real HTML: `SafeHtml`. Why `useMemo` in it?', a: 'Because each call makes a new object. React would think that something has changed, and put in the same HTML again at each rendering. Selected text would be lost.' } }
+        ]
+      },
+      {
+        title: 'Harmless HTML that is not harmless',
+        body: [
+          'The cleaner has removed all scripts and all `onerror`. What remains is only this: `<a id="config" href="https://evil.example">`. A link. What can be bad about it?',
+          'There is a very old rule in browsers: an element with an `id` is also available as a **global variable**. `<a id="config">` can be reached as `window.config`.',
+          { word: ['DOM clobbering', 'Somebody puts in HTML whose `id` or `name` has the same name as a variable in your program. The program then takes the **element** for its setting.'] },
+          { lines: { title: 'the victim', lang: 'js', rows: [
+            ["const config = window.config || { scriptUrl: '/widget.js' };", 'Old code: "If there is no setting, take the normal one."'],
+            ["const s = document.createElement('script');", 'Create a script.'],
+            ['s.src = config.scriptUrl || config;', 'A link as text gives its **address**. So `https://evil.example` is loaded here.']
+          ] } },
+          { play: { id: 'clobber', title: 'Try it: an id becomes a variable', task: 'Rename the id to `settings`. What does the first line say then?', html: "<a id=\"appConfig\" href=\"https://evil.example/x.js\">just a link</a>\n<form id=\"myForm\"><input name=\"attributes\" value=\"oops\"></form>\n<pre id=\"out\"></pre>\n<script>\n  const say = t => out.append(t + '\\n');\n  say('window.appConfig is: ' + (window.appConfig ? window.appConfig.tagName : window.appConfig));\n  say('as text: ' + window.appConfig);\n  say('myForm.attributes is: ' + myForm.attributes.constructor.name);\n</script>" } },
+          'The third line shows a second kind: in a form, a field with `name="attributes"` hides the **real** property `attributes`. Some home-made cleaners go through `element.attributes` and see nothing dangerous there.',
+          'How do you protect yourself? Several small things together:',
+          { ordered: ["**No global variables** as settings. With modules (`import config from './config.js'`) there is no way in. This alone solves most of it.", "Look at the **kind**: `typeof x === 'object' && !(x instanceof Element)`.", 'Let the cleaner rename such names: `DOMPurify.sanitize(text, { SANITIZE_NAMED_PROPS: true })` puts `user-content-` in front of each `id` and `name`. GitHub does the same with comments.', 'Trusted Types catch the last step: `s.src = …` with an ordinary text is refused.'] },
+          { think: { q: 'Does a strict CSP help against it?', a: 'Only partly. No foreign code runs directly. But if your own, permitted script loads something from an address that was slipped in, `strict-dynamic` may even allow it.' } }
         ]
       },
       {
@@ -146,7 +165,8 @@
       { wrong: 'Leaving `trusted-types …` with the names out of the header.', right: 'Otherwise anybody can create a policy of their own.' },
       { wrong: 'Switching it on for everybody at once.', right: 'Ratchet, report-only, tidy up, step by step.' },
       { wrong: 'Keeping the `default` policy for ever.', right: 'It is a crutch and gets an end date.' },
-      { wrong: 'Cleaning text that is only text.', right: '`textContent`.' }
+      { wrong: 'Cleaning text that is only text.', right: '`textContent`.' },
+      { wrong: 'Taking settings from `window.something`.', right: 'An element with this `id` can take its place. Import them from a module.' }
     ],
     say: [
       'Text can become code in only a few places, the sinks. With `require-trusted-types-for` in the CSP, these no longer accept strings, only objects that a policy has made. A forgotten line is then an error message and not a gap.',
@@ -158,7 +178,8 @@
       ['How does this go together with a CSP with a nonce?', 'They complement each other. The nonce prevents foreign `<script>` tags in the HTML from the server. Trusted Types prevents text from becoming code later in the browser.'],
       ['Does it cost speed?', 'The check itself practically nothing. Cleaning costs about a millisecond for a long article. So clean once per text and not at each rendering.'],
       ['The tag manager breaks because of the rule. What then?', 'First ask whether it is still needed. If so: into an iframe, or a policy of its own with strict addresses. Never a policy that lets everything through.'],
-      ['How do you convince a team?', 'With the list from report-only: "These are 41 places at which foreign text can become code." After that the conversation is a different one.']
+      ['How do you convince a team?', 'With the list from report-only: "These are 41 places at which foreign text can become code." After that the conversation is a different one.'],
+      ['What is DOM clobbering?', 'HTML without any script whose `id` or `name` has the same name as a global variable. The program takes the element for its setting. Against it: modules, checking the kind, and a prefix for foreign ids.']
     ],
     quiz: [
       ['What is a sink?', 'A place where text can become code.'],
@@ -166,7 +187,8 @@
       ['Who makes TrustedHTML?', 'Only a policy whose name is in the header.'],
       ['What is the best replacement for `innerHTML` when showing text?', '`textContent`.'],
       ['What does report-only do?', 'It reports but forbids nothing.'],
-      ['Name something that it does not prevent.', 'Wrong HTML from the server, or a malicious package.']
+      ['Name something that it does not prevent.', 'Wrong HTML from the server, or a malicious package.'],
+      ['`<a id="config" href="…">` is on the page. What is `window.config`?', 'The link element. As text it gives its address.']
     ],
     takeaways: [
       'Few sinks, one gate.',
