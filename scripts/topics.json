@@ -4673,5 +4673,44 @@
    ],
    "BreadcrumbList structured data": "BreadcrumbList"
   }
+ },
+ "design-email-client": {
+  "topics": {
+   "Requirements and mailbox size": "100,000",
+   "Threads, messages and labels": [
+    "Thread",
+    "Label"
+   ],
+   "Normalized store with id lists": "normalized",
+   "Cursor pagination": "Cursor pagination",
+   "Virtualized inbox list": [
+    "OVERSCAN",
+    "virtualiz"
+   ],
+   "Keyboard shortcuts and selection": [
+    "aria-activedescendant",
+    "Selection"
+   ],
+   "Sanitise on the server": "Sanitise",
+   "Sandboxed iframe for HTML mail": [
+    "Sandboxed iframe",
+    "sandbox="
+   ],
+   "Blocking remote images and tracking pixels": [
+    "image proxy",
+    "tracking pixel"
+   ],
+   "Optimistic actions with undo": [
+    "Optimistic update",
+    "Undo"
+   ],
+   "Outbox queue": "outbox",
+   "Sync token and push signal": [
+    "Sync token",
+    "Server-Sent Events"
+   ],
+   "Server search with filters": "has:attachment",
+   "Offline cache in IndexedDB": "IndexedDB"
+  }
  }
 }

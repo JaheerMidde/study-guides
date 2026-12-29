@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Design an email client like a web inbox · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/design-email-client">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><details class="toc-fold" open><summary>On this page</summary>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></details></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/method">System Design Method</a></li><li aria-current="page">design-email-client</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip">Guide 253 of 379</span><span class="tag chip id-chip">design-email-client</span><span class="tag chip">About 11 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/system-design">system-design</a><a class="tag chip concept-chip" href="../../index.html#/tag/lists">lists</a><a class="tag chip concept-chip" href="../../index.html#/tag/caching">caching</a><a class="tag chip concept-chip" href="../../index.html#/tag/security">security</a><a class="tag chip concept-chip" href="../../index.html#/tag/offline">offline</a></p>
+  <h1>Design an email client like a web inbox</h1>
+  <p class="lede">After this guide you can design the frontend of a web email client: the inbox list, threads, reading untrusted HTML safely, fast actions with undo, search and new mail arriving.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>How many messages can a mailbox have, and how fast must the inbox open?</li><li>Do we show <b>threads</b> or single messages?</li><li>How do we show <b>HTML email</b> from strangers safely?</li><li>What should work <b>offline</b>, and how does new mail arrive?</li></ol></div>
+    <p>In everyday words: <em>“Someone opens their inbox with 80,000 messages. The first page must appear at once, archiving should feel instant, a stranger's newsletter must not run code, and a new message should show up without a reload. Where do you start?”</em></p>
+    <div class="callout callout-tip"><h4>Before you start</h4><p>You know list virtualization, client caches and the basics of XSS.</p><p>Think of three separate problems: a <b>huge list</b> you can only ever show part of, <b>untrusted content</b> you must render, and <b>actions</b> that should feel instant even though the server is slow.</p><p>It helps to read <a href="../method/design-method.html">How do you run a frontend design interview?</a> and <a href="../machine/virtualized-list-dynamic-heights.html">Virtualized List with Dynamic Row Heights</a> first.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Just read them once. You do not have to remember them, because each one comes back in the steps below.</p>
+    <dl class="words glossary"><div><dt>Thread</dt><dd>Messages grouped into one conversation, shown as one row in the inbox.</dd></div><div><dt>Label</dt><dd>A tag such as Inbox, Starred or Work. A message can have many, and folders are often labels underneath.</dd></div><div><dt>Cursor pagination</dt><dd>Asking for &quot;the next 50 after this position&quot; instead of page numbers, so new mail does not shift pages.</dd></div><div><dt>Sandboxed iframe</dt><dd>An iframe with the <code>sandbox</code> attribute, where scripts and forms are off unless you allow them.</dd></div><div><dt>Optimistic update</dt><dd>Changing the screen first and sending the request after, with a way to roll back.</dd></div><div><dt>Sync token</dt><dd>A marker from the server that means &quot;you have everything up to here&quot;. The client asks for changes since it.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><figure class="diagram" id="fig-design-email-client-parts"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: The main parts"><svg class="dg dg-fit" viewBox="0 0 360 170" role="img" aria-labelledby="design-email-client-parts-t design-email-client-parts-d" preserveAspectRatio="xMidYMid meet">
+  <title id="design-email-client-parts-t">The main parts</title><desc id="design-email-client-parts-d">The inbox list reads thread summaries from a client store. The reader shows a sanitised body in a sandboxed iframe. An outbox sends actions. A sync channel brings changes in.</desc><rect class="f-blue" x="10" y="10" width="160" height="60" rx="8"/><text class="d-bold d-mid" x="90" y="36">inbox list</text><text class="d-dim d-small d-mid" x="90" y="54">pages, virtualized</text><rect class="f-yellow" x="190" y="10" width="160" height="60" rx="8"/><text class="d-bold d-mid" x="270" y="36">reader</text><text class="d-dim d-small d-mid" x="270" y="54">sandboxed iframe</text><rect class="f-green" x="100" y="90" width="160" height="34" rx="8"/><text class="d-bold d-mid" x="180" y="112">client store</text><path class="d-arrow" d="M90 74 L140 88"/><path class="d-arrow" d="M270 74 L220 88"/><rect class="f-grey" x="10" y="132" width="160" height="32" rx="8"/><text class="d-bold d-mid" x="90" y="153">outbox: actions</text><rect class="f-grey" x="190" y="132" width="160" height="32" rx="8"/><text class="d-bold d-mid" x="270" y="153">sync: changes in</text></svg></div>
+  <figcaption>Three problems: a huge list, untrusted content, and instant actions.</figcaption></figure><ol class="steps"><li>Requirements and numbers.</li><li>The data model: threads, messages, labels.</li><li>The inbox list: pages and virtualization.</li><li>Reading a message safely.</li><li>Actions that feel instant.</li><li>New mail, search and offline.</li></ol></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><h3>Step 1: Requirements and the data model</h3><h4>Numbers that shape the design</h4><div class="scroll" tabindex="0" role="region" aria-label="Numbers that shape the design"><table>
+  <thead><tr><th scope="col">Fact</th><th scope="col">Effect</th></tr></thead>
+  <tbody><tr><th scope="row">mailboxes with 100,000+ messages</th><td>never load the whole list</td></tr><tr><th scope="row">messages up to several MB with attachments</th><td>load bodies only when opened</td></tr><tr><th scope="row">HTML from anyone</th><td>treat every body as hostile</td></tr><tr><th scope="row">users triage dozens of mails a minute</th><td>actions must not wait for the server</td></tr></tbody></table></div>
+  <div class="new-word"><p><b>Thread:</b> The list shows threads: subject, people, snippet, newest date, unread count. The full messages load only when you open one.</p></div><div class="new-word"><p><b>Label:</b> Store labels as ids on each message. &quot;Archive&quot; then means removing the Inbox label, not moving data.</p></div><div class="codewalk"><div class="codebar"><span>TypeScript</span><span class="what">normalized client store</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="normalized client store"><code><span class="k">type</span> ThreadSummary = { id: string; subject: string; snippet: string;
+  <span class="k">from</span>: string[]; lastAt: number; unread: number; labelIds: string[] };
+<span class="k">type</span> Message = { id: string; threadId: string; <span class="k">from</span>: string; to: string[];
+  sentAt: number; html?: string; text?: string; attachments: Attachment[] };
+
+store = {
+  threads: Map&lt;string, ThreadSummary&gt;,        <span class="c">// by id</span>
+  lists: Map&lt;string, { ids: string[]; cursor?: string }&gt;,   <span class="c">// per label or search</span>
+  messages: Map&lt;string, Message&gt;,             <span class="c">// filled when a thread opens</span>
+}</code></pre>
+  <div class="walk-note"><p><b>Lists hold ids only.</b> A thread that is in Inbox and Starred is one object, so marking it read updates both lists.</p><p><b>Summaries and bodies are separate.</b> The list never waits for a body.</p></div></div><div class="think"><p><b>Stop and think.</b> Why does &quot;mark as read&quot; in the list need to update the Starred view too?</p><details class="qa"><summary>Show the answer</summary><p>It is the same thread. With a normalized store, both views read one object, so there is nothing extra to update.</p></details></div><h3>Step 2: The inbox list</h3><div class="new-word"><p><b>Cursor pagination:</b> Ask for <code>GET /threads?label=inbox&amp;limit=50&amp;after=&lt;cursor&gt;</code>. When new mail arrives on top, the next page is still correct, because it starts after the last thread you have.</p></div><p>Render only the rows on screen plus a few more. Rows have a fixed height in most inboxes, which makes the maths simple.</p><div class="play" data-play="js" id="play-design-email-client-window">
+  <h3>Try it: which rows to render</h3><p>Scroll to 2,000,000 px. Then change the row height to 72.</p>
+  <label for="play-design-email-client-window-code">Your code</label>
+  <textarea id="play-design-email-client-window-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="10">const ROW = 56, VIEW = 800, OVERSCAN = 5, TOTAL = 80000;
+
+function visible(scrollTop) {
+  const first = Math.max(0, Math.floor(scrollTop / ROW) - OVERSCAN);
+  const last = Math.min(TOTAL - 1, Math.ceil((scrollTop + VIEW) / ROW) + OVERSCAN);
+  return { first, last, rendered: last - first + 1, spacerHeight: TOTAL * ROW };
+}
+
+for (const top of [0, 5600, 400000]) console.log(top, JSON.stringify(visible(top)));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-design-email-client-window-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-design-email-client-window-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><ul><li><b>Prefetch</b> the next page when the user is a few screens from the end.</li><li><b>Keyboard:</b> j and k move, e archives, Enter opens. Move focus with <code>aria-activedescendant</code> or roving tabindex.</li><li><b>Selection</b> of many rows is a set of ids, not flags on each row, so it survives virtualization.</li></ul><div class="think"><p><b>Stop and think.</b> A browser limits how tall one element can be. What happens with 2 million rows of 56 px?</p><details class="qa"><summary>Show the answer</summary><p>The spacer would be over 100 million pixels, beyond what browsers allow. Cap the height and scale the scroll position, or rely on paging, since nobody scrolls 2 million rows.</p></details></div><h3>Step 3: Reading a message safely</h3><div class="new-word"><p><b>Sandboxed iframe:</b> Render the HTML body in <code>&lt;iframe sandbox srcdoc=&quot;...&quot;&gt;</code>. Without <code>allow-scripts</code>, scripts do not run. Without <code>allow-same-origin</code>, the frame cannot read your cookies or your app.</p></div><ol class="steps"><li><b>Sanitise on the server</b> with an allow list: drop scripts, event handlers, forms and <code>javascript:</code> links.</li><li><b>Sandbox in the client</b> as a second wall, in case the sanitiser misses something.</li><li><b>Block remote images by default</b> or load them through an image proxy, because a tracking pixel tells the sender when and where you opened the mail.</li><li><b>Rewrite links</b> to open in a new tab with <code>rel=&quot;noopener noreferrer&quot;</code>, and warn for look-alike links.</li></ol><div class="codewalk"><div class="codebar"><span>JSX</span><span class="what">MessageBody.jsx</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="MessageBody.jsx"><code><span class="t">&lt;iframe</span>
+  <span class="a">title</span>={<span class="s">`Message from ${message.from}`</span>}
+  <span class="a">sandbox</span>=<span class="s">&quot;allow-popups allow-popups-to-escape-sandbox&quot;</span>
+  <span class="a">srcDoc</span>={safeHtml}
+  <span class="a">referrerPolicy</span>=<span class="s">&quot;no-referrer&quot;</span>
+  <span class="a">style</span>={{ width: <span class="s">'100%'</span>, border: <span class="n">0</span>, height }}
+/&gt;</code></pre>
+  <div class="walk-note"><p><b><code>allow-popups</code></b> lets links open a new tab, and nothing else.</p><p>Measure the content height with a small trusted script outside the frame, or by <code>postMessage</code> from a script you add yourself on a separate origin.</p><p>A <b>Content Security Policy</b> on the frame adds a third wall, for example blocking all remote loads.</p></div></div><div class="think"><p><b>Stop and think.</b> Why not just run DOMPurify in the browser and insert the HTML into your page?</p><details class="qa"><summary>Show the answer</summary><p>Email CSS can still restyle your whole app, and one sanitiser bug runs code with access to the mailbox. The iframe keeps both the styles and any mistake inside.</p></details></div><h3>Step 4: Actions that feel instant</h3><div class="new-word"><p><b>Optimistic update:</b> Archive removes the row from the list at once, shows &quot;Archived. Undo&quot;, and sends the request. If it fails, put the row back and say so.</p></div><div class="svg-stepper" data-stepper id="stepper-design-email-client-archive">
+  <div class="stepper-head"><b>Archive with undo</b> <span class="stepper-count">3 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: Archive with undo"><svg class="dg dg-fit" viewBox="0 0 360 120" role="img" aria-labelledby="design-email-client-archive-t design-email-client-archive-d" preserveAspectRatio="xMidYMid meet">
+  <title id="design-email-client-archive-t">Archive with undo</title><desc id="design-email-client-archive-d">The row disappears at once and a toast offers undo. After five seconds the request is sent. If it fails, the row comes back with a message.</desc><g class="step-frame" data-caption="The user presses e. The row leaves the list at once, and a toast says &quot;Archived. Undo&quot;."><rect class="f-green" x="20" y="30" width="140" height="60" rx="8"/><text class="d-bold d-mid" x="90" y="56">list</text><text class="d-dim d-small d-mid" x="90" y="74">row removed</text><rect class="f-yellow" x="200" y="30" width="140" height="60" rx="8"/><text class="d-bold d-mid" x="270" y="56">toast</text><text class="d-dim d-small d-mid" x="270" y="74">Undo, 5 s</text></g><g class="step-frame" data-caption="Five seconds pass without undo. The client sends &quot;remove label Inbox&quot;."><rect class="f-grey" x="20" y="30" width="140" height="60" rx="8"/><text class="d-bold d-mid" x="90" y="65">outbox</text><path class="d-arrow" d="M164 60 H196"/><rect class="f-blue" x="200" y="30" width="140" height="60" rx="8"/><text class="d-bold d-mid" x="270" y="65">server</text></g><g class="step-frame is-last" data-caption="If the server refuses, the row comes back in place, and a message says the archive failed."><rect class="f-red" x="20" y="30" width="140" height="60" rx="8"/><text class="d-bold d-mid" x="90" y="56">server</text><text class="d-dim d-small d-mid" x="90" y="74">error</text><path class="d-arrow" d="M164 60 H196"/><rect class="f-green" x="200" y="30" width="140" height="60" rx="8"/><text class="d-bold d-mid" x="270" y="56">list</text><text class="d-dim d-small d-mid" x="270" y="74">row restored</text></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>The user presses e. The row leaves the list at once, and a toast says &quot;Archived. Undo&quot;.</li><li>Five seconds pass without undo. The client sends &quot;remove label Inbox&quot;.</li><li>If the server refuses, the row comes back in place, and a message says the archive failed.</li></ol>
+  <div class="stepper-controls"></div></div><div class="play" data-play="js" id="play-design-email-client-queue">
+  <h3>Try it: an outbox of actions</h3><p>Make the second request fail. What does the list look like at the end?</p>
+  <label for="play-design-email-client-queue-code">Your code</label>
+  <textarea id="play-design-email-client-queue-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="20">let inbox = ['t1', 't2', 't3', 't4'];
+const outbox = [];
+
+function archive(id) {
+  const before = inbox;
+  inbox = inbox.filter(t =&gt; t !== id);           // optimistic
+  outbox.push({ id, undo: () =&gt; { inbox = before.filter(t =&gt; inbox.includes(t) || t === id); } });
+}
+
+async function flush(failIds = []) {
+  while (outbox.length) {
+    const job = outbox.shift();
+    if (failIds.includes(job.id)) { job.undo(); console.log('failed, restored', job.id); }
+    else console.log('saved', job.id);
+  }
+}
+
+archive('t2'); archive('t4');
+flush([]).then(() =&gt; console.log('inbox:', inbox.join(' ')));</textarea>
+  <div class="play-buttons"></div>
+  <p class="play-label" id="play-design-email-client-queue-label">Output</p>
+  <iframe title="Result of your code" aria-describedby="play-design-email-client-queue-label" sandbox="allow-scripts" style="height:130px" srcdoc="Press Run."></iframe></div><ul><li><b>Undo</b> often just delays sending: hold the request for 5 seconds, and cancel it if the user clicks Undo.</li><li><b>Send</b> works the same way: &quot;Undo send&quot; means the mail waits in the client or server for a few seconds before going out.</li><li><b>Batch</b> actions on many selected threads into one request.</li></ul><div class="think"><p><b>Stop and think.</b> The user archives a thread, then a second tab marks it unread. Which wins?</p><details class="qa"><summary>Show the answer</summary><p>Send intentions such as &quot;remove label Inbox&quot;, not full new states. Then both changes apply, and the server is the judge if they really clash.</p></details></div><h3>Step 5: New mail, search and offline</h3><div class="new-word"><p><b>Sync token:</b> After the first load, the client keeps a token. A push event over WebSocket or Server-Sent Events says &quot;something changed&quot;, and the client asks for changes since its token.</p></div><p>The push only says that there is news. The client then fetches the changes, so a missed push is fixed by the next fetch, and the data has one path.</p><h4>Search</h4><div class="scroll" tabindex="0" role="region" aria-label="Search"><table>
+  <thead><tr><th scope="col">Part</th><th scope="col">Choice</th></tr></thead>
+  <tbody><tr><th scope="row">where it runs</th><td>on the server, which has the full index</td></tr><tr><th scope="row">typing</th><td>debounce, cancel old requests, and show recent searches at once</td></tr><tr><th scope="row">filters</th><td>chips such as from:, has:attachment, kept in the URL so search can be shared and reloaded</td></tr><tr><th scope="row">results</th><td>a list like any label, with its own cursor</td></tr></tbody></table></div>
+  <p>For offline, store recent thread summaries and opened messages in IndexedDB, and show them at once on start. Keep an outbox of actions and drafts that sends when the network returns.</p><div class="think"><p><b>Stop and think.</b> Should the client keep the whole mailbox offline?</p><details class="qa"><summary>Show the answer</summary><p>No. Keep the last few hundred threads and anything starred or opened recently, with a size limit. A full mailbox can be gigabytes.</p></details></div></section><section id="s5"><h2><span class="num">5</span>Going deeper</h2><p>You can skip this part the first time. Come back when the steps above feel easy.</p>
+    <h3>Drafts and the compose window</h3><p>Save drafts every few seconds and on blur, with a version number, so two tabs do not overwrite each other. Upload attachments as soon as they are added, in parts, and show progress per file.</p><h3>Performance budget</h3><p>Ship the inbox shell first, render the first page from IndexedDB, then refresh from the network. Split the compose editor and the settings into their own chunks, loaded on demand.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>How to run the interview, in time order:</p><div class="lines-box"><p class="lines-title">A 45-minute plan</p><dl class="by-line"><div><dt><code>5 min: requirements</code></dt><dd>Mailbox size, threads or not, offline, devices.</dd></div><div><dt><code>5 min: data model</code></dt><dd>Thread summaries, messages, labels, normalized store.</dd></div><div><dt><code>10 min: inbox list</code></dt><dd>Cursor pages, virtualization, keyboard, selection.</dd></div><div><dt><code>10 min: reading safely</code></dt><dd>Server sanitiser, sandboxed iframe, image proxy.</dd></div><div><dt><code>10 min: actions and sync</code></dt><dd>Optimistic updates, undo, outbox, sync token and push.</dd></div><div><dt><code>5 min: search, offline, trade-offs</code></dt><dd>Server search, IndexedDB cache, size limits.</dd></div></dl></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Loading the whole mailbox, or bodies with the list.</p><p><span class="right">Right</span> Cursor pages of thread summaries, bodies on open.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Inserting email HTML into the page.</p><p><span class="right">Right</span> Sanitise on the server and render in a sandboxed iframe.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Loading remote images automatically.</p><p><span class="right">Right</span> Block them or use an image proxy.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Waiting for the server before removing an archived row.</p><p><span class="right">Right</span> Optimistic update with undo and rollback.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Pushing full mailbox data over the socket.</p><p><span class="right">Right</span> Push a &quot;changed&quot; signal, then fetch changes since the sync token.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 50 seconds at a calm pace. Use your own words, not these.</p><p>“I model thread summaries, messages and labels in a normalized store, with lists that hold only ids per label or search. The inbox uses cursor pagination and a virtualized list with fixed row heights, keyboard shortcuts and selection kept as a set of ids.”</p><p>“Message HTML is untrusted: the server sanitises it with an allow list, and the client renders it in a sandboxed iframe without scripts or same origin, with remote images blocked or proxied.”</p><p>“Actions are optimistic with undo, queued in an outbox that also works offline. New mail comes from a push signal followed by a fetch of changes since a sync token, search runs on the server, and IndexedDB caches recent threads with a size limit.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>How do you show the unread count in the tab title?</summary><p>Derive it from the inbox label's count, which the server sends with sync changes.</p></details><details class="qa"><summary>How do you handle a message that is 5 MB of HTML?</summary><p>Load it on open, show a &quot;message clipped&quot; notice and load the rest on request.</p></details><details class="qa"><summary>How do keyboard shortcuts avoid clashing with typing?</summary><p>Listen at the document, and ignore keys while focus is in an input, textarea or editable element.</p></details><details class="qa"><summary>How do you test the sanitiser?</summary><p>With a corpus of known attack mails, run in CI against every sanitiser change.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If one is wrong, that is normal. Go back to that step and read it once more.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Why cursor pagination for an inbox?</summary><h4>Answer</h4><p>New mail on top does not shift the next page.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Where does the email HTML render?</summary><h4>Answer</h4><p>In a sandboxed iframe, after server-side sanitising.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Why block remote images?</summary><h4>Answer</h4><p>They can track when and where the mail was opened.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> How does archive feel instant?</summary><h4>Answer</h4><p>An optimistic update with undo and rollback.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What does a push event carry?</summary><h4>Answer</h4><p>Only a signal. The client fetches changes since its sync token.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What does the list in the store hold?</summary><h4>Answer</h4><p>Thread ids only.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>Thread summaries in pages, bodies on open.</li><li>Normalized store, lists of ids.</li><li>Untrusted HTML: sanitise, then sandbox.</li><li>Optimistic actions with undo and an outbox.</li><li>Push a signal, fetch changes since a token.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>29 December 2026</b>. If they have changed since, trust the pages:</p>
+    <ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/iframe#sandbox" target="_blank" rel="noopener noreferrer">MDN: iframe sandbox attribute</a></li><li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html" target="_blank" rel="noopener noreferrer">OWASP: XSS Prevention Cheat Sheet</a></li><li><a href="https://developers.google.com/workspace/gmail/api/guides/sync" target="_blank" rel="noopener noreferrer">Gmail API: Synchronizing clients</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API" target="_blank" rel="noopener noreferrer">MDN: IndexedDB API</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Related guides</b></p><ul><li><a href="../method/design-chat-app.html">Design a chat application: ordering, delivery state and offline</a> <span class="tag Hard">Hard</span></li><li><a href="../method/design-offline-first-app.html">Design an offline-first app with sync and conflict resolution</a> <span class="tag Hard">Hard</span></li><li><a href="../security/xss.html">What is cross-site scripting (XSS)?</a> <span class="tag Easy">Easy</span></li><li><a href="../security/security-headers-csp.html">Security headers and Content Security Policy: a safe rollout</a> <span class="tag Medium">Medium</span></li></ul>
+    <p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/system-design-interviews">System design interviews</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/design-email-client">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../method/design-chat-app.html"><small>Previous</small>Design a chat application: ordering, delivery state and offline</a><a class="next" href="../method/design-realtime-dashboard.html"><small>Next</small>Design a real-time dashboard with many live widgets</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>design-email-client</code>. Works offline.</p></footer></article></div></main>
+<script>
+(function(){
+  var fold=document.querySelector('.toc-fold');
+  if(fold&&matchMedia('(max-width: 64em)').matches){
+    fold.open=false;
+    fold.addEventListener('click',function(e){if(e.target.closest('a'))setTimeout(function(){fold.open=false;});});
+  }
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  // Schema 1 step-through diagrams (learn.js): Previous, Next and Restart.
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.stepper button[data-step]');
+    if(!b)return;
+    var fig=b.closest('.stepper'),frames=[].slice.call(fig.querySelectorAll('.frame'));
+    var by=Number(b.dataset.step),now=frames.findIndex(function(f){return !f.hidden;});
+    var next=by?Math.min(Math.max(0,now+by),frames.length-1):0;
+    frames.forEach(function(f,i){f.hidden=i!==next;});
+    var c=fig.querySelectorAll('[data-step]');
+    c[0].disabled=c[2].disabled=next===0;c[1].disabled=next===frames.length-1;
+    fig.querySelector('[aria-live]').textContent=frames[next].querySelector('p').textContent;
+    if(b.disabled)(by>0?c[0]:c[1]).focus();
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+// Browser runtime for schema-3 lessons, on top of guide-runtime.js. It is inlined only into their pages.
+(function () {
+  // Runs inside the frame, before the reader's code: prints console.log and errors on the page.
+  function hook() {
+    var out;
+    function show(v, deep, seen) {
+      seen = seen || [];
+      if (typeof v === 'string') return deep ? "'" + v + "'" : v;
+      if (typeof v === 'bigint') return v + 'n';
+      if (typeof v === 'function') return (/^class\b/.test(String(v)) ? '[class ' : '[function ') + (v.name || 'without a name') + ']';
+      if (Object.is(v, -0)) return '-0';
+      if (v === null || typeof v !== 'object') return String(v);
+      if (v instanceof Error) return v.name + ': ' + v.message;
+      if (v instanceof Promise) return 'Promise {}';
+      if (v instanceof Date) return v.toISOString();
+      if (v instanceof RegExp) return String(v);
+      if (v.nodeType) return v.outerHTML || String(v.textContent);
+      if (seen.indexOf(v) >= 0) return '[circular]';
+      seen = seen.concat([v]);
+      var inner = function (x) { return show(x, true, seen); }, name = v.constructor && v.constructor.name;
+      if (Array.isArray(v)) return '[' + v.map(inner).join(', ') + ']';
+      if (v instanceof Map) return 'Map {' + Array.from(v, function (e) { return inner(e[0]) + ' => ' + inner(e[1]); }).join(', ') + '}';
+      if (v instanceof Set) return 'Set {' + Array.from(v, inner).join(', ') + '}';
+      var body = Object.keys(v).map(function (k) { return k + ': ' + inner(v[k]); }).join(', ');
+      return (name && name !== 'Object' ? name + ' ' : '') + (body ? '{ ' + body + ' }' : '{}');
+    }
+    function print(text, bad) {
+      if (!out) { out = document.createElement('pre'); out.style.cssText = 'font:14px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0'; }
+      if (!out.parentNode) (document.body || document.documentElement).appendChild(out);
+      var line = document.createElement('div');
+      line.textContent = text; if (bad) line.style.color = '#b91c1c';
+      out.appendChild(line);
+    }
+    ['log', 'info', 'warn', 'error'].forEach(function (k) {
+      console[k] = function () { print(Array.prototype.map.call(arguments, function (v) { return show(v); }).join(' '), k === 'error'); };
+    });
+    addEventListener('error', function (e) { print(e.message, true); });
+    addEventListener('unhandledrejection', function (e) { print('Uncaught (in promise) ' + show(e.reason), true); });
+  }
+
+  // A small editor for lessons: change the code, see the result.
+  function play(root) {
+    if (root.classList.contains('is-ready')) return;
+    var code = root.querySelector('textarea'), frame = root.querySelector('iframe'), bar = root.querySelector('.play-buttons');
+    var first = code.value, solution = root.getAttribute('data-solution'), kind = root.getAttribute('data-play'), timer;
+    var base = '<base target="_blank"><style>@layer base{body{font:16px/1.5 system-ui,sans-serif;margin:12px;color:#111;background:#fff}}</style>';
+    var start = '<script>(' + hook + ')()<\/script>';
+    function page() {
+      if (kind === 'js') return '<!doctype html>' + base + '<body>' + start + '<script>' + code.value.replace(/<\/script/gi, '<\\/script') + '<\/script>';
+      // Without a doctype the browser would switch to its old layout rules.
+      return (/^\s*<!doctype/i.test(code.value) ? '' : '<!doctype html>') + (kind === 'run' ? start : '') + code.value + base;
+    }
+    // A frame that gets a second srcdoc while it still loads the first can stay empty.
+    // So each result comes in a new frame, which loads only once.
+    function load(html) {
+      var next = frame.cloneNode(false);
+      next.setAttribute('srcdoc', html);
+      frame.parentNode.replaceChild(next, frame);
+      frame = next;
+    }
+    function run() { load(page()); }
+    function wait() { load(base + '<p style="color:#555">Press Run.</p>'); }
+    function use(text) { code.value = text; if (kind === 'live') run(); else wait(); code.focus(); }
+    if (kind === 'live') code.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
+    Guide.put(bar, kind !== 'live' && Guide.el('button', { type: 'button', class: 'play-run', onclick: run }, 'Run'),
+      Guide.el('button', { type: 'button', onclick: function () { use(first); } }, 'Start again'),
+      solution && Guide.el('button', { type: 'button', onclick: function () { use(solution); } }, 'Show one solution'));
+    root.classList.add('is-ready');
+    if (kind === 'live') run(); else wait();
+  }
+  Guide.initPlays = function (scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-play]')).forEach(play);
+  };
+})();
+Guide.initSteppers(document);
+Guide.initPlays(document);
+
+</script>
+</body>
+</html>
