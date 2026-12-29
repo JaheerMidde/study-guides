@@ -4712,5 +4712,47 @@
    "Server search with filters": "has:attachment",
    "Offline cache in IndexedDB": "IndexedDB"
   }
+ },
+ "design-calendar-app": {
+  "topics": {
+   "Instants plus time zone": [
+    "Instant",
+    "Asia/Kolkata"
+   ],
+   "Wall-clock time with Intl": [
+    "Wall-clock time",
+    "Intl.DateTimeFormat"
+   ],
+   "All-day events as plain dates": "All-day events",
+   "Daylight saving changes": "summer time",
+   "Recurrence rules": [
+    "Recurrence rule",
+    "RRULE|FREQ=WEEKLY"
+   ],
+   "Exceptions and overrides": [
+    "Exception",
+    "originalStart"
+   ],
+   "This event, following or all": "this and following",
+   "Overlap groups and columns": [
+    "Overlap group",
+    "colEnds"
+   ],
+   "Minimum event height": "minimum height",
+   "Date range fetch and caching": [
+    "Date range fetch",
+    "prefetch"
+   ],
+   "Month view light data": "3 more",
+   "Drag with snap": [
+    "Snap",
+    "SNAP"
+   ],
+   "Keyboard moves and announcements": [
+    "Keyboard",
+    "live region"
+   ],
+   "Conflicts with versions": "version"
+  }
  }
 }

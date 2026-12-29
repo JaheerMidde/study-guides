@@ -100,7 +100,7 @@ const STUDY_ORDER = [
     'debugging-unknown-code-round', 'ai-assisted-coding-round', 'take-home-project'
   ], 'ask the recruiter which ones apply'],
   ['System design: the method and products', [
-    'design-method', 'design-autocomplete-e2e', 'design-chat-app', 'design-email-client', 'design-realtime-dashboard', 'feed',
+    'design-method', 'design-autocomplete-e2e', 'design-chat-app', 'design-email-client', 'design-calendar-app', 'design-realtime-dashboard', 'feed',
     'news-feed-client-data-layer', 'responsive-product-image-gallery', 'url-driven-search-filters',
     'form-autosave-drafts-conflicts', 'notification-bell-realtime-tabs', 'service-worker-caching-strategies',
     'client-feature-flags-no-flicker', 'design-offline-first-app', 'design-video-player-hls',

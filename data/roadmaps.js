@@ -576,7 +576,7 @@ const TRACK_ROADMAPS = {
   method: {
     code: 'sm',
     headline: 'System Design Method, explained from zero',
-    intro: '15 guides: start with a repeatable framework for any frontend system design interview, then walk through autocomplete, chat, dashboards, offline-first, video streaming, design systems and collaborative editing, and six common products from a shop page to a spreadsheet.',
+    intro: '16 guides: start with a repeatable framework for any frontend system design interview, then walk through autocomplete, chat, dashboards, offline-first, video streaming, design systems and collaborative editing, and six common products from a shop page to a spreadsheet.',
     sections: {
       Easy: 'Easy: the repeatable framework',
       Medium: 'Medium: common products',
@@ -591,6 +591,7 @@ const TRACK_ROADMAPS = {
     ],
     caption: 'Each arrow means "read this one first". Learn the repeatable interview method first—every deep system design walkthrough applies the same steps, with chat and offline-first directly preparing collaborative editing.',
     labels: {
+      'design-calendar-app': "Calendar app",
       'design-email-client': "Email client",
       'design-method': 'Design interview method',
       'design-autocomplete-e2e': 'Autocomplete E2E',
@@ -608,6 +609,8 @@ const TRACK_ROADMAPS = {
       'design-spreadsheet': 'Spreadsheet'
     },
     edges: [
+      ['design-email-client', 'design-calendar-app'],
+
       ['design-chat-app', 'design-email-client'],
 
       ['design-method', 'design-autocomplete-e2e'],
