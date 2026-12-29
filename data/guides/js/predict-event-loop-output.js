@@ -150,7 +150,7 @@
       { wrong: 'Code that relies on such an order.', right: '`await` what you need.' }
     ],
     say: [
-      'I keep a table with three columns: printed, urgent, ordinary. First the normal code, then all urgent jobs, then one ordinary one, and then the urgent ones again.',
+      'First the normal code runs until the call stack is empty. Then the whole microtask queue, then one task from the task queue. After that the microtasks again, and in between the browser may render.',
       'The function in `new Promise` and the beginning of an `async` function run at once. That is where most people go wrong.',
       'Some things are not fixed, for example a timer against `requestAnimationFrame`. In Node there is also `nextTick`, which comes before promises in CommonJS.',
       'In real code I do not rely on any of this. If something needs the result of something else, it waits for it.'

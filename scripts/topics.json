@@ -61,9 +61,7 @@
    "fieldset and legend": "fieldset",
    "File inputs and enctype": "enctype|type=\"file\"",
    "select, textarea, checkbox": "<textarea|<select",
-   "The :invalid and :user-invalid styles": ":user-invalid|:invalid"
-  },
-  "gaps": {
+   "The :invalid and :user-invalid styles": ":user-invalid|:invalid",
    "Stopping a double submit": "double|twice"
   }
  },
